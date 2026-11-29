@@ -235,6 +235,7 @@ public sealed partial class WGPyramidBeamOverlay : Overlay
     private static readonly Color Core = Color.FromHex("#e6f6ff");
     private static readonly Color Glow = Color.FromHex("#9fd3ff");
     private static readonly Color Sheath = Color.FromHex("#e8482a");
+    private static readonly Color Void = Color.FromHex("#b06cff");
     private readonly WGPyramidSystem _system;
     private readonly Random _random = new();
     private readonly List<(Vector2 From, Vector2 To, float Charge)> _tethers = new();
@@ -275,6 +276,12 @@ public sealed partial class WGPyramidBeamOverlay : Overlay
                 return true;
         }
 
+        foreach (var flicker in _system.Flickers)
+        {
+            if (flicker.Map == args.MapId)
+                return true;
+        }
+
         return false;
     }
 
@@ -308,29 +315,111 @@ public sealed partial class WGPyramidBeamOverlay : Overlay
                 WGPyramidDraw.Bolt(handle, _random, from, to, 0.35f * fade, 0.35f, Core.WithAlpha(fade));
             }
         }
+
+        // A flicker: the outline of where it was, swelling as it fades, and a tear to where it is now.
+        foreach (var (map, was, isNow, when) in _system.Flickers)
+        {
+            if (map != args.MapId)
+                continue;
+
+            var u = (float) (now - when).TotalSeconds / WGPyramidMath.FlickerSeconds;
+            if (u is < 0f or >= 1f)
+                continue;
+
+            var fade = (1f - u) * (1f - u);
+            var tear = MathF.Max(0f, 1f - u * 2.5f);
+            if (tear > 0f)
+            {
+                WGPyramidDraw.Bolt(handle, _random, was, isNow, 4f * tear, 1.6f, Void.WithAlpha(0.35f * tear));
+                WGPyramidDraw.Bolt(handle, _random, was, isNow, 1.5f * tear, 0.3f, Core.WithAlpha(0.9f * tear));
+            }
+
+            for (var ghost = 0; ghost < 3; ghost++)
+            {
+                var scale = 1f + u * (0.25f + ghost * 0.3f);
+                var a = was + WGPyramidDraw.FromScreen(WGPyramidSystem.Apex * scale, up);
+                var b = was + WGPyramidDraw.FromScreen(WGPyramidSystem.Left * scale, up);
+                var c = was + WGPyramidDraw.FromScreen(WGPyramidSystem.FrontCorner * scale, up);
+                var d = was + WGPyramidDraw.FromScreen(WGPyramidSystem.Right * scale, up);
+                var colour = (ghost == 0 ? Core : Void).WithAlpha(fade * (0.7f - ghost * 0.2f));
+                var width = 0.35f - ghost * 0.08f;
+                WGPyramidDraw.Line(handle, a, b, width, colour);
+                WGPyramidDraw.Line(handle, b, c, width, colour);
+                WGPyramidDraw.Line(handle, c, d, width, colour);
+                WGPyramidDraw.Line(handle, d, a, width, colour);
+                WGPyramidDraw.Line(handle, a, c, width, colour);
+            }
+        }
     }
 }
 
-/// <summary>The fragments of chrome shed by the Pyramid: small tumbling flakes that glint and fade as they rise.</summary>
+/// <summary>
+/// The fragments of chrome shed by the Pyramid: small tumbling flakes that glint and fade as they rise. Round each
+/// Pyramid a halo of glints also circles, on two tilted rings that turn against each other.
+/// </summary>
 public sealed partial class WGPyramidFragmentOverlay : Overlay
 {
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IEntityManager _entities = default!;
+
+    private const int HaloGlints = 44;
+    private static readonly Color HaloPale = Color.FromHex("#e8f2fc");
+    private static readonly Color HaloVoid = Color.FromHex("#b06cff");
     private readonly WGPyramidSystem _system;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
 
     public WGPyramidFragmentOverlay(WGPyramidSystem system)
     {
+        IoCManager.InjectDependencies(this);
         _system = system;
         ZIndex = 185;
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        return _system.Fragments.Count > 0;
+        return _system.Fragments.Count > 0 || _system.Positions.Count > 0;
+    }
+
+    /// <summary>The halo: glints riding two flattened rings round a Pyramid, brightest as they pass in front of it.</summary>
+    private void DrawHalo(in OverlayDrawArgs args, EntityUid uid, Vector2 centre)
+    {
+        if (!args.WorldAABB.Enlarged(30f).Contains(centre))
+            return;
+
+        var up = _system.ScreenUp;
+        var time = (float) _timing.RealTime.TotalSeconds;
+        // It tightens and quickens as reality bends harder.
+        var strength = _system.Strength(uid);
+        for (var i = 0; i < HaloGlints; i++)
+        {
+            var ring = i % 2;
+            var seed = i * 2.399963f;
+            var speed = (ring == 0 ? 0.55f : -0.38f) * (1f + 0.5f * strength);
+            var angle = seed + time * speed;
+            var radius = (ring == 0 ? 17f : 23f) + 2.5f * MathF.Sin(seed * 3.7f + time * 0.6f) - 3f * MathF.Min(1f, strength - 0.25f);
+            var tilt = ring == 0 ? 0.32f : -0.24f;
+            // A circle seen nearly edge on, leaning one way or the other.
+            var flat = new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius * 0.3f);
+            var screen = new Vector2(flat.X * MathF.Cos(tilt) - flat.Y * MathF.Sin(tilt), flat.X * MathF.Sin(tilt) + flat.Y * MathF.Cos(tilt));
+            var front = MathF.Sin(angle) < 0f;
+            var twinkle = 0.5f + 0.5f * MathF.Sin(time * 5f + seed * 11f);
+            var alpha = (front ? 0.85f : 0.22f) * (0.35f + 0.65f * twinkle);
+            var size = (front ? 0.34f : 0.2f) * (0.7f + 0.6f * twinkle);
+            var at = centre + WGPyramidDraw.FromScreen(screen, up);
+            var box = Box2.CenteredAround(at, new Vector2(size, size));
+            args.WorldHandle.DrawRect(new Box2Rotated(box, new Angle(angle * 2f), at), (i % 5 == 0 ? HaloVoid : HaloPale).WithAlpha(alpha));
+        }
     }
 
     protected override void Draw(in OverlayDrawArgs args)
     {
+        foreach (var (uid, centre) in _system.Positions)
+        {
+            if (_entities.TryGetComponent<TransformComponent>(uid, out var xform) && xform.MapID == args.MapId)
+                DrawHalo(args, uid, centre);
+        }
+
         var view = args.WorldAABB.Enlarged(2f);
         foreach (var f in _system.Fragments)
         {
@@ -496,6 +585,85 @@ public sealed partial class WGPyramidImpactOverlay : Overlay
         _shader.SetParameter("centres", _centres);
         _shader.SetParameter("ages", _ages);
         _shader.SetParameter("life", WGPyramidMath.ImpactSeconds);
+        _shader.SetParameter("still", _system.Still);
+        args.WorldHandle.UseShader(_shader);
+        args.WorldHandle.DrawRect(args.WorldAABB, Color.White);
+        args.WorldHandle.UseShader(null);
+    }
+}
+
+/// <summary>
+/// Space unmade for a moment: where an antimatter missile ends, the world turns to its own negative, a hole opens on a
+/// hull or a shell skates along a shield, the picture's rows slip, and it snaps shut. A flicker leaves a slit instead.
+/// </summary>
+public sealed partial class WGPyramidRuptureOverlay : Overlay
+{
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IGameTiming _timing = default!;
+
+    private const int Max = 8;
+    private static readonly ProtoId<ShaderPrototype> Shader = "WGPyramidRupture";
+    private readonly WGPyramidSystem _system;
+    private readonly ShaderInstance _shader;
+    private readonly Vector2[] _centres = new Vector2[Max];
+    private readonly float[] _ages = new float[Max];
+    private readonly float[] _kinds = new float[Max];
+
+    public override OverlaySpace Space => OverlaySpace.WorldSpace;
+
+    public override bool RequestScreenTexture => true;
+
+    public WGPyramidRuptureOverlay(WGPyramidSystem system)
+    {
+        IoCManager.InjectDependencies(this);
+        _system = system;
+        ZIndex = 193;
+        _shader = _proto.Index(Shader).InstanceUnique();
+    }
+
+    protected override bool BeforeDraw(in OverlayDrawArgs args)
+    {
+        var now = _timing.CurTime;
+        var count = 0;
+        var view = args.WorldAABB.Enlarged(40f);
+        // The newest first: a whole swarm landing shows its last eight.
+        for (var i = _system.Ruptures.Count - 1; i >= 0 && count < Max; i--)
+        {
+            var (map, at, opened, kind) = _system.Ruptures[i];
+            if (map != args.MapId || !view.Contains(at))
+                continue;
+
+            _centres[count] = at;
+            _ages[count] = (float) (now - opened).TotalSeconds;
+            _kinds[count] = (float) kind;
+            count++;
+        }
+
+        for (var i = count; i < Max; i++)
+        {
+            _centres[i] = Vector2.Zero;
+            _ages[i] = -1f;
+            _kinds[i] = 0f;
+        }
+
+        return count > 0;
+    }
+
+    protected override void Draw(in OverlayDrawArgs args)
+    {
+        if (ScreenTexture == null)
+            return;
+
+        var (right, up) = WGPyramidDraw.Axes(args);
+        _shader.SetParameter("SCREEN_TEXTURE", ScreenTexture);
+        _shader.SetParameter("viewportMin", args.WorldAABB.BottomLeft);
+        _shader.SetParameter("viewportSize", args.WorldAABB.Size);
+        _shader.SetParameter("worldToScreenX", right);
+        _shader.SetParameter("worldToScreenY", up);
+        _shader.SetParameter("centres", _centres);
+        _shader.SetParameter("ages", _ages);
+        _shader.SetParameter("kinds", _kinds);
+        _shader.SetParameter("life", WGPyramidMath.RuptureSeconds);
         _shader.SetParameter("still", _system.Still);
         args.WorldHandle.UseShader(_shader);
         args.WorldHandle.DrawRect(args.WorldAABB, Color.White);

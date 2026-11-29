@@ -17,3 +17,8 @@
   id: WGPyramidImpact
   kind: source
   path: "/Textures/_WG/Pyramid/Shaders/pyramid_impact.swsl"
+
+- type: shader
+  id: WGPyramidRupture
+  kind: source
+  path: "/Textures/_WG/Pyramid/Shaders/pyramid_rupture.swsl"

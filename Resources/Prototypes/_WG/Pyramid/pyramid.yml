@@ -7,14 +7,15 @@
   - type: WGPyramid
     # High-tier ship guns took 12,000 down in moments.
     health: 60000
-    # About six full volleys landed on its target, then it has done enough there and breaks off.
-    breakOffHits: 30
+    # About five whole swarms landed on its target's hull, then it has done enough there and breaks off. A missile
+    # a shield stops doesn't count.
+    breakOffHits: 60
     # Each laser hit lands like a heavy ship missile (Mono's heavy missiles: 130 to 150, slope 3).
     explosionIntensity: 150
     explosionSlope: 3
     explosionMaxTile: 30
     arrive:
-      path: /Audio/_WG/Fragments/seeing.ogg
+      path: /Audio/_WG/Pyramid/arrive.ogg
   - type: WGPyramidVisuals
   # Every NPC and turret takes it for an enemy.
   - type: NpcFactionMember
@@ -81,10 +82,12 @@
     color: "#9fd3ff"
     radius: 14
     energy: 2.5
+  # Scanners can't agree on what it is: an eye in a triangle that stutters, rings that never close, and echoes
+  # of it where it isn't (ShuttleNavControl.Pyramid.cs).
   - type: RadarBlip
     radarColor: "#e8482a"
-    scale: 4
-    shape: Triangle
+    scale: 6
+    shape: WGPyramid
 
 # CoQ's pyramid shrugs off heat and cold and is weak to electricity; ship guns still hurt.
 - type: damageModifierSet
@@ -123,6 +126,32 @@
   - type: TimedDespawn
     lifetime: 9
 
+# One of its antimatter missiles. WGPyramidSystem flies it; it has no body for physics to push or guns to hit.
+- type: entity
+  id: WGPyramidMissile
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGPyramidMissile
+  - type: WGPyramidMissileVisuals
+  - type: Transform
+    gridTraversal: false
+  - type: CleanupImmune
+  - type: Sprite
+    sprite: _WG/Pyramid/missile.rsi
+    state: missile
+    shader: unshaded
+    noRot: true
+    scale: 1.6, 1.6
+    drawdepth: Effects
+  - type: PointLight
+    color: "#b06cff"
+    radius: 4
+    energy: 3
+  - type: RadarBlip
+    radarColor: "#c58cff"
+    scale: 0.8
+    shape: Diamond
+
 # What is left of it. The Coda wants it back: a ship carrying one draws its hunters.
 - type: entity
   parent: BaseItem
@@ -134,7 +163,7 @@
   - type: Item
     size: Small
   - type: StaticPrice
-    price: 12000
+    price: 2000000
   - type: PointLight
     color: "#84c4d6"
     radius: 1.5
@@ -196,3 +225,57 @@
   id: WGPyramidShatterSmallFar
   files:
   - /Audio/_WG/Pyramid/shatter_explosionsmallfar.ogg
+
+# What an antimatter missile does to a hull: structure is unmade, and the blast itself leaves flesh alone. Nothing
+# living takes Structural damage, so nobody is gibbed; the hole it opens to space is another matter.
+- type: explosion
+  id: WGPyramidAntimatter
+  # Five times a standard explosion's damage to structure, and nothing else: matter meeting its opposite. At the
+  # missile's 600 intensity (four heavy ship missiles) nothing built survives near the middle.
+  damagePerIntensity:
+    types:
+      Structural: 100
+  # Tiles go at the slightest touch and keep breaking, down through plating and lattice to space.
+  tileBreakChance: [0, 0.9, 1]
+  tileBreakIntensity: [0, 2, 8]
+  tileBreakRerollReduction: 4
+  lightColor: "#b06cff"
+  fireChance: 0
+  texturePath: /Textures/_WG/Pyramid/antimatter.rsi
+  fireStates: 3
+  sound:
+    collection: WGPyramidAntimatter
+  smallSound:
+    collection: WGPyramidAntimatter
+  soundFar:
+    collection: WGPyramidAntimatterFar
+    params:
+      volume: 2
+  smallSoundFar:
+    collection: WGPyramidAntimatterFar
+    params:
+      volume: 2
+
+- type: soundCollection
+  id: WGPyramidAntimatter
+  files:
+  - /Audio/_WG/Pyramid/antimatter1.ogg
+  - /Audio/_WG/Pyramid/antimatter2.ogg
+  - /Audio/_WG/Pyramid/antimatter3.ogg
+
+- type: soundCollection
+  id: WGPyramidAntimatterFar
+  files:
+  - /Audio/_WG/Pyramid/antimatter_far.ogg
+
+- type: soundCollection
+  id: WGPyramidShear
+  files:
+  - /Audio/_WG/Pyramid/shear1.ogg
+  - /Audio/_WG/Pyramid/shear2.ogg
+
+- type: soundCollection
+  id: WGPyramidFlicker
+  files:
+  - /Audio/_WG/Pyramid/flicker1.ogg
+  - /Audio/_WG/Pyramid/flicker2.ogg

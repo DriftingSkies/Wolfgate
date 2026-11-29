@@ -21,12 +21,12 @@ Its numbers are in the README and on the prototype. This is the shape of a fight
    but it follows across the Coda for ten minutes before giving up.
 3. **Barrages.** Every 12 s, five pale-blue reticles appear on the hull, one under someone's feet, with a protocol line
    and the charge whine. Six seconds later lasers flash in from the Pyramid and each patch blows. Crews learn to step
-   out of the marks and patch hull between volleys. Once 30 lasers have landed on a ship, about six full volleys, it
-   breaks off from that ship for good, and leaves if no other is in reach. Before that a summoned one never lets go.
+   out of the marks and patch hull between volleys. Since v0.3 this is its rare attack; see below. Once 60 hits have
+   landed on a ship's hull it breaks off from that ship for good, and leaves if no other is in reach. Before that a summoned one never lets go.
 4. **Fighting back.** Ship guns hurt it, shock weapons most. An EMP hangs it in place for 12 s with its marks cleared.
    Ramming doesn't work, because its force bubble shoves ships off at 35 m.
 5. **The collapse.** At 60,000 damage it groans, everything within 120 m shakes for 10 s, a last triple-strength wave
-   rolls out, and it folds away. It leaves three chrome shards worth 12,000 each, which draw the Coda's hunters.
+   rolls out, and it folds away. It leaves three chrome shards worth 2,000,000 each, which draw the Coda's hunters.
 
 ## Effects (v0.2)
 
@@ -45,6 +45,31 @@ to warp at every turn, and for the sound to move with the actions.
 - **Sound comes in waves.** The ambience no longer plays on its own timer; each wave carries it, and each player
   hears it as the front reaches them.
 - Reduced motion turns off the swirl, tearing, pixelation and shaking, and thins the fragments.
+
+## Antimatter, flickering and the scanner (v0.3)
+
+The user asked for NPCs to fight it, a radar signature that is "esoteric and weird", the laser barrage made rare
+behind a swarm rack of antimatter missiles that warp reality on shields and eviscerate hulls without gibbing anyone,
+sound included, and for it to flicker about unpredictably.
+
+- **The swarm is the usual attack** (four in five); the laser barrage is one in five. Twelve missiles leave a rack,
+  fan out to both flanks and weave in. A shield that is up stops each for 4,500 heat, so one swarm overloads any
+  ship generator; a ship with its field down takes all twelve on the hull, each worth four heavy ship missiles to
+  structure. The user asked for the damage to "reflect them being anti-matter missiles".
+- **Antimatter unmakes structure only.** `WGPyramidAntimatter` deals Structural damage and nothing else, which
+  nothing living takes, so a hit opens the hull round a crewman without touching him. The vacuum is the danger.
+- **Ruptures** are one shader with three looks: a black hole in a negative of the world on a hull, a shell of
+  negative skating along a shield, and a slit where the Pyramid was or now is.
+- **Flickers** move it round its circle, never onto a hull, sometimes twice in a second. It can't be led: a broadside
+  aimed at where it was hits a slit.
+- **The scanner can't read it**: the blip is drawn fresh each frame from stepped noise, so it stutters eleven times a
+  second and throws echoes of itself.
+- **NPC crews** take it for a vessel that has fired on them while it is within 700 m.
+- **Sounds are existing game sounds, distorted** (`Tools/_WG/Pyramid/warp_sounds.py`). A first set synthesized from
+  scratch was lackluster, so the user asked for reuse: every detonation is a stock explosion backwards into a dead
+  stop, then the same explosion far too low, crushed and phased, with the Pyramid's laser backwards under it. The
+  flicker is `seeing.ogg` wrecked, and the arrival is `seeing.ogg` with an octave under it, compressed and played
+  much louder than before so it doesn't sink into the ambience.
 
 ## Rarity
 
@@ -75,3 +100,6 @@ rolls 2.5 % a minute and players still rarely meet it.
 - Should it be able to follow a ship out of the Coda? Currently it stops at the hazard bands' edge.
 - Should the shards do more than sell and lure, for example as a crafting input?
 - Should the reticles be shot or broken to cancel a patch? Not done.
+- Should point defence be able to shoot the missiles down? They have no body, so nothing can hit them; only a shield
+  stops them.
+- The warped sounds were made without being heard by the user; they need a listen in game.

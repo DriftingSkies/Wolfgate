@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Pyramid;
@@ -153,8 +154,9 @@ public sealed class PyramidTest
 
             pyramid = server.System<WGPyramidSystem>().Summon(grid);
             var comp = em.GetComponent<WGPyramidComponent>(pyramid);
-            // Close enough to fire at once, and ready to.
+            // Close enough to fire at once, and ready to, with its lasers rather than the usual swarm.
             comp.FireRange = 2000f;
+            comp.LaserChance = 1f;
             comp.NextBarrage = server.ResolveDependency<IGameTiming>().CurTime;
         });
         await pair.RunTicksSync(ticks * 4);
@@ -279,6 +281,122 @@ public sealed class PyramidTest
 
             em.DeleteEntity(pyramid);
             em.DeleteEntity(mob);
+            em.DeleteEntity(grid.Owner);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A swarm empties its rack, and a missile that reaches a hull unmakes its plating without hurting who stands
+    /// beside the blast. A flicker puts the Pyramid somewhere else, clear of the hull.
+    /// </summary>
+    [Test]
+    public async Task SwarmUnmakesHullAndSparesCrew()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var system = server.System<WGPyramidSystem>();
+        var xforms = server.System<SharedTransformSystem>();
+        EntityUid grid = default;
+        EntityUid pyramid = default;
+        EntityUid bystander = default;
+
+        int PlatingLeft()
+        {
+            var plating = server.ResolveDependency<Robust.Shared.Map.ITileDefinitionManager>()["Plating"].TileId;
+            return server.System<SharedMapSystem>().GetAllTiles(grid, em.GetComponent<MapGridComponent>(grid))
+                .Count(t => t.Tile.TypeId == plating);
+        }
+
+        var platingBefore = 0;
+        var flickeredFrom = Vector2.Zero;
+        await server.WaitPost(() =>
+        {
+            var maps = server.System<SharedMapSystem>();
+            var made = maps.CreateGridEntity(map.MapId);
+            grid = made.Owner;
+            em.GetComponent<TransformComponent>(grid).LocalPosition = new Vector2(3000f, 0f);
+            var plating = server.ResolveDependency<Robust.Shared.Map.ITileDefinitionManager>()["Plating"].TileId;
+            for (var x = 0; x < 16; x++)
+            {
+                for (var y = 0; y < 16; y++)
+                    maps.SetTile(grid, made.Comp, new Vector2i(x, y), new Tile(plating));
+            }
+
+            bystander = em.SpawnEntity("MobHuman", new EntityCoordinates(grid, new Vector2(8.5f, 8.5f)));
+            platingBefore = PlatingLeft();
+            pyramid = system.Summon(grid);
+            var comp = em.GetComponent<WGPyramidComponent>(pyramid);
+            // Near, with no other attack or move of its own to get in the way.
+            xforms.SetWorldPosition(pyramid, xforms.GetWorldPosition(grid) + new Vector2(90f, 8f));
+            comp.NextBarrage = TimeSpan.MaxValue;
+            comp.NextFlicker = TimeSpan.MaxValue;
+            comp.SwarmCount = 6;
+            // At full strength six of them leave no grid to count plating on.
+            comp.MissileIntensity = 60f;
+            system.StartSwarm((pyramid, comp), grid, server.ResolveDependency<IGameTiming>().CurTime);
+            Assert.That(comp.SwarmLeft, Is.EqualTo(6), "the rack should be full.");
+        });
+        await pair.RunSeconds(10f);
+
+        await server.WaitAssertion(() =>
+        {
+            var comp = em.GetComponent<WGPyramidComponent>(pyramid);
+            Assert.That(comp.SwarmLeft, Is.Zero, "the whole rack should have left.");
+            Assert.That(em.EntityQuery<WGPyramidMissileComponent>().Count(), Is.Zero, "every missile should be spent by now.");
+            Assert.That(comp.Landed.TryGetValue(grid, out var landed) ? landed : 0, Is.GreaterThan(0), "no missile reached the hull.");
+            Assert.That(PlatingLeft(), Is.LessThan(platingBefore), "the missiles should have unmade plating.");
+            Assert.That(em.Deleted(bystander), Is.False, "antimatter gibbed someone.");
+            // The hole it opens lets the air out, which hurts; a blast this strong of any other kind would have gibbed.
+            Assert.That(server.System<Content.Shared.Mobs.Systems.MobStateSystem>().IsAlive(bystander), Is.True,
+                "the blast itself should leave flesh alone.");
+            Assert.That(em.GetComponent<DamageableComponent>(bystander).Damage.DamageDict.GetValueOrDefault("Structural").Float(),
+                Is.Zero, "nothing living should take the blast's damage.");
+
+            flickeredFrom = xforms.GetWorldPosition(pyramid);
+            Assert.That(system.Flicker((pyramid, comp), em.GetComponent<TransformComponent>(pyramid),
+                em.GetComponent<Robust.Shared.Physics.Components.PhysicsComponent>(pyramid)), Is.True, "it found nowhere to flicker to.");
+            var to = xforms.GetWorldPosition(pyramid);
+            Assert.That(Vector2.Distance(to, flickeredFrom), Is.GreaterThan(20f), "a flicker should carry it well away.");
+            Assert.That(Vector2.Distance(to, xforms.GetWorldPosition(grid)), Is.GreaterThan(comp.BubbleRadius),
+                "it flickered onto the hull.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>NPC ship crews take it for a vessel: reported to a crew, it is among the ships that crew fights.</summary>
+    [Test]
+    public async Task ShipCrewsFightIt()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var alerts = server.System<Content.Server._WG.NpcCrew.Systems.WGCrewAlertSystem>();
+            var maps = server.System<SharedMapSystem>();
+            var grid = maps.CreateGridEntity(map.MapId);
+            maps.SetTile(grid.Owner, grid.Comp, Vector2i.Zero,
+                new Tile(server.ResolveDependency<Robust.Shared.Map.ITileDefinitionManager>()["Plating"].TileId));
+            em.GetComponent<TransformComponent>(grid.Owner).LocalPosition = new Vector2(3000f, 0f);
+            var pyramid = em.SpawnEntity("WGPyramid", new MapCoordinates(new Vector2(3200f, 0f), map.MapId));
+
+            Assert.That(alerts.IsVessel(pyramid), Is.True, "ship crews don't take the Pyramid for a vessel.");
+            alerts.ReportShipThreat(grid.Owner, "test", pyramid);
+            Assert.That(alerts.GetHostileShips(grid.Owner, "test"), Does.Contain(pyramid),
+                "a crew told of the Pyramid doesn't count it among the ships it fights.");
+
+            em.GetComponent<WGPyramidComponent>(pyramid).Collapsing = TimeSpan.Zero;
+            Assert.That(alerts.IsVessel(pyramid), Is.False, "a collapsing Pyramid is still a target.");
+
+            alerts.StandDown(grid.Owner, "test");
+            em.DeleteEntity(pyramid);
             em.DeleteEntity(grid.Owner);
         });
 

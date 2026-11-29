@@ -95,6 +95,80 @@ public sealed partial class WGPyramidComponent : Component
     [DataField]
     public float ExplosionMaxTile = 7f;
 
+    /// <summary>Chance that an attack is the laser barrage; the rest are swarms of antimatter missiles.</summary>
+    [DataField]
+    public float LaserChance = 0.2f;
+
+    // Antimatter swarms.
+
+    [DataField]
+    public string Missile = "WGPyramidMissile";
+
+    /// <summary>Missiles in a swarm, loosed one after another <see cref="SwarmStep"/> seconds apart.</summary>
+    [DataField]
+    public int SwarmCount = 12;
+
+    [DataField]
+    public float SwarmStep = 0.14f;
+
+    /// <summary>A missile's speed, in metres a second, and how sharply it turns, in radians a second.</summary>
+    [DataField]
+    public float MissileSpeed = 34f;
+
+    [DataField]
+    public float MissileTurn = 1.9f;
+
+    /// <summary>A missile that has found nothing unmakes itself after this long.</summary>
+    [DataField]
+    public TimeSpan MissileLife = TimeSpan.FromSeconds(16);
+
+    /// <summary>Heat one missile puts into the shield that stops it.</summary>
+    [DataField]
+    public float MissileShieldDamage = 4500f;
+
+    /// <summary>What a missile does to a hull: it unmakes structure and leaves flesh alone.</summary>
+    [DataField]
+    public string MissileExplosion = "WGPyramidAntimatter";
+
+    [DataField]
+    public float MissileIntensity = 600f;
+
+    [DataField]
+    public float MissileSlope = 4f;
+
+    [DataField]
+    public float MissileMaxTile = 120f;
+
+    /// <summary>Drift a missile leaves in everyone within <see cref="RuptureReach"/> metres of where it lands.</summary>
+    [DataField]
+    public float RuptureDrift = 1f;
+
+    [DataField]
+    public float RuptureReach = 14f;
+
+    // Flickering.
+
+    /// <summary>It stops being where it is and is somewhere else, after a random wait between these two.</summary>
+    [DataField]
+    public TimeSpan FlickerMin = TimeSpan.FromSeconds(14);
+
+    [DataField]
+    public TimeSpan FlickerMax = TimeSpan.FromSeconds(30);
+
+    /// <summary>Chance that a flicker is followed by another within a second.</summary>
+    [DataField]
+    public float FlickerAgain = 0.3f;
+
+    /// <summary>How far a flicker carries it with nothing to circle, in metres.</summary>
+    [DataField]
+    public float FlickerRoam = 90f;
+
+    // NPC crews.
+
+    /// <summary>Crewed NPC ships this close take it for a vessel that has fired on them, in metres.</summary>
+    [DataField]
+    public float AlarmRange = 700f;
+
     // Waves.
 
     [DataField]
@@ -156,7 +230,25 @@ public sealed partial class WGPyramidComponent : Component
 
     /// <summary>Played as it arrives.</summary>
     [DataField]
-    public SoundSpecifier Arrive = new SoundPathSpecifier("/Audio/_WG/Fragments/seeing.ogg");
+    public SoundSpecifier Arrive = new SoundPathSpecifier("/Audio/_WG/Pyramid/arrive.ogg");
+
+    /// <summary>How loud its arrival is aboard the ship it came for, in decibels: well over the ambience.</summary>
+    [DataField]
+    public float ArriveVolume = 9f;
+
+    /// <summary>How loud the rack opening is right beside it, in decibels.</summary>
+    [DataField]
+    public float LaunchVolume = 10f;
+
+    [DataField]
+    public SoundSpecifier Launch = new SoundPathSpecifier("/Audio/_WG/Pyramid/swarm_launch.ogg");
+
+    /// <summary>A missile stopped by a shield.</summary>
+    [DataField]
+    public SoundSpecifier Shear = new SoundCollectionSpecifier("WGPyramidShear");
+
+    [DataField]
+    public SoundSpecifier Flicker = new SoundCollectionSpecifier("WGPyramidFlicker");
 
     // State.
 
@@ -213,4 +305,59 @@ public sealed partial class WGPyramidComponent : Component
     /// <summary>Which way round its target it circles.</summary>
     [ViewVariables]
     public float Orbit = 1f;
+
+    /// <summary>Missiles of the current swarm still in the rack, the grid they are for, and when the next leaves.</summary>
+    [ViewVariables]
+    public int SwarmLeft;
+
+    [ViewVariables]
+    public EntityUid? SwarmTarget;
+
+    [ViewVariables]
+    public TimeSpan NextMissile;
+
+    [ViewVariables]
+    public TimeSpan NextFlicker;
+}
+
+/// <summary>
+/// An antimatter missile in flight. It is flown by <see cref="WGPyramidSystem"/>, not by physics: it weaves toward a
+/// point on a hull, is stopped by a raised shield, and unmakes whatever hull it reaches.
+/// </summary>
+[RegisterComponent]
+public sealed partial class WGPyramidMissileComponent : Component
+{
+    [ViewVariables]
+    public EntityUid? Pyramid;
+
+    /// <summary>The point on a hull it is flying for.</summary>
+    [ViewVariables]
+    public EntityCoordinates Aim;
+
+    [ViewVariables]
+    public System.Numerics.Vector2 Velocity;
+
+    [ViewVariables]
+    public TimeSpan Born;
+
+    /// <summary>Where in its weave it started, and which way it weaves.</summary>
+    [ViewVariables]
+    public float Weave;
+
+    /// <summary>Shields it has already passed: a field that let it through once is not asked again.</summary>
+    public readonly HashSet<EntityUid> Passed = new();
+
+    // Copied from its Pyramid at launch, so it flies on if the Pyramid is gone.
+
+    public float Speed;
+    public float Turn;
+    public TimeSpan Life;
+    public float ShieldDamage;
+    public string Explosion = string.Empty;
+    public float Intensity;
+    public float Slope;
+    public float MaxTile;
+    public float Drift;
+    public float Reach;
+    public SoundSpecifier? Shear;
 }

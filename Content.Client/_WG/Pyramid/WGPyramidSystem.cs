@@ -16,6 +16,7 @@ namespace Content.Client._WG.Pyramid;
 /// as each wave leaves; reality swirls and tears round it, hardest as a wave goes; waves bend space as they run out
 /// and knock the world off its hinges as they pass you; tethers reach for each mark as a barrage charges; lasers land
 /// in shockwaves of broken pixels; and when it is brought down it shudders, drags its fragments in, and folds away.
+/// Its missiles, their ruptures and its flickering are in <c>WGPyramidSystem.Rupture.cs</c>.
 /// </summary>
 public sealed partial class WGPyramidSystem : EntitySystem
 {
@@ -62,6 +63,10 @@ public sealed partial class WGPyramidSystem : EntitySystem
         public TimeSpan? CollapseStart;
         public float CollapseSeconds;
         public float Emit;
+
+        /// <summary>When it last flickered here, and whether its sprite is still settling from it.</summary>
+        public TimeSpan Flickered = TimeSpan.Zero;
+        public bool Settling;
     }
 
     public readonly List<Wave> Waves = new();
@@ -73,7 +78,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
     private readonly Dictionary<EntityUid, float> _charges = new();
     private readonly Dictionary<EntityUid, Vector2> _positions = new();
 
-    private const int MaxFragments = 1400;
+    private const int MaxFragments = 2400;
     private static readonly Color[] Palette =
     {
         Color.FromHex("#96dcd2"), Color.FromHex("#bee6a0"), Color.FromHex("#e8f2fc"), Color.FromHex("#78b4dc"),
@@ -81,10 +86,13 @@ public sealed partial class WGPyramidSystem : EntitySystem
     };
 
     // The pyramid's outline in metres in screen space, from the sprite: apex, base corners and the front corner.
-    private static readonly Vector2 Apex = new(0f, 10.5f);
-    private static readonly Vector2 Left = new(-10.5f, -6.5f);
-    private static readonly Vector2 Right = new(10.5f, -6.5f);
-    private static readonly Vector2 FrontCorner = new(0f, -9.5f);
+    internal static readonly Vector2 Apex = new(0f, 10.5f);
+    internal static readonly Vector2 Left = new(-10.5f, -6.5f);
+    internal static readonly Vector2 Right = new(10.5f, -6.5f);
+    internal static readonly Vector2 FrontCorner = new(0f, -9.5f);
+
+    /// <summary>Where each Pyramid on screen is, for whatever follows it.</summary>
+    public IReadOnlyDictionary<EntityUid, Vector2> Positions => _positions;
 
     private WGPyramidWaveOverlay _waveOverlay = default!;
     private WGPyramidWarpOverlay _warpOverlay = default!;
@@ -92,6 +100,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
     private WGPyramidFieldOverlay _fieldOverlay = default!;
     private WGPyramidImpactOverlay _impactOverlay = default!;
     private WGPyramidFragmentOverlay _fragmentOverlay = default!;
+    private WGPyramidRuptureOverlay _ruptureOverlay = default!;
 
     /// <summary>True with reduced motion: no tearing, swirling or shaking, fewer fragments.</summary>
     public bool Still;
@@ -102,6 +111,8 @@ public sealed partial class WGPyramidSystem : EntitySystem
         SubscribeNetworkEvent<WGPyramidWaveEvent>(OnWave);
         SubscribeNetworkEvent<WGPyramidBeamEvent>(OnBeam);
         SubscribeNetworkEvent<WGPyramidCollapseEvent>(OnCollapse);
+        SubscribeNetworkEvent<WGPyramidRuptureEvent>(OnRupture);
+        SubscribeNetworkEvent<WGPyramidFlickerEvent>(OnFlicker);
         SubscribeLocalEvent<WGPyramidMarkComponent, ComponentStartup>((uid, _, _) => MarkBirths[uid] = _timing.CurTime);
         SubscribeLocalEvent<WGPyramidMarkComponent, ComponentShutdown>((uid, _, _) => MarkBirths.Remove(uid));
         SubscribeLocalEvent<WGPyramidVisualsComponent, ComponentShutdown>((uid, _, _) =>
@@ -116,6 +127,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
         _fieldOverlay = new WGPyramidFieldOverlay(this);
         _impactOverlay = new WGPyramidImpactOverlay(this);
         _fragmentOverlay = new WGPyramidFragmentOverlay(this);
+        _ruptureOverlay = new WGPyramidRuptureOverlay(this);
         foreach (var overlay in Overlays())
         {
             _overlays.AddOverlay(overlay);
@@ -139,7 +151,10 @@ public sealed partial class WGPyramidSystem : EntitySystem
 
     private Overlay[] Overlays()
     {
-        return new Overlay[] { _fragmentOverlay, _beamOverlay, _fieldOverlay, _impactOverlay, _waveOverlay, _warpOverlay };
+        return new Overlay[]
+        {
+            _fragmentOverlay, _beamOverlay, _fieldOverlay, _impactOverlay, _ruptureOverlay, _waveOverlay, _warpOverlay,
+        };
     }
 
     /// <summary>How far a wave's front has run, in metres.</summary>
@@ -230,6 +245,8 @@ public sealed partial class WGPyramidSystem : EntitySystem
         Waves.RemoveAll(w => Front(w) > w.Event.Reach + WGPyramidMath.WaveWidth * 2f);
         Beams.RemoveAll(b => (now - b.Fired).TotalSeconds > WGPyramidMath.BeamSeconds);
         Impacts.RemoveAll(i => (now - i.Hit).TotalSeconds > WGPyramidMath.ImpactSeconds);
+        Ruptures.RemoveAll(r => (now - r.Opened).TotalSeconds > WGPyramidMath.RuptureSeconds);
+        Flickers.RemoveAll(f => (now - f.When).TotalSeconds > WGPyramidMath.FlickerSeconds);
 
         var eye = _eye.CurrentEye.Position;
         foreach (var wave in Waves)
@@ -249,6 +266,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
         }
 
         UpdatePyramids(frameTime, now);
+        UpdateMissiles(frameTime);
         UpdateFragments(frameTime);
     }
 
@@ -291,6 +309,8 @@ public sealed partial class WGPyramidSystem : EntitySystem
                 // Its fragments are dragged back in.
                 Implode(map.MapId, map.Position, (int) MathF.Ceiling(frameTime * (60 + 400 * u)));
             }
+
+            Settle(ent, state, now);
 
             // Flakes breathe off the hull and settle back, as in the reference; a few tear away and rise.
             state.Emit += frameTime * (Still ? 30f : 90f);
@@ -372,12 +392,12 @@ public sealed partial class WGPyramidSystem : EntitySystem
             Fragments.Add(fragment);
     }
 
-    private Fragment Make(MapId map, Vector2 at, Vector2 velocity, float life, float size)
+    private Fragment Make(MapId map, Vector2 at, Vector2 velocity, float life, float size, Color[]? palette = null)
     {
         return new Fragment
         {
             Map = map, Position = at, Velocity = velocity, Life = life, Size = size,
-            Angle = _random.NextFloat(0f, MathF.Tau), Spin = _random.NextFloat(-6f, 6f), Colour = _random.Pick(Palette),
+            Angle = _random.NextFloat(0f, MathF.Tau), Spin = _random.NextFloat(-6f, 6f), Colour = _random.Pick(palette ?? Palette),
         };
     }
 

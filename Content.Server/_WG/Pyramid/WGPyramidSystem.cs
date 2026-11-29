@@ -32,8 +32,9 @@ namespace Content.Server._WG.Pyramid;
 
 /// <summary>
 /// The Pyramid. Once in a long while it comes for a crewed ship that lingers in the Coda: it circles the ship like a
-/// warship, marks patches of its hull and lasers them, shoves off anything that closes in, and sends waves of warped
-/// space out to 400 m. It can be shot down or outrun, an EMP stalls it, and it collapses into chrome shards.
+/// warship, flickering from place to place, looses swarms of antimatter missiles at its hull and now and then marks
+/// patches of it and lasers them, shoves off anything that closes in, and sends waves of warped space out to 400 m.
+/// It can be shot down or outrun, an EMP stalls it, and it collapses into chrome shards.
 /// </summary>
 public sealed partial class WGPyramidSystem : EntitySystem
 {
@@ -58,6 +59,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
     public static readonly EntProtoId Proto = "WGPyramid";
     private static readonly EntProtoId MarkProto = "WGPyramidMark";
     private const int Lines = 12;
+    private const int SwarmLines = 6;
 
     /// <summary>
     /// A wave in flight. Who it has still to reach outlives the Pyramid that sent it; each player hears its sound as
@@ -94,6 +96,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
         ent.Comp.LastTarget = now;
         ent.Comp.NextWave = now;
         ent.Comp.NextBarrage = now + ent.Comp.BarrageEvery;
+        ent.Comp.NextFlicker = now + _random.Next(ent.Comp.FlickerMin, ent.Comp.FlickerMax);
         ent.Comp.Orbit = _random.Prob(0.5f) ? 1f : -1f;
     }
 
@@ -113,6 +116,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
         ent.Comp.StalledUntil = _timing.CurTime + ent.Comp.EmpStall;
         ClearMarks(ent.Comp);
         ent.Comp.Volley.Clear();
+        ent.Comp.SwarmLeft = 0;
         _popup.PopupEntity(Loc.GetString("wg-pyramid-stalled"), ent, PopupType.LargeCaution);
     }
 
@@ -135,6 +139,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
             _nextShake = now + TimeSpan.FromSeconds(0.5);
 
         UpdateWaves(now);
+        UpdateMissiles(frameTime, now);
         var query = EntityQueryEnumerator<WGPyramidComponent, TransformComponent, PhysicsComponent>();
         while (query.MoveNext(out var uid, out var pyramid, out var xform, out var body))
         {
@@ -157,7 +162,10 @@ public sealed partial class WGPyramidSystem : EntitySystem
             }
 
             if (look)
+            {
                 Look(ent, xform, now);
+                AlarmCrews(ent, xform);
+            }
 
             if (pyramid.Target == null && now - pyramid.LastTarget >= pyramid.LeaveAfter)
             {
@@ -165,8 +173,10 @@ public sealed partial class WGPyramidSystem : EntitySystem
                 continue;
             }
 
+            UpdateFlicker(ent, xform, body, now);
             Fly(ent, xform, body, frameTime);
             UpdateVolley(ent, xform, now);
+            UpdateSwarm(ent, xform, now);
             Bubble(ent, xform, frameTime);
             if (now >= pyramid.NextWave)
             {
@@ -179,10 +189,14 @@ public sealed partial class WGPyramidSystem : EntitySystem
                 if (now >= fireAt)
                     FireBarrage(ent, xform);
             }
-            else if (pyramid.Target is { } target && now >= pyramid.NextBarrage && !TerminatingOrDeleted(target)
-                     && InRange(target, xform, pyramid.FireRange))
+            else if (pyramid.Target is { } target && now >= pyramid.NextBarrage && pyramid.SwarmLeft == 0
+                     && !TerminatingOrDeleted(target) && InRange(target, xform, pyramid.FireRange))
             {
-                MarkBarrage(ent, target, now);
+                // Its lasers are the rare attack; most often it opens the rack.
+                if (_random.Prob(pyramid.LaserChance))
+                    MarkBarrage(ent, target, now);
+                else
+                    StartSwarm(ent, target, now);
             }
         }
     }
@@ -272,7 +286,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
         foreach (var (_, mob) in Aboard(grid))
             _popup.PopupEntity(Loc.GetString("wg-pyramid-arrive"), mob, mob, PopupType.LargeCaution);
 
-        PlayNear(Transform(grid), comp.Arrive, 900f, -6f);
+        PlayNear(Transform(grid), comp.Arrive, 900f, comp.ArriveVolume);
 
         Log.Info($"The Pyramid came for {ToPrettyString(grid)} at {at}.");
         return pyramid;
@@ -533,6 +547,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
     {
         ent.Comp.Spared.Add(grid);
         ent.Comp.Volley.RemoveAll(shot => shot.At.EntityId == grid);
+        ent.Comp.SwarmLeft = 0;
         ClearMarks(ent.Comp);
         ent.Comp.Target = null;
         ent.Comp.LastTarget = now - ent.Comp.LeaveAfter;
@@ -626,6 +641,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
         ent.Comp.Collapsing = _timing.CurTime;
         ClearMarks(ent.Comp);
         ent.Comp.Volley.Clear();
+        ent.Comp.SwarmLeft = 0;
         var xform = Transform(ent);
         var at = _transform.GetMapCoordinates(xform);
         RaiseNetworkEvent(new WGPyramidCollapseEvent(GetNetEntity(ent), at.MapId, at.Position,
