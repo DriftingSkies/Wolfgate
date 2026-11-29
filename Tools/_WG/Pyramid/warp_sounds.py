@@ -23,6 +23,7 @@ CRACKLE = os.path.join(AUDIO, "Effects", "tesla_consume.ogg")
 IMPACT = os.path.join(AUDIO, "_WG", "ShipShields", "impact_{}.ogg")
 LASER = os.path.join(OUT, "laser_fire.ogg")
 SEEING = os.path.join(AUDIO, "_WG", "Fragments", "seeing.ogg")
+LIMIT = "alimiter=limit=0.95:attack=2:release=40:level=disabled"
 
 
 def pitch(factor):
@@ -35,11 +36,12 @@ def wobble(speed):
     return f"flanger=delay=6:depth=8:regen=0:width=100:speed={speed}"
 
 
-def run(ffmpeg, name, inputs, graph, echoes, length, fade, squash=False):
+def run(ffmpeg, name, inputs, graph, echoes, length, fade, squash=False, loudness=None):
     """
     Renders a filter graph ending in [mix], adds echoes as (milliseconds, gain) pairs, trims and fades it, brings its
     loudest moment to just under full scale and encodes it. Squashed, it is compressed hard first so it stays loud
-    all the way through.
+    all the way through. Given a loudness in LUFS, it is pushed into a limiter until it measures that instead: the game
+    can't play a sound above full scale, so one that has to carry over others must be loud in the file.
     """
     command = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error"]
     for path in inputs:
@@ -64,7 +66,18 @@ def run(ffmpeg, name, inputs, graph, echoes, length, fade, squash=False):
                                 capture_output=True, text=True, check=True).stderr
         peak = float(re.search(r"max_volume: (-?[0-9.]+) dB", report).group(1))
         target = os.path.join(OUT, name)
-        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", raw, "-af", f"volume={-1.0 - peak}dB,alimiter=limit=0.95:level=disabled",
+        gain = -1.0 - peak
+        if loudness is not None:
+            # The limiter takes some loudness back, so the gain is raised until the limited sound measures right.
+            for _ in range(6):
+                measured = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", raw, "-af",
+                                           f"volume={gain}dB,{LIMIT},ebur128=framelog=quiet", "-f", "null", "-"],
+                                          capture_output=True, text=True, check=True).stderr
+                got = float(re.findall(r"I:\s+(-?[0-9.]+) LUFS", measured)[-1])
+                if abs(got - loudness) < 0.3:
+                    break
+                gain += loudness - got
+        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", raw, "-af", f"volume={gain}dB,{LIMIT}",
                         "-ac", "1", "-ar", str(RATE), "-c:a", "libvorbis", "-b:a", "96k", "-map_metadata", "-1", target], check=True)
     print("wrote", target)
 
@@ -148,23 +161,30 @@ def flicker(ffmpeg, name, start, low):
 
 def arrive(ffmpeg):
     """
-    The "seeing" announcement as the Pyramid's arrival: itself, an octave under itself, and its own opening backwards
-    as a run-up, all compressed flat so nothing of it sinks into the ambience.
+    The "seeing" announcement as the Pyramid's arrival: itself, an octave under itself, itself again overdriven in
+    the band a ship's hum doesn't fill, and its own opening backwards as a short run-up. It is mastered far louder
+    than the Pyramid's ambience, which it has to be heard over.
     """
     graph = (
-        f"[0:a]pan=mono|c0=0.5*c0+0.5*c1,asplit=3[a][b][c];"
-        f"[c]atrim=0:1.4,areverse,afade=t=in:d=1.0:curve=qua,volume=0.8[runup];"
-        f"[a]adelay=1300,volume=1.0[self];"
-        f"[b]{pitch(0.5)},flanger=delay=6:depth=5:regen=45:speed=0.3,adelay=1300,volume=0.8[under];"
-        "[runup][self][under]amix=inputs=3:duration=longest:normalize=0[mix]"
+        f"[0:a]pan=mono|c0=0.5*c0+0.5*c1,asplit=4[a][b][c][d];"
+        f"[c]atrim=0:1.0,areverse,afade=t=in:d=0.5:curve=tri,volume=1.0[runup];"
+        f"[a]adelay=900,volume=1.0[self];"
+        f"[b]{pitch(0.5)},flanger=delay=6:depth=5:regen=45:speed=0.3,adelay=900,volume=0.6[under];"
+        f"[d]highpass=f=700,lowpass=f=5000,volume=8,asoftclip=type=tanh,adelay=900,volume=0.7[edge];"
+        "[runup][self][under][edge]amix=inputs=4:duration=longest:normalize=0[mix]"
     )
-    run(ffmpeg, "arrive.ogg", [SEEING], graph, [(140, 0.35), (310, 0.25)], 10.5, 2.0, squash=True)
+    run(ffmpeg, "arrive.ogg", [SEEING], graph, [(140, 0.35), (310, 0.25)], 10.0, 2.0, squash=True, loudness=-8.0)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ffmpeg", default="ffmpeg")
+    parser.add_argument("--only", choices=["arrive"], help="make just this sound")
     args = parser.parse_args()
+    if args.only == "arrive":
+        arrive(args.ffmpeg)
+        return
+
     antimatter(args.ffmpeg, "antimatter1.ogg", EXPLOSION.format(1), 0.5)
     antimatter(args.ffmpeg, "antimatter2.ogg", EXPLOSION.format(3), 0.42)
     antimatter(args.ffmpeg, "antimatter3.ogg", EXPLOSION.format(5), 0.58)

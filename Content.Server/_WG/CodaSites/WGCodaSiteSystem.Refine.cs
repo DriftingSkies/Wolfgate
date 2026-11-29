@@ -41,8 +41,8 @@ public sealed partial class WGCodaSiteSystem
 
     private const string LampProto = "WGLighthouseLamp";
     private const string WaitingFigureProto = "WGWaitingFigure";
+    private static readonly string[] Attendants = { "WGHospiceAttendantSister", "WGHospiceAttendantOrderly" };
     private static readonly string[] ExoticMatter = { "WGExoticMatter", "WGMaterialExoticMatter" };
-    private static readonly string[] EchoWords = { "you", "here", "still", "again", "wrong", "home", "us", "never" };
 
     private readonly Dictionary<(NetUserId User, int Index), bool> _tended = new();
     private readonly Dictionary<EntityUid, (Vector2 At, TimeSpan Since)> _standing = new();
@@ -139,7 +139,7 @@ public sealed partial class WGCodaSiteSystem
     /// <summary>The keeper gives each visitor, once a round, a flare and a cup of something warm that calms the head.</summary>
     private void OnKeeperTouched(Entity<WGLighthouseKeeperComponent> ent, ref InteractHandEvent args)
     {
-        if (args.Handled || !TryComp<ActorComponent>(args.User, out var actor))
+        if (args.Handled || !TryComp<ActorComponent>(args.User, out var actor) || !IsVisitor(args.User))
             return;
 
         args.Handled = true;
@@ -182,9 +182,10 @@ public sealed partial class WGCodaSiteSystem
         }
         else
         {
-            // It catches at once and holds for what it was fed.
+            // It catches at once and holds for everything it was fed while failing.
             ent.Comp.NextSwitch = now;
-            ent.Comp.FedHold = gain;
+            var fed = (ent.Comp.FedHold ?? TimeSpan.Zero) + gain;
+            ent.Comp.FedHold = fed > ent.Comp.MaxAhead ? ent.Comp.MaxAhead : fed;
         }
 
         // A stack gives up one piece; a cell is used up whole.
@@ -217,6 +218,7 @@ public sealed partial class WGCodaSiteSystem
 
         if (nearest is { } attendant && best < 20f)
         {
+            _rotate.TryFaceCoordinates(attendant, _transform.GetWorldPosition(patient));
             _chat.TrySendInGameICMessage(attendant, Loc.GetString($"wg-codasite-hospice-attendant-{_random.Next(1, 5)}"),
                 InGameICChatType.Speak, false);
         }
@@ -331,9 +333,10 @@ public sealed partial class WGCodaSiteSystem
             cots.Add(at);
         }
 
+        // An attendant by each of two cots, on clear floor beside it, never in the wall the cot stands against.
         _random.Shuffle(cots);
-        foreach (var at in cots.Take(2))
-            Spawn("WGHospiceAttendant", at.Offset(new Vector2(1f, 0f)));
+        for (var i = 0; i < cots.Count && i < Attendants.Length; i++)
+            Spawn(Attendants[i], SafeSpot(cots[i].Offset(new Vector2(1f, 0f))));
 
         Log.Info($"The Hospice: sealed {edge.Count} edge tiles with {docks.Count} docks, made {cots.Count} cots.");
     }
@@ -432,7 +435,8 @@ public sealed partial class WGCodaSiteSystem
     private void OnGraveTended(Entity<WGGraveRockComponent> ent, ref InteractHandEvent args)
     {
         var dead = DeadThisRound();
-        if (args.Handled || ent.Comp.Index >= dead.Count || !TryComp<ActorComponent>(args.User, out var actor))
+        if (args.Handled || ent.Comp.Index >= dead.Count || !TryComp<ActorComponent>(args.User, out var actor)
+            || !IsVisitor(args.User))
             return;
 
         args.Handled = true;
@@ -452,8 +456,10 @@ public sealed partial class WGCodaSiteSystem
     /// <summary>A figure stands a few steps behind whoever was called, and is gone when they turn round to look.</summary>
     private void SendFigure(EntityUid mob, ICommonSession session)
     {
-        var at = Transform(mob).Coordinates.Offset(_random.NextAngle().ToVec() * _random.NextFloat(2f, 3.5f));
-        Spawn(WaitingFigureProto, at);
+        // On clear floor where there is any: never inside a wall, and not out past the hull of the ship they are on.
+        var at = SafeSpot(Transform(mob).Coordinates.Offset(_random.NextAngle().ToVec() * _random.NextFloat(2f, 3.5f)));
+        var figure = Spawn(WaitingFigureProto, at);
+        _rotate.TryFaceCoordinates(figure, _transform.GetWorldPosition(mob));
         _popup.PopupEntity(Loc.GetString("wg-codasite-waiting-behind"), mob, session, PopupType.MediumCaution);
     }
 
@@ -462,9 +468,10 @@ public sealed partial class WGCodaSiteSystem
     /// <summary>Words said aloud at the tower's mast go into the replays; words said aboard the Echo come back later.</summary>
     private void HeardAloud(EntitySpokeEvent args)
     {
-        if (!TryComp<ActorComponent>(args.Source, out var actor))
+        if (!TryComp<ActorComponent>(args.Source, out var actor) || !IsVisitor(args.Source))
             return;
 
+        Answer(args.Source, args.Message);
         var xform = Transform(args.Source);
         var here = _transform.GetWorldPosition(xform);
         var towers = EntityQueryEnumerator<WGBroadcastTowerComponent, TransformComponent>();
@@ -473,7 +480,9 @@ public sealed partial class WGCodaSiteSystem
             if (towerXform.MapID != xform.MapID || (_transform.GetWorldPosition(towerXform) - here).Length() > 3f)
                 continue;
 
-            RecordHeard(new WGHeardMessage(Name(args.Source), args.Message, _timing.CurTime, actor.PlayerSession.UserId));
+            // Escaped, as what comes over the radio already is: the replay is put straight into chat markup.
+            RecordHeard(new WGHeardMessage(Name(args.Source), Robust.Shared.Utility.FormattedMessage.EscapeText(args.Message),
+                _timing.CurTime, actor.PlayerSession.UserId));
             _popup.PopupEntity(Loc.GetString("wg-codasite-tower-took"), args.Source, actor.PlayerSession, PopupType.Small);
             break;
         }
@@ -519,7 +528,8 @@ public sealed partial class WGCodaSiteSystem
         switch (_random.Next(3))
         {
             case 0:
-                words[_random.Next(words.Count)] = _random.Pick(EchoWords);
+                if (KeyList("wg-codasite-echo-warp-words") is { Count: > 0 } stray)
+                    words[_random.Next(words.Count)] = _random.Pick(stray);
                 break;
             case 1 when words.Count > 2:
                 var a = _random.Next(words.Count);

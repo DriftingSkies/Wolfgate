@@ -232,9 +232,16 @@ public sealed partial class WGPyramidComponent : Component
     [DataField]
     public SoundSpecifier Arrive = new SoundPathSpecifier("/Audio/_WG/Pyramid/arrive.ogg");
 
-    /// <summary>How loud its arrival is aboard the ship it came for, in decibels: well over the ambience.</summary>
+    /// <summary>
+    /// How loud its arrival is aboard the ship it came for, in decibels. Nothing plays above 0: the sound is loud in
+    /// the file instead.
+    /// </summary>
     [DataField]
-    public float ArriveVolume = 9f;
+    public float ArriveVolume = 0f;
+
+    /// <summary>How long after it arrives its first wave goes out, so the ambience doesn't play over the arrival.</summary>
+    [DataField]
+    public TimeSpan FirstWave = TimeSpan.FromSeconds(10);
 
     /// <summary>How loud the rack opening is right beside it, in decibels.</summary>
     [DataField]

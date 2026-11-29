@@ -80,24 +80,10 @@ public sealed partial class WGCodaSiteSystem
             if (echo.Ambience != null && now >= echo.NextAmbience)
             {
                 echo.NextAmbience = now + echo.AmbienceEvery;
-                var aboard = Filter.Empty().AddPlayers(Players().Where(p => Transform(p.Mob).GridUid == grid).Select(p => p.Session));
+                // Ghosts looking on hear it too.
+                var aboard = Filter.Empty().AddPlayers(Watchers().Where(p => Transform(p.Mob).GridUid == grid).Select(p => p.Session));
                 _audio.PlayGlobal(echo.Ambience, aboard, false);
             }
-        }
-
-        var figures = EntityQueryEnumerator<WGEchoFigureComponent, TransformComponent>();
-        while (figures.MoveNext(out var figure, out var comp, out var xform))
-        {
-            if (now < comp.NextLine)
-                continue;
-
-            var near = Players().Any(p => Transform(p.Mob).MapUid == xform.MapUid
-                && (_transform.GetWorldPosition(p.Mob) - _transform.GetWorldPosition(xform)).Length() <= comp.Range);
-            if (!near)
-                continue;
-
-            comp.NextLine = now + TimeSpan.FromSeconds(_random.Next(45, 100));
-            _chat.TrySendInGameICMessage(figure, EchoLine(), InGameICChatType.Speak, false);
         }
 
         if (now >= _nextCrumble)
@@ -107,23 +93,15 @@ public sealed partial class WGCodaSiteSystem
         }
     }
 
-    /// <summary>A stale line from a shift years gone; now and then, a name from this round it shouldn't know.</summary>
-    private string EchoLine()
-    {
-        var names = DeadThisRound().Concat(Players().Select(p => Name(p.Mob))).Distinct().ToList();
-        if (names.Count > 0 && _random.Prob(0.2f))
-            return Loc.GetString("wg-codasite-echo-name", ("name", _random.Pick(names)));
-
-        return Loc.GetString($"wg-codasite-echo-line-{_random.Next(1, 11)}");
-    }
-
     /// <summary>Strips, darkens, cracks and litters the Echo, and puts its figures, boards and dead anchor in place.</summary>
     private void Decay(Entity<WGEchoStationComponent, MapGridComponent> grid)
     {
         var (uid, echo, gridComp) = grid;
         // It is not Central any more, whatever it remembers being.
         _meta.SetEntityName(uid, Loc.GetString($"wg-codasite-echo-grid-name-{_random.Next(1, EchoNames + 1)}"));
-        var posts = new List<EntityCoordinates>();
+        // Central can't be damaged; its Echo can. Taking this off lifts the Godmode it gave every fitting aboard.
+        RemComp<Content.Shared._Mono.GridGodModeComponent>(uid);
+        var posts = new List<(EntityCoordinates At, string Machine)>();
         var everything = GridEntities(uid);
 
         var blunt = _proto.Index<DamageTypePrototype>("Blunt");
@@ -149,10 +127,11 @@ public sealed partial class WGCodaSiteSystem
                 continue;
             }
             // Every machine with a window goes: no shopping, selling or broadcasting from the Echo.
-            if (HasComp<UserInterfaceComponent>(ent) && !HasComp<DoorComponent>(ent) && !HasComp<ItemComponent>(ent))
+            if (HasComp<UserInterfaceComponent>(ent) && !HasComp<DoorComponent>(ent) && !HasComp<ItemComponent>(ent)
+                && !IsSomeone(ent))
             {
                 if (xform.Anchored)
-                    posts.Add(xform.Coordinates);
+                    posts.Add((xform.Coordinates, proto));
                 QueueDel(ent);
                 continue;
             }
@@ -192,13 +171,12 @@ public sealed partial class WGCodaSiteSystem
             Spawn(_random.Pick(DebrisProtos), _map.GridTileToLocal(uid, gridComp, open[take]));
 
         _random.Shuffle(posts);
-        foreach (var post in posts.Take(echo.Echoes))
-            Spawn("WGEchoFigure", post);
-        foreach (var post in posts.Skip(echo.Echoes).Take(echo.Boards))
-            Spawn("WGEchoNewsBoard", post);
+        var taken = PlaceFigures(uid, gridComp, echo, posts);
+        foreach (var post in posts.Where((_, i) => !taken.Contains(i)).Take(echo.Boards))
+            Spawn("WGEchoNewsBoard", post.At);
 
         // The dead anchor stands in Central's anchor room, on the open tile nearest its beacon.
-        var anchorAt = posts.Count > 0 ? posts[0] : _map.GridTileToLocal(uid, gridComp, open.FirstOrDefault());
+        var anchorAt = posts.Count > 0 ? posts[0].At : _map.GridTileToLocal(uid, gridComp, open.FirstOrDefault());
         if (beacon is { } mark)
         {
             var near = _map.TileIndicesFor(uid, gridComp, mark);
@@ -217,6 +195,67 @@ public sealed partial class WGCodaSiteSystem
                 EnsureComp<WGEchoItemComponent>(item).Home = uid;
         }
         Log.Info($"The Echo decayed: {posts.Count} machines stripped, {echo.Flicker.Count} lights left flickering.");
+    }
+
+    /// <summary>A body or a ghost, played or not: people have windows of their own (stripping, an observer's menu).</summary>
+    private bool IsSomeone(EntityUid uid)
+    {
+        return HasComp<ActorComponent>(uid) || HasComp<Content.Shared.Mobs.Components.MobStateComponent>(uid)
+            || HasComp<Content.Shared.Ghost.GhostComponent>(uid);
+    }
+
+    /// <summary>
+    /// Stands the Echo's figures where its machines were: each kind of figure at a machine it would have worked, then
+    /// the rest wherever is left, on clear floor and apart from each other. Returns the posts used.
+    /// </summary>
+    private HashSet<int> PlaceFigures(EntityUid grid, MapGridComponent gridComp, WGEchoStationComponent echo,
+        List<(EntityCoordinates At, string Machine)> posts)
+    {
+        var personas = new List<(string Id, WGEchoFigureComponent Figure)>();
+        foreach (var proto in _proto.EnumeratePrototypes<Robust.Shared.Prototypes.EntityPrototype>())
+        {
+            if (!proto.Abstract && proto.TryGetComponent<WGEchoFigureComponent>(out var figure, EntityManager.ComponentFactory)
+                && figure.Persona)
+                personas.Add((proto.ID, figure));
+        }
+
+        var taken = new HashSet<int>();
+        var used = new Dictionary<string, int>();
+        var stands = new List<Vector2i>();
+        for (var pass = 0; pass < 2 && personas.Count > 0; pass++)
+        {
+            for (var i = 0; i < posts.Count && stands.Count < echo.Echoes; i++)
+            {
+                if (taken.Contains(i))
+                    continue;
+
+                var (at, machine) = posts[i];
+                // First, each kind once, at a machine that suits it; then whoever has been placed least.
+                var fits = pass == 0
+                    ? personas.Where(p => !used.ContainsKey(p.Id)
+                        && p.Figure.Posts.Any(word => machine.Contains(word, StringComparison.Ordinal))).ToList()
+                    : personas;
+                if (fits.Count == 0)
+                    continue;
+
+                var tile = _map.TileIndicesFor(grid, gridComp, at);
+                if (!TryFindStand(grid, gridComp, tile, 3, out var stand) || stands.Any(s => (s - stand).Length < echo.Spacing))
+                    continue;
+
+                var least = fits.Min(p => used.GetValueOrDefault(p.Id));
+                var pick = _random.Pick(fits.Where(p => used.GetValueOrDefault(p.Id) == least).ToList());
+                var spawned = Spawn(pick.Id, _map.GridTileToLocal(grid, gridComp, stand));
+                // It works at a machine that is no longer there.
+                if (TryComp<WGCodaRoutineComponent>(spawned, out var routine))
+                    routine.Faces = at;
+
+                used[pick.Id] = least + 1;
+                stands.Add(stand);
+                taken.Add(i);
+            }
+        }
+
+        return taken;
     }
 
     private void OnNewsExamined(Entity<WGEchoNewsBoardComponent> ent, ref ExaminedEvent args)

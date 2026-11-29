@@ -261,11 +261,11 @@ public sealed partial class WGCodaSiteSystem
             ("fontSize", 12),
             ("verb", Loc.GetString("chat-speech-verb-default")),
             ("channel", $"\\[{channel.LocalizedName}\\]"),
-            ("name", speaker),
+            ("name", Robust.Shared.Utility.FormattedMessage.EscapeText(speaker)),
             ("languageColor", channel.Color),
             ("message", text));
         var clients = new List<Robust.Shared.Network.INetChannel>();
-        foreach (var (session, mob) in Players())
+        foreach (var (session, mob) in Watchers())
         {
             if (InCoda(mob))
                 clients.Add(session.Channel);

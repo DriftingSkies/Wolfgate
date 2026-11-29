@@ -84,8 +84,11 @@ Caelestinus Central itself, loaded a second time far out in the Coda and decayed
   - Flesh knots take root in its halls and spread corruption.
   - Windows are cracked; its docks stand open to vacuum, so the arms seal themselves off.
   - Scrap, glass, cobwebs and bones lie about.
-- **The echoes:** pale figures stand where the consoles were, going through the motions of a shift years gone. When
-  players are near they say stale lines. Now and then one uses a name from this round, which it shouldn't know.
+- **The echoes:** pale figures stand where the consoles were, going through the motions of a shift years gone. There
+  are twelve trades, each dressed for it and stood where a machine of its trade was: a barkeep where the booze
+  dispenser stood, a teller at the bank terminal, a shopper at a vending machine. Each works at the machine that is
+  gone, drifts a few steps off and comes back. When players are near they say their trade's stale lines. Now and then
+  one uses a name from this round, which it shouldn't know. They never turn to look at anyone.
 - **The archive:** noticeboards carry this round's dead as news from long ago.
 - **The dead anchor:** a dead copy of Central's anchor stands where Central's own does, and twitches whenever a real
   anchor falls, pressing Drift on everyone aboard.
@@ -101,8 +104,13 @@ from the game's map renderer.
 
 ## Decisions taken without the user
 
-- The keeper and the Hospice attendants are passive NPCs with no AI: they stand where they are mapped. The keeper
-  speaks, and moves only when a sleeper wakes.
+- The sites' people are passive and can't be hurt, and have no NPC AI. Their rounds are walked by the site system itself
+  rather than by the game's pathfinder, for two reasons: it chooses every tile they step on, so none can walk out of
+  a dock or off the hull; and an active NPC counts as crew, which would make every site a crewed grid to the Lattice.
+  The cost is that they walk in straight lines along the tile grid and pass through anyone standing in their way.
+- The Hospice's attendants were Choir choristers with a cleaver drawn on. They are now dressed people (a sister in a
+  nun's robe, an orderly in a surgical gown), which fits "they never lift a hand".
+- The keeper's hood hides a face, so the sites' people have no identity to hide: they are always seen by name.
 - The Last Anchor's failure adds Drift directly, rather than scaling every Drift gain in range. That keeps it inside
   this module.
 - The Graveyard Field's Drift goes to the player nearest a rock when it breaks, since a rock doesn't know who broke it.

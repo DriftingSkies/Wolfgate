@@ -94,7 +94,7 @@ public sealed partial class WGPyramidSystem : EntitySystem
     {
         var now = _timing.CurTime;
         ent.Comp.LastTarget = now;
-        ent.Comp.NextWave = now;
+        ent.Comp.NextWave = now + ent.Comp.FirstWave;
         ent.Comp.NextBarrage = now + ent.Comp.BarrageEvery;
         ent.Comp.NextFlicker = now + _random.Next(ent.Comp.FlickerMin, ent.Comp.FlickerMax);
         ent.Comp.Orbit = _random.Prob(0.5f) ? 1f : -1f;

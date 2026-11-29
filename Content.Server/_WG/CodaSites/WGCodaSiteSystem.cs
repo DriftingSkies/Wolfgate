@@ -81,6 +81,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         _dead.Clear();
         ResetFear();
         ResetRefine();
+        ResetRoutines();
     }
 
     private void OnMobStateChanged(MobStateChangedEvent args)
@@ -100,6 +101,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
     {
         base.Update(frameTime);
         var now = _timing.CurTime;
+        Walk(frameTime, now);
         if (now >= _nextPlacement)
         {
             _nextPlacement = now + TimeSpan.FromSeconds(10);
@@ -116,6 +118,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         UpdateFear(now);
         UpdateEcho(now);
         UpdateRefine(now);
+        UpdateRoutines(now);
     }
 
     /// <summary>How many times a site is tried before it is given up on for the round.</summary>
@@ -247,13 +250,34 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         return true;
     }
 
+    /// <summary>
+    /// Every player with a living body. Ghosts and admin observers are nobody to the sites: nothing aboard sees,
+    /// hears, follows, calls or presses on them.
+    /// </summary>
     private IEnumerable<(ICommonSession Session, EntityUid Mob)> Players()
+    {
+        foreach (var (session, mob) in Watchers())
+        {
+            if (IsVisitor(mob))
+                yield return (session, mob);
+        }
+    }
+
+    /// <summary>Everyone looking on, ghosts included: for what is only played to them, never for what a site does.</summary>
+    private IEnumerable<(ICommonSession Session, EntityUid Mob)> Watchers()
     {
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is { } mob)
                 yield return (session, mob);
         }
+    }
+
+    /// <summary>Someone a site takes notice of: a living body, not a ghost or an admin observer.</summary>
+    private bool IsVisitor(EntityUid mob)
+    {
+        return !HasComp<Content.Shared.Ghost.GhostComponent>(mob) && HasComp<Content.Shared.Mobs.Components.MobStateComponent>(mob)
+            && !_mobState.IsDead(mob);
     }
 
     // The Lighthouse.
@@ -284,31 +308,6 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
                     KeeperGreets(grid, mob, session);
             }
         }
-
-        var keepers = EntityQueryEnumerator<WGLighthouseKeeperComponent, TransformComponent>();
-        while (keepers.MoveNext(out var keeper, out var comp, out var xform))
-        {
-            if (now < comp.NextLine)
-                continue;
-
-            var near = Players().Any(p => Transform(p.Mob).MapUid == xform.MapUid
-                && (_transform.GetWorldPosition(p.Mob) - _transform.GetWorldPosition(xform)).Length() <= comp.Range);
-            if (!near)
-                continue;
-
-            comp.NextLine = now + TimeSpan.FromSeconds(_random.Next(50, 90));
-            _chat.TrySendInGameICMessage(keeper, KeeperLine(), InGameICChatType.Speak, false);
-        }
-    }
-
-    /// <summary>Something the keeper says: mostly ordinary, sometimes not quite right.</summary>
-    private string KeeperLine()
-    {
-        var dead = DeadThisRound();
-        if (dead.Count > 0 && _random.Prob(0.3f))
-            return Loc.GetString("wg-codasite-keeper-asks", ("name", _random.Pick(dead)));
-
-        return Loc.GetString($"wg-codasite-keeper-line-{_random.Next(1, 9)}");
     }
 
     private void KeeperGreets(EntityUid grid, EntityUid sleeper, ICommonSession session)
@@ -319,7 +318,11 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
             if (xform.GridUid != grid)
                 continue;
 
-            _transform.SetCoordinates(keeper, Transform(sleeper).Coordinates.Offset(new Vector2(0f, 1f)));
+            // He leaves his round to stand by the bed, on clear floor, and takes it up again from there.
+            if (TryComp<WGCodaRoutineComponent>(keeper, out var routine))
+                Halt((keeper, routine));
+            _transform.SetCoordinates(keeper, SafeSpot(Transform(sleeper).Coordinates.Offset(new Vector2(0f, 1f)), 2));
+            _rotate.TryFaceCoordinates(keeper, _transform.GetWorldPosition(sleeper));
             _chat.TrySendInGameICMessage(keeper, Loc.GetString("wg-codasite-keeper-woke"), InGameICChatType.Whisper, false);
             _popup.PopupEntity(Loc.GetString("wg-codasite-keeper-standing"), sleeper, session, PopupType.MediumCaution);
             return;
@@ -337,6 +340,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
             if (anchor.NextSwitch == TimeSpan.Zero)
             {
                 anchor.NextSwitch = now + anchor.HoldTime;
+                _receiver.SetNeedsPower(uid, !anchor.Holding, receiver);
                 continue;
             }
 
@@ -365,7 +369,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         }
     }
 
-    /// <summary>Lights on a site's grid go out while its anchor fails.</summary>
+    /// <summary>A site's own light fittings go out while its anchor fails. Lights visitors bring are theirs.</summary>
     private void SetSiteLights(EntityUid? grid, bool on)
     {
         if (grid == null)
@@ -374,7 +378,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         var lights = EntityQueryEnumerator<Robust.Server.GameObjects.PointLightComponent, TransformComponent>();
         while (lights.MoveNext(out var uid, out _, out var xform))
         {
-            if (xform.GridUid == grid && !HasComp<WGLastAnchorComponent>(uid))
+            if (xform.ParentUid == grid && xform.Anchored && !HasComp<WGLastAnchorComponent>(uid))
                 _light.SetEnabled(uid, on);
         }
     }

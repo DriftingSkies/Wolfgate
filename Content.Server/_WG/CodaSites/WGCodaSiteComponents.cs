@@ -33,13 +33,10 @@ public sealed partial class WGLighthouseComponent : Component
     public TimeSpan NextBlink;
 }
 
-/// <summary>The Lighthouse's keeper: polite, and wrong in small ways.</summary>
+/// <summary>The Lighthouse's keeper: polite, and wrong in small ways. His round and talk are his WGCodaRoutine.</summary>
 [RegisterComponent]
 public sealed partial class WGLighthouseKeeperComponent : Component
 {
-    [DataField]
-    public float Range = 7f;
-
     /// <summary>What the keeper gives each visitor once a round.</summary>
     [DataField]
     public Robust.Shared.Prototypes.EntProtoId Gift = "Flare";
@@ -50,9 +47,6 @@ public sealed partial class WGLighthouseKeeperComponent : Component
 
     [ViewVariables]
     public HashSet<Robust.Shared.Network.NetUserId> Given = new();
-
-    [ViewVariables]
-    public TimeSpan NextLine;
 }
 
 /// <summary>The Last Anchor: holds for a while, fails for a while, and presses Drift on everyone near while it fails.</summary>
@@ -215,6 +209,10 @@ public sealed partial class WGEchoStationComponent : Component
     [DataField]
     public int Echoes = 12;
 
+    /// <summary>The fewest tiles between two figures, so they don't stand in a row.</summary>
+    [DataField]
+    public float Spacing = 4f;
+
     [DataField]
     public int Boards = 3;
 
@@ -242,15 +240,20 @@ public sealed partial class WGEchoStationComponent : Component
     public TimeSpan NextAmbience;
 }
 
-/// <summary>One of the Echo's figures, going through the motions of a shift years gone.</summary>
+/// <summary>
+/// One of the Echo's figures, going through the motions of a shift years gone. Its round and talk are its
+/// WGCodaRoutine.
+/// </summary>
 [RegisterComponent]
 public sealed partial class WGEchoFigureComponent : Component
 {
+    /// <summary>Whether the Echo places this figure as it decays.</summary>
     [DataField]
-    public float Range = 8f;
+    public bool Persona;
 
-    [ViewVariables]
-    public TimeSpan NextLine;
+    /// <summary>Words in the names of the machines it would have worked at: it is put where one stood.</summary>
+    [DataField]
+    public List<string> Posts = new();
 }
 
 /// <summary>A noticeboard in the Echo, carrying this round's dead as news from long ago.</summary>

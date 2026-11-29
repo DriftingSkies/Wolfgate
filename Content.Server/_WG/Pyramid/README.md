@@ -7,8 +7,9 @@ depth). That only starts 45 minutes into the round, at most one comes per round,
 `Resources/Prototypes/_WG/Pyramid/pyramid.yml`. Admins: `wgpyramid summon|collapse`, and `wgpyramid swarm|lasers|flicker` to make one attack or move now; a summoned
 one hunts its grid whoever is aboard and attacks every other grid in range too, until it breaks off.
 
-- **Arrives** 650 m out with a warning to the crew and its arrival sound, `arrive.ogg`, at +9 dB aboard the ship it
-  came for (`arriveVolume`), well over the ambience.
+- **Arrives** 650 m out with a warning to the crew and its arrival sound, `arrive.ogg`, at full volume aboard the ship it
+  came for. The file is mastered about 4 LU over the ambience (a sound can't be played above 0 dB), and the first
+  wave, which carries the ambience, waits ten seconds (`firstWave`) so it doesn't play over it.
 - **On scanners** it has its own signature (`RadarBlipShape.WGPyramid`, drawn by `ShuttleNavControl.Pyramid.cs`): an
   eye in a triangle that stutters and is sometimes read upside down, broken rings that never close, echoes of it
   where it isn't, and a slipped row of static.

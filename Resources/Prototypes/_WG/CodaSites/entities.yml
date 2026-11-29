@@ -1,7 +1,8 @@
-# The Coda sites' people and fittings. Names are in Locale/en-US/_WG/CodaSites/codasites.ftl; behaviour is
-# WGCodaSiteSystem's.
+# The Coda sites' people and fittings. Names and everything said are in Locale/en-US/_WG/CodaSites/codasites.ftl;
+# behaviour is WGCodaSiteSystem's. Each person's round (WGCodaRoutine) is a list of stops kept in order: "at" is the
+# furniture to stand beside, and a stop without one is their own post, or anywhere near it with "wander".
 
-# The Lighthouse's keeper: he stands his post, speaks, and can't be hurt.
+# The Lighthouse's keeper: he keeps his round from tea to lamp to dock, greets and answers, and can't be hurt.
 - type: entity
   parent: MobHuman
   id: WGLighthouseKeeper
@@ -13,17 +14,120 @@
   - type: NpcFactionMember
     factions:
     - Passive
+  - type: WGCodaRoutine
+    lines: wg-codasite-keeper-line
+    nameLines: wg-codasite-keeper-asks
+    nameChance: 0.3
+    greets: wg-codasite-keeper-greets
+    hurt: wg-codasite-keeper-hurt
+    answers: wg-codasite-keeper-says
+    # What he can be asked about. Where what was said fits two equally, the earlier one is taken.
+    topics: [ whoyou, knowme, dying, wayhome, howare, rude, sorry, lastanchor, builders, lattice, drones, kyphrus,
+      charts, coda, monolith, song, remade, choir, hospice, pyramid, central, bench, survey, exotic, waiting, tower,
+      graveyard, orchard, carcinoma, relief, garb, flare, round, food, ship, stay, lightout, drift, fear, dreams,
+      door, tide, stars, book, cat, harrow, escape, jump, faith, reavers, ads, envoy, hives, crocus, worlds,
+      weapons, smile, secret, visitors, joke, money, light, tea, others, name, years, leave, dead, sleep, anchor,
+      help, thanks, hello ]
+    keeps: true
+    roam: 20
+    minPause: 50
+    maxPause: 90
+    stops:
+    - at: [ TableWood ]
+      emotes: wg-codasite-keeper-tea-does
+      lines: wg-codasite-keeper-tea-line
+      minStay: 25
+      maxStay: 45
+    - at: [ BookshelfFilled ]
+      emotes: wg-codasite-keeper-log-does
+      lines: wg-codasite-keeper-log-line
+    - at: [ AirlockGlassShuttle ]
+      emotes: wg-codasite-keeper-dock-does
+      lines: wg-codasite-keeper-dock-line
+    - at: [ WGCodaBrazier ]
+      emotes: wg-codasite-keeper-lamp-does
+      lines: wg-codasite-keeper-lamp-line
+      minStay: 25
+      maxStay: 45
+    - at: [ WGLatticeStationAnchor ]
+      emotes: wg-codasite-keeper-anchor-does
+      lines: wg-codasite-keeper-anchor-line
+    - at: [ WGCodaLanternPost ]
+      emotes: wg-codasite-keeper-lantern-does
+      lines: wg-codasite-keeper-lantern-line
+    - at: [ Bed ]
+      emotes: wg-codasite-keeper-beds-does
+      lines: wg-codasite-keeper-beds-line
 
-# The Hospice's attendants: Choir, and they never lift a hand.
+# The Hospice's attendants: Choir, and they never lift a hand. They do their rounds of the cots, an occupied one first.
 - type: entity
-  parent: WGMobChoirist
+  parent: MobHuman
   id: WGHospiceAttendant
   components:
   - type: WGHospiceAttendant
+  - type: Loadout
+    prototypes: [ WGHospiceSisterGear ]
   - type: Godmode
   - type: NpcFactionMember
     factions:
     - Passive
+  - type: WGCodaRoutine
+    lines: wg-codasite-sister-line
+    greets: wg-codasite-sister-greets
+    hurt: wg-codasite-sister-hurt
+    exchange: wg-codasite-hospice-talk
+    answers: wg-codasite-sister-says
+    topics: [ hello, price, choir, heal, leave, name, patients, thanks ]
+    keeps: true
+    roam: 30
+    stops:
+    - at: [ WGHospiceCot ]
+      emotes: wg-codasite-sister-cot-does
+      lines: wg-codasite-sister-cot-line
+    - at: [ SmartFridgeMedical, ShelfChemistryChemistrySecure, ChemMasterFilled ]
+      emotes: wg-codasite-sister-stores-does
+      lines: wg-codasite-sister-stores-line
+    - at: [ WGHospiceCot ]
+      emotes: wg-codasite-sister-cot-does
+      lines: wg-codasite-sister-cot-line
+    - at: [ SinkEmpty ]
+      emotes: wg-codasite-sister-sink-does
+    - wander: true
+      emotes: wg-codasite-sister-wander-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGHospiceAttendant
+  id: WGHospiceAttendantSister
+
+- type: entity
+  parent: WGHospiceAttendant
+  id: WGHospiceAttendantOrderly
+  components:
+  - type: Loadout
+    prototypes: [ WGHospiceOrderlyGear ]
+  - type: WGCodaRoutine
+    lines: wg-codasite-orderly-line
+    greets: wg-codasite-orderly-greets
+    hurt: wg-codasite-orderly-hurt
+    answers: wg-codasite-orderly-says
+    stops:
+    - at: [ WGHospiceCot ]
+      emotes: wg-codasite-orderly-cot-does
+      lines: wg-codasite-orderly-cot-line
+    - at: [ JanitorialTrolley, CrateTrashCartJani ]
+      emotes: wg-codasite-orderly-cart-does
+    - at: [ WGHospiceCot ]
+      emotes: wg-codasite-orderly-cot-does
+      lines: wg-codasite-orderly-cot-line
+    - at: [ CMFilingcabinetDouble, CMFilingcabinetChestdrawerDouble ]
+      emotes: wg-codasite-orderly-files-does
+      lines: wg-codasite-orderly-files-line
+    - wander: true
+      emotes: wg-codasite-orderly-wander-does
+      minStay: 8
+      maxStay: 20
 
 - type: entity
   parent: MedicalBed
@@ -150,7 +254,8 @@
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
 
-# The Echo Station.
+# The Echo Station. Its figures don't see anyone: they work at a machine that is gone, drift off a few steps and come
+# back. Each kind below is stood where a machine it would have used was stripped out ("posts": words in its name).
 - type: entity
   parent: MobHuman
   id: WGEchoFigure
@@ -164,6 +269,262 @@
     - Passive
   - type: Sprite
     color: "#b8c4d8a0"
+  - type: WGCodaRoutine
+    lines: wg-codasite-echo-line
+    nameLines: wg-codasite-echo-name
+    nameChance: 0.2
+    namesLiving: true
+    notices: false
+    range: 8
+    maxPause: 100
+    stops:
+    - emotes: wg-codasite-echo-work-does
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureDockmaster
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearDockmaster, WGEchoGearQuartermaster ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Shuttle, Radar, Dock ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-dockmaster-does
+      lines: wg-codasite-echo-dockmaster-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureClerk
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearClerk, WGEchoGearRegistrar ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Shipyard, Market, Pallet, Cargo, Contract, Bounty, StationRecords, ComputerId ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-clerk-does
+      lines: wg-codasite-echo-clerk-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureTeller
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearTeller ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Bank, ATM, SafetyDeposit ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-teller-does
+      lines: wg-codasite-echo-teller-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureShopper
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearShopper, WGEchoGearShopperScarf ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Vending ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-shopper-does
+      lines: wg-codasite-echo-shopper-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureBarkeep
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearBarkeep, WGEchoGearBarkeepVest ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Booze, Soda, Jukebox, Barista, Coffee ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-barkeep-does
+      lines: wg-codasite-echo-barkeep-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureCook
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearCook ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Microwave, Chef, Dinnerware, Kitchen ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-cook-does
+      lines: wg-codasite-echo-cook-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureMedic
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearDoctor, WGEchoGearParamedic ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Medical, Cloning, Cryo, Chem, BodyScanner ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-medic-does
+      lines: wg-codasite-echo-medic-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureEngineer
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearEngineer, WGEchoGearAtmos ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Power, Solar, Alert, AirAlarm, Substation, Thermo, Lathe ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-engineer-does
+      lines: wg-codasite-echo-engineer-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureOfficer
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearGuard, WGEchoGearOfficer ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Criminal, Surveillance, Sec, Military ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-officer-does
+      lines: wg-codasite-echo-officer-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureJanitor
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearJanitor ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Cleaner, Jani ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-janitor-does
+      lines: wg-codasite-echo-janitor-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureTraveller
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearTraveller, WGEchoGearWinter, WGEchoGearDetective ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ StationMap, Television, Weather ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-traveller-does
+      lines: wg-codasite-echo-traveller-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
+
+- type: entity
+  parent: WGEchoFigure
+  id: WGEchoFigureAnnouncer
+  components:
+  - type: Loadout
+    prototypes: [ WGEchoGearAnnouncer, WGEchoGearOperator ]
+  - type: WGEchoFigure
+    persona: true
+    posts: [ Comms, MassMedia, Fax, Intercom, Telecom ]
+  - type: WGCodaRoutine
+    stops:
+    - emotes: wg-codasite-echo-announcer-does
+      lines: wg-codasite-echo-announcer-line
+      minStay: 25
+      maxStay: 50
+    - wander: true
+      emotes: wg-codasite-echo-drift-does
+      minStay: 8
+      maxStay: 20
 
 - type: entity
   parent: NoticeBoard
@@ -200,14 +561,206 @@
         - LowImpassable
   - type: WGEchoAnchor
 
-# What the site NPCs wear. The Echo's figures wear plain station clothes, no tools: it all crumbles if taken away.
+# What the site NPCs wear. The keeper's and the attendants' clothes can't be taken off them. The Echo's figures wear
+# the clothes of their trade, no tools: it all crumbles if taken away.
+
+# The keeper: the full Divine Archer garb under an Antique Short Cloak.
 - type: startingGear
   id: WGLighthouseKeeperGear
   equipment:
-    jumpsuit: ClothingUniformJumpsuitColorBlack
-    outerClothing: ClothingOuterCoatTrench
+    jumpsuit: WGMeridianClothingUnderRankCivilianChaplainDivineArcher
+    outerClothing: WGMeridianClothingSuitHoodedChaplainHoodieDivineArcher
+    head: WGMeridianClothingHeadHoodedChaplainHoodDivineArcher
+    gloves: WGMeridianClothingGlovesDivineArcher
+    shoes: WGMeridianClothingShoesDivineArcher
+    neck: WGMeridianClothingNeckGreyscaled
+
+- type: startingGear
+  id: WGHospiceSisterGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorWhite
+    outerClothing: ClothingOuterNunRobe
+    head: ClothingHeadHatHoodNunHood
+    gloves: ClothingHandsGlovesLatex
+    shoes: ClothingShoesColorWhite
+
+- type: startingGear
+  id: WGHospiceOrderlyGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorWhite
+    outerClothing: WGMeridianClothingSuitToggleLabcoatNovaSurgicalGown
+    head: ClothingHeadHatSurgcapBlue
+    mask: ClothingMaskSterile
+    gloves: ClothingHandsGlovesLatex
+    shoes: ClothingShoesColorWhite
+
+- type: startingGear
+  id: WGWaitingFigureGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitLawyerBlack
+    neck: ClothingNeckTieRed
+    gloves: ClothingHandsGlovesColorBlack
+    shoes: ClothingShoesColorBlack
+
+- type: startingGear
+  id: WGEchoGearDockmaster
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCargo
+    outerClothing: ClothingOuterVestHazard
+    head: ClothingHeadHatHardhatYellow
+    gloves: ClothingHandsGlovesColorBlack
+    shoes: ClothingShoesBootsWork
+
+- type: startingGear
+  id: WGEchoGearQuartermaster
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitQM
+    outerClothing: ClothingOuterWinterCargo
+    head: ClothingHeadHatCargosoft
+    shoes: ClothingShoesBootsWork
+
+- type: startingGear
+  id: WGEchoGearClerk
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitLibrarian
+    eyes: ClothingEyesGlasses
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGEchoGearRegistrar
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitHoP
+    neck: ClothingNeckTieRed
+    shoes: ClothingShoesColorBrown
+
+- type: startingGear
+  id: WGEchoGearTeller
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitLawyerBlack
+    neck: ClothingNeckTieRed
+    head: ClothingHeadHatBowlerHat
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGEchoGearShopper
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCasualBlue
+    outerClothing: ClothingOuterCoatBomber
+    shoes: ClothingShoesColorBrown
+
+- type: startingGear
+  id: WGEchoGearShopperScarf
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtColorGrey
+    neck: ClothingNeckScarfStripedRed
+    shoes: ClothingShoesColorBlack
+
+- type: startingGear
+  id: WGEchoGearBarkeep
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitBartender
+    outerClothing: ClothingOuterApronBar
+    shoes: ClothingShoesColorBlack
+
+- type: startingGear
+  id: WGEchoGearBarkeepVest
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitBartender
+    outerClothing: ClothingOuterVest
+    head: ClothingHeadHatBowlerHat
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGEchoGearCook
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitChef
+    outerClothing: ClothingOuterApronChef
+    head: ClothingHeadHatChef
+    shoes: ClothingShoesColorBlack
+
+- type: startingGear
+  id: WGEchoGearDoctor
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitMedicalDoctor
+    outerClothing: ClothingOuterCoatLab
+    mask: ClothingMaskSterile
+    gloves: ClothingHandsGlovesLatex
+    shoes: ClothingShoesColorWhite
+
+- type: startingGear
+  id: WGEchoGearParamedic
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitParamedic
+    outerClothing: ClothingOuterWinterMed
+    head: ClothingHeadHatParamedicsoft
+    shoes: ClothingShoesColorWhite
+
+- type: startingGear
+  id: WGEchoGearEngineer
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitEngineering
+    outerClothing: ClothingOuterVestHazard
+    head: ClothingHeadHatHardhatOrange
+    eyes: ClothingEyesGlassesMeson
+    belt: ClothingBeltUtility
+    shoes: ClothingShoesBootsWork
+
+- type: startingGear
+  id: WGEchoGearAtmos
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitAtmos
+    outerClothing: ClothingOuterWinterEngi
+    head: ClothingHeadHatWelding
+    shoes: ClothingShoesBootsWork
+
+- type: startingGear
+  id: WGEchoGearGuard
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitSec
+    head: ClothingHeadHatBeretSecurity
+    gloves: ClothingHandsGlovesColorBlack
     shoes: ClothingShoesBootsJack
-    head: ClothingHeadHatCapcap
+
+- type: startingGear
+  id: WGEchoGearJanitor
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitJanitor
+    head: ClothingHeadHatPurplesoft
+    gloves: ClothingHandsGlovesColorPurple
+    shoes: ClothingShoesGaloshes
+
+- type: startingGear
+  id: WGEchoGearTraveller
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorGrey
+    outerClothing: ClothingOuterCoatTrench
+    head: ClothingHeadHatFedoraBrown
+    neck: ClothingNeckScarfStripedBlue
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGEchoGearDetective
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitDetective
+    outerClothing: ClothingOuterCoatDetective
+    head: ClothingHeadHatFedoraGrey
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGEchoGearAnnouncer
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitReporter
+    head: ClothingHeadHatBeret
+    ears: ClothingHeadsetGrey
+    shoes: ClothingShoesColorBlack
+
+- type: startingGear
+  id: WGEchoGearOperator
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlue
+    eyes: ClothingEyesGlasses
+    ears: ClothingHeadsetGrey
+    shoes: ClothingShoesColorBlack
 
 - type: startingGear
   id: WGEchoGearGrey
@@ -258,11 +811,20 @@
     maxDistance: 40000
     visibleFromOtherGrids: true
 
-# The figure the Waiting Room sends: it stands behind whoever was called, then is gone.
+# The figure the Waiting Room sends: it stands behind whoever was called, says its piece, then is gone.
 - type: entity
   parent: WGEchoFigure
   id: WGWaitingFigure
   categories: [ HideSpawnMenu ]
   components:
+  - type: Loadout
+    prototypes: [ WGWaitingFigureGear ]
   - type: TimedDespawn
     lifetime: 25
+  - type: WGCodaRoutine
+    lines: wg-codasite-waiting-figure-line
+    nameChance: 0
+    range: 6
+    minPause: 7
+    maxPause: 11
+    stops: []
