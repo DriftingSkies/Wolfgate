@@ -337,6 +337,7 @@ public sealed class CodaSitesTest
         {
             Assert.That(em.GetComponent<WGCodaRoutineComponent>(keeper).Met, Does.Contain(user), "The keeper didn't greet a visitor.");
             // Whispered, it isn't said to him.
+            Beside();
             chat.TrySendInGameICMessage(player, "Who built the pillars?", Content.Shared.Chat.InGameICChatType.Whisper, false);
         });
         await pair.RunSeconds(4f);
@@ -345,6 +346,7 @@ public sealed class CodaSitesTest
         {
             Assert.That(em.GetComponent<WGCodaRoutineComponent>(keeper).Thread.ContainsKey(user), Is.False, "The keeper answered a whisper.");
             // "who" alone would be his name; "who built" and "pillars" make it the builders.
+            Beside();
             chat.TrySendInGameICMessage(player, "Who built the pillars?", Content.Shared.Chat.InGameICChatType.Speak, false);
         });
         await pair.RunSeconds(4f);
@@ -355,6 +357,7 @@ public sealed class CodaSitesTest
             Assert.That(routine.Thread.TryGetValue(user, out var thread) ? thread.Topic : null, Is.EqualTo("builders"),
                 "The keeper took the wrong topic.");
             Assert.That(routine.Told[(user, "builders")], Is.EqualTo(1));
+            Beside();
             chat.TrySendInGameICMessage(player, "Why?", Content.Shared.Chat.InGameICChatType.Speak, false);
         });
         await pair.RunSeconds(4f);
@@ -366,6 +369,13 @@ public sealed class CodaSitesTest
         });
 
         await pair.CleanReturnAsync();
+
+        // He walks his round between lines; the visitor keeps within earshot.
+        void Beside()
+        {
+            server.System<SharedTransformSystem>().SetCoordinates(player,
+                em.GetComponent<TransformComponent>(keeper).Coordinates.Offset(new Vector2(1f, 0f)));
+        }
     }
 
     /// <summary>
