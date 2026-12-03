@@ -33,6 +33,10 @@ public sealed partial class WGLighthouseComponent : Component
     public TimeSpan NextBlink;
 }
 
+/// <summary>An anchor or stabiliser of the Lighthouse: nobody takes it, and whoever tries is sent to the Field of Dreams.</summary>
+[RegisterComponent]
+public sealed partial class WGLighthouseWardComponent : Component;
+
 /// <summary>The Lighthouse's keeper: polite, and wrong in small ways. His round and talk are his WGCodaRoutine.</summary>
 [RegisterComponent]
 public sealed partial class WGLighthouseKeeperComponent : Component
@@ -74,12 +78,20 @@ public sealed partial class WGLastAnchorComponent : Component
     [DataField]
     public TimeSpan MaxAhead = TimeSpan.FromMinutes(10);
 
+    /// <summary>How many times each visitor has fed it this round.</summary>
+    [ViewVariables]
+    public Dictionary<NetUserId, int> Fed = new();
+
     /// <summary>How long it holds after being fed back from failing.</summary>
     [ViewVariables]
     public TimeSpan? FedHold;
 
     [ViewVariables]
     public bool Holding = true;
+
+    /// <summary>The site's fittings its failing put out, to be lit again when it catches.</summary>
+    [ViewVariables]
+    public List<EntityUid> Darkened = new();
 
     [ViewVariables]
     public TimeSpan NextSwitch;
@@ -132,6 +144,34 @@ public sealed partial class WGOrchardRootComponent : Component
 
     [ViewVariables]
     public List<EntityUid> Vines = new();
+
+    /// <summary>What ripens on the vines, how often, and how many may hang at once.</summary>
+    [DataField]
+    public EntProtoId Fruit = "WGOrchardFruit";
+
+    [DataField]
+    public TimeSpan FruitEvery = TimeSpan.FromSeconds(75);
+
+    [DataField]
+    public int FruitCap = 6;
+
+    [ViewVariables]
+    public TimeSpan NextFruit;
+
+    [ViewVariables]
+    public List<EntityUid> Fruits = new();
+}
+
+/// <summary>A fruit of the Orchard: eaten, it quiets the head, and the vines come on faster for it.</summary>
+[RegisterComponent]
+public sealed partial class WGOrchardFruitComponent : Component
+{
+    [DataField]
+    public float Calm = 15f;
+
+    /// <summary>What the root's time between vines is multiplied by each time one is eaten.</summary>
+    [DataField]
+    public float Hastens = 0.8f;
 }
 
 /// <summary>A vine. Cut, it drops the bodies hanging from it.</summary>
@@ -180,6 +220,23 @@ public sealed partial class WGWaitingBoardComponent : Component
     /// <summary>Everyone who has been aboard and taken a ticket; only they are ever called.</summary>
     [ViewVariables]
     public HashSet<NetUserId> Ticketed = new();
+
+    /// <summary>Those whose number has come up and who haven't yet been seen.</summary>
+    [ViewVariables]
+    public HashSet<NetUserId> Called = new();
+
+    /// <summary>Those the clerk has seen: they hold no ticket and are never given another.</summary>
+    [ViewVariables]
+    public HashSet<NetUserId> Seen = new();
+}
+
+/// <summary>The Waiting Room's clerk: whoever's number has been called can be seen, and is struck off the list.</summary>
+[RegisterComponent]
+public sealed partial class WGWaitingClerkComponent : Component
+{
+    /// <summary>Drift being seen takes away.</summary>
+    [DataField]
+    public float Calm = 20f;
 }
 
 /// <summary>The Broadcast Tower's transmitter: it replays the round's radio late, altered, on the common channel.</summary>
@@ -191,7 +248,49 @@ public sealed partial class WGBroadcastTowerComponent : Component
 
     [ViewVariables]
     public int Replayed;
+
+    /// <summary>How long its switch holds it quiet, and how long before the switch will move again.</summary>
+    [DataField]
+    public TimeSpan MuteFor = TimeSpan.FromMinutes(10);
+
+    [DataField]
+    public TimeSpan MuteRest = TimeSpan.FromMinutes(30);
+
+    /// <summary>Until when it sends nothing: what falls due meanwhile is lost.</summary>
+    [ViewVariables]
+    public TimeSpan MutedUntil;
+
+    [ViewVariables]
+    public TimeSpan NextMute;
 }
+
+/// <summary>The Broadcast Tower's switch: thrown, the mast is quiet for a while.</summary>
+[RegisterComponent]
+public sealed partial class WGBroadcastSwitchComponent : Component;
+
+/// <summary>The Broadcast Tower's operator, who mutters what the mast has heard.</summary>
+[RegisterComponent]
+public sealed partial class WGTowerOperatorComponent : Component;
+
+/// <summary>The Last Anchor's tender: he runs to it when it fails, and thanks whoever feeds it.</summary>
+[RegisterComponent]
+public sealed partial class WGLastAnchorTenderComponent : Component
+{
+    /// <summary>What he gives someone who has fed the anchor this many times.</summary>
+    [DataField]
+    public EntProtoId Reward = "WGMaterialExoticMatter1";
+
+    [DataField]
+    public int RewardAt = 3;
+}
+
+/// <summary>A Hospice cabinet of charts: everyone the cots have mended this round, and how often.</summary>
+[RegisterComponent]
+public sealed partial class WGHospiceLedgerComponent : Component;
+
+/// <summary>Something brought aboard the Echo from outside: it isn't Echo matter and never crumbles.</summary>
+[RegisterComponent]
+public sealed partial class WGEchoForeignComponent : Component;
 
 /// <summary>The Echo Station: Central, loaded again in the Coda and decayed once it is placed.</summary>
 [RegisterComponent]
@@ -238,6 +337,29 @@ public sealed partial class WGEchoStationComponent : Component
 
     [ViewVariables]
     public TimeSpan NextAmbience;
+
+    /// <summary>Seconds between the announcements nobody is making, least and most.</summary>
+    [DataField]
+    public int AnnounceMin = 150;
+
+    [DataField]
+    public int AnnounceMax = 320;
+
+    /// <summary>Seconds between the moments every figure aboard turns to look, least and most.</summary>
+    [DataField]
+    public int StareMin = 360;
+
+    [DataField]
+    public int StareMax = 720;
+
+    [ViewVariables]
+    public TimeSpan NextAnnounce;
+
+    [ViewVariables]
+    public TimeSpan NextStare;
+
+    [ViewVariables]
+    public TimeSpan NextSweep;
 }
 
 /// <summary>
@@ -282,8 +404,9 @@ public sealed partial class WGEchoItemComponent : Component
     public TimeSpan? LeftAt;
 }
 
-/// <summary>A radio message the tower heard: who, what, and when.</summary>
-public sealed record WGHeardMessage(string Speaker, string Message, TimeSpan When, NetUserId? User);
+/// <summary>A message the tower heard: who, what, when, in which language, and how it sounds to those without it.</summary>
+public sealed record WGHeardMessage(string Speaker, string Message, TimeSpan When, NetUserId? User,
+    Robust.Shared.Prototypes.ProtoId<Content.Shared._EinsteinEngines.Language.LanguagePrototype> Language, string Obscured);
 
 /// <summary>A Hospice attendant, who speaks to the healed.</summary>
 [RegisterComponent]

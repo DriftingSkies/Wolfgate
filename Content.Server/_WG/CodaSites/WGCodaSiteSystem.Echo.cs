@@ -20,12 +20,7 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.CodaSites;
 
-/// <summary>
-/// The Echo Station: Central, loaded again in the Coda and decayed once it is placed. Its machines are stripped out,
-/// most bulbs are dead and the rest flicker, flesh takes root, windows crack, docks stand open, and debris lies about.
-/// Echoes stand where the consoles were and talk; noticeboards carry this round's dead as old news; a dead anchor
-/// twitches when real ones fall; anything taken away crumbles; and Drift builds faster aboard.
-/// </summary>
+/// <summary>The Echo Station: Central loaded again in the Coda, decayed once placed, where whatever is taken away crumbles.</summary>
 public sealed partial class WGCodaSiteSystem
 {
     [Dependency] private SharedPoweredLightSystem _poweredLight = default!;
@@ -70,6 +65,7 @@ public sealed partial class WGCodaSiteSystem
                     _light.SetEnabled(light, _random.Prob(0.6f));
             }
 
+            HauntEcho(grid, echo, now);
             if (now >= echo.NextDrift)
             {
                 echo.NextDrift = now + TimeSpan.FromSeconds(5);
@@ -101,6 +97,8 @@ public sealed partial class WGCodaSiteSystem
         _meta.SetEntityName(uid, Loc.GetString($"wg-codasite-echo-grid-name-{_random.Next(1, EchoNames + 1)}"));
         // Central can't be damaged; its Echo can. Taking this off lifts the Godmode it gave every fitting aboard.
         RemComp<Content.Shared._Mono.GridGodModeComponent>(uid);
+        // Nor is it Central to anything that looks for Central: the Lattice's map, ordnance, the Monolith's sale.
+        RemComp<Content.Server.Station.Components.BecomesStationComponent>(uid);
         var posts = new List<(EntityCoordinates At, string Machine)>();
         var everything = GridEntities(uid);
 
@@ -269,7 +267,7 @@ public sealed partial class WGCodaSiteSystem
 
         args.PushMarkup(Loc.GetString("wg-codasite-echo-news-heading"));
         foreach (var name in dead.TakeLast(5))
-            args.PushMarkup(Loc.GetString("wg-codasite-echo-news-line", ("name", name), ("years", 3 + Math.Abs(name.GetHashCode()) % 40)));
+            args.PushMarkup(Loc.GetString("wg-codasite-echo-news-line", ("name", name), ("years", 3 + (int) ((uint) name.GetHashCode() % 40))));
     }
 
     private void OnRealAnchorLost(ref WGLatticeBreachEvent args)

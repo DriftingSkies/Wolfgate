@@ -36,10 +36,7 @@ public sealed partial class WGFixedAtmosphereComponent : Component
     public TimeSpan Next;
 }
 
-/// <summary>
-/// The hull heals: damage mends once a piece is left alone, and a wall, window, door or floor that is destroyed grows
-/// back where it stood, flesh first and then stone.
-/// </summary>
+/// <summary>The hull heals: damage mends once left alone, and a destroyed wall, window, door or floor grows back, flesh first.</summary>
 [RegisterComponent]
 public sealed partial class WGHullRegenComponent : Component
 {
@@ -66,12 +63,20 @@ public sealed partial class WGHullRegenComponent : Component
     [ViewVariables]
     public Dictionary<Vector2i, string> Hull = new();
 
+    /// <summary>Which way each of those pieces was turned: a dock that grows back has to face out again.</summary>
+    [ViewVariables]
+    public Dictionary<Vector2i, Angle> Turns = new();
+
     /// <summary>The floor as mapped.</summary>
     [ViewVariables]
     public Dictionary<Vector2i, string> Floors = new();
 
     [ViewVariables]
     public Dictionary<Vector2i, EntityUid> Pieces = new();
+
+    /// <summary>What was mapped on the same tiles as the pieces, a grille or a cable: never in the way of one growing back.</summary>
+    [ViewVariables]
+    public HashSet<EntityUid> Beside = new();
 
     [ViewVariables]
     public Dictionary<Vector2i, TimeSpan> Gone = new();

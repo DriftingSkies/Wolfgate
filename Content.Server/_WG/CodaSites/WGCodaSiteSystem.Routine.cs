@@ -22,11 +22,7 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.CodaSites;
 
-/// <summary>
-/// The sites' people going about their rounds (WGCodaRoutineComponent). Each walks from stop to stop over tiles it
-/// may stand on, never a hull-edge tile, a docking airlock or anything solid; does and says something at each; greets
-/// and answers visitors; and is put back at its post if it is ever off its grid, over space or lost.
-/// </summary>
+/// <summary>The sites' people on their rounds (WGCodaRoutineComponent): walking stop to stop, talking, answering visitors.</summary>
 public sealed partial class WGCodaSiteSystem
 {
     [Dependency] private RotateToFaceSystem _rotate = default!;
@@ -38,13 +34,14 @@ public sealed partial class WGCodaSiteSystem
     private static readonly Regex NotLetters = new(@"[^\p{L}']+", RegexOptions.Compiled);
 
     /// <summary>How many tiles a search for a way may cover.</summary>
-    private const int RouteCap = 500;
+    private const int RouteCap = 1600;
 
     /// <summary>How many stops in a row may be out of reach before it is put back at its post.</summary>
     private const int MaxLost = 3;
 
     private readonly Dictionary<string, List<string>> _lineKeys = new();
     private readonly HashSet<EntityUid> _walkers = new();
+    private readonly List<Entity<DoorComponent>> _doorsOn = new();
     private readonly List<(EntityUid Speaker, string Line, TimeSpan When, EntityUid? Towards)> _replies = new();
 
     private void ResetRoutines()
@@ -245,30 +242,41 @@ public sealed partial class WGCodaSiteSystem
         return !_turf.IsTileBlocked(grid, tile, CollisionGroup.MobMask, gridComp, minIntersectionArea: 0.02f);
     }
 
-    /// <summary>A door on a tile, if it has one.</summary>
-    private Entity<DoorComponent>? DoorOn(EntityUid grid, MapGridComponent gridComp, Vector2i tile)
+    /// <summary>The doors on a tile: an airlock and a firelock often share one. The list is reused by the next call.</summary>
+    private List<Entity<DoorComponent>> DoorsOn(EntityUid grid, MapGridComponent gridComp, Vector2i tile)
     {
+        _doorsOn.Clear();
         foreach (var ent in _map.GetAnchoredEntities(grid, gridComp, tile))
         {
             if (TryComp<DoorComponent>(ent, out var door))
-                return (ent, door);
+                _doorsOn.Add((ent, door));
         }
 
-        return null;
+        return _doorsOn;
     }
 
     /// <summary>
-    /// A tile that can be walked across: one to stand on, or an inside door that opens to a push. Docking airlocks,
-    /// bolted doors and doors on the hull's edge are never crossed.
+    /// A tile that can be walked across: one to stand on, or an inside door that opens to a push or a hand. Docking
+    /// airlocks, bolted, welded or dead doors, shutters and doors on the hull's edge are never crossed.
     /// </summary>
     private bool Passable(EntityUid grid, MapGridComponent gridComp, Vector2i tile)
     {
         if (Standable(grid, gridComp, tile))
             return true;
 
-        if (DoorOn(grid, gridComp, tile) is not { } door || !door.Comp.BumpOpen || HasComp<DockingComponent>(door)
-            || _doors.IsBolted(door) || !Floor(grid, gridComp, tile))
+        var doors = DoorsOn(grid, gridComp, tile);
+        if (doors.Count == 0 || !Floor(grid, gridComp, tile))
             return false;
+
+        foreach (var door in doors)
+        {
+            if (!door.Comp.BumpOpen && !door.Comp.ClickOpen || HasComp<DockingComponent>(door) || _doors.IsBolted(door))
+                return false;
+
+            // Shut for good, with no power or welded: as much a wall as any other.
+            if (door.Comp.State is not (DoorState.Open or DoorState.Opening) && !_doors.CanOpen(door, door.Comp))
+                return false;
+        }
 
         foreach (var side in Cardinals)
         {
@@ -347,52 +355,39 @@ public sealed partial class WGCodaSiteSystem
     private void NextStop(Entity<WGCodaRoutineComponent> ent, TransformComponent xform, MapGridComponent gridComp, TimeSpan now)
     {
         var routine = ent.Comp;
-        if (routine.Stops.Count == 0)
-        {
-            routine.StayUntil = now + TimeSpan.FromMinutes(1);
-            return;
-        }
-
-        routine.Stop = (routine.Stop + 1) % routine.Stops.Count;
-        var stop = routine.Stops[routine.Stop];
         var grid = routine.Grid;
         var from = _map.TileIndicesFor(grid, gridComp, xform.Coordinates);
         var came = new Dictionary<Vector2i, Vector2i>();
         var reachable = Flood(grid, gridComp, from, routine.Post, routine.Roam + 1.5f, came);
 
         Vector2i? goal = null;
-        routine.Focus = null;
-        if (stop.At.Count > 0)
+        EntityUid? focus = null;
+        routine.Called = false;
+        // Called over to something: that comes before the round, which is taken up again afterwards.
+        if (routine.Summoned is { } summoned)
         {
-            var targets = routine.Targets[routine.Stop];
-            targets.RemoveAll(t => TerminatingOrDeleted(t));
-            // A bed with someone on it is seen to first.
-            var occupied = targets.Where(t => TryComp<StrapComponent>(t, out var strap) && strap.BuckledEntities.Count > 0).ToList();
-            var pool = occupied.Count > 0 ? occupied : targets;
-            _random.Shuffle(pool);
-            foreach (var target in pool)
+            routine.Summoned = null;
+            if (!TerminatingOrDeleted(summoned) && Transform(summoned).GridUid == grid)
             {
-                var at = _map.TileIndicesFor(grid, gridComp, Transform(target).Coordinates);
-                var beside = reachable.Where(t => (t - at).LengthSquared == 1 && Standable(grid, gridComp, t)).ToList();
-                if (beside.Count == 0)
-                    continue;
-
-                goal = beside[0];
-                routine.Focus = target;
-                break;
+                goal = NearestStand(grid, gridComp, _map.TileIndicesFor(grid, gridComp, Transform(summoned).Coordinates), reachable);
+                focus = summoned;
+                routine.Called = goal != null;
             }
         }
-        else if (stop.Wander)
+
+        if (!routine.Called)
         {
-            var open = reachable.Where(t => (t - from).LengthSquared >= 4 && Standable(grid, gridComp, t)).ToList();
-            if (open.Count > 0)
-                goal = _random.Pick(open);
-        }
-        else if (came.ContainsKey(routine.Post))
-        {
-            goal = routine.Post;
+            if (routine.Stops.Count == 0)
+            {
+                routine.StayUntil = now + TimeSpan.FromMinutes(1);
+                return;
+            }
+
+            routine.Stop = (routine.Stop + 1) % routine.Stops.Count;
+            goal = StopGoal(routine, gridComp, routine.Stop, from, reachable, came, out focus);
         }
 
+        routine.Focus = focus;
         if (goal is not { } to)
         {
             // Nothing to stand by here, or no way to it: on to the next stop, and home if it keeps happening.
@@ -415,6 +410,99 @@ public sealed partial class WGCodaSiteSystem
 
         routine.WalkUntil = now + TimeSpan.FromSeconds(routine.Path.Count / routine.Speed + 20f);
         _walkers.Add(ent);
+    }
+
+    /// <summary>
+    /// Where a stop is kept: a tile to stand on among those that can be reached, and what is there to turn to. Beside
+    /// the furniture where there is room, or a step back from it where it is railed off or boxed in.
+    /// </summary>
+    private Vector2i? StopGoal(WGCodaRoutineComponent routine, MapGridComponent gridComp, int index, Vector2i from,
+        List<Vector2i> reachable, Dictionary<Vector2i, Vector2i> came, out EntityUid? focus)
+    {
+        focus = null;
+        var grid = routine.Grid;
+        var stop = routine.Stops[index];
+        if (stop.At.Count > 0)
+        {
+            var targets = routine.Targets[index];
+            targets.RemoveAll(t => TerminatingOrDeleted(t));
+            // A bed with someone on it is seen to first.
+            var occupied = targets.Where(t => TryComp<StrapComponent>(t, out var strap) && strap.BuckledEntities.Count > 0).ToList();
+            var pool = occupied.Count > 0 ? occupied : targets;
+            _random.Shuffle(pool);
+            foreach (var target in pool)
+            {
+                var nearest = NearestStand(grid, gridComp, _map.TileIndicesFor(grid, gridComp, Transform(target).Coordinates), reachable);
+                if (nearest == null)
+                    continue;
+
+                focus = target;
+                return nearest;
+            }
+
+            return null;
+        }
+
+        if (stop.Wander)
+        {
+            var open = reachable.Where(t => (t - from).LengthSquared >= 4 && Standable(grid, gridComp, t)).ToList();
+            return open.Count > 0 ? _random.Pick(open) : null;
+        }
+
+        return came.ContainsKey(routine.Post) ? routine.Post : null;
+    }
+
+    /// <summary>The tile that can be reached and stood on nearest a thing: beside it, or a step back from it.</summary>
+    private Vector2i? NearestStand(EntityUid grid, MapGridComponent gridComp, Vector2i at, List<Vector2i> reachable)
+    {
+        Vector2i? nearest = null;
+        var nearness = 9;
+        foreach (var tile in reachable)
+        {
+            var offset = tile - at;
+            var away = offset.X * offset.X + offset.Y * offset.Y;
+            if (away == 0 || away >= nearness || !Standable(grid, gridComp, tile))
+                continue;
+
+            nearest = tile;
+            nearness = away;
+        }
+
+        return nearest;
+    }
+
+    /// <summary>
+    /// Calls someone off their round to stand by something, and to say a line when they get there. They go the next
+    /// time a visitor is near enough for them to be moving at all.
+    /// </summary>
+    public void Summon(EntityUid uid, EntityUid target, string? line = null)
+    {
+        if (!TryComp<WGCodaRoutineComponent>(uid, out var routine) || !routine.Settled)
+            return;
+
+        Halt((uid, routine));
+        routine.Summoned = target;
+        routine.SummonLine = line;
+        routine.StayUntil = TimeSpan.Zero;
+    }
+
+    /// <summary>
+    /// For each stop of someone's round, whether there is something there to stand by and a way to it from their post.
+    /// For tests, and for checking a redrawn map.
+    /// </summary>
+    public List<bool> RoundReach(EntityUid uid)
+    {
+        var reach = new List<bool>();
+        if (!TryComp<WGCodaRoutineComponent>(uid, out var routine) || !routine.Settled
+            || !TryComp<MapGridComponent>(routine.Grid, out var gridComp))
+            return reach;
+
+        var came = new Dictionary<Vector2i, Vector2i>();
+        var reachable = Flood(routine.Grid, gridComp, routine.Post, routine.Post, routine.Roam + 1.5f, came);
+        for (var i = 0; i < routine.Stops.Count; i++)
+            reach.Add(StopGoal(routine, gridComp, i, routine.Post, reachable, came, out _) != null);
+
+        return reach;
     }
 
     /// <summary>Moves everyone who is walking a little further along their way, opening inside doors as they come to them.</summary>
@@ -450,14 +538,23 @@ public sealed partial class WGCodaSiteSystem
                 continue;
             }
 
-            if (DoorOn(routine.Grid, gridComp, next) is { } door && door.Comp.State != DoorState.Open)
+            // Every door on the tile has to stand open before it is crossed.
+            var shut = false;
+            var knock = now >= routine.NextDoor;
+            foreach (var door in DoorsOn(routine.Grid, gridComp, next))
             {
-                if (now >= routine.NextDoor)
-                {
-                    routine.NextDoor = now + TimeSpan.FromSeconds(1.5);
-                    _doors.TryOpen(door, door.Comp);
-                }
+                if (door.Comp.State == DoorState.Open)
+                    continue;
 
+                shut = true;
+                if (knock)
+                    _doors.TryOpen(door, door.Comp);
+            }
+
+            if (shut)
+            {
+                if (knock)
+                    routine.NextDoor = now + TimeSpan.FromSeconds(1.5);
                 continue;
             }
 
@@ -481,8 +578,22 @@ public sealed partial class WGCodaSiteSystem
     {
         var routine = ent.Comp;
         _walkers.Remove(ent);
-        var stop = routine.Stops[routine.Stop];
         routine.Safe = _map.TileIndicesFor(routine.Grid, gridComp, Transform(ent).Coordinates);
+        if (routine.Called)
+        {
+            // It came because it was called: it turns to what called it, says its piece, and waits a while.
+            routine.Called = false;
+            routine.StayUntil = now + TimeSpan.FromSeconds(_random.Next(15, 26));
+            if (routine.Focus is { } caller && !TerminatingOrDeleted(caller))
+                _rotate.TryFaceCoordinates(ent, _transform.GetWorldPosition(caller));
+            if (routine.SummonLine is { } said)
+                Voice(ent, said, now);
+            routine.SummonLine = null;
+            routine.NextLine = now + TimeSpan.FromSeconds(_random.Next(12, 20));
+            return;
+        }
+
+        var stop = routine.Stops[routine.Stop];
         routine.StayUntil = now + TimeSpan.FromSeconds(_random.Next(stop.MinStay, stop.MaxStay + 1));
 
         if (routine.Focus is { } focus && !TerminatingOrDeleted(focus))
@@ -559,7 +670,7 @@ public sealed partial class WGCodaSiteSystem
             line = PickLine(routine, stop.Lines, name);
         }
 
-        line ??= PickLine(routine, routine.Lines, name);
+        line ??= SpecialLine(ent) ?? PickLine(routine, routine.Lines, name);
         if (line == null)
             return;
 
@@ -730,7 +841,16 @@ public sealed partial class WGCodaSiteSystem
         if (_walkers.Contains(listener))
         {
             Halt(listener);
-            routine.Stop--;
+            if (routine.Called)
+            {
+                // It was on its way to something that called it: it goes on there afterwards.
+                routine.Called = false;
+                routine.Summoned = routine.Focus;
+            }
+            else if (routine.Stop >= 0)
+            {
+                routine.Stop--;
+            }
         }
 
         var until = now + TimeSpan.FromSeconds(12);

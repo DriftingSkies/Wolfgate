@@ -30,12 +30,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Pyramid;
 
-/// <summary>
-/// The Pyramid. Once in a long while it comes for a crewed ship that lingers in the Coda: it circles the ship like a
-/// warship, flickering from place to place, looses swarms of antimatter missiles at its hull and now and then marks
-/// patches of it and lasers them, shoves off anything that closes in, and sends waves of warped space out to 400 m.
-/// It can be shot down or outrun, an EMP stalls it, and it collapses into chrome shards.
-/// </summary>
+/// <summary>The Pyramid: comes, rarely, for a crewed ship lingering in the Coda, and hunts it with missiles, lasers and waves.</summary>
 public sealed partial class WGPyramidSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
@@ -279,7 +274,9 @@ public sealed partial class WGPyramidSystem : EntitySystem
         var centre = _transform.GetMapCoordinates(grid);
         var at = centre.Offset(_random.NextAngle().ToVec() * tuning.ArriveDistance);
         var pyramid = Spawn(Proto, at);
-        _spawned++;
+        // One brought in by hand is an admin's doing: it doesn't use up the round's own.
+        if (!anywhere)
+            _spawned++;
         var comp = Comp<WGPyramidComponent>(pyramid);
         comp.Target = grid;
         comp.Anywhere = anywhere;

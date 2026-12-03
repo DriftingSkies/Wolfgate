@@ -26,11 +26,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.CodaSites;
 
-/// <summary>
-/// The Coda's sites: places each once per Lattice map at round start and runs them. The mercy
-/// sites (the Lighthouse, the Last Anchor, the Hospice) are here; the fear sites are in WGCodaSiteSystem.Fear.cs.
-/// What keeps a site standing (self-power, air, a healing hull) is WGCodaGridSystem's.
-/// </summary>
+/// <summary>The Coda's sites: places each once per Lattice map at round start and runs them. The mercy sites are in this file.</summary>
 public sealed partial class WGCodaSiteSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
@@ -71,6 +67,8 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         InitializeFear();
         InitializeEcho();
         InitializeRefine();
+        InitializeLighthouse();
+        InitializeDepth();
     }
 
     private void Reset()
@@ -82,6 +80,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         ResetFear();
         ResetRefine();
         ResetRoutines();
+        ResetDepth();
     }
 
     private void OnMobStateChanged(MobStateChangedEvent args)
@@ -92,6 +91,8 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         var name = Name(args.Target);
         if (!_dead.Contains(name))
             _dead.Add(name);
+        if (TryComp<ActorComponent>(args.Target, out var actor))
+            _deadUsers[name] = actor.PlayerSession.UserId;
     }
 
     /// <summary>The player characters who have died this round, in order. The keeper and the grave rocks read it.</summary>
@@ -119,6 +120,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         UpdateEcho(now);
         UpdateRefine(now);
         UpdateRoutines(now);
+        UpdateDepth(now);
     }
 
     /// <summary>How many times a site is tried before it is given up on for the round.</summary>
@@ -205,6 +207,8 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
                 EnsureComp<WGEchoStationComponent>(grid);
             else if (site.Kind == "Hospice")
                 PrepareHospice(grid);
+            else if (site.Kind == "Lighthouse")
+                PrepareLighthouse(grid);
             Log.Info($"Coda site {site.ID} placed at {position} on {ToPrettyString(map)}.");
             return true;
         }
@@ -221,8 +225,14 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
     {
         grid = default;
         var options = new Robust.Shared.EntitySerialization.DeserializationOptions { InitializeMaps = true };
-        if (!_mapLoader.TryLoadMap(path, out var scratch, out var grids, options) || grids.Count == 0)
+        if (!_mapLoader.TryLoadMap(path, out var scratch, out var grids, options))
             return false;
+
+        if (grids.Count == 0)
+        {
+            Del(scratch.Value.Owner);
+            return false;
+        }
 
         var largest = grids.MaxBy(g => g.Comp.LocalAABB.Size.LengthSquared());
         var origin = _transform.GetWorldPosition(largest);
@@ -296,6 +306,8 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
                     ("km", (int) (bearing.Length() / 1000f))), "Common", grid);
             }
 
+            // Carried off asleep, or gone altogether, they are no longer anyone to greet on waking.
+            house.Sleepers.RemoveWhere(s => TerminatingOrDeleted(s) || Transform(s).GridUid != grid);
             // A sleeper who wakes aboard finds the keeper over them.
             foreach (var (session, mob) in Players())
             {
@@ -351,7 +363,8 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
                 anchor.FedHold = null;
                 // It holds while it has power, and on its own grid nothing else powers it.
                 _receiver.SetNeedsPower(uid, !anchor.Holding, receiver);
-                SetSiteLights(xform.GridUid, anchor.Holding);
+                SetSiteLights(xform.GridUid, anchor, anchor.Holding);
+                AnchorTurned(uid, anchor.Holding);
             }
 
             if (anchor.Holding || now < anchor.NextDrift)
@@ -369,17 +382,33 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         }
     }
 
-    /// <summary>A site's own light fittings go out while its anchor fails. Lights visitors bring are theirs.</summary>
-    private void SetSiteLights(EntityUid? grid, bool on)
+    /// <summary>A site's own lit fittings go out while its anchor fails, and the same ones come back. Visitors' lights are theirs.</summary>
+    private void SetSiteLights(EntityUid? grid, WGLastAnchorComponent anchor, bool on)
     {
+        if (on)
+        {
+            foreach (var uid in anchor.Darkened)
+            {
+                if (!TerminatingOrDeleted(uid))
+                    _light.SetEnabled(uid, true);
+            }
+
+            anchor.Darkened.Clear();
+            return;
+        }
+
         if (grid == null)
             return;
 
         var lights = EntityQueryEnumerator<Robust.Server.GameObjects.PointLightComponent, TransformComponent>();
-        while (lights.MoveNext(out var uid, out _, out var xform))
+        while (lights.MoveNext(out var uid, out var light, out var xform))
         {
-            if (xform.ParentUid == grid && xform.Anchored && !HasComp<WGLastAnchorComponent>(uid))
-                _light.SetEnabled(uid, on);
+            // Only what was burning: a broken or unlit fitting stays dark when the rest come back.
+            if (xform.ParentUid != grid || !xform.Anchored || !light.Enabled || HasComp<WGLastAnchorComponent>(uid))
+                continue;
+
+            _light.SetEnabled(uid, false);
+            anchor.Darkened.Add(uid);
         }
     }
 
@@ -405,7 +434,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
                 continue;
             }
 
-            if (cot.Treated || now - cot.Since < cot.HealTime)
+            if (cot.Treated || now - cot.Since < cot.HealTime || _mobState.IsDead(patient))
                 continue;
 
             cot.Treated = true;
@@ -419,6 +448,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
 
             var visits = _hospiceVisits.GetValueOrDefault(actor.PlayerSession.UserId) + 1;
             _hospiceVisits[actor.PlayerSession.UserId] = visits;
+            _hospiceNames[actor.PlayerSession.UserId] = Name(patient);
             if (visits == cot.SongOnVisit)
                 _choir.Offer(actor.PlayerSession, patient);
         }

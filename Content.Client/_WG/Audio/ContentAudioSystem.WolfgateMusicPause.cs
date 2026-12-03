@@ -23,6 +23,9 @@ public sealed partial class ContentAudioSystem
     private readonly HashSet<EntityUid> _wgPausedMusic = new();
     private WgMusicPauseReason _wgMusicPauseReasons;
 
+    /// <summary>The volume each track faded out for the Coda's song had before, to come back to.</summary>
+    private readonly Dictionary<EntityUid, float> _wgFadedFrom = new();
+
     /// <summary>
     /// Pauses current music and keeps any new track paused until every reason is resumed.
     /// </summary>
@@ -44,22 +47,15 @@ public sealed partial class ContentAudioSystem
     /// <summary>Whether combat music is playing now; the Coda's song blends with it rather than holding it off.</summary>
     public bool WgCombatMusicPlaying => _isCombatMusicPlaying && _currentlyPlaying == MusicType.Combat;
 
-    /// <summary>The ordinary ambient track playing now, if any: not combat music, not a Lattice band's own piece.</summary>
-    public EntityUid? WgAmbientTrack => _ambientMusicStream is { } stream && !TerminatingOrDeleted(stream)
-        && _currentlyPlaying != MusicType.Combat && stream != _wgBandStream && _musicProto?.ID != "WGCodaSilence" ? stream : null;
-
-    /// <summary>Fades the ambient track playing now out over a few seconds and stops it, for a seamless handover.</summary>
-    public void FadeOutAmbientWolfgate(float seconds)
-    {
-        if (WgAmbientTrack is { } stream && !_fadingOut.ContainsKey(stream))
-            FadeOut(stream, duration: seconds);
-    }
-
-    /// <summary>Fades out whatever music is playing now, combat included, and stops it.</summary>
+    /// <summary>Fades out whatever music is playing now, combat included, and stops it, unless it is paused before the fade ends.</summary>
     public void FadeOutMusicWolfgate(float seconds)
     {
-        if (_ambientMusicStream is { } stream && !TerminatingOrDeleted(stream) && !_fadingOut.ContainsKey(stream))
-            FadeOut(stream, duration: seconds);
+        if (_ambientMusicStream is not { } stream || _fadingOut.ContainsKey(stream) || !TryComp<AudioComponent>(stream, out var audio))
+            return;
+
+        // Paused partway down, it is held, and comes back at the volume it had (or was fading up to).
+        _wgFadedFrom[stream] = _fadingIn.TryGetValue(stream, out var rising) ? rising.Item2 : audio.Volume;
+        FadeOut(stream, audio, seconds);
     }
 
     /// <summary>Drops a pause reason like <see cref="ResumeMusicWolfgate"/>, fading the music back in rather than
@@ -101,11 +97,16 @@ public sealed partial class ContentAudioSystem
 
         foreach (var uid in _wgPausedMusic)
         {
-            if (TryComp<AudioComponent>(uid, out var audio) && audio.State == AudioState.Paused)
-                _audio.SetState(uid, AudioState.Playing, component: audio);
+            if (!TryComp<AudioComponent>(uid, out var audio) || audio.State != AudioState.Paused)
+                continue;
+
+            if (_wgFadedFrom.TryGetValue(uid, out var volume))
+                _audio.SetVolume(uid, volume, audio);
+            _audio.SetState(uid, AudioState.Playing, component: audio);
         }
 
         _wgPausedMusic.Clear();
+        _wgFadedFrom.Clear();
     }
 
     private void PauseMusicStream(EntityUid? uid)
@@ -121,5 +122,8 @@ public sealed partial class ContentAudioSystem
 
         _audio.SetState(uid, AudioState.Paused, force: restarted, component: audio);
         _wgPausedMusic.Add(uid.Value);
+        // Held partway through its fade to the Coda's song: the fade stops here, or it would run on and end the track.
+        if (_wgFadedFrom.ContainsKey(uid.Value))
+            _fadingOut.Remove(uid.Value);
     }
 }

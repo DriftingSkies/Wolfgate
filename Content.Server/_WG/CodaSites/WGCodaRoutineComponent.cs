@@ -138,6 +138,17 @@ public sealed partial class WGCodaRoutineComponent : Component
     [ViewVariables]
     public TimeSpan NextAnswer;
 
+    /// <summary>What it has been called over to, in place of its next stop, and what it says on getting there.</summary>
+    [ViewVariables]
+    public EntityUid? Summoned;
+
+    [ViewVariables]
+    public string? SummonLine;
+
+    /// <summary>True while it is on its way to what called it.</summary>
+    [ViewVariables]
+    public bool Called;
+
     /// <summary>Stops in a row it found no way to.</summary>
     [ViewVariables]
     public int Lost;

@@ -20,15 +20,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.CodaSong;
 
-/// <summary>
-/// The song the Coda sings in a drifting mind. Every part of a piece plays at once, clean and turned, and the mix
-/// follows the listener: a lone soprano, faint and far off, at low Drift; more voices and nearer as it climbs; parts
-/// turning one by one from the middle of the scale; and at the very top the clearest piece of all. A fragment's heart
-/// sings the same way to anyone near it, its singers turning as the heart is hurt. The dead in the Coda have joined
-/// the choir: a ghost there hears every voice, clear and close. Pieces end in silence, and the next one comes after a
-/// while; no two listeners hear the same mix. In a fight it blends under the combat music, ducking and turning as the
-/// listener nears death, until in crisis only one clear voice is left.
-/// </summary>
+/// <summary>The song the Coda sings in a drifting mind: every part of a piece at once, mixed live from the listener's Drift and state.</summary>
 public sealed partial class WGCodaSongSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
@@ -131,8 +123,10 @@ public sealed partial class WGCodaSongSystem : EntitySystem
             _music.FadeOutMusicWolfgate(HandOver);
             _pauseAt = now + TimeSpan.FromSeconds(HandOver - 0.1);
         }
-        else if (!want && _holding)
+        else if (!want && _holding && _pauseAt == null)
         {
+            // Not while the music is still fading out to it: that fade would run on and stop the track. Once it is
+            // held, it can be given back.
             Release();
         }
 
@@ -187,7 +181,8 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         var elapsed = (float) (now - _started).TotalSeconds;
         var remaining = MathF.Min(PieceFade, MathF.Min(elapsed, _song.Seconds - elapsed));
         var cut = now - TimeSpan.FromSeconds(_song.Seconds - MathF.Max(0f, remaining));
-        if (cut > _started)
+        // Earlier than it began: the further back its start is put, the nearer its end it stands.
+        if (cut < _started)
             _started = cut;
     }
 

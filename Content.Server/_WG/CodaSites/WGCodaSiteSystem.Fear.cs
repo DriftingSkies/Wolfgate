@@ -15,13 +15,12 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.CodaSites;
 
-/// <summary>
-/// The fear sites: the Orchard's vines and hanged, the Graveyard Field's named rocks, the Waiting Room's board and the
-/// Broadcast Tower's replays.
-/// </summary>
+/// <summary>The fear sites: the Orchard's vines, the Graveyard Field's rocks, the Waiting Room's board and the Tower's replays.</summary>
 public sealed partial class WGCodaSiteSystem
 {
     private static readonly Regex Digits = new(@"\d", RegexOptions.Compiled);
+
+    [Dependency] private Content.Server._EinsteinEngines.Language.LanguageSystem _language = default!;
 
     private readonly List<WGHeardMessage> _heard = new();
 
@@ -83,7 +82,7 @@ public sealed partial class WGCodaSiteSystem
             var steps = sources
                 .Select(v => _map.TileIndicesFor(grid, gridComp, Transform(v).Coordinates))
                 .SelectMany(t => new[] { t + new Vector2i(1, 0), t + new Vector2i(-1, 0), t + new Vector2i(0, 1), t + new Vector2i(0, -1) })
-                .Where(t => t != goal && Open(grid, gridComp, t))
+                .Where(t => t != goal && Open(grid, gridComp, t) && !Stood(grid, t))
                 .OrderBy(t => (t - goal).LengthSquared)
                 .ToList();
             if (steps.Count == 0)
@@ -92,6 +91,18 @@ public sealed partial class WGCodaSiteSystem
             var step = steps[0];
             root.Vines.Add(Spawn(root.Vine, _map.GridTileToLocal(grid, gridComp, step)));
         }
+    }
+
+    /// <summary>Whether anything alive is on a tile: a vine is a wall, and must not grow round someone.</summary>
+    private bool Stood(EntityUid grid, Vector2i tile)
+    {
+        foreach (var ent in _lookup.GetLocalEntitiesIntersecting(grid, tile))
+        {
+            if (HasComp<MobStateComponent>(ent))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Floor with nothing anchored on it.</summary>
@@ -124,8 +135,16 @@ public sealed partial class WGCodaSiteSystem
     private void OnGraveExamined(Entity<WGGraveRockComponent> ent, ref ExaminedEvent args)
     {
         var dead = DeadThisRound();
-        args.PushMarkup(ent.Comp.Index < dead.Count
-            ? Loc.GetString("wg-codasite-grave-name", ("name", dead[ent.Comp.Index]))
+        if (ent.Comp.Index < dead.Count)
+        {
+            args.PushMarkup(Loc.GetString("wg-codasite-grave-name", ("name", dead[ent.Comp.Index])));
+            args.PushMarkup(Loc.GetString("wg-codasite-grave-offer-hint"));
+            return;
+        }
+
+        // A blank stone is waiting. Now and then it looks as though it is waiting for whoever is reading it.
+        args.PushMarkup(IsVisitor(args.Examiner) && _random.Prob(0.12f)
+            ? Loc.GetString("wg-codasite-grave-yours", ("name", Name(args.Examiner)))
             : Loc.GetString("wg-codasite-grave-blank"));
     }
 
@@ -158,7 +177,8 @@ public sealed partial class WGCodaSiteSystem
             // Anyone who comes aboard takes a ticket, and is called from then on, wherever they go.
             foreach (var (visitor, body) in Players())
             {
-                if (Transform(body).GridUid == boardXform.GridUid && board.Ticketed.Add(visitor.UserId))
+                if (Transform(body).GridUid == boardXform.GridUid && !board.Seen.Contains(visitor.UserId)
+                    && board.Ticketed.Add(visitor.UserId))
                     _popup.PopupEntity(Loc.GetString("wg-codasite-waiting-ticket"), body, visitor, PopupType.MediumCaution);
             }
 
@@ -178,6 +198,7 @@ public sealed partial class WGCodaSiteSystem
 
             board.Number++;
             var (session, mob) = living[(board.Number - 1) % living.Count];
+            board.Called.Add(session.UserId);
             _driftMind.Add(mob, board.Drift, WGDriftFlavour.Unmooring);
             _popup.PopupEntity(Loc.GetString("wg-codasite-waiting-called", ("number", board.Number)), mob, session,
                 PopupType.LargeCaution);
@@ -188,11 +209,11 @@ public sealed partial class WGCodaSiteSystem
 
     // The Broadcast Tower.
 
-    /// <summary>Words said aloud: the tower's mast and the Echo's figures listen for those. Radio comes through the
-    /// mast's own receiver instead, so a message that never reached the air is never recorded.</summary>
+    /// <summary>Words said aloud, for the mast, the Echo's figures and whoever answers. Radio reaches the mast's own receiver.</summary>
     private void OnSpokeOnRadio(EntitySpokeEvent args)
     {
-        if (args.Channel == null && !HasComp<WGBroadcastTowerComponent>(args.Source))
+        // A whisper isn't aloud, and anything said into a radio is whispered: its channel is cleared once it is sent.
+        if (!args.IsWhisper && args.Channel == null && !HasComp<WGBroadcastTowerComponent>(args.Source))
             HeardAloud(args);
     }
 
@@ -209,7 +230,8 @@ public sealed partial class WGCodaSiteSystem
             return;
 
         NetUserId? user = TryComp<ActorComponent>(args.MessageSource, out var actor) ? actor.PlayerSession.UserId : null;
-        RecordHeard(new WGHeardMessage(Name(args.MessageSource), said, now, user));
+        RecordHeard(new WGHeardMessage(Name(args.MessageSource), said, now, user, args.Language.ID,
+            args.LanguageObfuscatedChatMsg.Message));
     }
 
     /// <summary>How many messages the tower's log holds at most.</summary>
@@ -222,6 +244,13 @@ public sealed partial class WGCodaSiteSystem
     /// </summary>
     private void RecordHeard(WGHeardMessage message)
     {
+        // Said into a headset beside the mast, the same words reach it twice: over the air, and aloud.
+        for (var i = _heard.Count - 1; i >= 0 && message.When - _heard[i].When < TimeSpan.FromSeconds(1); i--)
+        {
+            if (_heard[i].Message == message.Message && _heard[i].Speaker == message.Speaker)
+                return;
+        }
+
         _heard.Add(message);
         if (_heard.Count <= HeardCap)
             return;
@@ -252,27 +281,37 @@ public sealed partial class WGCodaSiteSystem
     /// Sends a replay to everyone in the Coda as if it came over Common, and to no one else: the tower's lies are the
     /// Coda's, not the sector's.
     /// </summary>
-    private void BroadcastInCoda(EntityUid tower, string speaker, string text)
+    private void BroadcastInCoda(EntityUid tower, string speaker, string text, WGHeardMessage heard)
     {
-        var channel = _proto.Index<Content.Shared.Radio.RadioChannelPrototype>("Common");
-        var wrapped = Loc.GetString("chat-radio-message-wrap",
-            ("color", channel.Color),
-            ("fontType", "Default"),
-            ("fontSize", 12),
-            ("verb", Loc.GetString("chat-speech-verb-default")),
-            ("channel", $"\\[{channel.LocalizedName}\\]"),
-            ("name", Robust.Shared.Utility.FormattedMessage.EscapeText(speaker)),
-            ("languageColor", channel.Color),
-            ("message", text));
-        var clients = new List<Robust.Shared.Network.INetChannel>();
+        // Each listener gets it as they would have off the air: in clear, or as the sound of a language they lack.
+        var clear = new List<Robust.Shared.Network.INetChannel>();
+        var lost = new List<Robust.Shared.Network.INetChannel>();
         foreach (var (session, mob) in Watchers())
         {
             if (InCoda(mob))
-                clients.Add(session.Channel);
+                (_language.CanUnderstand(mob, heard.Language) ? clear : lost).Add(session.Channel);
         }
 
-        if (clients.Count > 0)
-            _chatManager.ChatMessageToMany(Content.Shared.Chat.ChatChannel.Radio, text, wrapped, tower, false, true, clients);
+        Send(text, clear);
+        Send(heard.Obscured, lost);
+
+        void Send(string said, List<Robust.Shared.Network.INetChannel> clients)
+        {
+            if (clients.Count == 0)
+                return;
+
+            var channel = _proto.Index<Content.Shared.Radio.RadioChannelPrototype>("Common");
+            var wrapped = Loc.GetString("chat-radio-message-wrap",
+                ("color", channel.Color),
+                ("fontType", "Default"),
+                ("fontSize", 12),
+                ("verb", Loc.GetString("chat-speech-verb-default")),
+                ("channel", $"\\[{channel.LocalizedName}\\]"),
+                ("name", Robust.Shared.Utility.FormattedMessage.EscapeText(speaker)),
+                ("languageColor", channel.Color),
+                ("message", said));
+            _chatManager.ChatMessageToMany(Content.Shared.Chat.ChatChannel.Radio, said, wrapped, tower, false, true, clients);
+        }
     }
 
     /// <summary>Whether someone is in the Coda's hazard bands.</summary>
@@ -293,6 +332,9 @@ public sealed partial class WGCodaSiteSystem
             // The heard list drops its oldest, so replay by count within what is still kept.
             var due = _heard.Count(m => now - m.When >= tower.Delay);
             tower.Replayed = Math.Min(tower.Replayed, due);
+            // Its switch has been thrown: what falls due while it is quiet is never sent.
+            if (now < tower.MutedUntil)
+                tower.Replayed = due;
             if (tower.Replayed >= due)
                 continue;
 
@@ -301,7 +343,7 @@ public sealed partial class WGCodaSiteSystem
             var speakers = _heard.Select(m => m.Speaker).Distinct().Where(s => s != message.Speaker).ToList();
             var speaker = speakers.Count > 0 ? _random.Pick(speakers) : message.Speaker;
             var text = Digits.Replace(message.Message, _ => _random.Next(10).ToString());
-            BroadcastInCoda(uid, speaker, text);
+            BroadcastInCoda(uid, speaker, text, message);
         }
     }
 }

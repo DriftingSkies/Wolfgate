@@ -6,10 +6,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.CodaSong;
 
-/// <summary>
-/// Song sources on the server: a fragment's heart sings more wrongly the closer it is to breaking, and twice a second
-/// every player is told which source has them and how near it is, so it is heard from its whole range.
-/// </summary>
+/// <summary>Song sources on the server: a heart sings more wrongly as it breaks, and each player is told which source has them.</summary>
 public sealed partial class WGSongSourceSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;

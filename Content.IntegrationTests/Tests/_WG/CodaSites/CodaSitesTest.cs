@@ -152,14 +152,18 @@ public sealed class CodaSitesTest
                 offset: new Vector2(300f, 0f)), Is.True);
             hospice = second!.Value.Owner;
             sites.PrepareHospice(hospice);
+            sites.PrepareLighthouse(lighthouse);
 
             keeper = Find<WGLighthouseKeeperComponent>(em, lighthouse);
+            Assert.That(keeper, Is.Not.EqualTo(EntityUid.Invalid), "The Lighthouse was given no keeper.");
             started = em.GetComponent<TransformComponent>(keeper).LocalPosition;
-            // Spawned inside the tower's wall: it has to be moved out.
-            walled = em.SpawnEntity("WGEchoFigureJanitor", new EntityCoordinates(lighthouse, new Vector2(-5.5f, -2.5f)));
+            // Spawned inside one of the Lighthouse's walls: it has to be moved out.
+            var wall = em.EntityQuery<TransformComponent, MetaDataComponent>()
+                .First(e => e.Item1.ParentUid == lighthouse && e.Item2.EntityPrototype?.ID == "WGWallDurasteel").Item1;
+            walled = em.SpawnEntity("WGEchoFigureJanitor", wall.Coordinates);
 
-            // A visitor in the keeper's room, so he goes about his round.
-            var player = em.SpawnEntity("MobHuman", new EntityCoordinates(lighthouse, new Vector2(12.5f, 0.5f)));
+            // A visitor beside the keeper, so he goes about his round.
+            var player = em.SpawnEntity("MobHuman", em.GetComponent<TransformComponent>(keeper).Coordinates);
             var minds = server.System<SharedMindSystem>();
             minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Visitor").Owner, player);
         });
@@ -185,6 +189,20 @@ public sealed class CodaSitesTest
             }
 
             Assert.That(Stands(walled), Is.True, "A figure spawned in a wall was left there.");
+
+            // The Lighthouse is what its old map made it, and every stop of the keeper's round can be walked to.
+            Assert.That(em.HasComponent<WGLighthouseComponent>(lighthouse), Is.True);
+            Assert.That(em.HasComponent<WGSelfPoweredGridComponent>(lighthouse), Is.True);
+            Assert.That(em.HasComponent<WGFixedAtmosphereComponent>(lighthouse), Is.True);
+            Assert.That(em.HasComponent<Content.Server._WG.Lattice.WGCodaHazardImmuneComponent>(lighthouse), Is.True);
+            Assert.That(em.EntityQuery<TransformComponent, MetaDataComponent>()
+                .Any(e => e.Item1.GridUid == lighthouse && e.Item2.EntityPrototype?.ID == "WGLatticeStationAnchor"), Is.True,
+                "The Lighthouse should stand on a station's anchor.");
+            var reach = sites.RoundReach(keeper);
+            var stops = em.GetComponent<WGCodaRoutineComponent>(keeper).Stops;
+            Assert.That(reach, Has.Count.EqualTo(stops.Count));
+            var lost = Enumerable.Range(0, reach.Count).Where(i => !reach[i]).Select(i => string.Join("/", stops[i].At)).ToList();
+            Assert.That(lost, Is.Empty, "The keeper can't get to: " + string.Join(", ", lost));
 
             var attendants = em.EntityQuery<WGHospiceAttendantComponent, TransformComponent>()
                 .Where(a => a.Item2.GridUid == hospice).Select(a => a.Item2.Owner).ToList();
@@ -236,6 +254,25 @@ public sealed class CodaSitesTest
         await server.WaitAssertion(() =>
         {
             Assert.That(em.GetComponent<TransformComponent>(keeper).GridUid, Is.EqualTo(lighthouse), "The keeper was left in space.");
+
+            // A door that can never open is a wall to him. Where a firelock shares a tile with an airlock, either one
+            // welded shuts the way: with every firelock welded, part of his round is out of reach.
+            var doors = server.System<Content.Shared.Doors.Systems.SharedDoorSystem>();
+            var aboard = em.EntityQuery<Content.Shared.Doors.Components.DoorComponent, TransformComponent>()
+                .Where(e => e.Item2.GridUid == lighthouse).ToList();
+            foreach (var (door, xform) in aboard)
+            {
+                if (em.HasComponent<Content.Shared.Doors.Components.FirelockComponent>(xform.Owner))
+                    doors.SetState(xform.Owner, Content.Shared.Doors.Components.DoorState.Welded, door);
+            }
+
+            Assert.That(sites.RoundReach(keeper), Does.Contain(false), "The keeper would walk through a welded firelock.");
+
+            // And with every door welded.
+            foreach (var (door, xform) in aboard)
+                doors.SetState(xform.Owner, Content.Shared.Doors.Components.DoorState.Welded, door);
+
+            Assert.That(sites.RoundReach(keeper), Does.Contain(false), "The keeper would walk through a welded door.");
         });
 
         await pair.CleanReturnAsync();
@@ -271,10 +308,11 @@ public sealed class CodaSitesTest
         {
             Assert.That(server.System<MapLoaderSystem>().TryLoadGrid(map.MapId, new ResPath("/Maps/_WG/CodaSites/lighthouse.yml"),
                 out var grid), Is.True);
-            keeper = Find<WGLighthouseKeeperComponent>(em, grid!.Value.Owner);
+            server.System<WGCodaSiteSystem>().PrepareLighthouse(grid!.Value.Owner);
+            keeper = Find<WGLighthouseKeeperComponent>(em, grid.Value.Owner);
             started = em.GetComponent<TransformComponent>(keeper).LocalPosition;
             // A ghost at his elbow.
-            var ghost = em.SpawnEntity("MobObserver", new EntityCoordinates(grid.Value.Owner, new Vector2(12.5f, 0.5f)));
+            var ghost = em.SpawnEntity("MobObserver", em.GetComponent<TransformComponent>(keeper).Coordinates);
             server.PlayerMan.SetAttachedEntity(pair.Player, ghost);
         });
         await pair.RunSeconds(25f);
@@ -298,6 +336,14 @@ public sealed class CodaSitesTest
         await server.WaitAssertion(() =>
         {
             Assert.That(em.GetComponent<WGCodaRoutineComponent>(keeper).Met, Does.Contain(user), "The keeper didn't greet a visitor.");
+            // Whispered, it isn't said to him.
+            chat.TrySendInGameICMessage(player, "Who built the pillars?", Content.Shared.Chat.InGameICChatType.Whisper, false);
+        });
+        await pair.RunSeconds(4f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<WGCodaRoutineComponent>(keeper).Thread.ContainsKey(user), Is.False, "The keeper answered a whisper.");
             // "who" alone would be his name; "who built" and "pillars" make it the builders.
             chat.TrySendInGameICMessage(player, "Who built the pillars?", Content.Shared.Chat.InGameICChatType.Speak, false);
         });
@@ -333,7 +379,8 @@ public sealed class CodaSitesTest
         var server = pair.Server;
         var em = server.EntMan;
         var map = await pair.CreateTestMap();
-        EntityUid core = default, lantern = default;
+        EntityUid core = default, lantern = default, lit = default, broken = default;
+        var lights = server.System<SharedPointLightSystem>();
 
         await server.WaitPost(() =>
         {
@@ -353,6 +400,15 @@ public sealed class CodaSitesTest
                 "The anchor says it holds, but has no power to hold with.");
             Assert.That(em.GetComponent<Robust.Server.GameObjects.PointLightComponent>(lantern).Enabled, Is.False,
                 "The test's lantern should start switched off.");
+            // Two of the site's own fittings, one of them broken before the anchor lets go.
+            var grid = em.GetComponent<TransformComponent>(core).GridUid;
+            var fittings = em.EntityQuery<Robust.Server.GameObjects.PointLightComponent, TransformComponent>()
+                .Where(e => e.Item2.ParentUid == grid && e.Item2.Anchored && e.Item1.Enabled && e.Item2.Owner != core)
+                .Select(e => e.Item2.Owner).ToList();
+            Assert.That(fittings, Has.Count.GreaterThanOrEqualTo(2), "The Last Anchor needs lit fittings of its own.");
+            lit = fittings[0];
+            broken = fittings[1];
+            lights.SetEnabled(broken, false);
             // Fail now, and hold again a second later.
             anchor.FailTime = TimeSpan.FromSeconds(1);
             anchor.NextSwitch = server.ResolveDependency<IGameTiming>().CurTime;
@@ -364,6 +420,208 @@ public sealed class CodaSitesTest
             Assert.That(em.GetComponent<WGLastAnchorComponent>(core).Holding, Is.True, "The anchor should hold again.");
             Assert.That(em.GetComponent<Robust.Server.GameObjects.PointLightComponent>(lantern).Enabled, Is.False,
                 "The anchor switched on a lantern that isn't its own.");
+            Assert.That(em.GetComponent<Robust.Server.GameObjects.PointLightComponent>(lit).Enabled, Is.True,
+                "The site's lights didn't come back with the anchor.");
+            Assert.That(em.GetComponent<Robust.Server.GameObjects.PointLightComponent>(broken).Enabled, Is.False,
+                "The anchor lit a fitting that was dark before it failed.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A healing hull grows a wall back through the girder it broke down into and a cable laid across the gap.</summary>
+    [Test]
+    public async Task HullGrowsBackThroughItsOwnRemains()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var maps = server.System<SharedMapSystem>();
+        EntityUid wall = default;
+
+        await server.WaitPost(() =>
+        {
+            wall = em.SpawnEntity("WallReinforced", map.GridCoords);
+            var hull = em.EnsureComponent<WGHullRegenComponent>(map.Grid.Owner);
+            hull.RegrowDelay = TimeSpan.FromSeconds(1);
+            hull.FleshTime = TimeSpan.FromSeconds(1);
+        });
+        await pair.RunSeconds(2.5f);
+
+        await server.WaitPost(() =>
+        {
+            // Broken down to its girder, as a wall is by damage, with a cable run through the breach.
+            em.DeleteEntity(wall);
+            em.SpawnEntity("Girder", map.GridCoords);
+            em.SpawnEntity("CableApcExtension", map.GridCoords);
+        });
+        await pair.RunSeconds(8f);
+
+        await server.WaitAssertion(() =>
+        {
+            var tile = maps.TileIndicesFor(map.Grid.Owner, map.Grid.Comp, map.GridCoords);
+            var standing = maps.GetAnchoredEntities(map.Grid.Owner, map.Grid.Comp, tile)
+                .Select(e => em.GetComponent<MetaDataComponent>(e).EntityPrototype?.ID).ToList();
+            Assert.That(standing, Does.Contain("WallReinforced"), "The wall never grew back: " + string.Join(", ", standing));
+            Assert.That(standing, Does.Not.Contain("Girder"), "The wall grew back over its own girder.");
+            Assert.That(standing, Does.Contain("CableApcExtension"), "The cable under the wall was taken with it.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Aboard the Echo, what turns up on the deck is Echo matter, but not a visitor's rounds; and part of a stack is
+    /// what the whole was.
+    /// </summary>
+    [Test]
+    public async Task EchoLeavesVisitorsThingsAlone()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var stacks = server.System<Content.Server.Stack.StackSystem>();
+        var echo = map.Grid.Owner;
+        EntityUid steel = default, round = default, glass = default;
+
+        await server.WaitPost(() =>
+        {
+            // A bare deck that is already the Echo: there is nothing on it to decay.
+            em.EnsureComponent<WGEchoStationComponent>(echo).Decayed = true;
+            var player = em.SpawnEntity("MobHuman", map.GridCoords);
+            var minds = server.System<SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Visitor").Owner, player);
+            steel = em.SpawnEntity("SheetSteel", map.GridCoords);
+            Assert.That(server.System<Content.Shared.Hands.EntitySystems.SharedHandsSystem>().TryPickupAnyHand(player, steel), Is.True);
+        });
+        await pair.RunSeconds(2.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<WGEchoForeignComponent>(steel), Is.True, "What a visitor carried aboard wasn't marked as theirs.");
+            var half = stacks.Split(steel, 5, map.GridCoords);
+            Assert.That(half, Is.Not.Null);
+            Assert.That(em.HasComponent<WGEchoForeignComponent>(half!.Value), Is.True, "Part of a visitor's stack wasn't theirs.");
+
+            // A round unloaded onto the deck, and something that simply turns up there.
+            round = em.SpawnEntity("CartridgeCap", map.GridCoords);
+            Assert.That(em.HasComponent<Content.Shared.Weapons.Ranged.Components.CartridgeAmmoComponent>(round), Is.True);
+            glass = em.SpawnEntity("SheetGlass", map.GridCoords);
+        });
+        await pair.RunSeconds(7.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<WGEchoItemComponent>(round), Is.False, "A visitor's round became Echo matter.");
+            Assert.That(em.HasComponent<WGEchoItemComponent>(glass), Is.True, "Something made aboard the Echo wasn't Echo matter.");
+            var half = stacks.Split(glass, 5, map.GridCoords);
+            Assert.That(half, Is.Not.Null);
+            Assert.That(em.TryGetComponent<WGEchoItemComponent>(half!.Value, out var item) ? item.Home : EntityUid.Invalid,
+                Is.EqualTo(echo), "Part of an Echo stack wasn't Echo matter.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Each generated site has its resident, who can walk to every stop of their round on its map; the Waiting Room's
+    /// clerk sees whoever has been called and strikes them off; and the Tower's switch quiets its mast.
+    /// </summary>
+    [Test]
+    public async Task ResidentsKeepTheirSites()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var sites = server.System<WGCodaSiteSystem>();
+        var interaction = server.System<Content.Shared.Interaction.SharedInteractionSystem>();
+        var user = pair.Player!.UserId;
+        var names = new[] { "last_anchor", "waiting_room", "broadcast_tower", "graveyard", "orchard" };
+        var grids = new Dictionary<string, EntityUid>();
+        EntityUid player = default;
+
+        await server.WaitPost(() =>
+        {
+            var loader = server.System<MapLoaderSystem>();
+            for (var i = 0; i < names.Length; i++)
+            {
+                Assert.That(loader.TryLoadGrid(map.MapId, new ResPath($"/Maps/_WG/CodaSites/{names[i]}.yml"), out var grid,
+                    offset: new Vector2(i * 300f, 0f)), Is.True, $"{names[i]} should load.");
+                grids[names[i]] = grid!.Value.Owner;
+            }
+
+            // A visitor at the clerk's desk.
+            var clerk = Find<WGWaitingClerkComponent>(em, grids["waiting_room"]);
+            Assert.That(clerk, Is.Not.EqualTo(EntityUid.Invalid), "The Waiting Room has no clerk.");
+            player = em.SpawnEntity("MobHuman", em.GetComponent<TransformComponent>(clerk).Coordinates);
+            var minds = server.System<SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(user, "Test Visitor").Owner, player);
+        });
+        await pair.RunSeconds(3f);
+
+        await server.WaitAssertion(() =>
+        {
+            var residents = new Dictionary<string, EntityUid>
+            {
+                ["last_anchor"] = Find<WGLastAnchorTenderComponent>(em, grids["last_anchor"]),
+                ["waiting_room"] = Find<WGWaitingClerkComponent>(em, grids["waiting_room"]),
+                ["broadcast_tower"] = Find<WGTowerOperatorComponent>(em, grids["broadcast_tower"]),
+            };
+            foreach (var site in new[] { "graveyard", "orchard" })
+            {
+                residents[site] = em.EntityQuery<WGCodaRoutineComponent, TransformComponent>()
+                    .Where(e => e.Item2.GridUid == grids[site]).Select(e => e.Item2.Owner).FirstOrDefault();
+            }
+
+            foreach (var (site, resident) in residents)
+            {
+                Assert.That(em.EntityExists(resident), Is.True, $"{site} has nobody living in it.");
+                var routine = em.GetComponent<WGCodaRoutineComponent>(resident);
+                Assert.That(routine.Settled, Is.True, $"{site}'s resident never settled.");
+                var reach = sites.RoundReach(resident);
+                var lost = Enumerable.Range(0, reach.Count).Where(i => !reach[i])
+                    .Select(i => routine.Stops[i].At.Count > 0 ? string.Join("/", routine.Stops[i].At) : "their post").ToList();
+                Assert.That(lost, Is.Empty, $"{site}'s resident can't get to: " + string.Join(", ", lost));
+            }
+
+            // Not called yet: the clerk sends them to sit. Called: they are seen, and hold no ticket after.
+            var board = em.GetComponent<WGWaitingBoardComponent>(Find<WGWaitingBoardComponent>(em, grids["waiting_room"]));
+            Assert.That(board.Ticketed, Does.Contain(user), "Coming aboard should have given a ticket.");
+            interaction.InteractHand(player, residents["waiting_room"]);
+            Assert.That(board.Ticketed, Does.Contain(user), "The clerk saw someone who hadn't been called.");
+            board.Called.Add(user);
+            interaction.InteractHand(player, residents["waiting_room"]);
+            Assert.That(board.Ticketed, Does.Not.Contain(user), "Being seen should take the ticket away.");
+            Assert.That(board.Seen, Does.Contain(user));
+
+            // The Tower's switch buys quiet, once.
+            var tower = em.GetComponent<WGBroadcastTowerComponent>(Find<WGBroadcastTowerComponent>(em, grids["broadcast_tower"]));
+            var lever = Find<WGBroadcastSwitchComponent>(em, grids["broadcast_tower"]);
+            Assert.That(lever, Is.Not.EqualTo(EntityUid.Invalid), "The Tower has no switch.");
+            server.System<SharedTransformSystem>().SetCoordinates(player, em.GetComponent<TransformComponent>(lever).Coordinates);
+            interaction.InteractHand(player, lever);
+            var now = server.ResolveDependency<IGameTiming>().CurTime;
+            Assert.That(tower.MutedUntil, Is.GreaterThan(now), "The switch didn't quiet the mast.");
+            var until = tower.MutedUntil;
+            interaction.InteractHand(player, lever);
+            Assert.That(tower.MutedUntil, Is.EqualTo(until), "The switch moved again before it was ready.");
+        });
+
+        await pair.RunSeconds(2f);
+        await server.WaitAssertion(() =>
+        {
+            // Seen once, never ticketed again, though still aboard another of its grids' sites or back on it.
+            server.System<SharedTransformSystem>().SetCoordinates(player,
+                em.GetComponent<TransformComponent>(Find<WGWaitingClerkComponent>(em, grids["waiting_room"])).Coordinates);
+        });
+        await pair.RunSeconds(2f);
+        await server.WaitAssertion(() =>
+        {
+            var board = em.GetComponent<WGWaitingBoardComponent>(Find<WGWaitingBoardComponent>(em, grids["waiting_room"]));
+            Assert.That(board.Ticketed, Does.Not.Contain(user), "Someone already seen was given another ticket.");
         });
 
         await pair.CleanReturnAsync();
@@ -440,6 +698,8 @@ public sealed class CodaSitesTest
                 grids[Sites[i]] = grid!.Value.Owner;
                 if (Sites[i] == "hospice")
                     server.System<WGCodaSiteSystem>().PrepareHospice(grid.Value.Owner);
+                else if (Sites[i] == "lighthouse")
+                    server.System<WGCodaSiteSystem>().PrepareLighthouse(grid.Value.Owner);
             }
 
             em.GetComponent<WGLastAnchorComponent>(Find<WGLastAnchorComponent>(em, grids["last_anchor"])).HoldTime = TimeSpan.FromSeconds(1);

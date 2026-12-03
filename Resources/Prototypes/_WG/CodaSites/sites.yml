@@ -2,7 +2,9 @@
 
 - type: wgCodaSite
   id: WGCodaSiteLighthouse
+  # A drawn map of walls and fittings; the keeper, its anchor and its protection are put on as it is placed.
   map: /Maps/_WG/CodaSites/lighthouse.yml
+  kind: Lighthouse
   minDistance: 92000
   maxDistance: 100000
 

@@ -21,14 +21,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.CodaSites;
 
-/// <summary>
-/// The sites' deeper behaviour. The Lighthouse sweeps a real beam and blinks on far radar, and its keeper gives each
-/// visitor a flare and a moment's calm. The Last Anchor can be fed power cells or exotic matter to hold longer. The
-/// Hospice leaves a mark: its attendants speak, and whispers follow the healed for a while. The Orchard's vines snare
-/// anyone who stands still among them. Graves can be tended for a little calm. The Waiting Room sends a figure to stand
-/// behind whoever it calls. The Broadcast Tower carries words spoken at its mast into the replays. And the Echo's figures
-/// say players' words back to them, a few minutes late and not quite right.
-/// </summary>
+/// <summary>The sites' second layer: the lamp, the keeper's gift, feeding the anchor, the Hospice, snares, graves, spoken words.</summary>
 public sealed partial class WGCodaSiteSystem
 {
     [Dependency] private SharedStunSystem _stun = default!;
@@ -42,7 +35,7 @@ public sealed partial class WGCodaSiteSystem
     private const string LampProto = "WGLighthouseLamp";
     private const string WaitingFigureProto = "WGWaitingFigure";
     private static readonly string[] Attendants = { "WGHospiceAttendantSister", "WGHospiceAttendantOrderly" };
-    private static readonly string[] ExoticMatter = { "WGExoticMatter", "WGMaterialExoticMatter" };
+    private const string ExoticMatter = "WGExoticMatter";
 
     private readonly Dictionary<(NetUserId User, int Index), bool> _tended = new();
     private readonly Dictionary<EntityUid, (Vector2 At, TimeSpan Since)> _standing = new();
@@ -53,7 +46,7 @@ public sealed partial class WGCodaSiteSystem
     private void InitializeRefine()
     {
         SubscribeLocalEvent<WGLighthouseKeeperComponent, InteractHandEvent>(OnKeeperTouched);
-        SubscribeLocalEvent<WGLastAnchorComponent, InteractUsingEvent>(OnAnchorFed);
+        SubscribeLocalEvent<WGLastAnchorComponent, InteractUsingEvent>(OnAnchorFed, before: BeforeTools);
         SubscribeLocalEvent<WGGraveRockComponent, InteractHandEvent>(OnGraveTended);
         SubscribeLocalEvent<WGHospiceMarkComponent, ExaminedEvent>(OnMarkExamined);
     }
@@ -97,7 +90,7 @@ public sealed partial class WGCodaSiteSystem
         }
     }
 
-    /// <summary>Where the lamp burns: over the tower's brazier, or the middle of the grid without one.</summary>
+    /// <summary>Where the lamp burns: over a brazier if the map has one, or over the middle of the Lighthouse.</summary>
     private EntityCoordinates LampSpot(EntityUid grid, MapGridComponent gridComp)
     {
         var children = Transform(grid).ChildEnumerator;
@@ -107,7 +100,7 @@ public sealed partial class WGCodaSiteSystem
                 return Transform(child).Coordinates;
         }
 
-        return new EntityCoordinates(grid, Vector2.Zero);
+        return new EntityCoordinates(grid, gridComp.LocalAABB.Center);
     }
 
     /// <summary>
@@ -149,7 +142,8 @@ public sealed partial class WGCodaSiteSystem
             return;
         }
 
-        var flare = Spawn(ent.Comp.Gift, Transform(args.User).Coordinates);
+        // On the deck where they are, never inside the seat they are strapped to.
+        var flare = Spawn(ent.Comp.Gift, _transform.GetMoverCoordinates(args.User));
         _hands.TryPickupAnyHand(args.User, flare);
         _driftMind.Calm(args.User, ent.Comp.Calm);
         _chat.TrySendInGameICMessage(ent, Loc.GetString("wg-codasite-keeper-gives"), InGameICChatType.Speak, false);
@@ -164,8 +158,8 @@ public sealed partial class WGCodaSiteSystem
         if (args.Handled)
             return;
 
-        var proto = MetaData(args.Used).EntityPrototype?.ID;
-        var exotic = proto != null && ExoticMatter.Contains(proto);
+        // Any stack of it, whatever it was spawned as: a mined crystal is not the full stack's prototype.
+        var exotic = TryComp<Content.Shared.Stacks.StackComponent>(args.Used, out var matter) && matter.StackTypeId == ExoticMatter;
         var cell = HasComp<Content.Shared.PowerCell.PowerCellComponent>(args.Used)
             && TryComp<BatteryComponent>(args.Used, out var battery) && battery.CurrentCharge > 0f;
         if (!exotic && !cell)
@@ -192,6 +186,7 @@ public sealed partial class WGCodaSiteSystem
         if (!TryComp<Content.Shared.Stacks.StackComponent>(args.Used, out var stack) || !_stacks.Use(args.Used, 1, stack))
             QueueDel(args.Used);
         _popup.PopupEntity(Loc.GetString("wg-codasite-anchor-fed"), ent, args.User, PopupType.Medium);
+        AnchorFedBy(ent, args.User);
     }
 
     // The Hospice.
@@ -256,8 +251,8 @@ public sealed partial class WGCodaSiteSystem
 
     /// <summary>
     /// Makes a planetside hospital into the Hospice: sealed against space round its whole edge with a docking airlock on
-    /// each side, its beds made into cots
-    /// with attendants among them, and nothing hostile left to spawn. It is self-powered and its air never drains.
+    /// each side, its beds made into cots with attendants among them, and its cabinets of charts kept. It is
+    /// self-powered and its air never drains.
     /// </summary>
     public void PrepareHospice(EntityUid grid)
     {
@@ -306,10 +301,10 @@ public sealed partial class WGCodaSiteSystem
             }
         }
 
-        // Beds become cots; spawners that could bring anything hostile go.
+        // Beds become cots, and the filing cabinets hold the charts. (The map's spawners have already rolled by the
+        // time it is here: there is nothing of theirs left to take out.)
         var cots = new List<EntityCoordinates>();
         var swap = new List<(EntityUid Uid, EntityCoordinates At, Angle Rotation)>();
-        var drop = new List<EntityUid>();
         foreach (var uid in GridEntities(grid))
         {
             var meta = MetaData(uid);
@@ -318,12 +313,9 @@ public sealed partial class WGCodaSiteSystem
             var id = meta.EntityPrototype?.ID;
             if (id is "MedicalBed" or "ParaBedPsych" or "N14JunkBed1")
                 swap.Add((uid, xform.Coordinates, xform.LocalRotation));
-            else if (id is "RandomSpawner" or "RandomSpawner100")
-                drop.Add(uid);
+            else if (id is "CMFilingcabinetDouble" or "CMFilingcabinetChestdrawerDouble")
+                EnsureComp<WGHospiceLedgerComponent>(uid);
         }
-
-        foreach (var uid in drop)
-            QueueDel(uid);
 
         foreach (var (uid, at, rotation) in swap)
         {
@@ -482,7 +474,8 @@ public sealed partial class WGCodaSiteSystem
 
             // Escaped, as what comes over the radio already is: the replay is put straight into chat markup.
             RecordHeard(new WGHeardMessage(Name(args.Source), Robust.Shared.Utility.FormattedMessage.EscapeText(args.Message),
-                _timing.CurTime, actor.PlayerSession.UserId));
+                _timing.CurTime, actor.PlayerSession.UserId, args.Language.ID,
+                Robust.Shared.Utility.FormattedMessage.EscapeText(_language.ObfuscateSpeech(args.Message, args.Language))));
             _popup.PopupEntity(Loc.GetString("wg-codasite-tower-took"), args.Source, actor.PlayerSession, PopupType.Small);
             break;
         }

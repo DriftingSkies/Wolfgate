@@ -1,24 +1,26 @@
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.Construction.Components;
 using Content.Server.Power.Components;
 using Content.Shared.Atmos;
 using Content.Shared.Damage;
 using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Physics;
 using Content.Shared.Power.EntitySystems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.CodaSites;
 
-/// <summary>
-/// What keeps a Coda site standing on its own: power that needs no plant (WGSelfPoweredGrid), air that never drains
-/// (WGFixedAtmosphere), and a hull that heals and grows back (WGHullRegen).
-/// </summary>
+/// <summary>What keeps a Coda site standing on its own: self-power, air that never drains, and a hull that heals and grows back.</summary>
 public sealed class WGCodaGridSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private ITileDefinitionManager _tileDefs = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
@@ -141,8 +143,18 @@ public sealed class WGCodaGridSystem : EntitySystem
                     continue;
 
                 hull.Hull[tile.GridIndices] = proto.ID;
+                hull.Turns[tile.GridIndices] = Transform(ent).LocalRotation;
                 hull.Pieces[tile.GridIndices] = ent;
                 break;
+            }
+
+            if (!hull.Pieces.TryGetValue(tile.GridIndices, out var piece))
+                continue;
+
+            foreach (var ent in _map.GetAnchoredEntities(uid, gridComp, tile.GridIndices))
+            {
+                if (ent != piece)
+                    hull.Beside.Add(ent);
             }
         }
     }
@@ -195,31 +207,42 @@ public sealed class WGCodaGridSystem : EntitySystem
             if (hull.Growing.TryGetValue(index, out var flesh))
             {
                 // Flesh hardens a while after it appeared; if something has come to stand in it, it waits.
-                if (now - hull.FleshAt.GetValueOrDefault(index, now) < hull.FleshTime || Occupied(uid, gridComp, index, flesh))
+                if (now - hull.FleshAt.GetValueOrDefault(index, now) < hull.FleshTime || Occupied(uid, gridComp, index, hull, flesh))
                     continue;
 
                 QueueDel(flesh);
                 hull.Growing.Remove(index);
                 hull.FleshAt.Remove(index);
-                hull.Pieces[index] = Spawn(proto, coords);
+                var grown = Spawn(proto, coords);
+                Transform(grown).LocalRotation = hull.Turns.GetValueOrDefault(index);
+                hull.Pieces[index] = grown;
                 hull.Gone.Remove(index);
                 continue;
             }
 
-            if (now - gone < hull.RegrowDelay || Occupied(uid, gridComp, index))
+            if (now - gone < hull.RegrowDelay || Occupied(uid, gridComp, index, hull))
                 continue;
+
+            // What the piece broke down into, a girder or a frame, gives way to the flesh.
+            foreach (var anchored in _map.GetAnchoredEntities(uid, gridComp, index))
+            {
+                if (Remains(anchored, proto))
+                    QueueDel(anchored);
+            }
 
             hull.Growing[index] = Spawn(hull.Flesh, coords);
             hull.FleshAt[index] = now;
         }
     }
 
-    /// <summary>Whether anything anchored or alive stands on a tile, so nothing grows over it.</summary>
-    private bool Occupied(EntityUid grid, MapGridComponent gridComp, Vector2i index, EntityUid? ignore = null)
+    /// <summary>Whether something solid that isn't the hull's own, or anything alive, stands on a tile, so nothing grows over it.</summary>
+    private bool Occupied(EntityUid grid, MapGridComponent gridComp, Vector2i index, WGHullRegenComponent hull, EntityUid? ignore = null)
     {
         foreach (var anchored in _map.GetAnchoredEntities(grid, gridComp, index))
         {
-            if (anchored != ignore)
+            // No obstacle: what was mapped with the piece (a grille, a cable), what the piece broke down into, and
+            // whatever can be walked through.
+            if (anchored != ignore && !hull.Beside.Contains(anchored) && !Remains(anchored, hull.Hull[index]) && Solid(anchored))
                 return true;
         }
 
@@ -230,5 +253,21 @@ public sealed class WGCodaGridSystem : EntitySystem
         }
 
         return false;
+    }
+
+    /// <summary>Whether something is what is left of a hull piece: a stage of the same construction, such as a wall's girder.</summary>
+    private bool Remains(EntityUid uid, string piece)
+    {
+        return TryComp<ConstructionComponent>(uid, out var built) && built.Graph.Length > 0
+            && _proto.TryIndex<EntityPrototype>(piece, out var proto)
+            && proto.TryGetComponent<ConstructionComponent>(out var whole, EntityManager.ComponentFactory)
+            && whole.Graph == built.Graph;
+    }
+
+    /// <summary>Whether something stops a body walking through it.</summary>
+    private bool Solid(EntityUid uid)
+    {
+        return TryComp<PhysicsComponent>(uid, out var body) && body.CanCollide && body.Hard
+            && (body.CollisionLayer & (int) CollisionGroup.MobMask) != 0;
     }
 }

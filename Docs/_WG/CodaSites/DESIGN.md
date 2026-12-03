@@ -27,6 +27,10 @@ A round lighthouse tower with a keeper's room and a dock, broadcasting "safe har
   a dead player's, from this round's record of the dead.
 - **Sleeping there:** a player who wakes aboard finds the keeper standing over them, smiling.
 - He never turns hostile and can't be hurt.
+- **The rules:** leave what holds the place still (its anchors and its stabiliser), and leave the keeper and his
+  clothes alone. Breaking one harms nobody: the attempt fails, the keeper says no, and the player is in the Field of
+  Dreams for three minutes and then woken at Central, without their ship.
+- **The map** is drawn by hand and carries nothing of its own: the code makes whatever is drawn into the Lighthouse.
 
 ### The Last Anchor (mercy)
 
@@ -98,12 +102,30 @@ Caelestinus Central itself, loaded a second time far out in the Coda and decayed
 
 ## Building the maps
 
-`its generator (sites.py, kept outside the repo)` describes each site as rooms, doors, docks and props, with `mapformat.py`
-for tiles, air and the map format. It writes `Resources/Maps/_WG/CodaSites/<site>.yml`. Renders come
-from the game's map renderer.
+`Tools/_WG/CodaSites/sites.py` draws the Last Anchor, the Waiting Room, the Broadcast Tower, the Graveyard Field and
+the Orchard, and writes `Resources/Maps/_WG/CodaSites/<site>.yml`. The first three are floor plans in text, one
+character to a tile, with a legend saying what each character is; the two rock fields are shapes grown from a seed
+with their buildings stamped on. It checks every prototype it names exists, that each dock has open space on one side
+and each wall light a wall to hang on. The Lighthouse is drawn by hand in the mapper; the Hospice and the Echo are
+maps the game already has.
 
 ## Decisions taken without the user
 
+- Every generated site now has someone living in it, and one more thing to do there; `Content.Server/_WG/CodaSites/README.md`
+  lists them. The choices made without the user:
+  - Harm at the Lighthouse is warned once before the Field; tools and stripping are not, since nobody does those by
+    accident.
+  - The Field of Dreams keeps exotic matter and Coda goods, so being sent there is never a way to carry a haul home.
+  - The Hospice answers violence with sleep and a cot, which counts as a visit: fighting it brings the song closer.
+  - Grave offerings take only one of a stack, or food, so a slip of the hand never costs a weapon or a tool.
+  - Being seen by the Waiting Room's clerk ends the calling for that player for the round.
+  - The Tower's switch loses what was due rather than delaying it.
+  - What is made aboard the Echo after it decays is Echo matter; what is brought aboard never is.
+  - A banished crew's ship stays docked at the Lighthouse. Nothing moves it yet.
+- Damaging a Lighthouse anchor or stabiliser counts as trying to take it, and the damage is refused: the place can't
+  be made to drift by a visitor. The user asked for theft and for harm to the keeper; this was added to close the gap.
+- A map-drawn relay anchor is swapped for a station anchor as the Lighthouse is placed, so it holds without fuel as the
+  old map's did.
 - The sites' people are passive and can't be hurt, and have no NPC AI. Their rounds are walked by the site system itself
   rather than by the game's pathfinder, for two reasons: it chooses every tile they step on, so none can walk out of
   a dock or off the hull; and an active NPC counts as crew, which would make every site a crewed grid to the Lattice.

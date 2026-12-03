@@ -2,7 +2,9 @@
 # behaviour is WGCodaSiteSystem's. Each person's round (WGCodaRoutine) is a list of stops kept in order: "at" is the
 # furniture to stand beside, and a stop without one is their own post, or anywhere near it with "wander".
 
-# The Lighthouse's keeper: he keeps his round from tea to lamp to dock, greets and answers, and can't be hurt.
+# The Lighthouse's keeper: he keeps his round from tea to lamp to dock, greets and answers, and can't be hurt. He is
+# set down in the middle of the Lighthouse as it is placed (PrepareLighthouse), and his stops are the fittings of
+# its map: a stop whose fittings a redrawn map lacks is passed over.
 - type: entity
   parent: MobHuman
   id: WGLighthouseKeeper
@@ -26,36 +28,47 @@
       charts, coda, monolith, song, remade, choir, hospice, pyramid, central, bench, survey, exotic, waiting, tower,
       graveyard, orchard, carcinoma, relief, garb, flare, round, food, ship, stay, lightout, drift, fear, dreams,
       door, tide, stars, book, cat, harrow, escape, jump, faith, reavers, ads, envoy, hives, crocus, worlds,
-      weapons, smile, secret, visitors, joke, money, light, tea, others, name, years, leave, dead, sleep, anchor,
+      weapons, smile, secret, visitors, joke, money, rules, tree, light, tea, others, name, years, leave, dead, sleep, anchor,
       help, thanks, hello ]
     keeps: true
-    roam: 20
+    roam: 28
     minPause: 50
     maxPause: 90
     stops:
-    - at: [ TableWood ]
+    # The tables in the lounge, where the tea is.
+    - at: [ RoundTableSteel, TableWood ]
       emotes: wg-codasite-keeper-tea-does
       lines: wg-codasite-keeper-tea-line
       minStay: 25
       maxStay: 45
-    - at: [ BookshelfFilled ]
-      emotes: wg-codasite-keeper-log-does
-      lines: wg-codasite-keeper-log-line
-    - at: [ AirlockGlassShuttle ]
-      emotes: wg-codasite-keeper-dock-does
-      lines: wg-codasite-keeper-dock-line
-    - at: [ WGCodaBrazier ]
+    - at: [ VendingMachineDonut, VendingMachineChang, VendingMachinePwrGame ]
+      emotes: wg-codasite-keeper-vendor-does
+      lines: wg-codasite-keeper-vendor-line
+    # The tree in the middle, under the lamp.
+    - at: [ CoyoteFloraTreeOakFive, WGCodaBrazier ]
       emotes: wg-codasite-keeper-lamp-does
       lines: wg-codasite-keeper-lamp-line
       minStay: 25
       maxStay: 45
-    - at: [ WGLatticeStationAnchor ]
-      emotes: wg-codasite-keeper-anchor-does
-      lines: wg-codasite-keeper-anchor-line
-    - at: [ WGCodaLanternPost ]
+    - at: [ AuroraLightSmall, WGCodaLanternPost ]
       emotes: wg-codasite-keeper-lantern-does
       lines: wg-codasite-keeper-lantern-line
-    - at: [ Bed ]
+    # The office, where the book is.
+    - at: [ PaperBin20, FaxMachineShip, BookshelfFilled ]
+      emotes: wg-codasite-keeper-log-does
+      lines: wg-codasite-keeper-log-line
+    - at: [ WaterCooler ]
+      emotes: wg-codasite-keeper-cooler-does
+    - at: [ ComputerWallmountRadar ]
+      emotes: wg-codasite-keeper-scope-does
+      lines: wg-codasite-keeper-scope-line
+    - at: [ WGLatticeStationAnchor, WGLatticeStabiliser, MiniStationAnchor ]
+      emotes: wg-codasite-keeper-anchor-does
+      lines: wg-codasite-keeper-anchor-line
+    - at: [ AirlockGlassShuttleNfsd, AirlockGlassShuttle ]
+      emotes: wg-codasite-keeper-dock-does
+      lines: wg-codasite-keeper-dock-line
+    - at: [ BunkBottom, Bed ]
       emotes: wg-codasite-keeper-beds-does
       lines: wg-codasite-keeper-beds-line
 
@@ -828,3 +841,249 @@
     minPause: 7
     maxPause: 11
     stops: []
+
+# The other sites' residents. Each can't be hurt, harms nobody, needs no air, and keeps a round like the keeper's.
+- type: entity
+  abstract: true
+  parent: MobHuman
+  id: WGCodaResident
+  components:
+  - type: Godmode
+  - type: PressureImmunity
+  - type: BreathingImmunity
+  - type: NpcFactionMember
+    factions:
+    - Passive
+
+# The Last Anchor's tender: he runs to it when it fails and thanks whoever feeds it.
+- type: entity
+  parent: WGCodaResident
+  id: WGLastAnchorTender
+  components:
+  - type: WGLastAnchorTender
+  - type: Loadout
+    prototypes: [ WGLastAnchorTenderGear ]
+  - type: WGCodaRoutine
+    lines: wg-codasite-tender-line
+    greets: wg-codasite-tender-greets
+    answers: wg-codasite-tender-says
+    topics: [ hello, anchor, cells, built, tired, leave, name, thanks ]
+    keeps: true
+    roam: 28
+    stops:
+    - at: [ WGLastAnchorCore ]
+      emotes: wg-codasite-tender-core-does
+      lines: wg-codasite-tender-core-line
+      minStay: 25
+      maxStay: 45
+    - at: [ Rack ]
+      emotes: wg-codasite-tender-store-does
+      lines: wg-codasite-tender-store-line
+    - at: [ WGCodaCandleStand ]
+      emotes: wg-codasite-tender-candle-does
+      lines: wg-codasite-tender-candle-line
+    - at: [ WGLastAnchorCore ]
+      emotes: wg-codasite-tender-core-does
+      lines: wg-codasite-tender-core-line
+      minStay: 20
+      maxStay: 35
+    - at: [ Bed ]
+      emotes: wg-codasite-tender-bed-does
+      lines: wg-codasite-tender-bed-line
+
+# The Waiting Room's clerk: whoever has been called can be seen, and is struck off the list.
+- type: entity
+  parent: WGCodaResident
+  id: WGWaitingClerk
+  components:
+  - type: WGWaitingClerk
+  - type: Loadout
+    prototypes: [ WGWaitingClerkGear ]
+  - type: WGCodaRoutine
+    lines: wg-codasite-clerk-line
+    greets: wg-codasite-clerk-greets
+    answers: wg-codasite-clerk-says
+    topics: [ hello, number, wait, room, leave, name, thanks ]
+    keeps: true
+    roam: 8
+    stops:
+    - emotes: wg-codasite-clerk-desk-does
+      lines: wg-codasite-clerk-desk-line
+      minStay: 40
+      maxStay: 70
+    - at: [ filingCabinet ]
+      emotes: wg-codasite-clerk-files-does
+      lines: wg-codasite-clerk-files-line
+    - emotes: wg-codasite-clerk-desk-does
+      lines: wg-codasite-clerk-desk-line
+      minStay: 40
+      maxStay: 70
+
+# The Broadcast Tower's operator: he mutters what the mast has heard.
+- type: entity
+  parent: WGCodaResident
+  id: WGTowerOperator
+  components:
+  - type: WGTowerOperator
+  - type: Loadout
+    prototypes: [ WGTowerOperatorGear ]
+  - type: WGCodaRoutine
+    lines: wg-codasite-operator-line
+    greets: wg-codasite-operator-greets
+    answers: wg-codasite-operator-says
+    topics: [ hello, mast, voices, switch, leave, name, thanks ]
+    keeps: true
+    roam: 16
+    stops:
+    - at: [ ComputerBroken ]
+      emotes: wg-codasite-operator-console-does
+      lines: wg-codasite-operator-console-line
+      minStay: 30
+      maxStay: 50
+    - at: [ WGBroadcastTransmitter ]
+      emotes: wg-codasite-operator-mast-does
+      lines: wg-codasite-operator-mast-line
+    - at: [ ComputerBroken ]
+      emotes: wg-codasite-operator-console-does
+      lines: wg-codasite-operator-console-line
+      minStay: 30
+      maxStay: 50
+    - at: [ Bed ]
+      emotes: wg-codasite-operator-bunk-does
+      lines: wg-codasite-operator-bunk-line
+
+# The Graveyard Field's digger: he goes from stone to stone, and knows this round's dead by name.
+- type: entity
+  parent: WGCodaResident
+  id: WGGravedigger
+  components:
+  - type: Loadout
+    prototypes: [ WGGravediggerGear ]
+  - type: WGCodaRoutine
+    lines: wg-codasite-digger-line
+    greets: wg-codasite-digger-greets
+    answers: wg-codasite-digger-says
+    topics: [ hello, graves, dead, offering, blank, leave, name, thanks ]
+    keeps: true
+    roam: 44
+    nameLines: wg-codasite-digger-name
+    nameChance: 0.4
+    stops:
+    - at: [ WGGraveRock ]
+      emotes: wg-codasite-digger-grave-does
+      lines: wg-codasite-digger-grave-line
+    - at: [ WGGraveRock ]
+      emotes: wg-codasite-digger-grave-does
+      lines: wg-codasite-digger-grave-line
+    - at: [ WGCodaTombstone, WGCodaTombstoneCracked ]
+      emotes: wg-codasite-digger-stone-does
+      lines: wg-codasite-digger-stone-line
+    - at: [ WGGraveRock ]
+      emotes: wg-codasite-digger-grave-does
+      lines: wg-codasite-digger-grave-line
+    - at: [ WGCodaBrazier ]
+      emotes: wg-codasite-digger-chapel-does
+      lines: wg-codasite-digger-chapel-line
+    - at: [ Rack ]
+      emotes: wg-codasite-digger-hut-does
+      lines: wg-codasite-digger-hut-line
+
+# The Orchard's gardener: the vines never reach for them.
+- type: entity
+  parent: WGCodaResident
+  id: WGOrchardGardener
+  components:
+  - type: Loadout
+    prototypes: [ WGOrchardGardenerGear ]
+  - type: WGCodaRoutine
+    lines: wg-codasite-gardener-line
+    greets: wg-codasite-gardener-greets
+    answers: wg-codasite-gardener-says
+    topics: [ hello, vines, fruit, hanged, still, leave, name, thanks ]
+    keeps: true
+    roam: 46
+    stops:
+    - at: [ WGOrchardVine ]
+      emotes: wg-codasite-gardener-vine-does
+      lines: wg-codasite-gardener-vine-line
+    - at: [ WGOrchardHanged ]
+      emotes: wg-codasite-gardener-hanged-does
+      lines: wg-codasite-gardener-hanged-line
+    - at: [ WGOrchardVine ]
+      emotes: wg-codasite-gardener-vine-does
+      lines: wg-codasite-gardener-vine-line
+    - at: [ WGOrchardRoot ]
+      emotes: wg-codasite-gardener-root-does
+      lines: wg-codasite-gardener-root-line
+    - at: [ Rack ]
+      emotes: wg-codasite-gardener-shed-does
+      lines: wg-codasite-gardener-shed-line
+
+- type: startingGear
+  id: WGLastAnchorTenderGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitEngineering
+    outerClothing: ClothingOuterVestHazard
+    gloves: ClothingHandsGlovesColorBlack
+    shoes: ClothingShoesBootsWork
+
+- type: startingGear
+  id: WGWaitingClerkGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitLibrarian
+    eyes: ClothingEyesGlasses
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGTowerOperatorGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlue
+    ears: ClothingHeadsetGrey
+    eyes: ClothingEyesGlasses
+    shoes: ClothingShoesColorBlack
+
+- type: startingGear
+  id: WGGravediggerGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    outerClothing: ClothingOuterCoatTrench
+    head: ClothingHeadHatFedoraBrown
+    gloves: ClothingHandsGlovesColorBlack
+    shoes: ClothingShoesBootsWork
+
+- type: startingGear
+  id: WGOrchardGardenerGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorGrey
+    outerClothing: ClothingOuterApronBotanist
+    gloves: ClothingHandsGlovesColorBlack
+    shoes: ClothingShoesBootsWork
+
+# The Broadcast Tower's switch: thrown, the mast is quiet for ten minutes.
+- type: entity
+  id: WGBroadcastSwitch
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _Impstation/Structures/conveyor.rsi
+    state: switch-off
+    drawdepth: HighFloorObjects
+  - type: WGBroadcastSwitch
+
+# What ripens on the Orchard's vines: used in the hand it is eaten.
+- type: entity
+  parent: BaseItem
+  id: WGOrchardFruit
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Hydroponics/apple.rsi
+    state: produce
+    color: "#b03048"
+  - type: WGOrchardFruit
+  - type: StaticPrice
+    price: 200

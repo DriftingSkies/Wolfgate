@@ -9,18 +9,6 @@
   "states": [
     {
       "name": "chains1"
-    },
-    {
-      "name": "chains2"
-    },
-    {
-      "name": "chains3"
-    },
-    {
-      "name": "chains4"
-    },
-    {
-      "name": "meathook"
     }
   ]
 }

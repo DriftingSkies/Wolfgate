@@ -11,13 +11,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Pyramid;
 
-/// <summary>
-/// Everything the Pyramid does to the screen. Fragments peel off it and rise, in a steady stream and in great surges
-/// as each wave leaves; reality swirls and tears round it, hardest as a wave goes; waves bend space as they run out
-/// and knock the world off its hinges as they pass you; tethers reach for each mark as a barrage charges; lasers land
-/// in shockwaves of broken pixels; and when it is brought down it shudders, drags its fragments in, and folds away.
-/// Its missiles, their ruptures and its flickering are in <c>WGPyramidSystem.Rupture.cs</c>.
-/// </summary>
+/// <summary>Everything the Pyramid does to the screen; its missiles, ruptures and flickering are in WGPyramidSystem.Rupture.cs.</summary>
 public sealed partial class WGPyramidSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;

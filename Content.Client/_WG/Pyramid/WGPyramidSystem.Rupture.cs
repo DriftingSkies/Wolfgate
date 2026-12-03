@@ -116,8 +116,12 @@ public sealed partial class WGPyramidSystem
         if (each == 0)
             return;
 
-        var view = _eye.GetWorldViewport().Enlarged(20f);
-        var map = _eye.CurrentEye.Position.MapId;
+        // Roughly what is on screen, and a margin. Not the engine's own view box: for a frame as the view changes
+        // hands (taking over a body) its corners come back the wrong way round, and it asserts.
+        var eye = _eye.CurrentEye;
+        var zoom = MathF.Max(1f, MathF.Max(MathF.Abs(eye.Zoom.X), MathF.Abs(eye.Zoom.Y)));
+        var view = Box2.CenteredAround(eye.Position.Position, new Vector2(64f, 56f) * zoom);
+        var map = eye.Position.MapId;
         var query = EntityQueryEnumerator<WGPyramidMissileVisualsComponent, TransformComponent>();
         while (query.MoveNext(out _, out _, out var xform))
         {
