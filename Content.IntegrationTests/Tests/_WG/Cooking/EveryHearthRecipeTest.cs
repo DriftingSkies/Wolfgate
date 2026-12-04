@@ -99,7 +99,7 @@ public sealed class EveryHearthRecipeTest
             return ingredient.Tag is { } tag && tagged.TryGetValue(tag, out var list) ? list[0] : string.Empty;
         }
 
-        EntityUid Range(EntityCoordinates spot, string? cookware, int water = 0)
+        EntityUid Range(EntityCoordinates spot, string cookware, int water = 0)
         {
             var hearth = entMan.SpawnEntity("KitchenElectricRange", spot);
             power.SetNeedsPower(hearth, false);
@@ -123,7 +123,7 @@ public sealed class EveryHearthRecipeTest
         // What is on the heat: who it is for, the thing cooking, where, and what it should turn into.
         var heating = new List<(string Recipe, EntityUid Item, string Input, EntityUid Holder, string Container, string Result, float Seconds)>();
         // What goes in a pot or kettle once it boils: the hearth, the things to add, and the reagent to expect.
-        var pots = new List<(string Recipe, EntityUid Hearth, List<string> Add, string Reagent, float Seconds, string? Combo)>();
+        var pots = new List<(string Recipe, EntityUid Hearth, List<string> Add, string Reagent, float Seconds, string Combo)>();
         // Powders poured into a kettle once it boils: the hearth, the carrier's prototype, the powder and the drink.
         var pours = new List<(string Recipe, EntityUid Hearth, string Carrier, string Powder, string Drink)>();
 
