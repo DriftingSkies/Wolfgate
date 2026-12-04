@@ -121,12 +121,33 @@ public sealed partial class WGChopRecipePrototype : IPrototype
     [DataField]
     public int Count = 1;
 
+    /// <summary>A fillet, traced along a curve in its own minigame, where other cuts are chopped straight.</summary>
+    [DataField]
+    public bool Fillet;
+
     /// <summary>A lucky extra the cut now and then turns up, such as a pearl in an oyster.</summary>
     [DataField]
     public EntProtoId? Bonus;
 
     [DataField]
     public float BonusChance;
+}
+
+/// <summary>What can be kneaded or whisked on a prep board. Rolling needs none: it follows an item's own rolling step.</summary>
+[Prototype("wgBoardWork")]
+public sealed partial class WGBoardWorkPrototype : IPrototype
+{
+    [IdDataField]
+    public string ID { get; private set; } = default!;
+
+    [DataField(required: true)]
+    public WGBoardWork Work;
+
+    [DataField]
+    public List<EntProtoId> Inputs = new();
+
+    [DataField]
+    public List<ProtoId<TagPrototype>> Tags = new();
 }
 
 /// <summary>A raw dish put together on a prep board from its ingredients, ready for the oven or the pan.</summary>

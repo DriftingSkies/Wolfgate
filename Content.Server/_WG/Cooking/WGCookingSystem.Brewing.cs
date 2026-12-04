@@ -33,7 +33,7 @@ public sealed partial class WGCookingSystem
     /// <summary>Whether a pot takes the item: a kettle what brews, any other pot what stews.</summary>
     private bool Takes(Entity<WGPotComponent> pot, EntityUid item)
     {
-        return pot.Comp.Kettle ? BrewRecipe(item) != null : StewRecipe(item) != null;
+        return pot.Comp.Kettle ? BrewRecipe(item) != null : StewRecipe(item) != null || StewsWithOthers(item);
     }
 
     /// <summary>Steeps a boiling kettle: items until their time is up, powders a little each second.</summary>
@@ -53,7 +53,10 @@ public sealed partial class WGCookingSystem
 
             var portion = FixedPoint2.Min(FixedPoint2.New(kettle.Comp.Portion * (1f + 0.25f * job.Quality)), water);
             _solutions.RemoveReagent(soln, Water, portion);
-            _solutions.TryAddReagent(soln, recipe.Drink.Id, portion);
+            // A well-steeped kettle gives a bigger brew, as a well-stirred pot gives a bigger portion.
+            var made = kettle.Comp.Stirred >= MindedAt ? portion * (1f + StirBonus) : portion;
+            kettle.Comp.Stirred = 0;
+            _solutions.TryAddReagent(soln, recipe.Drink.Id, made);
             _popup.PopupEntity(Loc.GetString("wg-brew-done"), Shown(kettle), PopupType.Medium);
             _audio.PlayPvs(Bubbles, Shown(kettle));
         }

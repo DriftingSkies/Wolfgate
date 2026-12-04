@@ -1,5 +1,7 @@
 # The mess kit: a folding camp stove and the cookware and utensils to cook a meal anywhere, offered in every job's
-# loadout (see WGUniversalLoadoutSystem).
+# loadout (see WGUniversalLoadoutSystem). It packs only cooking gear (the WGMessKitGear tag, which forks, spoons and
+# chopsticks carry too, and kitchen knives) and things to eat, drink or cook with, so it is no spare bag. It doesn't go
+# by the Utensil component: swords, scalpels and every fighting knife have that.
 
 - type: entity
   parent: BaseItem
@@ -27,6 +29,8 @@
     ovenCapacity: 0
     heat: 0.75
     needsAnchor: false
+  - type: Tag
+    tags: [ WGMessKitGear ]
   - type: Appearance
   - type: ContainerContainer
     containers:
@@ -34,8 +38,8 @@
       wg-oven: !type:Container
   - type: UserInterface
     interfaces:
-      enum.WGStirUiKey.Key:
-        type: WGStirBoundUserInterface
+      enum.WGHearthUiKey.Key:
+        type: WGHearthBoundUserInterface
   - type: StaticPrice
     price: 18
 
@@ -55,6 +59,8 @@
     size: Normal
   - type: WGPrepBoard
     maxItemSize: Normal
+  - type: Tag
+    tags: [ WGMessKitGear ]
   - type: ContainerContainer
     containers:
       wg-board: !type:Container
@@ -72,7 +78,7 @@
   parent: BoxCardboard
   id: WGMessKit
   name: mess kit
-  description: A tin of cooking gear for meals away from a kitchen - a folding stove, a pan, a cutting board, a bowl, a spoon, a fork, a knife, and salt and pepper.
+  description: A tin of cooking gear for meals away from a kitchen - a folding stove, a pan, a pot, a cutting board, a bowl, a spoon, a fork, a knife, and salt and pepper. It packs cooking gear and food, and nothing else.
   components:
   - type: Item
     size: Large
@@ -80,10 +86,19 @@
     maxItemSize: Normal
     grid:
     - 0,0,6,3
+    whitelist:
+      tags:
+      - WGMessKitGear
+      - KitchenKnife
+      - Ingredient
+      components:
+      - Food
+      - Drink
   - type: StorageFill
     contents:
     - id: WGCampStove
     - id: WGCookPan
+    - id: WGCookPot
     - id: WGCuttingBoard
     - id: WGCookBowl
     - id: Spoon

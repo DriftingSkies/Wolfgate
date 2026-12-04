@@ -28,6 +28,7 @@ using Robust.Server.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
 using Robust.Shared.Containers;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -49,6 +50,7 @@ public sealed partial class WGCookingSystem : EntitySystem
     [Dependency] private WGBonfireFuelSystem _fire = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedItemSystem _item = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private PowerReceiverSystem _power = default!;
@@ -66,7 +68,7 @@ public sealed partial class WGCookingSystem : EntitySystem
     private const float RawDishTime = 15f;
 
     private const string RawDish = "WGRawKitchenDish";
-    private static readonly ProtoId<TagPrototype> Knife = "Knife";
+    private static readonly ProtoId<TagPrototype> Knife = WGBoardTools.Knife;
     private static readonly SoundSpecifier ChopSound = new SoundPathSpecifier("/Audio/Effects/chop.ogg");
 
     /// <summary>Seconds past done (or of heat, for food with no recipe) before food smokes, and before it burns.</summary>
@@ -109,6 +111,8 @@ public sealed partial class WGCookingSystem : EntitySystem
         SubscribeLocalEvent<WGPrepBoardComponent, GetVerbsEvent<AlternativeVerb>>(OnBoardVerbs);
         SubscribeLocalEvent<WGPrepBoardComponent, ContainerGettingInsertedAttemptEvent>(OnBoardStowAttempt);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(_ => ClearRecipeCaches());
+        InitializeMinding();
+        InitializeWorking();
     }
 
     // Recipe lists sorted once; re-sorting them on every lookup stalled the server.
@@ -139,6 +143,8 @@ public sealed partial class WGCookingSystem : EntitySystem
         _prepRecipes = null;
         _chopRecipes = null;
         _comboTags = null;
+        _comboIds = null;
+        _boardWork = null;
         _singleRecipes = null;
         _brewRecipes = null;
         _kitchenRecipes.Clear();
@@ -295,14 +301,17 @@ public sealed partial class WGCookingSystem : EntitySystem
             && (CookRecipe(used, WGCookMethod.Fry) != null || IsFryable(used) || HeatResult(ent, used, WGCookMethod.Fry) != null))
         {
             args.Handled = true;
-            AddToPan((cookware, pan), used, args.User);
+            if (AddToPan((cookware, pan), used, args.User))
+                ShowHearth(ent, args.User);
             return;
         }
 
         if (onHob is { } pot && TryComp<WGPotComponent>(pot, out var potComp) && Takes((pot, potComp), used))
         {
             args.Handled = true;
-            AddToPot((pot, potComp), used, args.User);
+            // Something stewing or steeping is something to mind: the cook gets the hearth's window.
+            if (AddToPot((pot, potComp), used, args.User))
+                ShowHearth(ent, args.User);
             return;
         }
 
@@ -325,8 +334,10 @@ public sealed partial class WGCookingSystem : EntitySystem
             return;
         }
 
-        if (_containers.Insert(used, oven))
-            _popup.PopupEntity(Loc.GetString("wg-cook-oven-in", ("item", used)), ent, args.User);
+        if (!_containers.Insert(used, oven))
+            return;
+        _popup.PopupEntity(Loc.GetString("wg-cook-oven-in", ("item", used)), ent, args.User);
+        ShowHearth(ent, args.User);
     }
 
     /// <summary>Pours a container into the pot on the hob, or ladles soup (before water) into it if empty.</summary>
@@ -398,6 +409,8 @@ public sealed partial class WGCookingSystem : EntitySystem
     {
         if (args.Container.ID == WGHearthComponent.Hob)
             UpdateHob(ent);
+        if (!_replacing)
+            UpdateHearthUi(ent);
     }
 
     private void OnHearthExamined(Entity<WGHearthComponent> ent, ref ExaminedEvent args)
@@ -416,19 +429,20 @@ public sealed partial class WGCookingSystem : EntitySystem
 
     #region Pan and pot
 
-    private void AddToPan(Entity<WGPanComponent> pan, EntityUid food, EntityUid user)
+    private bool AddToPan(Entity<WGPanComponent> pan, EntityUid food, EntityUid user)
     {
         var contents = _containers.GetContainer(pan, WGPanComponent.Contents);
         if (contents.ContainedEntities.Count >= pan.Comp.Capacity)
         {
             _popup.PopupEntity(Loc.GetString("wg-cook-pan-full"), Shown(pan), user);
-            return;
+            return false;
         }
 
         if (!_containers.Insert(food, contents))
-            return;
+            return false;
         _audio.PlayPvs(Sizzle, Shown(pan));
         _popup.PopupEntity(Loc.GetString("wg-cook-pan-in", ("item", food)), Shown(pan), user);
+        return true;
     }
 
     private void OnPotUsing(Entity<WGPotComponent> ent, ref InteractUsingEvent args)
@@ -451,18 +465,20 @@ public sealed partial class WGCookingSystem : EntitySystem
         }
     }
 
-    private void AddToPot(Entity<WGPotComponent> pot, EntityUid food, EntityUid user)
+    /// <summary>Puts an ingredient into a boiling pot or kettle to stew or steep; false if the pot didn't take it.</summary>
+    private bool AddToPot(Entity<WGPotComponent> pot, EntityUid food, EntityUid user)
     {
+        // Something that only stews with others (garlic, a heart) goes in with no soup of its own and waits for the rest.
         var (recipeId, seconds) = pot.Comp.Kettle
             ? BrewRecipe(food) is { } brew ? (brew.ID, brew.Seconds) : (null, 0f)
-            : StewRecipe(food) is { } stew ? (stew.ID, stew.Seconds) : (null, 0f);
+            : StewRecipe(food) is { } stew ? (stew.ID, stew.Seconds) : StewsWithOthers(food) ? (string.Empty, StewWait) : (null, 0f);
         if (recipeId == null || !_solutions.TryGetSolution(pot.Owner, pot.Comp.Solution, out _, out var solution))
-            return;
+            return false;
 
         if (pot.Comp.Boil < pot.Comp.BoilAt)
         {
             _popup.PopupEntity(Loc.GetString("wg-cook-pot-not-boiling"), Shown(pot), user);
-            return;
+            return false;
         }
 
         var quality = (int) (CompOrNull<WGProduceQualityComponent>(food)?.Quality ?? WGCropQuality.Normal);
@@ -472,7 +488,7 @@ public sealed partial class WGCookingSystem : EntitySystem
         if (solution.GetTotalPrototypeQuantity(Water) < FixedPoint2.New(needed))
         {
             _popup.PopupEntity(Loc.GetString("wg-cook-pot-no-water"), Shown(pot), user);
-            return;
+            return false;
         }
 
         pot.Comp.Jobs.Add(new WGStewJob
@@ -483,11 +499,29 @@ public sealed partial class WGCookingSystem : EntitySystem
             Tags = ComboTags().Where(t => _tags.HasTag(food, t)).ToHashSet(),
             Quality = quality,
         });
-        _popup.PopupEntity(Loc.GetString(pot.Comp.Kettle ? "wg-brew-in" : "wg-cook-pot-in", ("item", food)), Shown(pot), user);
+        var waits = recipeId.Length == 0;
+        _popup.PopupEntity(Loc.GetString(pot.Comp.Kettle ? "wg-brew-in" : waits ? "wg-cook-pot-in-waits" : "wg-cook-pot-in", ("item", food)), Shown(pot), user);
         _audio.PlayPvs(Bubbles, Shown(pot));
         QueueDel(food);
         if (!pot.Comp.Kettle)
             Combine(pot, user);
+        return true;
+    }
+
+    /// <summary>Seconds of boiling an ingredient with no soup of its own waits for the rest of its stew before it boils away.</summary>
+    private const float StewWait = 180f;
+
+    private HashSet<string>? _comboIds;
+
+    /// <summary>Whether an item is an ingredient of a stew of several, whatever it makes alone.</summary>
+    private bool StewsWithOthers(EntityUid item)
+    {
+        _comboIds ??= _proto.EnumeratePrototypes<WGStewRecipePrototype>()
+            .SelectMany(r => r.Combine)
+            .SelectMany(i => i.Ids)
+            .Select(i => i.Id)
+            .ToHashSet();
+        return MetaData(item).EntityPrototype?.ID is { } id && _comboIds.Contains(id) || ComboTags().Any(t => _tags.HasTag(item, t));
     }
 
     /// <summary>Combines stewing ingredients into the biggest multi-ingredient stew they make.</summary>
@@ -541,7 +575,7 @@ public sealed partial class WGCookingSystem : EntitySystem
     /// <summary>A stir counts once in this long.</summary>
     public static readonly TimeSpan StirEvery = TimeSpan.FromSeconds(15);
 
-    /// <summary>Seconds a perfect stir takes off every stew in the pot.</summary>
+    /// <summary>The most seconds a perfect stir takes off a stew; a short one loses a share of its own time (<see cref="MindShare"/>).</summary>
     private const float StirSpeedUp = 12f;
 
     /// <summary>Extra share of soup a well-stirred portion comes out with.</summary>
@@ -549,44 +583,51 @@ public sealed partial class WGCookingSystem : EntitySystem
 
     private void OnHearthVerbs(Entity<WGHearthComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || HobItem(ent) is not { } pot
-            || !TryComp<WGPotComponent>(pot, out var potComp) || potComp.Kettle)
+        if (!args.CanAccess || !args.CanInteract)
             return;
 
         var user = args.User;
-        args.Verbs.Add(new AlternativeVerb
+        if (ent.Comp.HasHob || ent.Comp.OvenCapacity > 0)
         {
-            Text = Loc.GetString("wg-stir-verb"),
-            // Opened on the hearth: the UI range check can't reach the pot inside it.
-            Act = () =>
+            args.Verbs.Add(new AlternativeVerb
             {
-                if (StirBlocked((pot, potComp)) is { } why)
-                    _popup.PopupEntity(Loc.GetString(why), ent, user);
-                else
-                    _ui.OpenUi(ent.Owner, WGStirUiKey.Key, user);
-            },
-            Priority = 3,
-        });
+                Text = Loc.GetString("wg-hearth-verb"),
+                Act = () => _ui.OpenUi(ent.Owner, WGHearthUiKey.Key, user),
+                Priority = 2,
+            });
+        }
+
     }
 
     /// <summary>Why the pot can't be stirred now, as a loc id, or null.</summary>
     private string? StirBlocked(Entity<WGPotComponent> pot)
     {
-        if (pot.Comp.Jobs.Count == 0)
+        if (!pot.Comp.Jobs.Any(j => j.Recipe.Length > 0))
             return "wg-stir-nothing";
-        return _timing.CurTime - pot.Comp.LastStir < StirEvery ? "wg-stir-too-soon" : null;
+        return pot.Comp.LastStir is { } last && _timing.CurTime - last < StirEvery ? "wg-stir-too-soon" : null;
     }
 
     private void OnHearthStirMessage(Entity<WGHearthComponent> ent, ref WGStirMessage args)
     {
-        if (HobItem(ent) is { } pot && TryComp<WGPotComponent>(pot, out var potComp))
-            Stir((pot, potComp), args.Actor, args.Score);
+        if (HobItem(ent) is not { } pot || !TryComp<WGPotComponent>(pot, out var potComp) || potComp.Kettle)
+            return;
+
+        // The fire can die while the round is played: a stir over a cold hearth does nothing.
+        if (!Lit(ent))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-stir-cold"), ent, args.Actor);
+            UpdateHearthUi(ent);
+            return;
+        }
+
+        Stir((pot, potComp), args.Actor, args.Score);
+        UpdateHearthUi(ent);
     }
 
     /// <summary>Stirs the pot as the stirring minigame scored it.</summary>
     public bool Stir(Entity<WGPotComponent> ent, EntityUid user, float score)
     {
-        score = Math.Clamp(score, 0f, 1f);
+        score = Score(score);
         if (StirBlocked(ent) is { } why)
         {
             _popup.PopupEntity(Loc.GetString(why), Shown(ent), user);
@@ -595,7 +636,11 @@ public sealed partial class WGCookingSystem : EntitySystem
 
         ent.Comp.LastStir = _timing.CurTime;
         foreach (var job in ent.Comp.Jobs)
-            job.Left -= StirSpeedUp * score;
+        {
+            // A stew gains by its own length: a quick porridge a little, a long stew the most a stir gives.
+            if (_proto.TryIndex<WGStewRecipePrototype>(job.Recipe, out var recipe))
+                job.Left -= Hurry(recipe.Seconds, StirSpeedUp, score);
+        }
         ent.Comp.Stirred += score;
         _audio.PlayPvs(Bubbles, Shown(ent));
         _popup.PopupEntity(Loc.GetString(score >= 0.75f ? "wg-stir-good" : score >= 0.4f ? "wg-stir-fair" : "wg-stir-poor"), Shown(ent), user);
@@ -636,6 +681,8 @@ public sealed partial class WGCookingSystem : EntitySystem
         {
             if (_proto.TryIndex<WGStewRecipePrototype>(job.Recipe, out var recipe) && _proto.TryIndex<ReagentPrototype>(recipe.Soup, out var soup))
                 args.PushMarkup(Loc.GetString("wg-cook-pot-becoming", ("soup", soup.LocalizedName)));
+            else if (job.Recipe.Length == 0 && _proto.TryIndex<EntityPrototype>(job.Ingredient, out var waiting))
+                args.PushMarkup(Loc.GetString("wg-cook-pot-waiting", ("item", waiting.Name)));
         }
     }
 
@@ -696,6 +743,8 @@ public sealed partial class WGCookingSystem : EntitySystem
             foreach (var food in _containers.GetContainer(uid, WGHearthComponent.Oven).ContainedEntities.ToList())
                 Cook(food, WGCookMethod.Bake, heat, uid);
         }
+
+        RefreshHearthWindows();
 
         // Pots off a lit hob cool down.
         var pots = EntityQueryEnumerator<WGPotComponent>();
@@ -797,16 +846,25 @@ public sealed partial class WGCookingSystem : EntitySystem
             .ToList();
     }
 
-    /// <summary>The solids a kitchen recipe would use from the items, the first of each prototype; null if any are short, unless partial.</summary>
+    /// <summary>Whether an item stands in for a prototype a recipe asks for, as a wooden bowl does for the kitchen's bowl.</summary>
+    private bool StandsIn(EntityUid item, string id)
+    {
+        return TryComp<WGStandInComponent>(item, out var stand) && stand.For.Any(f => f.Id == id);
+    }
+
+    /// <summary>
+    /// The solids a kitchen recipe would use from the items: the first of each prototype, then what stands in for it.
+    /// Null if any are short, unless partial; empty for a recipe of reagents alone, such as pancake batter.
+    /// </summary>
     private HashSet<EntityUid>? PickSolids(IReadOnlyList<EntityUid> items, FoodRecipePrototype recipe, bool partial = false)
     {
-        if (recipe.IngredientsSolids.Count == 0)
-            return null;
-
         var picked = new HashSet<EntityUid>();
         foreach (var (id, count) in recipe.IngredientsSolids)
         {
-            var matches = items.Where(e => MetaData(e).EntityPrototype?.ID == id).Take(count.Int()).ToList();
+            var matches = items.Where(e => !picked.Contains(e) && MetaData(e).EntityPrototype?.ID == id)
+                .Concat(items.Where(e => !picked.Contains(e) && StandsIn(e, id)))
+                .Take(count.Int())
+                .ToList();
             if (matches.Count < count.Int() && !partial)
                 return null;
             picked.UnionWith(matches);
@@ -845,7 +903,7 @@ public sealed partial class WGCookingSystem : EntitySystem
     /// <summary>Whether the items hold what a kitchen recipe needs: its solids and its reagents.</summary>
     private bool Holds(IReadOnlyList<EntityUid> items, FoodRecipePrototype recipe)
     {
-        if (PickSolids(items, recipe) is not { } solids)
+        if (recipe.IngredientCount() <= FixedPoint2.Zero || PickSolids(items, recipe) is not { } solids)
             return false;
 
         foreach (var (reagent, amount) in recipe.IngredientsReagents)
@@ -858,8 +916,9 @@ public sealed partial class WGCookingSystem : EntitySystem
     }
 
     /// <summary>Uses up a kitchen recipe's ingredients: the picked solids whole, and its reagents, from picked vessels first.</summary>
-    private void Consume(IReadOnlyList<EntityUid> items, FoodRecipePrototype recipe, HashSet<EntityUid> solids)
+    private void Consume(EntityUid board, IReadOnlyList<EntityUid> items, FoodRecipePrototype recipe, HashSet<EntityUid> solids)
     {
+        var drained = new HashSet<EntityUid>();
         foreach (var (reagent, amount) in recipe.IngredientsReagents)
         {
             var left = amount;
@@ -871,12 +930,24 @@ public sealed partial class WGCookingSystem : EntitySystem
                     if (take <= FixedPoint2.Zero)
                         continue;
                     _solutions.RemoveReagent(soln, reagent, take);
+                    drained.Add(source);
                     left -= take;
                 }
 
                 if (left <= FixedPoint2.Zero)
                     break;
             }
+        }
+
+        // Food drained dry for a reagent is used up: an egg gives its egg and leaves its shell.
+        foreach (var item in drained)
+        {
+            if (solids.Contains(item) || !TryComp<FoodComponent>(item, out var food)
+                || !_solutions.TryGetSolution(item, food.Solution, out _, out var rest) || rest.Volume > FixedPoint2.Zero)
+                continue;
+            foreach (var junk in food.Trash)
+                SpawnNextToOrDrop(junk, board);
+            Del(item);
         }
 
         foreach (var item in solids)
@@ -891,6 +962,12 @@ public sealed partial class WGCookingSystem : EntitySystem
             return;
 
         var state = EnsureComp<WGHeatingComponent>(food);
+
+        // What the crew's chef baked keeps in the oven until he lifts it out, as a kitchen machine held its dish: he
+        // sleeps with no player near, or is called off it, and would come back to a burned mess.
+        if (state.Done && HasComp<WGBakedForComponent>(food))
+            return;
+
         state.Heat += heat;
 
         // An unbaked kitchen dish cooks into its recipe's result, in the oven or the pan.
@@ -908,13 +985,18 @@ public sealed partial class WGCookingSystem : EntitySystem
 
             var container = _containers.TryGetContainingContainer(food, out var holder) ? holder : null;
             var rawQuality = CompOrNull<WGProduceQualityComponent>(food)?.Quality;
+            var care = CareOf(food);
             var dish = Replace(food, kitchen.Result);
             EnsureComp<WGHeatingComponent>(dish).Done = true;
+            Tended(dish, care);
             for (var i = 1; i < kitchen.ResultCount; i++)
             {
                 var extra = container != null ? SpawnCooked(kitchen.Result, container) : Spawn(kitchen.Result, Transform(dish).Coordinates);
+                if (CompOrNull<WGBakedForComponent>(dish)?.Cook is { } cook)
+                    EnsureComp<WGBakedForComponent>(extra).Cook = cook;
                 EnsureComp<WGHeatingComponent>(extra).Done = true;
                 SetQuality(extra, rawQuality);
+                Tended(extra, care);
             }
 
             _popup.PopupEntity(Loc.GetString("wg-cook-done", ("item", dish)), hearth, PopupType.Medium);
@@ -926,9 +1008,11 @@ public sealed partial class WGCookingSystem : EntitySystem
             if (state.Heat < recipe.Seconds)
                 return;
 
+            var care = CareOf(food);
             var cooked = Replace(food, recipe.Result);
             var done = EnsureComp<WGHeatingComponent>(cooked);
             done.Done = true;
+            Tended(cooked, care);
             _popup.PopupEntity(Loc.GetString("wg-cook-done", ("item", cooked)), hearth, PopupType.Medium);
             return;
         }
@@ -941,12 +1025,15 @@ public sealed partial class WGCookingSystem : EntitySystem
 
             var container = _containers.TryGetContainingContainer(food, out var holder) ? holder : null;
             var quality = CompOrNull<WGProduceQualityComponent>(food)?.Quality;
+            var care = CareOf(food);
             var made = Replace(food, heated.Result);
+            Tended(made, care);
             for (var i = 1; i < heated.Count; i++)
             {
                 var extra = container != null ? SpawnCooked(heated.Result, container) : Spawn(heated.Result, Transform(made).Coordinates);
                 EnsureComp<WGHeatingComponent>(extra).Done = HeatResult(hearth, extra, method) == null;
                 SetQuality(extra, quality);
+                Tended(extra, care);
             }
 
             // Coffee roasts on from light to dark; anything else is finished and only burns from here.
@@ -1006,8 +1093,11 @@ public sealed partial class WGCookingSystem : EntitySystem
     private EntityUid Replace(EntityUid item, EntProtoId result, bool keepQuality = true)
     {
         var quality = keepQuality ? CompOrNull<WGProduceQualityComponent>(item)?.Quality : null;
+        var cook = CompOrNull<WGBakedForComponent>(item)?.Cook;
         var made = ReplaceEntity(item, result);
         SetQuality(made, quality);
+        if (cook is { } by)
+            EnsureComp<WGBakedForComponent>(made).Cook = by;
         return made;
     }
 
@@ -1112,6 +1202,13 @@ public sealed partial class WGCookingSystem : EntitySystem
                 continue;
 
             pot.Comp.Jobs.Remove(job);
+            if (job.Recipe.Length == 0)
+            {
+                // It waited for the rest of its stew and never got it.
+                _popup.PopupEntity(Loc.GetString("wg-cook-pot-boiled-away"), Shown(pot), PopupType.MediumCaution);
+                continue;
+            }
+
             if (!_proto.TryIndex<WGStewRecipePrototype>(job.Recipe, out var recipe))
                 continue;
 
@@ -1144,6 +1241,7 @@ public sealed partial class WGCookingSystem : EntitySystem
         if (args.Handled || HasComp<WGPanComponent>(used) || HasComp<WGPotComponent>(used)
             || !HasComp<FoodComponent>(used) && !HasComp<SolutionContainerManagerComponent>(used)
             && !KitchenSolids().Contains(MetaData(used).EntityPrototype?.ID ?? string.Empty)
+            && !HasComp<WGStandInComponent>(used)
             && !PrepRecipes().Any(r => r.Ingredients.Any(i => Fits(used, i))))
             return;
 
@@ -1216,7 +1314,7 @@ public sealed partial class WGCookingSystem : EntitySystem
             return false;
         }
 
-        score = Math.Clamp(score, 0f, 1f);
+        score = Score(score);
         var count = score >= 0.5f ? pieces : Math.Max(1, pieces - 1);
         var name = Name(item);
         var quality = CompOrNull<WGProduceQualityComponent>(item)?.Quality;
@@ -1242,13 +1340,14 @@ public sealed partial class WGCookingSystem : EntitySystem
                 FillPiece(piece, left.SplitSolution(share));
         }
 
+        // Beside the board, or beside whoever holds a folding one: never stuck to the holder.
         foreach (var junk in trash)
-            Spawn(junk, Transform(board).Coordinates);
+            SpawnNextToOrDrop(junk, board);
 
         if (bonus?.Bonus is { } lucky && _random.Prob(bonus.BonusChance))
         {
             var found = _containers.GetContainer(board, WGPrepBoardComponent.Contents).ContainedEntities.Count >= board.Comp.Capacity
-                ? Spawn(lucky, Transform(board).Coordinates)
+                ? SpawnNextToOrDrop(lucky, board)
                 : SpawnInContainerOrDrop(lucky, board, WGPrepBoardComponent.Contents);
             _popup.PopupEntity(Loc.GetString("wg-cook-board-bonus", ("item", found)), board, user, PopupType.Medium);
         }
@@ -1278,7 +1377,7 @@ public sealed partial class WGCookingSystem : EntitySystem
 
     private void OnAssembleMessage(Entity<WGPrepBoardComponent> ent, ref WGPrepBoardAssembleMessage args)
     {
-        Assemble(ent, args.Actor);
+        Assemble(ent, args.Actor, args.Recipe, args.Kitchen);
     }
 
     private void OnTakeMessage(Entity<WGPrepBoardComponent> ent, ref WGPrepBoardTakeMessage args)
@@ -1303,7 +1402,8 @@ public sealed partial class WGCookingSystem : EntitySystem
             var cuts = options.Count > 0 ? Math.Clamp(options[0].Count, 1, 4) : 0;
             var names = options.Select(o => _proto.TryIndex<EntityPrototype>(o.Result, out var p) ? p.Name : o.Result.Id).ToList();
             var optionCuts = options.Select(o => Math.Clamp(o.Count, 1, 4)).ToList();
-            views.Add(new WGPrepItemView(GetNetEntity(e), Name(e), MetaData(e).EntityPrototype?.ID, cuts, names, optionCuts));
+            views.Add(new WGPrepItemView(GetNetEntity(e), Name(e), MetaData(e).EntityPrototype?.ID, cuts, names, optionCuts,
+                WorksFor(e), ChopRecipe(e) is { Fillet: true }));
         }
 
         var recipes = new List<(int Missing, WGPrepRecipeView View)>();
@@ -1324,20 +1424,34 @@ public sealed partial class WGCookingSystem : EntitySystem
             }
 
             if (any && _proto.TryIndex<EntityPrototype>(recipe.Result, out var result))
-                recipes.Add((missing.Count, new WGPrepRecipeView(result.Name, recipe.Result.Id, have, missing, false)));
+                recipes.Add((missing.Count, new WGPrepRecipeView(result.Name, recipe.Result.Id, have, missing, false, recipe.ID)));
         }
 
-        // What lies on the board by prototype, counted once; recipes that use none of it are skipped outright.
+        // What lies on the board by prototype, counted once, each also as what it stands in for, and the reagents it
+        // holds; recipes that use none of it are skipped outright.
         var onBoard = new Dictionary<string, int>();
+        var poured = new HashSet<string>();
         foreach (var e in items)
         {
             if (MetaData(e).EntityPrototype?.ID is { } pid)
                 onBoard[pid] = onBoard.GetValueOrDefault(pid) + 1;
+            if (TryComp<WGStandInComponent>(e, out var stand))
+            {
+                foreach (var other in stand.For)
+                    onBoard[other] = onBoard.GetValueOrDefault(other) + 1;
+            }
+
+            if (!TryComp<SolutionContainerManagerComponent>(e, out var manager))
+                continue;
+            foreach (var (_, soln) in _solutions.EnumerateSolutions((e, manager)))
+                poured.UnionWith(soln.Comp.Solution.Contents.Select(r => r.Reagent.Prototype));
         }
 
         foreach (var recipe in BoardRecipes(board))
         {
-            if (!recipe.IngredientsSolids.Keys.Any(onBoard.ContainsKey))
+            // A recipe of reagents alone, such as pancake batter, is offered once one of them is on the board.
+            var batter = recipe.IngredientsSolids.Count == 0;
+            if (batter ? !recipe.IngredientsReagents.Keys.Any(poured.Contains) : !recipe.IngredientsSolids.Keys.Any(onBoard.ContainsKey))
                 continue;
 
             var have = new List<string>();
@@ -1360,6 +1474,7 @@ public sealed partial class WGCookingSystem : EntitySystem
             {
                 var label = _proto.TryIndex<ReagentPrototype>(reagent, out var r) ? r.LocalizedName : reagent;
                 var held = FixedPoint2.Min(amount, ReagentHeld(items, picked, reagent));
+                any |= batter && held > FixedPoint2.Zero;
                 if (held > FixedPoint2.Zero)
                     have.Add(Loc.GetString("wg-cook-board-reagent", ("name", label), ("amount", held.Int())));
                 if (held < amount)
@@ -1369,7 +1484,7 @@ public sealed partial class WGCookingSystem : EntitySystem
             if (!any || !_proto.TryIndex<EntityPrototype>(recipe.Result, out var result))
                 continue;
             var unbaked = (recipe.RecipeType & (int) MicrowaveRecipeType.Assembler) == 0;
-            recipes.Add((missing.Count, new WGPrepRecipeView(result.Name, recipe.Result, have, missing, unbaked)));
+            recipes.Add((missing.Count, new WGPrepRecipeView(result.Name, recipe.Result, have, missing, unbaked, recipe.ID, true)));
         }
 
         var state = new WGPrepBoardState(views, recipes.OrderBy(r => r.Missing).ThenBy(r => r.View.Name).Take(12).Select(r => r.View).ToList());
@@ -1418,11 +1533,13 @@ public sealed partial class WGCookingSystem : EntitySystem
             : Loc.GetString("wg-cook-unbaked-name", ("dish", result.Name));
     }
 
-    /// <summary>The board's "put together": makes the first dish its contents make, if any, and says so.</summary>
-    public EntityUid? Assemble(Entity<WGPrepBoardComponent> board, EntityUid user)
+    /// <summary>The board's "put together": makes the first dish its contents make, or the one recipe picked, and says so.</summary>
+    /// <param name="only">The one recipe to make, as the board's window names it; null for the first that fits.</param>
+    /// <param name="kitchen">Whether <paramref name="only"/> is a kitchen recipe, not one of the board's own.</param>
+    public EntityUid? Assemble(Entity<WGPrepBoardComponent> board, EntityUid user, string? only = null, bool kitchen = false)
     {
         var contents = _containers.GetContainer(board, WGPrepBoardComponent.Contents);
-        var made = TryAssemble(board, contents);
+        var made = TryAssemble(board, contents, only, kitchen);
         UpdateBoardUi(board);
         _popup.PopupEntity(made is { } dish ? Loc.GetString("wg-cook-board-made", ("item", dish)) : Loc.GetString("wg-cook-board-makes-nothing"),
             board, user, made != null ? PopupType.Medium : PopupType.Small);
@@ -1445,11 +1562,14 @@ public sealed partial class WGCookingSystem : EntitySystem
         });
     }
 
-    /// <summary>Puts the board's contents together into the first dish they make, if any.</summary>
-    private EntityUid? TryAssemble(EntityUid board, BaseContainer contents)
+    /// <summary>Puts the board's contents together into the first dish they make, or the one recipe picked, if any.</summary>
+    private EntityUid? TryAssemble(EntityUid board, BaseContainer contents, string? only = null, bool kitchenOnly = false)
     {
         foreach (var recipe in PrepRecipes())
         {
+            if (only != null && (kitchenOnly || recipe.ID != only))
+                continue;
+
             var free = contents.ContainedEntities.ToList();
             var used = new List<EntityUid>();
             var ok = true;
@@ -1470,21 +1590,28 @@ public sealed partial class WGCookingSystem : EntitySystem
                 continue;
 
             var quality = Average(used);
+            var care = used.Count == 0 ? 0f : used.Max(CareOf);
             foreach (var item in used)
                 Del(item);
             var dish = SpawnInContainerOrDrop(recipe.Result, board, WGPrepBoardComponent.Contents);
             SetQuality(dish, quality);
+            // The care that went into an ingredient (kneaded dough, rolled pastry) goes on into the dish.
+            AddCare(dish, care);
             return dish;
         }
 
         // Then the kitchen's recipes, as the board offers them: assembler ones (sandwiches, salads) come out ready.
+        if (only != null && !kitchenOnly)
+            return null;
+
         var items = contents.ContainedEntities.ToList();
-        var kitchen = BoardRecipes(board).FirstOrDefault(r => Holds(items, r));
+        var kitchen = BoardRecipes(board).FirstOrDefault(r => (only == null || r.ID == only) && Holds(items, r));
         if (kitchen == null || PickSolids(items, kitchen) is not { } solids)
             return null;
 
         var dishQuality = Average(solids);
-        Consume(items, kitchen, solids);
+        var dishCare = solids.Count == 0 ? 0f : solids.Max(CareOf);
+        Consume(board, items, kitchen, solids);
         if ((kitchen.RecipeType & (int) MicrowaveRecipeType.Assembler) != 0)
         {
             EntityUid? first = null;
@@ -1492,16 +1619,26 @@ public sealed partial class WGCookingSystem : EntitySystem
             {
                 var made = SpawnInContainerOrDrop(kitchen.Result, board, WGPrepBoardComponent.Contents);
                 SetQuality(made, dishQuality);
+                // Ready as it is: the care that went into its ingredients shows now.
+                Tended(made, dishCare);
                 first ??= made;
             }
 
             return first;
         }
 
-        var unbaked = SpawnInContainerOrDrop(RawDish, board, WGPrepBoardComponent.Contents);
-        SetQuality(unbaked, dishQuality);
-        EnsureComp<WGRawDishComponent>(unbaked).Recipe = kitchen.ID;
-        if (_proto.TryIndex<EntityPrototype>(kitchen.Result, out var result))
+        var unbaked = SpawnRawDish(kitchen, board, WGPrepBoardComponent.Contents, dishQuality);
+        AddCare(unbaked, dishCare);
+        return unbaked;
+    }
+
+    /// <summary>Spawns a kitchen recipe's unbaked dish into a container, named for what it bakes into.</summary>
+    private EntityUid SpawnRawDish(FoodRecipePrototype recipe, EntityUid owner, string container, WGCropQuality? quality)
+    {
+        var unbaked = SpawnInContainerOrDrop(RawDish, owner, container);
+        SetQuality(unbaked, quality);
+        EnsureComp<WGRawDishComponent>(unbaked).Recipe = recipe.ID;
+        if (_proto.TryIndex<EntityPrototype>(recipe.Result, out var result))
             _metaData.SetEntityName(unbaked, Loc.GetString("wg-cook-unbaked-name", ("dish", result.Name)));
         return unbaked;
     }

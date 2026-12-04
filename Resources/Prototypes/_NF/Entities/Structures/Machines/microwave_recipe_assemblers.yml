@@ -19,11 +19,11 @@
   #   canIrradiate: false
   #   key: ElectricRangeKey
   - type: WGHearth
-  # the stirring window opens on the range, since the pot inside it is out of the window's reach
+  # the hearth window watches what fries, stews, steeps and bakes, and holds the minigames for minding each
   - type: UserInterface
     interfaces:
-      enum.WGStirUiKey.Key:
-        type: WGStirBoundUserInterface
+      enum.WGHearthUiKey.Key:
+        type: WGHearthBoundUserInterface
   # WOLFGATE END
   - type: Appearance
   - type: GenericVisualizer

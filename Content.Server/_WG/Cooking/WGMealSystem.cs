@@ -11,6 +11,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Server.Nutrition.EntitySystems;
 using Content.Shared.Nutrition;
+using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Popups;
 using Content.Server.Temperature.Components;
@@ -52,6 +53,10 @@ public sealed partial class WGMealComponent : Component
     /// <summary>It was spoon-fed to someone lying down, so its buff lasts longer.</summary>
     [ViewVariables]
     public bool Tended;
+
+    /// <summary>How neatly it was plated on a platter, 0 for not at all; eaten, it gives that much more comfort.</summary>
+    [DataField]
+    public float Plated;
 }
 
 /// <summary>Someone's one meal buff: what it does, how strong, and until when.</summary>
@@ -101,6 +106,7 @@ public sealed partial class WGMealSystem : EntitySystem
         SubscribeLocalEvent<WGWellFedComponent, ExaminedEvent>(OnFedExamined);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(_ => _seasonings = null);
         InitializeSeasoning();
+        InitializeGarnish();
         InitializeComfort();
         InitializeTending();
         InitializeCombat();
@@ -140,6 +146,8 @@ public sealed partial class WGMealSystem : EntitySystem
         var minutes = ent.Comp.Tended ? ent.Comp.Minutes * 1.5f : ent.Comp.Minutes;
         Give(eater, ent.Comp.Traits, Strength(ent), minutes, popup: true);
         AteHomeCooking(eater);
+        if (ent.Comp.Plated > 0f)
+            AddComfort(eater, PlatedComfort * ent.Comp.Plated);
     }
 
     private void OnBuffEvent(ref WGMealBuffEvent args)
@@ -282,7 +290,9 @@ public sealed partial class WGMealSystem : EntitySystem
             switch (trait)
             {
                 case WGMealTrait.Hearty:
-                    _hunger.ModifyHunger(uid, 0.4f * s * seconds / 5f);
+                    // A pet with a stomach and no hunger of its own takes the buff and nothing from this part of it.
+                    if (TryComp<HungerComponent>(uid, out var hunger))
+                        _hunger.ModifyHunger(uid, 0.4f * s * seconds / 5f, hunger);
                     break;
                 case WGMealTrait.Fresh:
                     var heal = new DamageSpecifier();
@@ -347,6 +357,7 @@ public sealed partial class WGMealSystem : EntitySystem
         args.PushMarkup(Loc.GetString("wg-meal-gives", ("traits", Describe(ent.Comp.Traits))));
         if (ent.Comp.Seasonings.Count > 0)
             args.PushMarkup(Loc.GetString("wg-meal-seasoned", ("with", SeasoningNames(ent.Comp))));
+        ExaminePlated(ent, args);
     }
 
     private void OnFedExamined(Entity<WGWellFedComponent> ent, ref ExaminedEvent args)

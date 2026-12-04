@@ -20,9 +20,9 @@ public sealed partial class WGAnimalMoodComponent : Component
     [DataField]
     public float Mood = 50f;
 
-    /// <summary>When it was last petted; once every <see cref="WGAnimalMoodSystem.PetEvery"/> counts.</summary>
+    /// <summary>When it was last petted, null if never; once every <see cref="WGAnimalMoodSystem.PetEvery"/> counts.</summary>
     [DataField]
-    public TimeSpan LastPet;
+    public TimeSpan? LastPet;
 }
 
 /// <summary>Mood for animals that lay eggs, give milk or grow wool.</summary>
@@ -98,7 +98,9 @@ public sealed class WGAnimalMoodSystem : EntitySystem
 
     private void OnPet(Entity<WGAnimalMoodComponent> ent, ref InteractHandEvent args)
     {
-        if (_timing.CurTime - ent.Comp.LastPet < PetEvery)
+        // A time ahead of the clock was saved in a longer round than this one; it counts as never.
+        var now = _timing.CurTime;
+        if (ent.Comp.LastPet is { } last && last <= now && now - last < PetEvery)
             return;
 
         ent.Comp.LastPet = _timing.CurTime;

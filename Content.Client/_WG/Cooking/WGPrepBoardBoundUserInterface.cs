@@ -12,9 +12,10 @@ public sealed class WGPrepBoardBoundUserInterface(EntityUid owner, Enum uiKey) :
     {
         base.Open();
         _window = this.CreateWindow<WGPrepBoardWindow>();
-        _window.OnAssemble += () => SendMessage(new WGPrepBoardAssembleMessage());
+        _window.OnAssemble += (recipe, kitchen) => SendMessage(new WGPrepBoardAssembleMessage(recipe, kitchen));
         _window.OnTake += item => SendMessage(new WGPrepBoardTakeMessage(item));
         _window.OnChop += (item, score, option) => SendMessage(new WGPrepBoardChopMessage(item, score, option));
+        _window.OnWork += (item, work, score) => SendMessage(new WGPrepBoardWorkMessage(item, work, score));
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

@@ -30,7 +30,24 @@ public sealed partial class WGMealSystem
 
     private void OnSeasonUsing(Entity<WGMealComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || SeasoningFor(args.Used) is not { } seasoning)
+        if (args.Handled)
+            return;
+
+        // A mill grinds over the dish in its minigame; a platter in the hand plates the dish where it lies.
+        if (TryComp<WGMillComponent>(args.Used, out var mill))
+        {
+            args.Handled = TryStartGrinding((args.Used, mill), ent, args.User);
+            return;
+        }
+
+        if (TryComp<WGPlatterComponent>(args.Used, out var platter))
+        {
+            args.Handled = true;
+            StartPlating((args.Used, platter), ent, args.User);
+            return;
+        }
+
+        if (SeasoningFor(args.Used) is not { } seasoning)
             return;
 
         args.Handled = true;
@@ -67,7 +84,8 @@ public sealed partial class WGMealSystem
     }
 
     /// <summary>Seasons a dish: adds its trait if there's room, otherwise doubles its strength bonus.</summary>
-    public bool Season(Entity<WGMealComponent> dish, WGSeasoningPrototype seasoning, EntityUid used, EntityUid user)
+    /// <param name="fresh">How well it was freshly ground from a mill, 0 to 1; it adds up to the seasoning's bonus again.</param>
+    public bool Season(Entity<WGMealComponent> dish, WGSeasoningPrototype seasoning, EntityUid used, EntityUid user, float fresh = 0f)
     {
         if (dish.Comp.Seasonings.Contains(seasoning.ID))
         {
@@ -95,8 +113,10 @@ public sealed partial class WGMealSystem
             dish.Comp.Strength += seasoning.Bonus * 2f;
         }
 
+        dish.Comp.Strength += seasoning.Bonus * Math.Clamp(fresh, 0f, 1f);
         _audio.PlayPvs(Sprinkle, dish, AudioParams.Default.WithVolume(-4f));
-        _popup.PopupEntity(Loc.GetString("wg-season-done", ("dish", dish.Owner), ("seasoning", Loc.GetString(seasoning.Name))), dish, user);
+        _popup.PopupEntity(Loc.GetString(fresh >= 0.75f ? "wg-season-done-fresh" : "wg-season-done", ("dish", dish.Owner),
+            ("seasoning", Loc.GetString(seasoning.Name))), dish, user);
         return true;
     }
 

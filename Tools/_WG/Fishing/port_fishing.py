@@ -294,6 +294,7 @@ def main():
   tags: [ WGFish ]
   result: WGFoodFishFillet
   count: 2
+  fillet: true
   bonus: WGFishRoe
   bonusChance: 0.15
 

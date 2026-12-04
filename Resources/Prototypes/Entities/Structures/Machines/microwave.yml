@@ -50,11 +50,15 @@
     receiveFrequencyId: BasicDevice
   - type: WirelessNetworkConnection
     range: 200
-  # WOLFGATE(Cooking) START: no microwave screen; it cooks by hand
+  # WOLFGATE(Cooking) START: no microwave screen; it cooks by hand, with the hearth window to watch and tend the bake
   # - type: UserInterface
   #   interfaces:
   #     enum.MicrowaveUiKey.Key:
   #       type: MicrowaveBoundUserInterface
+  - type: UserInterface
+    interfaces:
+      enum.WGHearthUiKey.Key:
+        type: WGHearthBoundUserInterface
   # WOLFGATE END
   - type: Physics
   - type: Fixtures

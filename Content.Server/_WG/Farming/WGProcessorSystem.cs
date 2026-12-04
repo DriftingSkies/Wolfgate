@@ -323,6 +323,15 @@ public sealed class WGProcessorSystem : EntitySystem
     /// <summary>A machine taken apart or destroyed drops its queue and the supplies set aside for it.</summary>
     private void OnTerminating(Entity<WGProcessorComponent> ent, ref EntityTerminatingEvent args)
     {
+        // Going with its ship or its map (a sale, the round's end), there is nowhere to drop anything.
+        var xform = Transform(ent);
+        if (TerminatingOrDeleted(xform.ParentUid) || xform.GridUid is { } grid && TerminatingOrDeleted(grid)
+            || xform.MapUid is not { } map || TerminatingOrDeleted(map))
+        {
+            ent.Comp.Queue.Clear();
+            return;
+        }
+
         var at = _transform.GetMapCoordinates(ent);
         foreach (var queued in ent.Comp.Queue)
         {

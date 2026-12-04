@@ -178,12 +178,48 @@ COOKWARE = {
     "WGCookPot": ("cookware/pot", "pote", "cooking pot", "A heavy iron pot. Fill it with water, set it on a lit hob to boil, then add ingredients for soup.", 40, "pot"),
     "WGCookPotCopper": ("cookware/pot", "pote_copper", "copper pot", "A polished copper pot for soups and stews.", 60, "pot"),
     "WGCookKettle": ("cookware/pot", "kettle", "kettle", "A kettle for the hob, and the only thing that brews tea and coffee. Fill it with water, bring it to the boil, then drop in tea leaves or coffee beans, or spoon in a little tea powder. Use a cup on it to pour.", 40, "kettle"),
-    "WGCookBowl": ("cookware/bowl", "bowl", "wooden bowl", "A wooden bowl. Use it on a pot to ladle out soup.", 10, "bowl"),
+    "WGCookBowl": ("cookware/bowl", "bowl", "wooden bowl", "A wooden bowl. Use it on a pot to ladle out soup. It does for a kitchen bowl in any recipe that asks for one.", 10, "bowl"),
     "WGCookTeapot": ("cookware/pot", "teapot_porcelain", "porcelain teapot", "A fine porcelain teapot for serving. Fill it from the kettle, carry it to the table, then pour out the cups.", 80, "teapot"),
-    "WGCookCup": ("cookware/cup", "steel", "steel cup", "A steel drinking cup. Fill it from the kettle or a teapot.", 15, "cup"),
-    "WGCookPlatter": ("cookware/platter", "platter", "serving platter", "A wide platter for serving.", 25, "decor"),
-    "WGCookPeppermill": ("cookware/peppermill", "peppermill", "pepper mill", "A wooden pepper mill.", 20, "decor"),
-    "WGCookRollingPin": ("cookware/misc", "rolling_pin", "rolling pin", "A rolling pin for pastry.", 15, "decor"),
+    "WGCookCup": ("cookware/cup", "steel", "steel cup", "A steel drinking cup. Fill it from the kettle or a teapot. It does for a glass in any recipe that asks for one.", 15, "cup"),
+    "WGCookPlatter": ("cookware/platter", "platter", "serving platter", "A wide platter for serving. Use a home-cooked dish on it to plate it up. It also does for a plate or a baking tin in any recipe that asks for one.", 25, "platter"),
+    "WGCookPeppermill": ("cookware/peppermill", "peppermill", "pepper mill", "A wooden pepper mill. Fill it with black pepper, then use it on a home-cooked dish to grind some over it.", 20, "mill"),
+    "WGCookRollingPin": ("cookware/misc", "rolling_pin", "rolling pin", "A rolling pin for pastry. With it in hand, roll dough out on a prep board.", 15, "pin"),
+}
+
+# The pepper mill grinds what it holds over a dish, the platter plates one, and the pin rolls dough: each with a minigame.
+MILL = """  - type: SolutionContainerManager
+    solutions:
+      mill:
+        maxVol: 20
+        reagents:
+        - ReagentId: Blackpepper
+          Quantity: 20
+  - type: RefillableSolution
+    solution: mill
+  - type: ExaminableSolution
+    solution: mill
+  - type: WGMill
+  - type: UserInterface
+    interfaces:
+      enum.WGMillUiKey.Key:
+        type: WGMillBoundUserInterface
+"""
+PLATTER = """  - type: WGPlatter
+  - type: UserInterface
+    interfaces:
+      enum.WGPlatterUiKey.Key:
+        type: WGPlatterBoundUserInterface
+"""
+PIN = """  - type: Tool
+    qualities:
+    - Rolling
+"""
+
+# Kitchen ware each piece stands in for in a kitchen recipe (WGStandIn).
+STAND_INS = {
+    "WGCookBowl": ["FoodBowlBig"],
+    "WGCookCup": ["DrinkGlass"],
+    "WGCookPlatter": ["FoodPlate", "FoodPlateSmall", "FoodPlateTin", "FoodPlateMuffinTin"],
 }
 
 
@@ -411,8 +447,18 @@ def main():
     fillBaseName: bowl-fill
     solutionName: drink
 """
+        elif kind == "mill":
+            extra = MILL
+        elif kind == "platter":
+            extra = PLATTER
+        elif kind == "pin":
+            extra = PIN
         if kind in ("kettle", "teapot", "cup"):
             extra += "  - type: GuideHelp\n    guides:\n    - WGBrewing\n"
+        # Every piece packs into the mess kit; a bowl, a cup and a platter stand in for the kitchen's own in a recipe.
+        stand_in = STAND_INS.get(cid)
+        stands = f"  - type: WGStandIn\n    for: [ {', '.join(stand_in)} ]\n" if stand_in else ""
+        extra = "  - type: Tag\n    tags: [ WGMessKitGear ]\n" + stands + extra
         size = "Normal" if kind in ("pan", "pot") else "Small"
         fill = {"pot": "pot-fill", "bowl": "bowl-fill"}.get(kind)
         sprite = f"""    layers:
@@ -505,8 +551,8 @@ def main():
   - type: WGHearth
   - type: UserInterface
     interfaces:
-      enum.WGStirUiKey.Key:
-        type: WGStirBoundUserInterface
+      enum.WGHearthUiKey.Key:
+        type: WGHearthBoundUserInterface
   - type: ContainerContainer
     containers:
       wg-hob: !type:ContainerSlot
@@ -575,6 +621,9 @@ def main():
 
 - type: Tag
   id: WGRawDish
+
+- type: Tag
+  id: WGMessKitGear
 """)
     ftl.append("")
 

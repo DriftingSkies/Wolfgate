@@ -14,14 +14,41 @@ becomes a meal from raw ingredients in one step.
   seconds; left on, it smokes, then burns to a mess. Food with no such recipe still cooks if heat alone makes it
   something: a kitchen recipe of that one item and no reagents (dough into bread, cake batter into cake), or its
   construction graph's heating step (raw meat, cutlets and bacon into cooked ones, coffee beans roasting on).
+- **Hearth window** (`WGHearthUiKey`, `WGCookingSystem.Minding`): every hearth declares it in its `UserInterface`
+  (the stove and camp stove here, the microwave and the range by marked edits; `HearthMindingTest` checks none is
+  missed). It opens when a player puts food in the pan or the oven, or from the *Tend the hearth* verb, and shows what
+  fries, stews, steeps and bakes: each thing in the pan or oven on a bar (cooking, done, smoking, burned) with a
+  *Take out* button, and the pot's and the kettle's contents by name.
+- **Minigames** (`WGMinigame` on the client; each sends a 0 to 1 score that the server clamps). All are bonuses:
+  nothing needs one played, and both every-recipe audits run with none.
+  - At the hearth: *Tend the oven* (`WGBakeMinigame`, hold the heat in the gold band), *Flip the pan*
+    (`WGFlipMinigame`, toss when golden and catch it), *Stir the pot* (`WGStirMinigame`, three turns inside the ring)
+    and *Steep the kettle* (`WGSteepMinigame`, dunk in time). A perfect round takes a fifth of the job's own time off
+    it (`MindShare`), no more than that game's most (10, 8, 12 and 8 seconds), so a ten-second fry gains two seconds
+    and a long bake the full ten. A well-stirred pot and a well-steeped kettle also give a quarter more.
+  - On the board (`WGCookingSystem.Working`, `wgBoardWork`): *Knead* and *Whisk* for what `work.yml` lists (and any
+    unbaked batter), *Roll out* for anything with a rolling-pin step in its construction graph, with a pin in hand,
+    filleting in place of chopping for a `wgChopRecipe` with `fillet: true`, and chopping itself
+    (`WGChopMinigame`).
+  - Finishing (`WGMealSystem.Garnish`): a pepper mill (`WGMill`) grinds what it holds over a dish for up to its
+    seasoning bonus again, and a serving platter (`WGPlatter`) plates a dish for extra comfort when it is eaten.
+  - **Care** (`WGCareComponent`): tending, flipping, kneading, rolling and whisking add their score as care. Care goes
+    with the thing through the board (the most any ingredient carries) and shows when it is cooked, or put together
+    if it is ready as it is: with 0.75 or more it comes out one quality grade finer, never past gold.
+  - `wg_minigame_preview [names] [shots] [quit]` on the client opens each game playing itself; with `shots` it saves
+    frames to the user data folder's `WGPreview`, which is how their looks were checked.
 - **Stews** (`wgStewRecipe`): a pot of water boils on a lit hob; an ingredient added to boiling water becomes a portion
-  of soup, and ingredients stewing together that make a stew of several (`combine`) become it instead. Soup shows in
-  pots and bowls in its colour; ladle it out with a bowl.
+  of soup, and ingredients stewing together that make a stew of several (`combine`) become it instead. An ingredient
+  that only stews with others (garlic, a heart) goes in with no soup of its own and waits for the rest, then boils
+  away. Soup shows in pots and bowls in its colour; ladle it out with a bowl.
 - **Prep board** (`wgPrepRecipe`, `wgChopRecipe`, and every kitchen recipe): lay ingredients on it, chop them with a
   knife, then *Put together* (alt-click). A recipe's reagents come from containers on the board and from a vessel it
-  uses up, such as a bowl of water. Our raw dishes and the game's assembler recipes come out ready to cook or
-  eat; every game oven or microwave recipe comes out as an unbaked dish (`WGRawKitchenDish`) that still has to be cooked
-  in a hearth's oven or pan. A secret recipe (`secretRecipe`) is offered only by a board within reach of a hearth that
+  uses up, such as a bowl of water; a recipe of reagents alone (pancake batter) needs nothing solid, and food drained
+  dry for a reagent, such as an egg, is used up. Our cookware stands in for kitchen ware a recipe asks for
+  (`WGStandIn`: the wooden bowl for `FoodBowlBig`, the platter for plates and tins, the cup for a glass). The window's
+  *Make* button puts together one dish by name when the board holds enough for several. Our raw dishes and the
+  game's assembler recipes come out ready to cook or eat; every game oven or microwave recipe comes out as an unbaked
+  dish (`WGRawKitchenDish`) that still has to be cooked in a hearth's oven or pan. A secret recipe (`secretRecipe`) is offered only by a board within reach of a hearth that
   provides it (`FoodRecipeProvider`, such as the Donk Co. microwave and range), and only such a hearth takes and cooks
   it.
 - **One recipe book**: the game's `microwaveMealRecipe`s cook by hand as above, and each of our raw dishes is also a
@@ -29,12 +56,30 @@ becomes a meal from raw ingredients in one step.
 - **Brewing** (`wgBrewRecipe`, `brewing.yml`, `WGCookingSystem.Brewing`): only a kettle (`WGPot` with `kettle: true`)
   brews, and it makes no soup. Items steep like a stew's ingredients; tea powders and coffee grounds steep a little
   each second. Mono's and Frontier's powder-and-hot-water reactions are commented out (marked edits), so pouches brew
-  only in a kettle, and the barista vendor sells our kettle, teapot, cups and a camp stove.
+  only in a kettle, and the barista vendor sells our kettle, teapot, cups and a camp stove. Kettle tea and coffee
+  stand in for the plain reagents in every mixed drink and recipe that asks for them (`brew_mixes.yml`).
 - **Cup buff** (`WGMealSystem.Cup`, `WGWarmCupComponent`): a kettle drink's `WGMealBuff` with `cup: true` fills a
   second slot beside the meal's; a trait both give works once, at the stronger. Each sip gives comfort, and a sip near
   someone who ate or drank lately shares it like a meal, once a while.
 
-Content comes from `Tools/_WG/Cooking/port_paragon_kitchen.py` (re-run it; don't edit `kitchen.yml`).
+- **Mess kit** (`messkit.yml`): a camp stove, a pan, a pot, a cutting board, a bowl, utensils and seasoning, in every
+  job's loadout. It packs only cooking gear (the `WGMessKitGear` tag, kitchen knives) and food, drink and
+  ingredients. Forks, spoons and chopsticks carry the tag through marked upstream edits; the `Utensil` component is no
+  guide, since swords, scalpels and fighting knives have it.
+
+The crew's chef (`NpcCrew`, `WGCrewChefSystem`) bakes his menu in a hearth's oven through `HasOven`, `OvenReady`,
+`BakeFrom`, `BakeSeconds` and `TakeFromOven`. What he puts in is marked his (`WGBakedForComponent`) through baking,
+so he takes out his own dish and leaves what a player slid in beside it.
+
+Every minigame's score goes through `WGCookingSystem.Score` on the server, which takes 0 to 1 and counts a number
+that isn't one as nothing; a plain clamp lets NaN through, and a NaN score finished any cook at once.
+
+`EveryRecipeCooksTest` and `EveryHearthRecipeTest` make every kitchen recipe and every recipe of ours the way a player
+does, and fail on any that can't be made; run them after adding a recipe.
+
+Content comes from `Tools/_WG/Cooking/port_paragon_kitchen.py`. `kitchen.yml` has since been edited by hand as well
+(construction graphs, chopped-piece tweaks), so a re-run no longer reproduces it: make a change in both, or bring
+the script back in line first.
 
 - **By hand**: bowls, cups, platters, rolling pins, pepper mills, pans, pots, kettles and teapots are built from the
   construction menu (`handcraft.yml`). A `wgChopRecipe` can carry a lucky `bonus` (a pearl from an oyster, roe from a fish).
@@ -51,10 +96,13 @@ Content comes from `Tools/_WG/Cooking/port_paragon_kitchen.py` (re-run it; don't
 - [`Content.Server/_WG/Cooking/WGCookingComponents.cs`](WGCookingComponents.cs)
 - [`Content.Server/_WG/Cooking/WGCookingSystem.Brewing.cs`](WGCookingSystem.Brewing.cs)
 - [`Content.Server/_WG/Cooking/WGCookingSystem.cs`](WGCookingSystem.cs)
+- [`Content.Server/_WG/Cooking/WGCookingSystem.Minding.cs`](WGCookingSystem.Minding.cs)
+- [`Content.Server/_WG/Cooking/WGCookingSystem.Working.cs`](WGCookingSystem.Working.cs)
 - [`Content.Server/_WG/Cooking/WGMealSystem.Combat.cs`](WGMealSystem.Combat.cs)
 - [`Content.Server/_WG/Cooking/WGMealSystem.Comfort.cs`](WGMealSystem.Comfort.cs)
 - [`Content.Server/_WG/Cooking/WGMealSystem.cs`](WGMealSystem.cs)
 - [`Content.Server/_WG/Cooking/WGMealSystem.Cup.cs`](WGMealSystem.Cup.cs)
+- [`Content.Server/_WG/Cooking/WGMealSystem.Garnish.cs`](WGMealSystem.Garnish.cs)
 - [`Content.Server/_WG/Cooking/WGMealSystem.Seasoning.cs`](WGMealSystem.Seasoning.cs)
 - [`Content.Server/_WG/Cooking/WGMealSystem.Tending.cs`](WGMealSystem.Tending.cs)
 - [`Content.Server/_WG/Cooking/WGOrganMendSystem.cs`](WGOrganMendSystem.cs)
@@ -62,6 +110,8 @@ Content comes from `Tools/_WG/Cooking/port_paragon_kitchen.py` (re-run it; don't
 ### Shared
 
 - [`Content.Shared/_WG/Cooking/WGCookingPrototypes.cs`](../../../Content.Shared/_WG/Cooking/WGCookingPrototypes.cs)
+- [`Content.Shared/_WG/Cooking/WGGarnishUi.cs`](../../../Content.Shared/_WG/Cooking/WGGarnishUi.cs)
+- [`Content.Shared/_WG/Cooking/WGHearthUi.cs`](../../../Content.Shared/_WG/Cooking/WGHearthUi.cs)
 - [`Content.Shared/_WG/Cooking/WGMealBuff.cs`](../../../Content.Shared/_WG/Cooking/WGMealBuff.cs)
 - [`Content.Shared/_WG/Cooking/WGMendOrgans.cs`](../../../Content.Shared/_WG/Cooking/WGMendOrgans.cs)
 - [`Content.Shared/_WG/Cooking/WGPrepBoardUi.cs`](../../../Content.Shared/_WG/Cooking/WGPrepBoardUi.cs)
@@ -70,24 +120,43 @@ Content comes from `Tools/_WG/Cooking/port_paragon_kitchen.py` (re-run it; don't
 
 ### Client
 
+- [`Content.Client/_WG/Cooking/WGBakeMinigame.cs`](../../../Content.Client/_WG/Cooking/WGBakeMinigame.cs)
 - [`Content.Client/_WG/Cooking/WGChopMinigame.cs`](../../../Content.Client/_WG/Cooking/WGChopMinigame.cs)
+- [`Content.Client/_WG/Cooking/WGFilletMinigame.cs`](../../../Content.Client/_WG/Cooking/WGFilletMinigame.cs)
+- [`Content.Client/_WG/Cooking/WGFlipMinigame.cs`](../../../Content.Client/_WG/Cooking/WGFlipMinigame.cs)
+- [`Content.Client/_WG/Cooking/WGGarnishBoundUserInterface.cs`](../../../Content.Client/_WG/Cooking/WGGarnishBoundUserInterface.cs)
+- [`Content.Client/_WG/Cooking/WGGrindMinigame.cs`](../../../Content.Client/_WG/Cooking/WGGrindMinigame.cs)
+- [`Content.Client/_WG/Cooking/WGHearthBoundUserInterface.cs`](../../../Content.Client/_WG/Cooking/WGHearthBoundUserInterface.cs)
+- [`Content.Client/_WG/Cooking/WGHearthWindow.cs`](../../../Content.Client/_WG/Cooking/WGHearthWindow.cs)
+- [`Content.Client/_WG/Cooking/WGKneadMinigame.cs`](../../../Content.Client/_WG/Cooking/WGKneadMinigame.cs)
+- [`Content.Client/_WG/Cooking/WGMinigame.cs`](../../../Content.Client/_WG/Cooking/WGMinigame.cs)
+- [`Content.Client/_WG/Cooking/WGMinigamePreviewCommand.cs`](../../../Content.Client/_WG/Cooking/WGMinigamePreviewCommand.cs)
+- [`Content.Client/_WG/Cooking/WGPlateMinigame.cs`](../../../Content.Client/_WG/Cooking/WGPlateMinigame.cs)
 - [`Content.Client/_WG/Cooking/WGPrepBoardBoundUserInterface.cs`](../../../Content.Client/_WG/Cooking/WGPrepBoardBoundUserInterface.cs)
 - [`Content.Client/_WG/Cooking/WGPrepBoardWindow.cs`](../../../Content.Client/_WG/Cooking/WGPrepBoardWindow.cs)
 - [`Content.Client/_WG/Cooking/WGRecipeEmbed.cs`](../../../Content.Client/_WG/Cooking/WGRecipeEmbed.cs)
-- [`Content.Client/_WG/Cooking/WGStirBoundUserInterface.cs`](../../../Content.Client/_WG/Cooking/WGStirBoundUserInterface.cs)
+- [`Content.Client/_WG/Cooking/WGRollMinigame.cs`](../../../Content.Client/_WG/Cooking/WGRollMinigame.cs)
+- [`Content.Client/_WG/Cooking/WGSteepMinigame.cs`](../../../Content.Client/_WG/Cooking/WGSteepMinigame.cs)
 - [`Content.Client/_WG/Cooking/WGStirMinigame.cs`](../../../Content.Client/_WG/Cooking/WGStirMinigame.cs)
+- [`Content.Client/_WG/Cooking/WGWhiskMinigame.cs`](../../../Content.Client/_WG/Cooking/WGWhiskMinigame.cs)
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Cooking/BatterAndMessKitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/BatterAndMessKitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/BrewingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/BrewingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/ChopMinigameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/ChopMinigameTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cooking/EveryHearthRecipeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/EveryHearthRecipeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cooking/EveryRecipeCooksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/EveryRecipeCooksTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/FoodBuffTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/FoodBuffTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cooking/HandworkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/HandworkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/HearthCookingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/HearthCookingTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cooking/HearthMindingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/HearthMindingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/HomesteadFeedbackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/HomesteadFeedbackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/KitchenFixesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/KitchenFixesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/KitchenUiTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/KitchenUiTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/MealBuffTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MealBuffTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/MessKitAndCraftingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MessKitAndCraftingTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cooking/MinigameGuardsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MinigameGuardsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/PlaytestFeedbackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/PlaytestFeedbackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/RecipeGuideTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/RecipeGuideTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/ReviewFixesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/ReviewFixesTest.cs)
@@ -95,6 +164,7 @@ Content comes from `Tools/_WG/Cooking/port_paragon_kitchen.py` (re-run it; don't
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/Cooking/brew_mixes.yml`](../../../Resources/Prototypes/_WG/Cooking/brew_mixes.yml)
 - [`Resources/Prototypes/_WG/Cooking/brewing.yml`](../../../Resources/Prototypes/_WG/Cooking/brewing.yml)
 - [`Resources/Prototypes/_WG/Cooking/cargo.yml`](../../../Resources/Prototypes/_WG/Cooking/cargo.yml)
 - [`Resources/Prototypes/_WG/Cooking/cooking_base.yml`](../../../Resources/Prototypes/_WG/Cooking/cooking_base.yml)
@@ -104,6 +174,7 @@ Content comes from `Tools/_WG/Cooking/port_paragon_kitchen.py` (re-run it; don't
 - [`Resources/Prototypes/_WG/Cooking/kitchen.yml`](../../../Resources/Prototypes/_WG/Cooking/kitchen.yml)
 - [`Resources/Prototypes/_WG/Cooking/messkit.yml`](../../../Resources/Prototypes/_WG/Cooking/messkit.yml)
 - [`Resources/Prototypes/_WG/Cooking/seasoning.yml`](../../../Resources/Prototypes/_WG/Cooking/seasoning.yml)
+- [`Resources/Prototypes/_WG/Cooking/work.yml`](../../../Resources/Prototypes/_WG/Cooking/work.yml)
 
 ### Localization
 
@@ -161,9 +232,12 @@ Content comes from `Tools/_WG/Cooking/port_paragon_kitchen.py` (re-run it; don't
   - the food-o-mat only assembles; no oven from the microwave it is built on
   - automation keeps feeding the assembler's own container, not the oven its parent's now feeds
 - [`Resources/Prototypes/_NF/Recipes/Reactions/drinks.yml`](../../../Resources/Prototypes/_NF/Recipes/Reactions/drinks.yml): coffee grounds brew only in a kettle on a hob
+- [`Resources/Prototypes/Entities/Objects/Misc/chopsticks.yml`](../../../Resources/Prototypes/Entities/Objects/Misc/chopsticks.yml): an eating utensil packs into the mess kit
+- [`Resources/Prototypes/Entities/Objects/Misc/utensils.yml`](../../../Resources/Prototypes/Entities/Objects/Misc/utensils.yml): an eating utensil packs into the mess kit
 - [`Resources/Prototypes/Entities/Structures/Machines/microwave.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/microwave.yml)
   - the microwave cooks hands-on as an oven-only hearth (Cooking module)
   - no microwave screen; it cooks by hand
+  - no microwave screen; it cooks by hand, with the hearth window to watch and tend the bake
   - the hearth's hob and oven, declared so spawning doesn't add them
   - automation feeds the hearth's oven; nothing cooks in the old microwave container
   - taken apart, the microwave drops what was in its oven

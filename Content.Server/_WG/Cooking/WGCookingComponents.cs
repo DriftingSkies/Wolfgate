@@ -1,3 +1,4 @@
+using Content.Shared._WG.Cooking;
 using Content.Shared.Item;
 using Robust.Shared.Prototypes;
 
@@ -28,6 +29,18 @@ public sealed partial class WGHearthComponent : Component
 
     [ViewVariables]
     public float SizzleTimer;
+
+    /// <summary>When the oven was last tended; a tending counts once every <see cref="WGCookingSystem.TendEvery"/>.</summary>
+    [ViewVariables]
+    public TimeSpan? LastTend;
+}
+
+/// <summary>Cookware that stands in for kitchen ware a recipe asks for, as a wooden bowl does for the kitchen's bowl.</summary>
+[RegisterComponent, Access(typeof(WGCookingSystem))]
+public sealed partial class WGStandInComponent : Component
+{
+    [DataField(required: true)]
+    public List<EntProtoId> For = new();
 }
 
 /// <summary>An unbaked kitchen recipe (<c>microwaveMealRecipe</c>) waiting to be cooked.</summary>
@@ -46,6 +59,10 @@ public sealed partial class WGPanComponent : Component
 
     [DataField]
     public int Capacity = 3;
+
+    /// <summary>When it was last flipped; a round of flipping counts once every <see cref="WGCookingSystem.FlipEvery"/>.</summary>
+    [ViewVariables]
+    public TimeSpan? LastFlip;
 }
 
 /// <summary>A cooking pot: water in it boils on a lit hob, and stew ingredients added to boiling water become soup.</summary>
@@ -79,7 +96,7 @@ public sealed partial class WGPotComponent : Component
 
     /// <summary>When it was last stirred; a stir counts once every <see cref="WGCookingSystem.StirEvery"/>.</summary>
     [ViewVariables]
-    public TimeSpan LastStir;
+    public TimeSpan? LastStir;
 }
 
 /// <summary>An ingredient, or a combined set of them, stewing in a pot; saved with the pot.</summary>
@@ -93,6 +110,7 @@ public sealed partial class WGStewJob
     public float Left;
 
     /// <summary>The prototype that went in, for combining; empty once combined.</summary>
+    /// <remarks>With an empty <see cref="Recipe"/>, it makes no soup alone and waits for the rest of a stew of several.</remarks>
     [DataField]
     public string Ingredient = string.Empty;
 
@@ -137,4 +155,30 @@ public sealed partial class WGHeatingComponent : Component
 
     [DataField]
     public bool Smoking;
+}
+
+/// <summary>
+/// The care that has gone into something so far: kneading, rolling, whisking, a tended oven, a flipped pan. With
+/// enough of it, what it becomes comes out a grade finer.
+/// </summary>
+[RegisterComponent, Access(typeof(WGCookingSystem))]
+public sealed partial class WGCareComponent : Component
+{
+    [DataField]
+    public float Care;
+
+    /// <summary>The work already done on it by hand; each kind counts once.</summary>
+    [DataField]
+    public HashSet<WGBoardWork> Worked = new();
+}
+
+/// <summary>
+/// Marks what a cook with no hands on the board (the crew's chef) put in an oven, through baking, so he takes out his
+/// own dish and leaves what others slid in beside it. Once baked it keeps in the oven until he does.
+/// </summary>
+[RegisterComponent, Access(typeof(WGCookingSystem))]
+public sealed partial class WGBakedForComponent : Component
+{
+    [ViewVariables]
+    public EntityUid Cook;
 }

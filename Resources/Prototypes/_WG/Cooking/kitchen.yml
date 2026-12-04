@@ -2118,6 +2118,8 @@
     size: Normal
   - type: StaticPrice
     price: 40
+  - type: Tag
+    tags: [ WGMessKitGear ]
   - type: WGPan
   - type: ContainerContainer
     containers:
@@ -2143,6 +2145,8 @@
     size: Normal
   - type: StaticPrice
     price: 40
+  - type: Tag
+    tags: [ WGMessKitGear ]
   - type: WGPot
   - type: SolutionContainerManager
     solutions:
@@ -2179,6 +2183,8 @@
     size: Normal
   - type: StaticPrice
     price: 60
+  - type: Tag
+    tags: [ WGMessKitGear ]
   - type: WGPot
   - type: SolutionContainerManager
     solutions:
@@ -2214,6 +2220,8 @@
     size: Small
   - type: StaticPrice
     price: 40
+  - type: Tag
+    tags: [ WGMessKitGear ]
   - type: WGPot
     kettle: true
   - type: SolutionContainerManager
@@ -2236,7 +2244,7 @@
   parent: BaseItem
   id: WGCookBowl
   name: wooden bowl
-  description: A wooden bowl. Use it on a pot to ladle out soup.
+  description: A wooden bowl. Use it on a pot to ladle out soup. It does for a kitchen bowl in any recipe that asks for one.
   components:
   - type: Construction
     graph: WGCookBowlGraph
@@ -2252,6 +2260,10 @@
     size: Small
   - type: StaticPrice
     price: 10
+  - type: Tag
+    tags: [ WGMessKitGear ]
+  - type: WGStandIn
+    for: [ FoodBowlBig ]
   - type: SolutionContainerManager
     solutions:
       drink:
@@ -2289,6 +2301,8 @@
     size: Small
   - type: StaticPrice
     price: 80
+  - type: Tag
+    tags: [ WGMessKitGear ]
   - type: SolutionContainerManager
     solutions:
       drink:
@@ -2310,7 +2324,7 @@
   parent: BaseItem
   id: WGCookCup
   name: steel cup
-  description: A steel drinking cup. Fill it from the kettle or a teapot.
+  description: A steel drinking cup. Fill it from the kettle or a teapot. It does for a glass in any recipe that asks for one.
   components:
   - type: Construction
     graph: WGCookCupGraph
@@ -2322,6 +2336,10 @@
     size: Small
   - type: StaticPrice
     price: 15
+  - type: Tag
+    tags: [ WGMessKitGear ]
+  - type: WGStandIn
+    for: [ DrinkGlass ]
   - type: SolutionContainerManager
     solutions:
       drink:
@@ -2344,7 +2362,7 @@
   parent: BaseItem
   id: WGCookPlatter
   name: serving platter
-  description: A wide platter for serving.
+  description: A wide platter for serving. Use a home-cooked dish on it to plate it up. It also does for a plate or a baking tin in any recipe that asks for one.
   components:
   - type: Construction
     graph: WGCookPlatterGraph
@@ -2356,12 +2374,21 @@
     size: Small
   - type: StaticPrice
     price: 25
+  - type: Tag
+    tags: [ WGMessKitGear ]
+  - type: WGStandIn
+    for: [ FoodPlate, FoodPlateSmall, FoodPlateTin, FoodPlateMuffinTin ]
+  - type: WGPlatter
+  - type: UserInterface
+    interfaces:
+      enum.WGPlatterUiKey.Key:
+        type: WGPlatterBoundUserInterface
 
 - type: entity
   parent: BaseItem
   id: WGCookPeppermill
   name: pepper mill
-  description: A wooden pepper mill.
+  description: A wooden pepper mill. Fill it with black pepper, then use it on a home-cooked dish to grind some over it.
   components:
   - type: Construction
     graph: WGCookPeppermillGraph
@@ -2373,12 +2400,30 @@
     size: Small
   - type: StaticPrice
     price: 20
+  - type: Tag
+    tags: [ WGMessKitGear ]
+  - type: SolutionContainerManager
+    solutions:
+      mill:
+        maxVol: 20
+        reagents:
+        - ReagentId: Blackpepper
+          Quantity: 20
+  - type: RefillableSolution
+    solution: mill
+  - type: ExaminableSolution
+    solution: mill
+  - type: WGMill
+  - type: UserInterface
+    interfaces:
+      enum.WGMillUiKey.Key:
+        type: WGMillBoundUserInterface
 
 - type: entity
   parent: BaseItem
   id: WGCookRollingPin
   name: rolling pin
-  description: A rolling pin for pastry.
+  description: A rolling pin for pastry. With it in hand, roll dough out on a prep board.
   components:
   - type: Construction
     graph: WGCookRollingPinGraph
@@ -2390,6 +2435,11 @@
     size: Small
   - type: StaticPrice
     price: 15
+  - type: Tag
+    tags: [ WGMessKitGear ]
+  - type: Tool
+    qualities:
+    - Rolling
 
 - type: entity
   parent: BaseStructure
@@ -2443,8 +2493,8 @@
   - type: WGHearth
   - type: UserInterface
     interfaces:
-      enum.WGStirUiKey.Key:
-        type: WGStirBoundUserInterface
+      enum.WGHearthUiKey.Key:
+        type: WGHearthBoundUserInterface
   - type: ContainerContainer
     containers:
       wg-hob: !type:ContainerSlot
@@ -2513,3 +2563,6 @@
 
 - type: Tag
   id: WGRawDish
+
+- type: Tag
+  id: WGMessKitGear

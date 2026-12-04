@@ -63,6 +63,7 @@ project (art CC BY-SA 3.0). Everything here is sold at the Homestead Supply vend
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Farming/FarmGuardsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Farming/FarmGuardsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Farming/FarmingDataTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Farming/FarmingDataTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Farming/GreenhouseRoofTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Farming/GreenhouseRoofTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Farming/HomesteadTestCommandTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Farming/HomesteadTestCommandTest.cs)
