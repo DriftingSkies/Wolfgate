@@ -1,10 +1,22 @@
-# Faction lore pages: the Sultan, the Caelestinus Accord and the reinforcements. Their places in the book are set
+# Faction lore pages: the Sultan and her Prince, the Caelestinus Accord, the reinforcements and the civilians. Their places in the book are set
 # by the faction entries that list them as children, in Resources/Prototypes/_Mono/Guidebook/factions.yml.
 
 - type: guideEntry
   id: WGLoreSultan
   name: wg-lore-entry-sultan
   text: "/ServerInfo/_WG/LoreBook/Factions/Sultan.xml"
+  children:
+  - WGLorePrince
+
+- type: guideEntry
+  id: WGLorePrince
+  name: wg-lore-entry-prince
+  text: "/ServerInfo/_WG/LoreBook/Factions/Prince.xml"
+
+- type: guideEntry
+  id: WGLoreCivilians
+  name: wg-lore-entry-civilians
+  text: "/ServerInfo/_WG/LoreBook/Factions/Civilians.xml"
 
 - type: guideEntry
   id: WGLoreReinforcements

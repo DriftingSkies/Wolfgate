@@ -16,7 +16,7 @@ wg-encounter-cargo-arms = arms and equipment
 wg-encounter-cargo-luxury = luxury goods
 wg-encounter-cargo-salvage = salvage and scrap
 wg-encounter-announce-freight-run = This is {$name}, entering the sector with {$cargo}. We make {$stops} stops, first {$destination}. Any traffic on our lane, please keep clear.
-wg-encounter-announce-tsf-transport = All vessels, this is {$name}, a Trans-Solar Federation transport under escort, inbound to {$destination}. Stay outside one kilometre. You will not be warned twice.
+wg-encounter-announce-tsf-transport = All vessels, this is {$name}, a United Nations transport under escort, inbound to {$destination}. Stay outside one kilometre. You will not be warned twice.
 # $need is fuel, thrusters or none. A real call gives the ship's registered name as scanners show it, its position and what it lacks.
 wg-encounter-distress-adrift = Mayday, mayday. This is {$name}, adrift at {$x}, {$y}. { $need ->
     [fuel] Our generators are dry and our batteries are flat. We need fuel brought aboard to get them started.

@@ -68,29 +68,33 @@ The [color=tan]Phaethon Dynasty Imperial Vanguard[/color] is an isolated monarch
 <Document>
   # The Phaethon Dynasty Vanguard
 
-  The Phaethon Dynasty ruled the worlds of Colossus long before anyone outside them gave the sector that name. Its records go back further than any outsider can check, and it does not share them. To everyone who came later (Nanotrasen's surveyors, the Federation, the prospectors and the desperate), the Dynasty are the locals. To the Dynasty, everyone else is a guest. Some are better guests than others.
+  The Phaethon Dynasty has ruled the worlds of Colossus for longer than anyone outside it can reckon. Its people came here from a dying Earth, aboard a ship called the [italic]Phaethon[/italic]. No register beyond the sector lists a ship of that name, and the Dynasty has never seen a reason to explain it.
 
-  The [color=tan]Vanguard[/color] is the Dynasty's sword: its soldiers, pilots, surgeons and artificers. They answer to the [color=purple]Grand Vizier[/color], and through the Grand Vizier to [textlink="the Sultan" link="WGLoreSultan"].
+  To everyone who came later, the Dynasty are the locals. That includes the Union's traders, the United Nations, and the prospectors and desperate people who followed them. To the Dynasty, everyone else is a guest, and some are better guests than others.
+
+  The [color=tan]Vanguard[/color] is the Dynasty's sword: its soldiers, pilots, surgeons, and artificers. They answer to the [color=purple]Grand Vizier[/color], and through the Grand Vizier to [textlink="the Sultan" link="WGLoreSultan"].
 
   ## Born here
 
-  Vanguard soldiers grew up under Kyphrus, on worlds the Federation's charts call hostile. Their grandmothers warned them away from the outer dark long before anyone had a name for the Unmooring. The Dynasty's oldest star charts mark it as forbidden, and nobody remembers who first wrote it there. They know which rocks hide Reavers, which wrecks still hum, and which worlds to leave alone.
+  Vanguard soldiers grew up under Kyphrus, on worlds the UN fleet's charts call hostile. Their grandmothers warned them away from the outer dark long before anyone had a name for the Unmooring. The Dynasty's oldest star charts mark it as forbidden, though nobody remembers who first wrote that there. Those charts are drawn on a grid that the fleet's navigators knew on sight. The navigators were told not to ask about it.
 
-  What the Dynasty lacked in technology, it took from the wrecks of a Syndicate battle group that died in its space after the Corporate War. Nearly everything the Vanguard fields began as a Syndicate blueprint and was rebuilt, cruder and tougher, in Dynasty foundries. Outsiders call it theft. The Dynasty calls it salvage.
+  The Vanguard knows which rocks hide Reavers, which wrecks still hum, and which worlds are best left alone.
+
+  What the Dynasty lacked in technology, it took from the wrecks of a Syndicate battle group that died in its space. Nearly everything the Vanguard fields began as a Syndicate blueprint and was rebuilt, cruder and tougher, in Dynasty foundries. Outsiders call it theft. The Dynasty calls it salvage.
 
   ## The Invasion
 
-  When the [color=cyan]Federation[/color] came three years ago, it came to stay. The Vanguard met it in the open and bled it for two years, by the old creed: no cost too great, every death repaid with interest. The Vanguard says it was winning. The Federation disagrees. Neither will ever find out.
+  When the [color=cyan]United Nations[/color] turned on the Dynasty's worlds, it meant to stay. The Vanguard met it in the open and bled it for a long while. It fought by the old creed that no cost is too great, and that every death is repaid with interest. The Vanguard says it was winning. The United Nations disagrees. Neither will ever find out, because Kyphrus fell and the Unmooring swallowed the UN fleet in forty days.
 
-  Then Kyphrus fell, and the Unmooring swallowed the Federation's fleet in forty days.
+  The Dynasty paid as well. The Vanguard squadrons shadowing the UN fleet at the edge were lost with it. The outer worlds, beyond what the Sultan could hold, went dark with everyone on them. Every Vanguard family counts someone among the missing.
 
   ## The Sultan's peace
 
-  During the Long Night, the Sultan sent one word to the Vanguard: [italic]hold[/italic]. The Vanguard stopped fighting. Its artificers worked beside Federation engineers to wake the last of [textlink="the Lattice" link="WGLoreLattice"], and its ships stood guard over the very foundries they had spent two years trying to burn.
+  During the Long Night, the Sultan sent one word to the Vanguard: [italic]hold[/italic]. The Vanguard stopped fighting. Its artificers worked beside United Nations engineers to wake the last of [textlink="the Lattice" link="WGLoreLattice"]. Its ships stood guard over the very foundries they had spent the war trying to burn.
 
-  The war has not resumed. The Sultan has not said that it may. See the [textlink="standing orders" link="WGPdvStandingOrders"].
+  The war has not resumed, and the Sultan has not said that it may. See the [textlink="standing orders" link="WGPdvStandingOrders"].
 
-  The Vanguard has not forgiven the Federation, and it does not need to. It needs the anchors to stand. A Rahkshan may hate the marine beside them, but they will still hold the line together. The Sultan has willed it, and the alternative is oblivion.
+  The Vanguard has not forgiven the United Nations, and it does not need to. It needs the anchors to stand. A Rahkshan may hate the marine beside them, but they will still hold the line together. The Sultan has willed it, and the alternative is oblivion.
 
   ## Directives
 
@@ -110,17 +114,19 @@ The [color=tan]Phaethon Dynasty Imperial Vanguard[/color] is an isolated monarch
 
   (III) [color=gold]Denasvar[/color]. Experienced soldiers trusted to lead. Denasvar command small detachments of Rahkshan and are the guiding hand on the front line.
 
-  (IV) [color=orange]Rahkshan[/color]. The backbone of the Vanguard: without foot soldiers there is no army. Act with purpose and follow the will of the Grand Vizier. To die holding the line is the highest honour. To live and share in the Sultan's victories is a privilege.
+  (IV) [color=orange]Rahkshan[/color]. The backbone of the Vanguard, since without foot soldiers there is no army. Act with purpose and follow the will of the Grand Vizier. To die holding the line is the highest honour, and to live and share in the Sultan's victories is a privilege.
 
   (IV-a) [color=orange]Jarrah[/color]. The Vanguard's field surgeons. They keep their brothers and sisters in arms on their feet, and they are not afraid to fight.
 
-  (IV-b) [color=orange]Artificers[/color]. The Vanguard's engineers. They keep its ships flying, fortify its holdings, and during the Long Night they helped wake the Lattice.
+  (IV-b) [color=orange]Artificers[/color]. The Vanguard's engineers. They keep its ships flying and fortify its holdings, and during the Long Night they helped wake the Lattice.
 
-  (IV-c) [color=red]Spasaka[/color]. You will not meet a Spasaka unless they allow it. They work in disguise, even among their own, using old Syndicate agent technology to change almost anything about themselves. Since the war ended, their work is listening: watching for heretics, Choir sympathisers and anyone who would see an anchor fall. Whatever they do, a Spasaka keeps their goals in line with their commanders'.
+  (IV-c) [color=red]Spasaka[/color]. You will not meet a Spasaka unless they allow it. They work in disguise, even among their own, using old Syndicate agent technology to change almost anything about themselves. Since the war ended, their work has been listening: watching for heretics, Choir sympathisers, and anyone who would see an anchor fall. Whatever they do, a Spasaka keeps their goals in line with their commanders'.
 
   (V) [color=gray]Cyborgs[/color]. Automatons built by the finest minds of the Dynasty, ready to serve any order the Vanguard gives them.
 
   Above them all are the [color=red]Tarkhan[/color], the Vanguard's elite, rarely sent into Colossus and never without reason.
+
+  The oldest Vanguard families carry names that mean Bridge, Engine and Hold. Nobody remembers why.
 
   # Gear
 
@@ -129,7 +135,7 @@ The [color=tan]Phaethon Dynasty Imperial Vanguard[/color] is an isolated monarch
     <GuideEntityEmbed Entity="WeaponSniperHristov"/>
   </Box>
 
-  The Vanguard is supplied by its own industry and by the technology it salvaged. There is no shortage of surplus weaponry. Most of it is low-tech, reliable-enough ballistics: automatic rifles, heavy sidearms and explosives.
+  The Vanguard is supplied by its own industry and by the technology it salvaged, and there is no shortage of surplus weaponry. Most of it is low-tech, reliable-enough ballistics: automatic rifles, heavy sidearms, and explosives.
 
   [color=green]Strengths:[/color]
   - The armoury is broad enough to prepare for almost any fight. No single loadout is perfect, but there is nearly always a tool for the job.
@@ -145,7 +151,7 @@ The [color=tan]Phaethon Dynasty Imperial Vanguard[/color] is an isolated monarch
     <GuideEntityEmbed Entity="ClothingOuterHardsuitJuggernaut"/>
   </Box>
 
-  Vanguard armour shares the story of its guns: reverse-engineered, mass-produced, low-tech and effective, for the most part. Some suits have very particular strengths, so choose carefully.
+  Vanguard armour shares the story of its guns: reverse-engineered, mass-produced, low-tech, and effective, for the most part. Some suits have very particular strengths, so choose carefully.
 
   [color=green]Strengths:[/color]
   - Simple armour is easy to judge. Pick whatever gives you the mobility or protection your weapon needs.

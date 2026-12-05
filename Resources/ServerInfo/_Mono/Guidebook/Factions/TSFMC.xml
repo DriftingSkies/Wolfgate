@@ -1,4 +1,4 @@
-<!-- WOLFGATE(LoreBook) START: the marines as the last fleet of a vanished Federation; the upstream text is kept in the comment below -->
+<!-- WOLFGATE(LoreBook) START: the marines as the last fleet of a vanished United Nations; the upstream text is kept in the comment below -->
 <!--
 # TSFMC
 
@@ -78,29 +78,33 @@
 
 -->
 <Document>
-# TSFMC
+# The UN Trans-Solar Federation
 
-  The [color=cyan]Trans-Solarian Federation Marine Corps[/color] came to Colossus as an invasion force. Three years ago, a Federation fleet led by the battleship [italic]Halcyon[/italic] pushed into the sector to finish the insurgency, drive out the USSP and bring the [color=tan]Phaethon Dynasty[/color] to heel. Its marines fought the Vanguard for two years, and to the locals who sided with the Dynasty, the 'rightful rulers of the sector', they were invaders. To many of them they still are.
+  The [color=cyan]United Nations Trans-Solar Federation[/color] (UN-TSF) is what remains of the last fleet Earth ever sent out. It is made up of two services: the Trans-Solar Marine Corps (UN-TSMC) and the Trans-Solar Navy (UN-TSN). Most people in the sector still call it the TSF.
 
-  Then Kyphrus fell. The Unmooring caught the fleet strung out along the sector's edge, and in forty days it was gone. What is left is the [italic]Halcyon[/italic], a handful of capital patrols and the marines of the [textlink="21st Brigade" link="TSFMC_Brigade"]: the last Federation force in Colossus, and perhaps, though no marine would say so aloud, the last anywhere.
+  The marines remember an Earth buried under radioactive ash. It happened in a single day, which they call the Day of Ash. In the years that followed, probes from Luna and Mars found Colossus, and the United Nations built a fleet to make a home there. The fleet sailed under one mandate: to secure a habitable world by any means.
 
-  The detachment is backed by powerful technology. Its gear favours durable equipment and heavy weapons such as pulse lasers. But it is far from home, short of ships and surrounded by drones corrupted by the sector's [color=pink]anomalous emissions[/color]. Its [color=yellow]Marines[/color] are on the defensive, forced to use local resources and strategies their training never covered.
+  When the UN fleet arrived, it found that every habitable world was already spoken for. It seized the [textlink="Union's" link="USSP_Entry"] Freeports in the Requisition, and then it turned on the [color=tan]Phaethon Dynasty[/color]. To the locals, the Dynasty were the rightful rulers of the sector, and the marines were invaders. To many of them, they still are.
 
-  The detachment's standing orders arrive with every draft of [textlink="reinforcements" link="WGLoreReinforcements"], sealed and signed by Federation High Command. They have not changed since the Long Night:
+  Then Kyphrus fell, and the Unmooring caught the UN fleet strung out along the sector's edge. Within forty days, almost all of it was gone. What remains is the [italic]Halcyon[/italic], a handful of capital patrols, and the marines of the [textlink="21st Brigade" link="TSFMC_Brigade"]. These marines believe that Earth is dying behind them, and that they are its last hope.
 
-  > [bold][color=red]Hold the Halcyon. While she flies, the Federation is in Colossus.[/color][/bold]
+  The detachment is backed by powerful technology. Its gear favours durable equipment and heavy weapons, such as pulse lasers. It is also a very long way from home, short of ships, and surrounded by drones that the sector's [color=pink]anomalous emissions[/color] have corrupted. Its [color=yellow]marines[/color] hold a defensive posture. They make do with local resources, and with strategies their training never covered.
 
-  > [bold][color=red]Keep the Lattice standing. There is no Federation victory in a sector that has come apart.[/color][/bold]
+  Its standing orders arrive with every draft of [textlink="reinforcements" link="WGLoreReinforcements"], sealed and signed by UN Command. Every envelope holds the same three orders:
 
-  > [bold][color=red]Uphold the law of the Colonel and the Federation, protect loyal civilians. Bring pirates, smugglers and Reavers to justice.[/color][/bold]
+  > [bold][color=red]Hold the Halcyon. While she flies, Earth still has hope.[/color][/bold]
 
-  Day-to-day objectives come from the commanding officer as situations unfold. With the detachment cut off, the overall task is plain: survival. [color=yellow]Marines[/color] may be called on to fend off anomalous threats, defend the anchors, collect resources from debris and wreckage, and study any technology that could strengthen the detachment. Only through discipline and the Chain of Command can a [color=yellow]Marine[/color] expect to thrive in this sector.
+  > [bold][color=red]Keep the Lattice standing. There is no home in a sector that has come apart.[/color][/bold]
+
+  > [bold][color=red]Uphold the law of the Colonel and the United Nations within its own structure. Protect loyal civilians, and bring pirates, smugglers, and Reavers to justice.[/color][/bold]
+
+  The commanding officer sets day-to-day objectives as situations unfold. With the detachment cut off, the task beneath all of them is survival. [color=yellow]Marines[/color] may be called on to fend off anomalous threats and to defend the anchors. They may also be sent to gather resources from wreckage, or to study technology that might strengthen the detachment. Here, a marine relies on discipline and the Chain of Command.
 
 # The Chain of Command
 
   The [color=gold][bold]Chain of Command[/bold][/color] is a tool to keep order and discipline in the [color=cyan]TSFMC[/color], but it is not a weapon to brutalize your fellow [color=yellow]Marines[/color]. Follow it, obey orders, and treat your fellow [color=yellow]Marines[/color] with respect, no matter if they are above you, the same rank as you, or below you. The CoC is made up of, in order of authority, [color=gold]Colonel[/color]s, [color=cyan]Captain[/color], [color=silver]Fireteam Leaders[/color], [color=yellow]Marines[/color] (of multiple roles), and Cyborgs.
 
-1.  The [color=gold]Colonel[/color] is the [bold]Commanding Officer (CO)[/bold] and ultimate authority in the sector for the [color=cyan]TSF[/color], answering only to [color=cyan]TSFMC High Command[/color]. The overall goals and objectives of the detachment as well as forward-facing diplomacy falls under their purview. Most tasks will be delegated to their [color=cyan]Captain[/color]s, who will delegate it to the [color=silver]FTL[/color]s. While they may personally head operations themselves, commanding a vessel and soaring into the fray, [color=gold]Colonel[/color]s who do so often don't return and become a detriment to the operation as a whole.
+1.  The [color=gold]Colonel[/color] is the [bold]Commanding Officer (CO)[/bold] and the highest authority in the sector for the [color=cyan]TSF[/color]. The Colonel answers only to [color=cyan]UN Command[/color], whose orders arrive sealed or through Winter Solstice. The detachment's goals and its diplomacy are theirs to set. Most tasks pass to the [color=cyan]Captain[/color]s, and from them to the [color=silver]FTL[/color]s. The Colonel may lead an operation in person, but there is nobody left to take their place if they do not come back.
 
   Keep in mind the realities your troops fight against as well — while you may be in charge, you are responsible for your [color=yellow]Marines[/color]' safety and success, and for their failures and deaths.
   
@@ -110,13 +114,13 @@
 
 4.  [color=yellow]Marines[/color] answer to every high-ranking officer and fall into multiple roles of equal position: [color=yellow]Marines[/color], [color=red]Corpsmen[/color], and [color=orange]Engineers[/color].
 
-  [color=yellow]Marines[/color] are the front line soldiers, existing to follow the orders of their superiors and to live or die for the glory of the Federation. They are assigned into Fireteams, and conduct boarding operations, extract technology, and do typical grunt combat work.
+  [color=yellow]Marines[/color] are the front line soldiers, existing to follow the orders of their superiors and to live or die for the glory of the United Nations. They are assigned into Fireteams, and conduct boarding operations, extract technology, and do typical grunt combat work.
 
 4(a).  [color=red]Corpsmen[/color] are specialized [color=yellow]Marines[/color], acting as medical professionals in times of combat. If a [color=yellow]Marine[/color] is wounded, a Corpsman is the one to keep them alive. Their goal is to preserve the lives of other [color=yellow]Marines[/color], but they aren't afraid to shoot some rounds themselves.
 
 4(b).  [color=orange]Engineers[/color] are also specialized [color=yellow]Marines[/color], prioritizing repairs and modifications to existing ships, handling logistics, and creating fortifications. If a ship has half its hull gone from a railgun shot, [color=orange]Engineers[/color] are the ones to make it seem like the ship came right from the drydock.
 
-5.  [color=gray]Cyborgs[/color] are AI-controlled constructs, the latest advancement of superior Federation technology. They answer to their Federation Laws and any other [color=cyan]TSFMC[/color] personnel.
+5.  [color=gray]Cyborgs[/color] are AI-controlled constructs, the latest advancement of superior United Nations technology. They answer to their Federation Laws and any other [color=cyan]TSFMC[/color] personnel.
 
 # Gear
 

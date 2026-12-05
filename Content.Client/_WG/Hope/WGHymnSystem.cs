@@ -63,6 +63,7 @@ public sealed class WGHymnSystem : EntitySystem
     {
         base.FrameUpdate(frameTime);
         var now = _timing.CurTime;
+        _music.WgHymnUpdate(frameTime);
         var (source, near, gap) = Listen();
         var want = source != null && !_music.WgHymnCombatPlaying;
         // A hymn fades away once another source has the listener; the next one comes from that source's pool.

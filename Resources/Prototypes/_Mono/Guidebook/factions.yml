@@ -16,6 +16,7 @@
   # - WGAds # WOLFGATE(AdsIncursion)
   - WGLoreAds # WOLFGATE(LoreBook)
   - WGLoreReavers # WOLFGATE(LoreBook)
+  - WGLoreCivilians # WOLFGATE(LoreBook): the people who fly no flag
   - Underground
 - type: guideEntry
   id: TSFMC_Entry
