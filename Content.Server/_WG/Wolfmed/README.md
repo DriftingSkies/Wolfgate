@@ -135,6 +135,7 @@ Skipped ("dirty-disposed").
 - [`Content.Server/_WG/Wolfmed/Surgery/SurgerySystem.Autodoc.cs`](Surgery/SurgerySystem.Autodoc.cs)
 - [`Content.Server/_WG/Wolfmed/Surgery/WolfmedChassisRepairSurgerySystem.cs`](Surgery/WolfmedChassisRepairSurgerySystem.cs)
 - [`Content.Server/_WG/Wolfmed/Surgery/WolfmedWoundSurgerySystem.cs`](Surgery/WolfmedWoundSurgerySystem.cs)
+- [`Content.Server/_WG/Wolfmed/SurgerySystem.Numb.cs`](SurgerySystem.Numb.cs)
 - [`Content.Server/_WG/Wolfmed/Targeting/WolfmedNpcAimSystem.cs`](Targeting/WolfmedNpcAimSystem.cs)
 - [`Content.Server/_WG/Wolfmed/WolfmedBodyPartLifecycleSystem.cs`](WolfmedBodyPartLifecycleSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Wounds/WolfmedCauteryAnnounceComponent.cs`](Wounds/WolfmedCauteryAnnounceComponent.cs)
@@ -178,6 +179,7 @@ Skipped ("dirty-disposed").
 - [`Content.Shared/_WG/Wolfmed/Autodoc/WolfmedAutodocBloodComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Autodoc/WolfmedAutodocBloodComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Autodoc/WolfmedAutodocOccupantComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Autodoc/WolfmedAutodocOccupantComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Body/WGKidneysComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WGKidneysComponent.cs)
+- [`Content.Shared/_WG/Wolfmed/Body/WolfmedBioSyntheticComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WolfmedBioSyntheticComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Body/WolfmedBodyPartComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WolfmedBodyPartComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Body/WolfmedBodyPartSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WolfmedBodyPartSystem.cs)
 - [`Content.Shared/_WG/Wolfmed/Body/WolfmedOrganComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Body/WolfmedOrganComponent.cs)
@@ -197,6 +199,7 @@ Skipped ("dirty-disposed").
 - [`Content.Shared/_WG/Wolfmed/Compat/WolfmedBedHealMarkerComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Compat/WolfmedBedHealMarkerComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Compat/WolfmedBodySystem.cs`](../../../Content.Shared/_WG/Wolfmed/Compat/WolfmedBodySystem.cs)
 - [`Content.Shared/_WG/Wolfmed/Compat/WolfmedDamageableSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Compat/WolfmedDamageableSystem.cs)
+- [`Content.Shared/_WG/Wolfmed/Compat/WolfmedDetachAttemptEvent.cs`](../../../Content.Shared/_WG/Wolfmed/Compat/WolfmedDetachAttemptEvent.cs)
 - [`Content.Shared/_WG/Wolfmed/Consciousness/PainSystem.Numbness.cs`](../../../Content.Shared/_WG/Wolfmed/Consciousness/PainSystem.Numbness.cs)
 - [`Content.Shared/_WG/Wolfmed/Consciousness/SharedWolfmedConsciousnessSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Consciousness/SharedWolfmedConsciousnessSystem.cs)
 - [`Content.Shared/_WG/Wolfmed/Consciousness/WolfmedBodyPainSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Consciousness/WolfmedBodyPainSystem.cs)
@@ -252,6 +255,7 @@ Skipped ("dirty-disposed").
 - [`Content.Shared/_WG/Wolfmed/Medical/SharedWolfmedVentilatorSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Medical/SharedWolfmedVentilatorSystem.cs)
 - [`Content.Shared/_WG/Wolfmed/Medical/WolfmedAntisepticSprayComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Medical/WolfmedAntisepticSprayComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Medical/WolfmedIvDripComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Medical/WolfmedIvDripComponent.cs)
+- [`Content.Shared/_WG/Wolfmed/Medical/WolfmedKitItemComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Medical/WolfmedKitItemComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Medical/WolfmedVentilatorComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Medical/WolfmedVentilatorComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Reagents/WolfmedFluidPackComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Reagents/WolfmedFluidPackComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Reagents/WolfmedPainRelief.cs`](../../../Content.Shared/_WG/Wolfmed/Reagents/WolfmedPainRelief.cs)
@@ -445,6 +449,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedInfectionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedInfectionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedInfectionTickSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedInfectionTickSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedIvDripTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedIvDripTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedKitWhitelistTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedKitWhitelistTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLocaleCoverageTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLocaleCoverageTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLostHandVisualsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedLostHandVisualsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMakeshiftTourniquetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedMakeshiftTourniquetTest.cs)
@@ -519,6 +524,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/_WG/Wolfmed/Autodoc/programs.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Autodoc/programs.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Autodoc/triage.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Autodoc/triage.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Autodoc/voice.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Autodoc/voice.yml)
+- [`Resources/Prototypes/_WG/Wolfmed/Body/biosynth_organs.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Body/biosynth_organs.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Body/fractures.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Body/fractures.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Body/organs.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Body/organs.yml)
 - [`Resources/Prototypes/_WG/Wolfmed/Body/parts.yml`](../../../Resources/Prototypes/_WG/Wolfmed/Body/parts.yml)
@@ -599,6 +605,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Locale/en-US/_WG/Wolfmed/autodoc-ui.ftl`](../../../Resources/Locale/en-US/_WG/Wolfmed/autodoc-ui.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfmed/autodoc-voice.ftl`](../../../Resources/Locale/en-US/_WG/Wolfmed/autodoc-voice.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfmed/autodoc.ftl`](../../../Resources/Locale/en-US/_WG/Wolfmed/autodoc.ftl)
+- [`Resources/Locale/en-US/_WG/Wolfmed/biosynth-organs.ftl`](../../../Resources/Locale/en-US/_WG/Wolfmed/biosynth-organs.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfmed/bob-sounds.ftl`](../../../Resources/Locale/en-US/_WG/Wolfmed/bob-sounds.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfmed/burns.ftl`](../../../Resources/Locale/en-US/_WG/Wolfmed/burns.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfmed/condition-emotes.ftl`](../../../Resources/Locale/en-US/_WG/Wolfmed/condition-emotes.ftl)
@@ -1126,7 +1133,9 @@ Skipped ("dirty-disposed").
   - D15, only the primary stream exists, so the CirculatoryStreamComponent bookkeeping
   - P5-2/P5-D3. Wolfgate has exactly one blood solution per body (server-only
 - [`Content.Server/_Onyx/Medical/MedicalPatchComponent.cs`](../../_Onyx/Medical/MedicalPatchComponent.cs): ported from Onyx for Wolfmed.
-- [`Content.Server/_Onyx/Medical/MedicalPatchSystem.cs`](../../_Onyx/Medical/MedicalPatchSystem.cs): ported from Onyx for Wolfmed.
+- [`Content.Server/_Onyx/Medical/MedicalPatchSystem.cs`](../../_Onyx/Medical/MedicalPatchSystem.cs)
+  - ported from Onyx for Wolfmed.
+  - Unremoveable also blocked the sticker container, so a patch could never come off
 - [`Content.Server/_Onyx/Medical/Tourniquet/TourniquetSystem.cs`](../../_Onyx/Medical/Tourniquet/TourniquetSystem.cs)
   - D10 — Onyx's TargetingComponent registers as "Targeting", colliding with Shitmed's; use Shitmed's identical field instead
   - D10 — WoundTargetResolver replaces the absent TargetResolverSystem
@@ -1199,6 +1208,7 @@ Skipped ("dirty-disposed").
 - [`Content.Server/_Shitmed/DelayedDeath/DelayedDeathSystem.cs`](../../_Shitmed/DelayedDeath/DelayedDeathSystem.cs)
   - BRAIN
   - BRAIN: a missing heart is cardiac arrest on a wound host, not a countdown to death.
+- [`Content.Server/_Shitmed/Medical/Surgery/SurgerySystem.cs`](../../_Shitmed/Medical/Surgery/SurgerySystem.cs): a numb patient doesn't scream under the knife
 - [`Content.Server/_Starlight/Actions/Stasis/StasisSystem.cs`](../../_Starlight/Actions/Stasis/StasisSystem.cs)
   - a wound host's stasis runs in WolfmedStasisSystem
   - a wound host keeps a hit's share before it is a wound, in WolfmedStasisSystem.
@@ -1223,6 +1233,9 @@ Skipped ("dirty-disposed").
   - GUARD E3
   - GUARD E3, sole write path for Wolfmed's WoundBleedingSystem once wounds own bleeding.
   - GUARD E3. This also silently no-ops the passive-decay call in Update(); that is deliberate.
+- [`Content.Server/Body/Systems/BrainSystem.cs`](../../Body/Systems/BrainSystem.cs)
+  - a fresh brain must not count as the other brain on its own insertion
+  - the brain being inserted is not another brain
 - [`Content.Server/Body/Systems/MetabolizerSystem.cs`](../../Body/Systems/MetabolizerSystem.cs)
   - reused due list
   - reuse one list and buffer only the metabolizers that are due.
@@ -1291,6 +1304,7 @@ Skipped ("dirty-disposed").
   - M1a: the refusal carries the patient's numbers (blood %, units to transfuse).
   - M1a
   - HOOK 12, revival has to agree with whatever decides death (HOOK 11).
+  - no return prompt for a shock that did not restart a Wolfmed heart
 - [`Content.Server/Medical/HealingSystem.cs`](../../Medical/HealingSystem.cs)
   - ordering before CableSystem
   - HOOK 8, wound-host call sites below
@@ -1395,6 +1409,7 @@ Skipped ("dirty-disposed").
   - revival pass, a capped part's overflow counts
   - revival pass, a capped part's overflow keeps it severable
   - Shitmed has no BodyPartComponent.Parent.
+  - which of the parent's stumps it leaves
   - compat shim
   - V124: the one damage-driven detach path, so the dismemberment feedback hangs here
   - D8/P3-D15; explosion for blast liners.
@@ -1877,7 +1892,9 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/_Onyx/Alerts/alerts.yml`](../../../Resources/Prototypes/_Onyx/Alerts/alerts.yml): WP7: only BrokenBones is ported; ModsuitPower/Centered/HierophantBeat/DragonPower/SneakAttack/LossOfSurprise are unrelated features.
 - [`Resources/Prototypes/_Onyx/Chemistry/circulatory_streams.yml`](../../../Resources/Prototypes/_Onyx/Chemistry/circulatory_streams.yml): ported from Onyx for Wolfmed.
 - [`Resources/Prototypes/_Onyx/Entities/categories.yml`](../../../Resources/Prototypes/_Onyx/Entities/categories.yml): only the StatusEffects entityCategory from Onyx's Resources/Prototypes/Entities/categories.yml.
-- [`Resources/Prototypes/_Onyx/Entities/Objects/Specific/Medical/medical_patch.yml`](../../../Resources/Prototypes/_Onyx/Entities/Objects/Specific/Medical/medical_patch.yml): Wolfgate's construction prototype requires an icon; Onyx's linter did not
+- [`Resources/Prototypes/_Onyx/Entities/Objects/Specific/Medical/medical_patch.yml`](../../../Resources/Prototypes/_Onyx/Entities/Objects/Specific/Medical/medical_patch.yml)
+  - the recipe showed blank in the crafting menu
+  - Wolfgate's construction prototype requires an icon; Onyx's linter did not
 - [`Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml`](../../../Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml)
   - vendored from ONYX Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml (pin 2f5bab9),
   - every `Bloodstream:` metabolism group header is translated to `Medicine:` — Wolfgate has no
@@ -1943,11 +1960,13 @@ Skipped ("dirty-disposed").
   - playtest 4: the missing limb keeps hurting until the stump is treated, its severity
   - playtest 1: halved with wolfmed.bleed_rate, which this bleed does not read
 - [`Resources/Prototypes/_Shitmed/Body/Organs/Animal/animal.yml`](../../../Resources/Prototypes/_Shitmed/Body/Organs/Animal/animal.yml): Wolfmed eyes data, so the organ can be hurt, scanned and treated
+- [`Resources/Prototypes/_Shitmed/Body/Organs/generic.yml`](../../../Resources/Prototypes/_Shitmed/Body/Organs/generic.yml): bio-synthetic tissue adapts to any host; a species that rejects foreign flesh spares it
 - [`Resources/Prototypes/_Shitmed/Body/Parts/base.yml`](../../../Resources/Prototypes/_Shitmed/Body/Parts/base.yml): WP7, D8: adds Wolfmed fracture/maxDamage data
 - [`Resources/Prototypes/_Shitmed/Body/Parts/cybernetic.yml`](../../../Resources/Prototypes/_Shitmed/Body/Parts/cybernetic.yml)
   - P5-1: cybernetic wound + frame-fracture profile; WGWolfmedPartCybernetic must stay FIRST (RT first-parent-wins)
   - P5-2/P5-D20, U13'b: restores Cold and Caustic, which Onyx's SiliconIpc supports and
   - P5-D8b, U15a: CyberneticPartBase declared no Destructible, so every concrete limb took its
+- [`Resources/Prototypes/_Shitmed/Body/Parts/generic.yml`](../../../Resources/Prototypes/_Shitmed/Body/Parts/generic.yml): bio-synthetic tissue adapts to any host; a species that rejects foreign flesh spares it
 - [`Resources/Prototypes/_Shitmed/Entities/Surgery/surgeries.yml`](../../../Resources/Prototypes/_Shitmed/Entities/Surgery/surgeries.yml)
   - PROTO F, P4-D19: deep wounds get WGSurgeryTendWoundsBruteDeep instead
   - PROTO F, P4-D19: GetGroupSeverity must read the Burn group here
@@ -2102,14 +2121,18 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/Entities/Objects/Specific/chemistry.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/chemistry.yml): Bobstation's pill swallow (owner's pick, playtest 4), inherited by every Pill variant
 - [`Resources/Prototypes/Entities/Objects/Specific/Janitorial/janitor.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Janitorial/janitor.yml): a blunt weapon can execute, with bludgeoning lines in place of the throat-slitting ones
 - [`Resources/Prototypes/Entities/Objects/Specific/Medical/healing.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Medical/healing.yml)
+  - healing items and medical patches go in a first aid kit
   - W0: a bruise pack treats only Blunt damage.
   - W0: the medicated suture no longer treats bruises.
   - M2: P20, what it closes infects at the Sutured rate
   - W0: a suture closes open wounds, not bruises.
   - PROTO D, P4-D9: the Healing block is replaced in place by the Tourniquet system.
-- [`Resources/Prototypes/Entities/Objects/Specific/Medical/healthanalyzer.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Medical/healthanalyzer.yml): health analyzers no longer need a power cell. The slot stays so existing fills and maps load;
+- [`Resources/Prototypes/Entities/Objects/Specific/Medical/healthanalyzer.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Medical/healthanalyzer.yml)
+  - the analyzer goes in a first aid kit
+  - health analyzers no longer need a power cell. The slot stays so existing fills and maps load;
 - [`Resources/Prototypes/Entities/Objects/Specific/Medical/medkits.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Medical/medkits.yml)
   - ITEMS, playtest 5: 7x2, room for the tourniquet, splint, suture and painkillers.
+  - medical gear only, so a kit is no longer a 7x2 pouch for anything small
   - playtest 5: 7x2 like the other kits, room for a tourniquet, a splint and an epinephrine pen.
 - [`Resources/Prototypes/Entities/Objects/Specific/Research/anomaly.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Research/anomaly.yml): a blunt weapon can execute, with bludgeoning lines in place of the throat-slitting ones
 - [`Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml)
@@ -2118,6 +2141,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/Entities/Objects/Specific/Robotics/mmi.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Robotics/mmi.yml): BRAIN: organ health, so a chassis can be killed
 - [`Resources/Prototypes/Entities/Objects/Tools/cable_coils.yml`](../../../Resources/Prototypes/Entities/Objects/Tools/cable_coils.yml)
   - W6: the surgery tool for the servo step. Servo damage carries no damage type, so the coil's
+  - a coil mends a synthetic, so it goes in a first aid kit as it did by Healing
   - P5-3: matches ONYX cable_coils.yml:179 and Wolfgate's own damageContainers: [Silicon] intent. Without it the default [Biological] (HealingComponent.cs:72-73) overlaps OrganicBodyPartProfile and the coil heals human Heat/Shock wounds at -3/-3 per 0.6s, because HOOK 8 skips the damageContainers check for wound hosts (HealingSystem.cs:201-210) and WoundHealingSystem.IsCompatiblePart never reads it (:154-166).
 - [`Resources/Prototypes/Entities/Objects/Tools/crowbars.yml`](../../../Resources/Prototypes/Entities/Objects/Tools/crowbars.yml)
   - playtest 4, Bob's crowbar hits over the thud on flesh
@@ -2174,6 +2198,7 @@ Skipped ("dirty-disposed").
   - playtest 5: the plain suture prints from the start, no research.
   - ITEMS: the empty synthetic repair kit beside the other empty kits.
   - AUTODOC: researched now, in NFMedicalBoards
+  - the kidneys and stomach were missing from the biofabricator
 - [`Resources/Prototypes/Research/civilianservices.yml`](../../../Resources/Prototypes/Research/civilianservices.yml): AUTODOC: the program disks moved to High-End Surgery with the pod
 - [`Resources/Prototypes/SoundCollections/gasp.yml`](../../../Resources/Prototypes/SoundCollections/gasp.yml): the dying gasp is Bobstation's (owner's pick, playtest 4); organic bodies only
 - [`Resources/Prototypes/SoundCollections/gun_impacts.yml`](../../../Resources/Prototypes/SoundCollections/gun_impacts.yml): playtest 4, the owner's Bob flesh impacts replace the Skyrat ones (WOLFGATE(Weapons))

@@ -505,7 +505,7 @@ public sealed class WolfmedCVars
         CVarDef.Create("wolfmed.pain_shock_rearm", 110f, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>
-    /// Most pain one arm can hold (playtest 4). Onyx caps every part at the body's 135, so bullets into one arm
+    /// Most pain one arm or tail can hold (playtest 4). Onyx caps every part at the body's 135, so bullets into one arm
     /// reached the Downed line on their own. Zero keeps the part's own cap.
     /// </summary>
     public static readonly CVarDef<float> PartPainCapArm =
@@ -515,7 +515,7 @@ public sealed class WolfmedCVars
     public static readonly CVarDef<float> PartPainCapHand =
         CVarDef.Create("wolfmed.part_pain_cap_hand", 50f, CVar.SERVER | CVar.REPLICATED);
 
-    /// <summary>Most pain one leg can hold (playtest 4).</summary>
+    /// <summary>Most pain one leg or body segment can hold (playtest 4).</summary>
     public static readonly CVarDef<float> PartPainCapLeg =
         CVarDef.Create("wolfmed.part_pain_cap_leg", 90f, CVar.SERVER | CVar.REPLICATED);
 
@@ -878,7 +878,8 @@ public sealed class WolfmedCVars
 
     /// <summary>
     /// Wound severity a metabolising reagent closes per unit of damage it heals, on the worst open wounds of the healed
-    /// types. 0 leaves wounds to the 0.15 that removed damage takes off them.
+    /// types, and the most stored damage its parts' wounds no longer account for that comes off them in the same tick.
+    /// 0 leaves wounds to the 0.15 that removed damage takes off them.
     /// </summary>
     public static readonly CVarDef<float> ReagentWoundMend =
         CVarDef.Create("wolfmed.reagent_wound_mend", 1f, CVar.SERVERONLY);
