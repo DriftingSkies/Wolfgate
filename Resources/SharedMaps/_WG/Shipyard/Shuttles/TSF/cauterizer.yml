@@ -917,7 +917,7 @@ entities:
       pos: 3.5,-20.5
     - type: DeviceList
       devices:
-      - 373
+      - 509
       - 517
       - 19
       - 927
@@ -2972,9 +2972,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 4.5,-20.5
-    - type: DeviceNetwork
-      deviceLists:
-      - 9
     - type: ApcPowerReceiver
       powerLoad: 5
     - type: Battery
@@ -4054,6 +4051,9 @@ entities:
     - type: Transform
       parent: 1
       pos: 4.5,-20.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 9
     - type: AtmosPipeColor
       color: '#0055CCFF'
   - uid: 510
