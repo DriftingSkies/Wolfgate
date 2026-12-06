@@ -3,13 +3,13 @@
 - type: vessel
   id: WGCauterizer
   parent: BaseVessel
-  name: 'AF Cauterizer'
-  description: 'Designed for rapid high risk patient retrieval in high pressure environments, this shielded medical vessel will bring the brave men and women of the TSFMC home. Capable of catching EVA bodies on it''s fore catwalk.'
-  purchasable: false #T1 Voucher
-  price: 160000 # appraised at 127595
-  category: Large # 504 tiles
+  name: 'TSF Cauterizer'
+  description: 'Designed for rapid high risk patient retrieval in high pressure environments, this shielded medical vessel will bring the brave men and women of the TSFMC home. Capable of catching EVA bodies on it''s fore catwalk. Outfitted with two TARNYX EMP cannons, two L1-Phalanxes and two TPC Prometheus laser cannons.'
+  purchasable: false #toucher only - T1
+  price: 300000
+  category: Medium
   group: Security
-  shuttlePath: /SharedMaps/_WG/Community/af_cauterizer_tsf.yml
+  shuttlePath: /SharedMaps/_WG/Shipyard/Shuttles/TSF/cauterizer.yml
   guidebookPage: null
   class:
   - Patrol
@@ -17,11 +17,13 @@
   - Escort
   engine:
   - Plasma
+  company:
+  - TSF
 
 - type: gameMap
   id: WGCauterizer
-  mapName: 'AF Cauterizer'
-  mapPath: /SharedMaps/_WG/Community/af_cauterizer_tsf.yml
+  mapName: 'Cauterizer'
+  mapPath: /SharedMaps/_WG/Shipyard/Shuttles/TSF/cauterizer.yml
   minPlayers: 0
   stations:
     WGCauterizer:
