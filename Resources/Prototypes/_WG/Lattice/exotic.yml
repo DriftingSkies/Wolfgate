@@ -189,6 +189,7 @@
   - WGLatticeCharm
   - WGFlatpackLatticeRelay
   - WGDriftLogger
+  - WGSurveyLogger
   - WGLatticeStatusCartridge
   - WGFlatpackLatticeStatusConsole
 

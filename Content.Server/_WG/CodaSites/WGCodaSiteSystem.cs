@@ -106,6 +106,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
         base.Update(frameTime);
         var now = _timing.CurTime;
         Walk(frameTime, now);
+        UpdateSongs(now);
         if (now >= _nextPlacement)
         {
             _nextPlacement = now + TimeSpan.FromSeconds(10);
@@ -213,6 +214,7 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
                 PrepareHospice(grid);
             else if (site.Kind == "Lighthouse")
                 PrepareLighthouse(grid);
+            PrepareSong(grid, site);
             Log.Info($"Coda site {site.ID} placed at {position} on {ToPrettyString(map)}.");
             return true;
         }
@@ -369,6 +371,11 @@ public sealed partial class WGCodaSiteSystem : EntitySystem
                 _receiver.SetNeedsPower(uid, !anchor.Holding, receiver);
                 SetSiteLights(xform.GridUid, anchor, anchor.Holding);
                 AnchorTurned(uid, anchor.Holding);
+                // Its singers go wrong for as long as it fails.
+                if (anchor.Holding)
+                    ReleaseSong(xform.GridUid);
+                else
+                    TurnSong(xform.GridUid, 1f);
             }
 
             if (anchor.Holding || now < anchor.NextDrift)

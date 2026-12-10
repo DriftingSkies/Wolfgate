@@ -33,4 +33,16 @@ public sealed partial class WGCodaSitePrototype : IPrototype
     /// <summary>What the site is beyond its map, for sites the server sets up in code once placed (e.g. "Echo").</summary>
     [DataField]
     public string? Kind;
+
+    /// <summary>Which pieces of the Coda's song the site sings to anyone near (a wgCodaSong's source); null for none.</summary>
+    [DataField]
+    public string? Song;
+
+    /// <summary>How far its singers stand turned while nothing is wrong there, 0 to 1.</summary>
+    [DataField]
+    public float SongTurned;
+
+    /// <summary>How far past its hull the song carries, in metres.</summary>
+    [DataField]
+    public float SongReach = 150f;
 }

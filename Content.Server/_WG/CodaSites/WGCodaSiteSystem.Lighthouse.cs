@@ -198,6 +198,7 @@ public sealed partial class WGCodaSiteSystem
         }
 
         _warned[user] = now;
+        TurnSong(grid, 0.5f, TimeSpan.FromSeconds(20));
         if (ResidentOn<WGLighthouseKeeperComponent>(grid) is { } keeper)
             Say(keeper, "wg-codasite-rule-warn", ("name", Name(offender)));
         _popup.PopupEntity(Loc.GetString("wg-codasite-rule-warned"), offender, actor.PlayerSession, PopupType.LargeCaution);
@@ -232,6 +233,7 @@ public sealed partial class WGCodaSiteSystem
         }
 
         _popup.PopupEntity(Loc.GetString("wg-codasite-rule-taken"), offender, actor.PlayerSession, PopupType.LargeCaution);
+        TurnSong(grid, 1f, TimeSpan.FromSeconds(90));
         Log.Info($"{ToPrettyString(offender)} broke a rule of the Lighthouse ({rule}) and was sent to the Field of Dreams.");
         return _dreams.Banish(offender);
     }

@@ -415,3 +415,20 @@ public sealed partial class WGHospiceAttendantComponent : Component;
 /// <summary>Someone a Hospice cot has healed: it shows, a little.</summary>
 [RegisterComponent]
 public sealed partial class WGHospiceMarkComponent : Component;
+
+/// <summary>What sings a site's piece of the Coda's song, from the middle of its grid.</summary>
+[RegisterComponent]
+public sealed partial class WGCodaSiteSingerComponent : Component
+{
+    /// <summary>How far its singers stand turned while nothing is wrong, 0 to 1.</summary>
+    [DataField]
+    public float Rest;
+
+    /// <summary>How far something has turned them for now; null while nothing has.</summary>
+    [ViewVariables]
+    public float? Held;
+
+    /// <summary>When that ends; null for until it is let go.</summary>
+    [ViewVariables]
+    public TimeSpan? Until;
+}

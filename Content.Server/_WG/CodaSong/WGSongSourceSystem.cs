@@ -64,7 +64,11 @@ public sealed partial class WGSongSourceSystem : EntitySystem
             foreach (var (song, map, at) in sources)
             {
                 var distance = Vector2.Distance(at, here);
-                if (map != xform.MapID || distance > song.Range || distance >= nearest)
+                if (map != xform.MapID || distance > song.Range)
+                    continue;
+
+                // The nearest wins; of two in one place the one that reaches least, so a rift is heard inside its Rest.
+                if (best != null && (MathF.Abs(distance - nearest) < 1f ? song.Range >= best.Range : distance >= nearest))
                     continue;
 
                 nearest = distance;

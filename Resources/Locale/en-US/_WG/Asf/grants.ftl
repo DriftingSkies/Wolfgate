@@ -35,3 +35,6 @@ wg-asf-bounty-name-artifact-rainbow-lamp = Alien artifact that glows in shifting
 wg-asf-bounty-name-artifact-radioactive = Alien artifact that gives off radiation
 wg-asf-bounty-name-artifact-gravity = Alien artifact that bends gravity
 wg-asf-bounty-name-artifact-stealth = Alien artifact that fades from sight
+
+wg-asf-bounty-desc-records = The envoys are collecting anything written on the worlds this sector no longer has: letters, logs, slates. They ask no questions about where it was found, and they would rather the Bench did not hear of it.
+wg-asf-bounty-name-record = Record of a lost world (any)

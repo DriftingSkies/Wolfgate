@@ -1,4 +1,5 @@
-# The Coda's sites, placed at round start by WGCodaSiteSystem.
+# The Coda's sites, placed at round start by WGCodaSiteSystem. `song` is the source of the wgCodaSong pieces a site
+# sings; `songTurned` is how wrong its singers already are, 0 to 1.
 
 - type: wgCodaSite
   id: WGCodaSiteLighthouse
@@ -7,34 +8,46 @@
   kind: Lighthouse
   minDistance: 92000
   maxDistance: 100000
+  song: site-mercy
 
 - type: wgCodaSite
   id: WGCodaSiteLastAnchor
   map: /Maps/_WG/CodaSites/last_anchor.yml
+  song: site-mercy
 
 - type: wgCodaSite
   id: WGCodaSiteHospice
   # The planetside hospital, sealed against space and made a hospice as it is placed.
   map: /Maps/_WG/PlanetPois/planetary_hospital.yml
   kind: Hospice
+  song: site-mercy
+  songTurned: 0.2
 
 - type: wgCodaSite
   id: WGCodaSiteOrchard
   map: /Maps/_WG/CodaSites/orchard.yml
   minDistance: 105000
   maxDistance: 130000
+  song: site-fear
+  songTurned: 0.35
 
 - type: wgCodaSite
   id: WGCodaSiteGraveyard
   map: /Maps/_WG/CodaSites/graveyard.yml
+  song: site-fear
+  songTurned: 0.35
 
 - type: wgCodaSite
   id: WGCodaSiteWaitingRoom
   map: /Maps/_WG/CodaSites/waiting_room.yml
+  song: site-fear
+  songTurned: 0.35
 
 - type: wgCodaSite
   id: WGCodaSiteBroadcastTower
   map: /Maps/_WG/CodaSites/broadcast_tower.yml
+  song: site-fear
+  songTurned: 0.35
 
 # Caelestinus Central, loaded again in the Coda and decayed (WGCodaSiteSystem.Echo.cs).
 - type: wgCodaSite
@@ -45,3 +58,5 @@
   minDistance: 108000
   maxDistance: 122000
   clearance: 4000
+  song: site-fear
+  songTurned: 0.5
