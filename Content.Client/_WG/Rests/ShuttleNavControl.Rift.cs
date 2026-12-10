@@ -1,6 +1,5 @@
 using System.Numerics;
 using Robust.Client.Graphics;
-using Robust.Shared.Timing;
 
 namespace Content.Client.Shuttles.UI;
 
@@ -10,8 +9,6 @@ namespace Content.Client.Shuttles.UI;
 /// </summary>
 public partial class ShuttleNavControl
 {
-    [Dependency] private IGameTiming _wgRiftTiming = default!;
-
     /// <summary>How far the disc leans on the scope, in radians.</summary>
     private const float WgRiftTilt = -0.38f;
 
@@ -19,7 +16,8 @@ public partial class ShuttleNavControl
 
     private void WgDrawRiftBlip(DrawingHandleScreen handle, Vector2 position, Box2Rotated bounds, Color color)
     {
-        var time = (float) _wgRiftTiming.RealTime.TotalSeconds;
+        // The control's one clock is the Pyramid signature's (ShuttleNavControl.Pyramid.cs).
+        var time = (float) _wgPyramidTiming.RealTime.TotalSeconds;
         var core = MathF.Max(5f, (bounds.Box.Width + bounds.Box.Height) * 0.16f);
 
         // Space falling in: rings that start wide and faint and close on it one after another, quicker at the end.

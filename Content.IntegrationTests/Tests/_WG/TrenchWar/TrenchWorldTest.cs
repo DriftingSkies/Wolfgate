@@ -508,6 +508,8 @@ public sealed class TrenchWorldTest
                 var front = entMan.GetComponent<WGTrenchFrontComponent>(ground);
                 var world = entMan.System<WGTrenchWorldSystem>();
                 var war = entMan.GetComponent<WGTrenchWarComponent>(ground);
+                // The test world is small, so its lines are manned less far along than Vallum's.
+                war.Forget = 80f;
                 // Two points of no-man's-land well inside the world and too far apart to share a fight.
                 var along = front.Plan.Front.Where(cell => cell.Length < Radius - 40)
                     .OrderBy(cell => front.Plan.Horizontal ? cell.X : cell.Y).ToList();
