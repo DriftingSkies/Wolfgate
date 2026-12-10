@@ -71,7 +71,7 @@ tilemap:
   90: PlatingDamaged
   91: FloorRubble
 entities:
-- proto:
+- proto: ""
   entities:
   - uid: 1
     components:

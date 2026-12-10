@@ -19,8 +19,9 @@ its own here:
 - **No FTL.** Its anchor is set not to mend drives (`mendsFtl: false`, Lattice module), so ships still fly in and out.
 - **The end.** When the Lattice is unstrung it lets go with every other secondary anchor.
 
-**The rift** (`WGRift`, `WGRestSystem.Rifts.cs`) stands at the Rest's middle and shows as a star on scanners within
-15 km. A ship that holds inside it (40 m) for three seconds is carried through, with anything docked to it, by a
+**The rift** (`WGRift`, `WGRestSystem.Rifts.cs`) stands at the Rest's middle and shows on scanners within 15 km with
+a signature of its own (`RadarBlipShape.WGRift`, drawn by `ShuttleNavControl.Rift.cs` in the client's Rests folder): a
+shadow in a ring of light, a tilted disc with a knot of light going round it, and rings falling in. A ship that holds inside it (40 m) for three seconds is carried through, with anything docked to it, by a
 jump the Lattice doesn't stop.
 - **The toll:** it takes one piece of exotic matter from anywhere aboard. A ship with none is turned away and its
   crew told what the rift wants.
@@ -178,6 +179,7 @@ hub map and its fleets.
 
 ### Client
 
+- [`Content.Client/_WG/Rests/ShuttleNavControl.Rift.cs`](../../../Content.Client/_WG/Rests/ShuttleNavControl.Rift.cs)
 - [`Content.Client/_WG/Rests/WGSectorStarOverlay.cs`](../../../Content.Client/_WG/Rests/WGSectorStarOverlay.cs)
 - [`Content.Client/_WG/Rests/WGSectorStarSystem.cs`](../../../Content.Client/_WG/Rests/WGSectorStarSystem.cs)
 
@@ -246,5 +248,7 @@ hub map and its fleets.
 ## Non-modular edits
 
 - [`Content.Client/Parallax/ParallaxOverlay.cs`](../../../Content.Client/Parallax/ParallaxOverlay.cs): under the pockets' stars, which draw before the black hole so it lenses them
+- [`Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs): a rift's own signature
+- [`Content.Shared/_Mono/Radar/RadarMessages.cs`](../../../Content.Shared/_Mono/Radar/RadarMessages.cs): a rift's own signature, drawn by ShuttleNavControl.Rift.cs
 
 <!-- WOLFGATE-GENERATED END -->

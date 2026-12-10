@@ -135,6 +135,8 @@ public sealed class WGRestTest
             var rift = rests.RiftOf(rest)!.Value;
             Assert.That((xforms.GetWorldPosition(rift) - centre).Length(), Is.LessThan(1f), "The rift stands at the Rest's middle.");
             Assert.That(em.GetComponent<WGRiftComponent>(rift).Toll, Is.Not.Null, "The way in should ask for something.");
+            Assert.That(em.GetComponent<Content.Server._Mono.Radar.RadarBlipComponent>(rift).Config.Shape,
+                Is.EqualTo(Content.Shared._Mono.Radar.RadarBlipShape.WGRift), "A rift should read as a rift on a scope.");
             // It holds a chord of its own, heard less far than the Rest's piece so it is the one heard beside it.
             var held = em.GetComponent<WGSongSourceComponent>(rift);
             var protos = server.ResolveDependency<IPrototypeManager>();

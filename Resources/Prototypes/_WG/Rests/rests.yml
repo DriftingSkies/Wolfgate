@@ -67,9 +67,10 @@
   - type: RadarBlip
     visibleFromOtherGrids: true
     maxDistance: 15000
+    # Its own signature: a shadow in a ring of light with a tilted disc, and space falling in (ShuttleNavControl.Rift.cs).
     config:
       color: "#E0B0FF"
-      shape: Star
+      shape: WGRift
       bounds: "-9,-9,9,9"
   - type: Tag
     tags:
