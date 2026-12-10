@@ -178,6 +178,7 @@ public sealed partial class WGRestSystem
         if (kind != null)
             LeaveDerelicts(mapId, pocket.Entry, kind);
 
+        Sing(map, pocket);
         Log.Info($"Opened the pocket of {ToPrettyString(rest)} on map {mapId}.");
         return (map, pocket);
     }
@@ -469,6 +470,7 @@ public sealed partial class WGRestSystem
         const float period = 1f;
         _nextRifts = now + TimeSpan.FromSeconds(period);
         LoadHulls();
+        BuildWorlds();
         var rifts = new List<Entity<WGRiftComponent, TransformComponent>>();
         var query = EntityQueryEnumerator<WGRiftComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var rift, out var xform))

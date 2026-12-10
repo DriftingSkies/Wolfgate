@@ -47,3 +47,9 @@ wg-trench-telephone-idle = A voice at the far end asks what you have to report. 
 wg-trench-telephone-nothing = The voice waits. The logger holds nothing it would pay for.
 wg-trench-telephone-no-account = The voice asks for an account to pay into, and you have none it knows.
 wg-trench-telephone-paid = The voice reads the figures back to you, twice. { $amount } is paid to your account. Nobody offers to come and fetch you.
+
+# What each army calls its soldiers, before their names.
+wg-trench-rank-un-rifleman = Marine
+wg-trench-rank-un-leader = Sergeant
+wg-trench-rank-dynasty-rifleman = Asvaran
+wg-trench-rank-dynasty-leader = Denasvar

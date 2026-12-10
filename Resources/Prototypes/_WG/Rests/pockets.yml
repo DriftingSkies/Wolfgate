@@ -36,6 +36,8 @@
   name: wg-pocket-vorago-name
   # What its rift glows, and shows as on a scanner.
   riftColor: "#70BDFF"
+  parallax: WGPocketSkyVorago
+  song: site-mercy
   # Union hulls of the convoy that was on the Vorago roads.
   derelicts: [Strayk, Drakon, Tayfun]
   derelictTheme: WGWreckThemeAdrift
@@ -81,6 +83,9 @@
   name: wg-pocket-pallor-name
   # What its rift glows, and shows as on a scanner.
   riftColor: "#BFEEE0"
+  parallax: WGPocketSkyPallor
+  song: site-mercy
+  songTurned: 0.1
   # The United Nations ships that brought the survey party.
   derelicts: [Ocelot, Paladin, Seax, Xiphos, Shiv, Mercury]
   derelictTheme: WGWreckThemeAdriftUn
@@ -139,6 +144,9 @@
   name: wg-pocket-vestigia-name
   # What its rift glows, and shows as on a scanner.
   riftColor: "#FFD13B"
+  parallax: WGPocketSkyVestigia
+  song: site-fear
+  songTurned: 0.1
   # The fortress's own squadron.
   derelicts: [Bazalt, Gadfly, Kresta, Kynda, Ontos, Tethys]
   derelictTheme: WGWreckThemeAdriftDynasty
@@ -178,7 +186,9 @@
     phase: 300
     # An ember is too small to make out at the others' scale.
     size: 2.5
-  parallax: Blank
+  parallax: WGPocketSkyNoctis
+  song: site-fear
+  songTurned: 0.25
 
 # Ignis: a small world close in, its crust in plates on its own magma. Seen only.
 - type: planetType
@@ -224,6 +234,9 @@
   name: wg-pocket-fracta-name
   # What its rift glows, and shows as on a scanner.
   riftColor: "#FF8A1C"
+  parallax: WGPocketSkyFracta
+  song: site-fear
+  songTurned: 0.35
   # Ore haulers caught lifting when the world broke.
   derelicts: [Strayk, Tayfun, Bazalt]
   derelictTheme: WGWreckThemeAdrift
@@ -293,6 +306,8 @@
   name: wg-pocket-amoena-name
   # What its rift glows, and shows as on a scanner.
   riftColor: "#FFF0B8"
+  parallax: WGPocketSkyAmoena
+  song: site-mercy
   # United Nations ships that never took their crews off.
   derelicts: [Ocelot, Paladin, Seax, Xiphos]
   derelictTheme: WGWreckThemeAdriftUn

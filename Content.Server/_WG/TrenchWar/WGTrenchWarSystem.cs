@@ -10,6 +10,7 @@ using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.PlanetNatives;
 using Content.Shared.Examine;
 using Content.Shared.Inventory;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
@@ -41,10 +42,12 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private MetaDataSystem _metadata = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCrewAccessSystem _crewAccess = default!;
     [Dependency] private WGCrewSystem _crew = default!;
     [Dependency] private WGSquadSystem _squads = default!;
     [Dependency] private WGTrenchWorldSystem _world = default!;
@@ -137,8 +140,8 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
     }
 
     /// <summary>
-    /// Where the living players on a ground are, in its tiles' frame, and how far each sees; those flying low over it
-    /// count.
+    /// Where the players on a ground are who are not dead, in its tiles' frame, and how far each sees; those flying low
+    /// over it count. With none left, the last who were there are remembered a while, so the war does not stop.
     /// </summary>
     private void Players(EntityUid ground)
     {
@@ -158,7 +161,8 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
         var actors = EntityQueryEnumerator<ActorComponent, TransformComponent>();
         while (actors.MoveNext(out var uid, out _, out var xform))
         {
-            if (xform.MapUid is not { } map || !_mobs.IsAlive(uid))
+            // A man down is still there, and still watching.
+            if (xform.MapUid is not { } map || !HasComp<MobStateComponent>(uid) || _mobs.IsDead(uid))
                 continue;
 
             var flying = _above.Contains(map);
@@ -173,6 +177,25 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
             var reach = view * zoom * (flying ? war?.AirView ?? 1f : 1f) + pushed.Length();
             _players.Add(at);
             _eyes.Add((at, reach, !flying && (eye?.DrawFov ?? true)));
+        }
+
+        if (war == null)
+            return;
+
+        var now = _timing.CurTime;
+        if (_players.Count > 0)
+        {
+            war.Last.Clear();
+            war.Last.AddRange(_eyes);
+            war.LastSeen = now;
+        }
+        else if (war.Begun && now < war.LastSeen + TimeSpan.FromSeconds(war.Linger))
+        {
+            foreach (var eye in war.Last)
+            {
+                _players.Add(eye.At);
+                _eyes.Add(eye);
+            }
         }
     }
 
@@ -336,17 +359,45 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
         var raised = false;
         for (var party = 0; party < _parties.Count; party++)
         {
-            // The wait between squads paces a party's second and third: one with nobody in front of it is served at once.
             var held = war.Squads.Count(squad => squad.Side == side && squad.Party == party);
-            if (held >= war.SquadsPerSide || held > 0 && now < war.NextReinforce[side])
+            if (held >= war.SquadsPerSide)
                 continue;
 
             var focus = _parties[party];
-            if (Muster(ground, war, front, works, focus) is not { } from)
+            var steps = FreeSteps(ground, war, front, side, focus, war.SquadSize);
+            if (steps.Count == 0)
                 continue;
 
-            var steps = FreeSteps(ground, war, front, side, focus, war.SquadSize);
-            if (steps.Count == 0 || Field(ground, front, army, from, true) is not { } leader)
+            // A stretch of the line too far off to be anyone's yet: manned when someone comes nearer.
+            var home = WorldOf(ground, front, works.FireSteps[steps[0]].Tile);
+            if (NearestPlayer(home) >= war.Forget)
+                continue;
+
+            // Far enough off and unseen, the squad is already there, holding its steps: one such squad a think.
+            if (steps.All(step => Unwatched(ground, war, WorldOf(ground, front, works.FireSteps[step].Tile))))
+            {
+                if (Field(ground, front, army, works.FireSteps[steps[0]].Tile, true) is not { } first)
+                    continue;
+
+                var standing = _squads.Form(ground, army.Voice);
+                _squads.Join(standing, first);
+                for (var man = 1; man < war.SquadSize; man++)
+                {
+                    if (Field(ground, front, army, works.FireSteps[steps[Math.Min(man, steps.Count - 1)]].Tile, false) is { } soldier)
+                        _squads.Join(standing, soldier);
+                }
+
+                war.Squads.Add(new WGTrenchSquad { Squad = standing, Side = side, Steps = steps, Muster = works.FireSteps[steps[0]].Tile, Home = home, Party = party });
+                _squads.Command(standing, WGSquadOrder.Hold, posts: Posts(ground, front, works, steps), rally: Rally(ground, front, works, focus));
+                break;
+            }
+
+            // Otherwise it comes up from the rear. The wait between squads paces a party's second and later ones: one
+            // with nobody in front of it is served at once.
+            if (held > 0 && now < war.NextReinforce[side])
+                continue;
+
+            if (Muster(ground, war, front, works, focus) is not { } from || Field(ground, front, army, from, true) is not { } leader)
                 continue;
 
             var squad = _squads.Form(ground, army.Voice);
@@ -357,7 +408,7 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
                 Side = side,
                 Steps = steps,
                 Muster = from,
-                Home = WorldOf(ground, front, works.FireSteps[steps[0]].Tile),
+                Home = home,
                 Party = party,
                 Pending = war.SquadSize - 1,
             });
@@ -367,6 +418,12 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
 
         if (raised)
             war.NextReinforce[side] = now + TimeSpan.FromSeconds(_random.NextFloat(18f, 30f));
+    }
+
+    /// <summary>Whether a place is far enough from every player, and out of their sight, for men to be put there.</summary>
+    private bool Unwatched(EntityUid ground, WGTrenchWarComponent war, Vector2 at)
+    {
+        return NearestPlayer(at) >= war.Standing && !Seen(ground, war, at);
     }
 
     /// <summary>
@@ -381,8 +438,9 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
         {
             var at = WorldOf(ground, front, cell);
             var distance = (at - focus).Length();
-            // The sight check last: it is the dear one, and only places that would be the nearest yet reach it.
-            if (distance >= best || Seen(ground, war, at))
+            // Well back from everyone, so they come up the trench and are not found standing round a player. The sight
+            // check last: it is the dear one, and only places that would be the nearest yet reach it.
+            if (distance >= best || !Unwatched(ground, war, at))
                 continue;
 
             best = distance;
@@ -442,6 +500,14 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
 
         if (_crew.SpawnCrewman(SoldierRole, post, string.Empty, leader ? army.Leader : army.Rifleman, body, name, army.Profile) is not { } uid)
             return null;
+
+        // His army's own rank, in place of the crew role's, on his name and on his card.
+        if (name != null && (leader ? army.LeaderTitle : army.RiflemanTitle) is { } rank)
+        {
+            var title = Loc.GetString(rank);
+            _metadata.SetEntityName(uid, Loc.GetString("wg-crew-name-format", ("title", title), ("name", name)));
+            _crewAccess.Label(uid, name, title);
+        }
 
         if (profile.Components.Count > 0)
             EntityManager.AddComponents(uid, profile.Components);

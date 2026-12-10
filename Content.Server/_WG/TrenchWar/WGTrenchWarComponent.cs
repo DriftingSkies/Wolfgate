@@ -25,6 +25,13 @@ public sealed partial class WGTrenchArmy
     [DataField(required: true)]
     public ProtoId<NpcFactionPrototype> Faction;
 
+    /// <summary>What a rifleman and a squad's leader are called before their names; the crew role's title when unset.</summary>
+    [DataField]
+    public LocId? RiflemanTitle;
+
+    [DataField]
+    public LocId? LeaderTitle;
+
     /// <summary>The squad voice its men speak in (NpcSquads).</summary>
     [DataField]
     public string Voice = "common";
@@ -133,9 +140,22 @@ public sealed partial class WGTrenchWarComponent : Component
     [DataField]
     public float SinkReach = 2.5f;
 
-    /// <summary>How far from every player a squad is forgotten.</summary>
+    /// <summary>How far from every player a squad is forgotten, and how far along the front the lines are manned.</summary>
     [DataField]
     public float Forget = 85f;
+
+    /// <summary>A squad this far from every player, and unseen, is put straight onto its fire steps: found holding the line.</summary>
+    [DataField]
+    public float Standing = 45f;
+
+    /// <summary>Seconds the war goes on round where the last players were, once none of them is left alive there.</summary>
+    [DataField]
+    public float Linger = 300f;
+
+    /// <summary>Where the players last counted were and what each could see, and when.</summary>
+    public List<(Vector2 At, float Reach, bool Walls)> Last = new();
+
+    public TimeSpan LastSeen;
 
     /// <summary>Which army holds each side of the front: indexes into <see cref="Armies"/>.</summary>
     public int[] Holder = { 0, 1 };

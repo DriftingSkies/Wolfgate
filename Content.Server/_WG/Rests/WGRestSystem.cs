@@ -51,6 +51,8 @@ public sealed partial class WGRestSystem : EntitySystem
         {
             _settled.Clear();
             _placeTries.Clear();
+            _unbuildable.Clear();
+            _sung.Clear();
         });
         // Broadcast, not directed, so it sits alongside the Lattice's and the Planets module's handlers.
         SubscribeLocalEvent<ConsoleFTLAttemptEvent>(OnPocketFtlAttempt);

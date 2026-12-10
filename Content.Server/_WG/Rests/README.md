@@ -129,7 +129,13 @@ The giants are only seen. The other six can be landed on: each has a planet surf
 ambience and cavern in `Resources/Prototypes/_WG/Rests/Worlds/`, with the Planets and Caverns modules doing the work.
 They are new worlds made from the sector's pieces: every biome is its own arrangement of the open templates, with
 some growth of its own, and every cavern wraps one of the sector's. A pocket's world is built the first time a ship
-comes for it, never at round start, and asks before a ship enters its orbit. `EnsurePocket(rest, kind)` opens a
+comes for it, never at round start: when a ship with someone living aboard is within two of its orbit ranges
+(`WGRestSystem.Worlds.cs`). Until then no console offers its orbit. It asks before a ship enters its orbit.
+
+Each pocket has a sky of its own (`wgPocket.parallax`, the `WGPocketSky*` backdrops in `parallax.yml`, their nebulae in
+`Resources/Textures/_WG/Rests/Parallaxes/`) and a piece of the Coda's song that fills it and every layer of its
+worlds (`wgPocket.song`, `songTurned`, `songNear`): Vespers behind Vorago, Pallor and Amoena, the Litany behind the
+rest, more turned the worse the place is. A rift's Fermata is still heard over it close to. `EnsurePocket(rest, kind)` opens a
 named kind, for admins and tests.
 
 **The survey logger** (`WGSurveyLogger`, `WGSurveyLogger.cs`) pays for the trip. Kept in a pocket for three minutes,
@@ -161,6 +167,7 @@ hub map and its fleets.
 - [`Content.Server/_WG/Rests/WGRestComponent.cs`](WGRestComponent.cs)
 - [`Content.Server/_WG/Rests/WGRestSystem.cs`](WGRestSystem.cs)
 - [`Content.Server/_WG/Rests/WGRestSystem.Rifts.cs`](WGRestSystem.Rifts.cs)
+- [`Content.Server/_WG/Rests/WGRestSystem.Worlds.cs`](WGRestSystem.Worlds.cs)
 - [`Content.Server/_WG/Rests/WGRiftComponents.cs`](WGRiftComponents.cs)
 - [`Content.Server/_WG/Rests/WGSurveyLogger.cs`](WGSurveyLogger.cs)
 
@@ -183,6 +190,7 @@ hub map and its fleets.
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Rests/life.yml`](../../../Resources/Prototypes/_WG/Rests/life.yml)
+- [`Resources/Prototypes/_WG/Rests/parallax.yml`](../../../Resources/Prototypes/_WG/Rests/parallax.yml)
 - [`Resources/Prototypes/_WG/Rests/pockets.yml`](../../../Resources/Prototypes/_WG/Rests/pockets.yml)
 - [`Resources/Prototypes/_WG/Rests/rests.yml`](../../../Resources/Prototypes/_WG/Rests/rests.yml)
 - [`Resources/Prototypes/_WG/Rests/ruins.yml`](../../../Resources/Prototypes/_WG/Rests/ruins.yml)
@@ -201,6 +209,19 @@ hub map and its fleets.
 
 ### Textures
 
+- [`Resources/Textures/_WG/Rests/Parallaxes/amoena.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/amoena.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/amoena.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/amoena.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/attributions.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/attributions.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/fracta.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/fracta.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/fracta.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/fracta.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/noctis.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/noctis.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/noctis.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/noctis.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/pallor.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/pallor.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/pallor.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/pallor.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vestigia.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/vestigia.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vestigia.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/vestigia.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vorago.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/vorago.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vorago.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/vorago.png.yml)
 - [`Resources/Textures/_WG/Rests/rift.rsi/`](../../../Resources/Textures/_WG/Rests/rift.rsi/)
 - [`Resources/Textures/_WG/Rests/Shaders/eye_planet.swsl`](../../../Resources/Textures/_WG/Rests/Shaders/eye_planet.swsl)
 - [`Resources/Textures/_WG/Rests/Shaders/gas_giant.swsl`](../../../Resources/Textures/_WG/Rests/Shaders/gas_giant.swsl)

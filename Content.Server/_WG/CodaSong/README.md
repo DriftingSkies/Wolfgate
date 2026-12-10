@@ -14,8 +14,11 @@ of a piece at once, clean and turned, and mixes them live from the listener's Dr
   module places the singer and turns it.
 - **A Rest** sings Compline (source `rest`), a hummed piece that is mostly silence, as far as it holds (Rests module).
 - **A rift** holds the Fermata (source `rift`), one unresolved chord, for anyone within 300 m.
-- **Where sources overlap** the most local one has the listener: the one that reaches least far, then the nearest
-  (`WGSongSourceSystem`). So a rift is heard inside its Rest, and a site inside a Rest would be too.
+- **A pocket and its worlds** are filled with a piece of the pocket's own: Vespers behind the gentle rifts, the Litany
+  behind the others, turned as far as the pocket says (`wgPocket.song`, Rests module). It sounds the same from
+  anywhere there (`WGSongSource.presence`).
+- **Where sources overlap** the nearest has the listener; of two in one place, the one that reaches least far
+  (`WGSongSourceSystem`), so a rift is heard inside its Rest. One that fills a place gives way to anything local.
 - **A Pyramid wave** passing through the listener turns every singer for a few seconds.
 - **Music** gives way to it: when the song takes hold, whatever is playing fades out over four seconds and new tracks
   are held off for as long as the song has the listener, between its pieces too. When it lets go, the song fades out

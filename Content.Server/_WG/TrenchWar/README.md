@@ -37,18 +37,23 @@ as does what is in a dugout: a lit candle, a mattress, a chair, now and then a t
 weather cycle is switched on.
 
 **The war** (`WGTrenchWarSystem`, `WGTrenchWarComponent` on the ground, which names the two armies). It is fought
-wherever a living player is on the ground, and nowhere else:
+wherever a player who is not dead is on the ground, and nowhere else. A player down in the mud still counts, and once
+nobody is left alive the war goes on round where they were for five minutes (`linger`), so it does not stop over a
+man who has fallen:
 
 - Someone flying low over the ground, in the layers of air above it, counts as there: the war is fought under a ship
   as it is round a man. From the air they see twice as far (`airView`) and no bank hides anything from them.
 - Players within 40 tiles of each other are one party (`party`). The war is fought in front of each party, up to
   three of them (`parties`), the largest first; a party beyond that has its neighbours' war or none.
-- In front of each party each army keeps three squads of five (NpcSquads) on its nearest fire steps. A squad forms on
-  the reserve or support line nearest the party that nobody is near or can see, a man or two at a time, and walks up.
+- In front of each party each army keeps four squads of five (NpcSquads) on its nearest fire steps, out to 140 tiles
+  from anyone (`forget`). Where those steps are 45 tiles from every player and unseen (`standing`) the squad is put
+  straight onto them, one squad a think, so the line is found manned by whoever walks up to it. Nearer than that a
+  squad forms on the reserve or support line, as far back and as unseen, a man or two at a time, and walks up; that
+  is how the dead are replaced.
 - Out of sight is a real check: never within 14 tiles of a player (`near`), and inside a player's view (17 tiles to
   the corner of the widest screen, times their zoom, plus however far a scope pushes their eye, `view`) only with
   something solid in the way, as a trench's banks are. A squad still gathering when someone comes in sight finishes somewhere else.
-- By turns, every three and a half to six and a half minutes, each army sends a squad over the top in front of every
+- By turns, every two and a half to four and a half minutes or so, each army sends a squad over the top in front of every
   party, behind a short barrage on the trench opposite. The leader blows a whistle. A squad that gets in holds the
   trench for 100 s, then goes home to its support line and back up to its steps.
 - A squad that breaks off under fire rests in its support line for about a minute and goes back up. A squad that is
@@ -76,6 +81,10 @@ no player within 85 tiles is removed at once. What sinks carries `WGMudSinkingCo
 Soldiers are NpcCrew crewmen from the navies' profiles (`WGCrewProfileTsf`, `WGCrewProfilePdv`) in the kit of
 `soldiers.yml`, in their navies' factions, and outside the planet natives' truce. Which army holds which side of the
 front is settled by the world's seed. A player is shot by whichever army his own faction is at war with.
+
+Each army calls its men by its own ranks (`riflemanTitle`, `leaderTitle` on the army): Marine and Sergeant for the
+United Nations, Asvaran and Denasvar for the Dynasty, on the name and on the card. Vallum's pocket has its own sky
+(`WGPocketSkyVallum`, `parallax.yml`) and is filled with the Litany, a little turned (`wgPocket.song`, Rests module).
 
 **From orbit** the world is drawn by `WGShieldedPlanet`
 (`Resources/Textures/_WG/TrenchWar/Shaders/shielded_planet.swsl`): a grey storm torn open in a lane along the
@@ -133,6 +142,7 @@ of two parties, and the mud taking the dead).
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/TrenchWar/entities.yml`](../../../Resources/Prototypes/_WG/TrenchWar/entities.yml)
+- [`Resources/Prototypes/_WG/TrenchWar/parallax.yml`](../../../Resources/Prototypes/_WG/TrenchWar/parallax.yml)
 - [`Resources/Prototypes/_WG/TrenchWar/shaders.yml`](../../../Resources/Prototypes/_WG/TrenchWar/shaders.yml)
 - [`Resources/Prototypes/_WG/TrenchWar/soldiers.yml`](../../../Resources/Prototypes/_WG/TrenchWar/soldiers.yml)
 - [`Resources/Prototypes/_WG/TrenchWar/tiles.yml`](../../../Resources/Prototypes/_WG/TrenchWar/tiles.yml)
@@ -145,6 +155,9 @@ of two parties, and the mud taking the dead).
 ### Textures
 
 - [`Resources/Textures/_WG/TrenchWar/decals.rsi/`](../../../Resources/Textures/_WG/TrenchWar/decals.rsi/)
+- [`Resources/Textures/_WG/TrenchWar/Parallaxes/attributions.yml`](../../../Resources/Textures/_WG/TrenchWar/Parallaxes/attributions.yml)
+- [`Resources/Textures/_WG/TrenchWar/Parallaxes/vallum.png`](../../../Resources/Textures/_WG/TrenchWar/Parallaxes/vallum.png)
+- [`Resources/Textures/_WG/TrenchWar/Parallaxes/vallum.png.yml`](../../../Resources/Textures/_WG/TrenchWar/Parallaxes/vallum.png.yml)
 - [`Resources/Textures/_WG/TrenchWar/Shaders/shielded_planet.swsl`](../../../Resources/Textures/_WG/TrenchWar/Shaders/shielded_planet.swsl)
 - [`Resources/Textures/_WG/TrenchWar/Tiles/attributions.yml`](../../../Resources/Textures/_WG/TrenchWar/Tiles/attributions.yml)
 - [`Resources/Textures/_WG/TrenchWar/Tiles/duckboard.png`](../../../Resources/Textures/_WG/TrenchWar/Tiles/duckboard.png)

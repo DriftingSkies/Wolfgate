@@ -291,8 +291,10 @@ public sealed class WGRestTest
         var networks = PlanetCVars.PlanetNetworks;
         var opened = new List<(WGPocketPrototype Kind, EntityUid Map)>();
 
+        var before = false;
         await server.WaitAssertion(() =>
         {
+            before = server.CfgMan.GetCVar(networks);
             server.CfgMan.SetCVar(networks, true);
             var rests = em.System<WGRestSystem>();
             em.System<WGLatticeSystem>().Setup(map.MapUid);
@@ -309,6 +311,9 @@ public sealed class WGRestTest
                 Assert.That(pocket.Comp.Kind?.Id, Is.EqualTo(kind.ID), "A Rest did not open on the pocket chosen for it.");
                 Assert.That(rests.TrySetKind(rest, kind.ID), Is.False, "An opened Rest took a new pocket.");
                 opened.Add((kind, pocket.Owner));
+                Assert.That(em.EntityQuery<WGSongSourceComponent, TransformComponent>()
+                        .Count(s => s.Item2.MapUid == pocket.Owner && s.Item1.Presence != null && s.Item1.Source == kind.Song),
+                    Is.EqualTo(kind.Song == null ? 0 : 1), $"{kind.ID}: a pocket should be filled with its own piece.");
                 var system = protos.Index(kind.System);
                 var landable = system.Planets.Where(p => surfaces.ContainsKey(p.Planet.Id)).ToList();
                 var bodies = em.EntityQuery<WGSectorPlanetComponent, TransformComponent>().Where(e => e.Item2.MapUid == pocket.Owner).ToList();
@@ -327,11 +332,17 @@ public sealed class WGRestTest
                 }
             }
 
-            // The tundra world builds when it is wanted.
+            // The tundra world builds for a ship that comes near it, and not for one far off.
             var hiems = em.EntityQuery<WGSectorPlanetComponent>().First(p => p.Surface == "WGSurfaceHiems");
-            Assert.That(em.System<WGPlanetNetworkSystem>().TryBuildNetwork((hiems.Owner, hiems), out var network), Is.True);
-            Assert.That(em.EntityExists(em.GetComponent<WGPlanetNetworkComponent>(network).GroundMap), Is.True);
-            server.CfgMan.SetCVar(networks, networks.DefaultValue);
+            var xform = em.GetComponent<TransformComponent>(hiems.Owner);
+            var where = em.System<SharedTransformSystem>().GetWorldPosition(xform);
+            Assert.That(rests.TryBuildWorldNear(xform.MapUid!.Value, where + new Vector2(400000f, 0f)), Is.False, "A world was built for a ship far from it.");
+            Assert.That(hiems.Network, Is.Null);
+            Assert.That(rests.TryBuildWorldNear(xform.MapUid!.Value, where + new Vector2(3000f, 0f)), Is.True, "A world was not built for a ship that came near.");
+            Assert.That(hiems.OrbitMap, Is.Not.Null, "A built world has no orbit to enter.");
+            Assert.That(em.TryGetEntity(hiems.Network, out var network), Is.True);
+            Assert.That(em.EntityExists(em.GetComponent<WGPlanetNetworkComponent>(network!.Value).GroundMap), Is.True);
+            server.CfgMan.SetCVar(networks, before);
         });
 
         // Hulls load one a second. Then every pocket has an unowned derelict with crew aboard, and bringing one home
@@ -343,6 +354,16 @@ public sealed class WGRestTest
         {
             var rests = em.System<WGRestSystem>();
             Assert.That(rests.Furnished, Is.True, "The pockets' hulls were never all loaded.");
+
+            // A built world sings its pocket's piece on every layer.
+            var built = em.EntityQuery<WGSectorPlanetComponent>().First(p => p.Surface == "WGSurfaceHiems");
+            Assert.That(em.TryGetEntity(built.Network, out var world), Is.True);
+            var layers = em.GetComponent<WGPlanetNetworkComponent>(world!.Value);
+            foreach (var layer in layers.Layers.Append(layers.GroundMap).Append(layers.OrbitMap))
+            {
+                Assert.That(em.EntityQuery<WGSongSourceComponent, TransformComponent>().Any(s => s.Item2.MapUid == layer && s.Item1.Presence != null),
+                    Is.True, "A layer of a pocket's world has none of the pocket's song.");
+            }
             foreach (var (kind, pocket) in opened)
             {
                 if (kind.Derelicts.Count == 0)

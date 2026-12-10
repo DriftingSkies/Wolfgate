@@ -67,12 +67,18 @@ public sealed partial class WGSongSourceSystem : EntitySystem
                 if (map != xform.MapID || distance > song.Range)
                     continue;
 
-                // The nearest wins; of two in one place the one that reaches least, so a rift is heard inside its Rest.
-                if (best != null && (MathF.Abs(distance - nearest) < 1f ? song.Range >= best.Range : distance >= nearest))
+                // One that fills a place gives way to anything local. Otherwise the nearest wins; of two in one place
+                // the one that reaches least, so a rift is heard inside its Rest.
+                if (best != null && song.Presence != null != (best.Presence != null))
+                {
+                    if (song.Presence != null)
+                        continue;
+                }
+                else if (best != null && (MathF.Abs(distance - nearest) < 1f ? song.Range >= best.Range : distance >= nearest))
                     continue;
 
                 nearest = distance;
-                near = 0.25f + 0.75f * (1f - distance / song.Range);
+                near = song.Presence ?? 0.25f + 0.75f * (1f - distance / song.Range);
                 best = song;
             }
 

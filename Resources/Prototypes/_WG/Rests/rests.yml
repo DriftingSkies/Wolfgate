@@ -20,6 +20,14 @@
     source: rest
     range: 2000
 
+# What sings a pocket's piece through the pocket and on each layer of its worlds (WGRestSystem.Worlds).
+- type: entity
+  id: WGPocketSinger
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGSongSource
+    source: site-mercy
+
 # A rift: a ship that holds inside it for three seconds is carried through. A Rest's takes a piece of exotic matter; its
 # pocket's leads back free.
 - type: entity

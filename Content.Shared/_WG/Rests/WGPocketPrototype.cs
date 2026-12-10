@@ -29,6 +29,18 @@ public sealed partial class WGPocketPrototype : IPrototype
     [DataField]
     public string Parallax = "MonkeNebula";
 
+    /// <summary>Which pieces of the Coda's song fill it and its worlds (the wgCodaSong source); none when unset.</summary>
+    [DataField]
+    public string? Song;
+
+    /// <summary>How wrong its singers are, 0 to 1.</summary>
+    [DataField]
+    public float SongTurned;
+
+    /// <summary>How near the song sounds, 0 to 1, in the pocket and on its worlds.</summary>
+    [DataField]
+    public float SongNear = 0.45f;
+
     /// <summary>How likely a Rest's pocket is this one, among those no other Rest on its map has.</summary>
     [DataField]
     public float Weight = 1f;

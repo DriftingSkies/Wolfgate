@@ -5,12 +5,14 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Content.Client._FarHorizons.StarSystem;
+using Content.Client.Parallax.Data;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Rests;
 using Content.Shared._FarHorizons.StarSystem.Helpers;
 using Content.Shared._FarHorizons.StarSystem.Prototypes;
 using Content.Shared._WG.Rests;
 using Robust.Client.Graphics;
+using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
@@ -123,6 +125,31 @@ public sealed class WGRestSkyTest
                     ("rotationAngle", "Float"), ("viewportMin", "Vec2"), ("viewportSize", "Vec2"),
                     ("parallaxCenter", "Vec2"), ("parallaxFactor", "Float"), ("solarRadiusFactor", "Float"),
                     ("hasRings", "Bool"));
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Every pocket has a backdrop no other pocket has, whose own nebula is an image that exists.</summary>
+    [Test]
+    public async Task EveryPocketHasASkyOfItsOwn()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await pair.Client.WaitAssertion(() =>
+        {
+            var protos = pair.Client.ResolveDependency<IPrototypeManager>();
+            var resources = pair.Client.ResolveDependency<IResourceManager>();
+            var skies = new HashSet<string>();
+            var nebulae = new HashSet<string>();
+            foreach (var pocket in protos.EnumeratePrototypes<WGPocketPrototype>())
+            {
+                Assert.That(skies.Add(pocket.Parallax), Is.True, $"{pocket.ID} shares its sky, {pocket.Parallax}, with another pocket.");
+                Assert.That(protos.TryIndex<ParallaxPrototype>(pocket.Parallax, out var sky), Is.True, $"{pocket.ID} names no backdrop.");
+                var own = sky!.Layers.Select(l => l.Texture).OfType<ImageParallaxTextureSource>()
+                    .Select(t => t.Path).Where(path => path.ToString().StartsWith("/Textures/_WG/")).ToList();
+                Assert.That(own, Has.Count.EqualTo(1), $"{pocket.Parallax} should have one nebula of its own.");
+                Assert.That(resources.ContentFileExists(own[0]), Is.True, $"{pocket.Parallax} names missing {own[0]}.");
+                Assert.That(nebulae.Add(own[0].ToString()), Is.True, $"{pocket.Parallax} borrows another pocket's nebula.");
             }
         });
         await pair.CleanReturnAsync();

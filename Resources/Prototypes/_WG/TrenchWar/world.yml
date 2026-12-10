@@ -68,6 +68,9 @@
   name: wg-pocket-vallum-name
   # What its rift glows, and shows as on a scanner.
   riftColor: "#F2FAFF"
+  parallax: WGPocketSkyVallum
+  song: site-fear
+  songTurned: 0.2
   # Ships of both navies that reached the shield and stood off too long.
   derelicts: [Dagger, Banshee, Calypso, Ocelot, Neptune, MotleyAnne, Tethys, Kresta]
   derelictTheme: WGWreckThemeAdrift
@@ -110,16 +113,27 @@
   - type: WGTrenchWorld
   # The war: who fights it. Which army holds which side of the front is rolled with the trenches.
   - type: WGTrenchWar
+    # The lines are manned for 140 m either way of anyone there, by squads already on their steps when they are found.
+    squadsPerSide: 4
+    forget: 140
+    standing: 45
+    linger: 300
+    raidMin: 150
+    raidMax: 280
     armies:
     - profile: WGCrewProfileTsf
       rifleman: WGTrenchTsfRifleman
       leader: WGTrenchTsfLeader
       faction: TSFMC
+      riflemanTitle: wg-trench-rank-un-rifleman
+      leaderTitle: wg-trench-rank-un-leader
       voice: tsf
     - profile: WGCrewProfilePdv
       rifleman: WGTrenchPdvRifleman
       leader: WGTrenchPdvLeader
       faction: WGPdvNavy
+      riflemanTitle: wg-trench-rank-dynasty-rifleman
+      leaderTitle: wg-trench-rank-dynasty-leader
       voice: pdv
   airComponents:
   - type: MapLight
