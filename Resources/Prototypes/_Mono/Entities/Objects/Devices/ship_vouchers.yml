@@ -519,7 +519,6 @@
     - Strayk
     # WOLFGATE(OldVessels) START: classic ships returned at this tier
     - Natisk
-    - Akula
     - Gruznyk
     - Sekunda
     - Svinya
@@ -803,4 +802,5 @@
     # WOLFGATE(Shipyard) START: new CASC T1 ships on the Colonial voucher
     - Prosecutor
     - Bailiff
+    - WGRoswell # the Judges' own T1; the guard voucher it was on is no longer issued
     # WOLFGATE END
