@@ -60,6 +60,32 @@ public sealed partial class WGMinigamePreviewCommand : LocalizedCommands
         ["steep"] = _ => new WGSteepMinigame(),
         ["grind"] = _ => new WGGrindMinigame { Dish = WGMinigameArt.Icon("WGFoodOmelette") },
         ["plate"] = _ => new WGPlateMinigame { Dish = WGMinigameArt.Icon("WGFoodQuiche") },
+        ["board"] = entMan =>
+        {
+            var window = new WGPrepBoardWindow();
+            window.Update(new WGPrepBoardState(
+                new List<WGPrepItemView>
+                {
+                    new(new NetEntity(900011), Named("FoodPotato"), "FoodPotato", 2, new List<string> { Named("WGFoodPotatoSliced") }, new List<int> { 2 }),
+                    new(new NetEntity(900012), Named("FoodDough"), "FoodDough", 0, new List<string>(), new List<int>(),
+                        new List<WGBoardWork> { WGBoardWork.Knead, WGBoardWork.Roll }),
+                    new(new NetEntity(900013), Named("WGFishCarp"), "WGFishCarp", 1, new List<string> { Named("FoodMeatFish") }, new List<int> { 1 }, null, true),
+                    // Nothing in the game cuts two ways yet; the window lays a choice out one to a line.
+                    new(new NetEntity(900014), Named("FoodMeat"), "FoodMeat", 2,
+                        new List<string> { Named("WGFoodMeatMince"), Named("FoodMeatCutlet") }, new List<int> { 2, 3 }),
+                    new(new NetEntity(900015), Named("FoodCakeBatter"), "FoodCakeBatter", 0, new List<string>(), new List<int>(),
+                        new List<WGBoardWork> { WGBoardWork.Whisk }),
+                    new(new NetEntity(900016), Named("WGFoodGarlicClove"), "WGFoodGarlicClove", 0, new List<string>(), new List<int>()),
+                },
+                new List<WGPrepRecipeView>
+                {
+                    new(Named("FoodBreadPlain"), "FoodBreadPlain", new List<string> { Named("FoodDough") }, new List<string>(), true, "preview", true),
+                    new(Named("WGFoodQuiche"), "WGFoodQuiche", new List<string> { Named("FoodDough") },
+                        new List<string> { Named("FoodEgg"), Named("FoodCheeseSlice") }, true),
+                    new(Named("FoodPieApple"), "FoodPieApple", new List<string>(), new List<string> { Named("FoodApple"), Named("FoodDoughPie") }, true),
+                }), entMan);
+            return window;
+        },
         ["hearth"] = entMan =>
         {
             var window = new WGHearthWindow();

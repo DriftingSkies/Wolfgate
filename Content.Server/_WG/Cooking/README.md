@@ -35,8 +35,11 @@ becomes a meal from raw ingredients in one step.
   - **Care** (`WGCareComponent`): tending, flipping, kneading, rolling and whisking add their score as care. Care goes
     with the thing through the board (the most any ingredient carries) and shows when it is cooked, or put together
     if it is ready as it is: with 0.75 or more it comes out one quality grade finer, never past gold.
-  - `wg_minigame_preview [names] [shots] [quit]` on the client opens each game playing itself; with `shots` it saves
-    frames to the user data folder's `WGPreview`, which is how their looks were checked.
+  - `wg_minigame_preview [names] [shots] [quit]` on the client opens each game playing itself, and the hearth and
+    prep board windows (`hearth`, `board`) filled with sample contents; with `shots` it saves frames to the user data
+    folder's `WGPreview`, which is how their looks were checked. It needs a client connected to a server (the game
+    clock is paused at the main menu): `Content.Client --connect --connect-address localhost:1212
+    "+wg_minigame_preview board shots quit"`.
 - **Stews** (`wgStewRecipe`): a pot of water boils on a lit hob; an ingredient added to boiling water becomes a portion
   of soup, and ingredients stewing together that make a stew of several (`combine`) become it instead. An ingredient
   that only stews with others (garlic, a heart) goes in with no soup of its own and waits for the rest, then boils

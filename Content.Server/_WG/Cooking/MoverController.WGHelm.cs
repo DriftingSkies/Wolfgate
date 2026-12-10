@@ -9,11 +9,11 @@ public sealed partial class MoverController
     /// <summary>The best Steady meal among the ship's pilots, as a thrust factor; 1 with none.</summary>
     private float WgHelmFactor(EntityUid grid)
     {
-        if (!_shuttlePilots.TryGetValue(grid, out var entry))
+        if (!TryComp<PilotedShuttleComponent>(grid, out var piloted))
             return 1f;
 
         var best = 1f;
-        foreach (var (pilot, _, _, _) in entry.Item2)
+        foreach (var pilot in piloted.InputSources)
             best = Math.Max(best, _wgMeals.HelmFactor(pilot));
         return best;
     }

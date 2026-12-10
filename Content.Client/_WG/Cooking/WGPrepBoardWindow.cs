@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client.Stylesheets;
 using Content.Shared._WG.Cooking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Popups;
@@ -19,11 +20,30 @@ using Robust.Client.UserInterface.CustomControls;
 
 namespace Content.Client._WG.Cooking;
 
-/// <summary>The prep board window: what lies on the board down the left, each with Chop and Take.</summary>
+/// <summary>
+/// The prep board window: what lies on the board down the left, each on a card with its work (chop, knead, roll,
+/// whisk) as gold buttons and a Take button, and the dishes it leads to down the right.
+/// </summary>
 public sealed class WGPrepBoardWindow : DefaultWindow
 {
     private static readonly Color ReadyColor = Color.FromHex("#6FCF6F");
     private static readonly Color MissingColor = Color.FromHex("#E0B04F");
+
+    /// <summary>The tools whose pictures go on the buttons that need them in hand.</summary>
+    private const string KnifeIcon = "KitchenKnife";
+    private const string PinIcon = "RollingPin";
+
+    /// <summary>The panel behind each thing on the board and each dish.</summary>
+    private static readonly StyleBoxFlat CardBox = new()
+    {
+        BackgroundColor = Color.FromHex("#1B1B20"),
+        BorderColor = Color.FromHex("#3A3A44"),
+        BorderThickness = new Thickness(1),
+        ContentMarginLeftOverride = 6,
+        ContentMarginRightOverride = 6,
+        ContentMarginTopOverride = 5,
+        ContentMarginBottomOverride = 5,
+    };
 
     /// <summary>Put together: the first dish the board makes, or the one recipe named (and whether it is a kitchen recipe).</summary>
     public event Action<string?, bool>? OnAssemble;
@@ -43,19 +63,20 @@ public sealed class WGPrepBoardWindow : DefaultWindow
     {
         Title = Loc.GetString("wg-prep-ui-title");
         MinSize = new Vector2(620, 420);
+        SetSize = new Vector2(700, 500);
 
         var root = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Margin = new Thickness(6) };
         _main = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 10, VerticalExpand = true };
 
         var left = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, SeparationOverride = 4 };
         left.AddChild(new Label { Text = Loc.GetString("wg-prep-ui-on-board"), StyleClasses = { "LabelHeading" } });
-        _items = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 2 };
+        _items = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4 };
         left.AddChild(new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { _items } });
         _main.AddChild(left);
 
         var right = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, SeparationOverride = 4 };
         right.AddChild(new Label { Text = Loc.GetString("wg-prep-ui-recipes"), StyleClasses = { "LabelHeading" } });
-        _recipes = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 6 };
+        _recipes = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4 };
         right.AddChild(new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { _recipes } });
         _assemble = new Button { Text = Loc.GetString("wg-prep-ui-assemble"), StyleClasses = { "OpenBoth" } };
         _assemble.OnPressed += _ => OnAssemble?.Invoke(null, false);
@@ -226,6 +247,30 @@ public sealed class WGPrepBoardWindow : DefaultWindow
         return false;
     }
 
+    /// <summary>The thing itself if this client can see it, else its prototype's icon.</summary>
+    private static Control Picture(WGPrepItemView item, IEntityManager entMan)
+    {
+        if (entMan.TryGetEntity(item.Entity, out var uid))
+        {
+            var view = new SpriteView
+            {
+                SetSize = new Vector2(48, 48),
+                Stretch = SpriteView.StretchMode.Fill,
+                VerticalAlignment = VAlignment.Center,
+            };
+            view.SetEntity(uid);
+            return view;
+        }
+
+        return new TextureRect
+        {
+            Texture = WGMinigameArt.Icon(item.Prototype),
+            SetSize = new Vector2(48, 48),
+            Stretch = TextureRect.StretchMode.Scale,
+            VerticalAlignment = VAlignment.Center,
+        };
+    }
+
     public void Update(WGPrepBoardState state, IEntityManager entMan)
     {
         _items.RemoveAllChildren();
@@ -234,22 +279,37 @@ public sealed class WGPrepBoardWindow : DefaultWindow
 
         foreach (var item in state.Items)
         {
-            var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 4 };
-            var view = new SpriteView { SetSize = new Vector2(32, 32) };
-            if (entMan.TryGetEntity(item.Entity, out var uid))
-                view.SetEntity(uid);
-            row.AddChild(view);
-            row.AddChild(new Label { Text = item.Name, HorizontalExpand = true, ClipText = true, VerticalAlignment = VAlignment.Center });
-            // One Chop button for each way of cutting it, named for what it makes when there is a choice.
+            var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8 };
+            row.AddChild(Picture(item, entMan));
+
+            var body = new BoxContainer
+            {
+                Orientation = BoxContainer.LayoutOrientation.Vertical,
+                HorizontalExpand = true,
+                VerticalAlignment = VAlignment.Center,
+                SeparationOverride = 4,
+            };
+            var top = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
+            top.AddChild(new Label { Text = item.Name, HorizontalExpand = true, ClipText = true, VerticalAlignment = VAlignment.Center });
+            var take = new Button { Text = Loc.GetString("wg-prep-ui-take") };
+            var net = item.Entity;
+            take.OnPressed += _ => OnTake?.Invoke(net);
+            top.AddChild(take);
+            body.AddChild(top);
+
+            // One Chop button for each way of cutting it. Where there is a choice each is named for what it makes
+            // and has a line to itself; otherwise it shares a line with the work done by hand.
+            var named = item.Options.Count > 1;
+            var works = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 4 };
             for (var option = 0; item.Cuts > 0 && option < Math.Max(1, item.Options.Count); option++)
             {
-                var text = item.Options.Count > 1
+                var text = named
                     ? Loc.GetString("wg-prep-ui-chop-into", ("result", item.Options[option]))
                     : Loc.GetString("wg-prep-ui-chop");
                 var tip = item.Options.Count > 0
                     ? Loc.GetString("wg-prep-ui-chop-into-tip", ("result", item.Options[option]))
                     : Loc.GetString("wg-prep-ui-chop-tip");
-                var chop = new Button { Text = text, ToolTip = tip, ClipText = true, MaxWidth = 140 };
+                var chop = new WGWorkButton(text, WGMinigameArt.Icon(KnifeIcon)) { ToolTip = tip };
                 var picked = item;
                 var which = option;
                 chop.OnPressed += _ =>
@@ -257,7 +317,7 @@ public sealed class WGPrepBoardWindow : DefaultWindow
                     if (Holding(entMan, false))
                         StartChop(picked, entMan, which);
                 };
-                row.AddChild(chop);
+                (named ? body : works).AddChild(chop);
             }
 
             // And one for each kind of work it can be given by hand.
@@ -269,7 +329,10 @@ public sealed class WGPrepBoardWindow : DefaultWindow
                     WGBoardWork.Roll => "wg-prep-ui-roll",
                     _ => "wg-prep-ui-whisk",
                 };
-                var button = new Button { Text = Loc.GetString(key), ToolTip = Loc.GetString(key + "-tip") };
+                var button = new WGWorkButton(Loc.GetString(key), work == WGBoardWork.Roll ? WGMinigameArt.Icon(PinIcon) : null)
+                {
+                    ToolTip = Loc.GetString(key + "-tip"),
+                };
                 var worked = item;
                 var which = work;
                 button.OnPressed += _ =>
@@ -277,14 +340,13 @@ public sealed class WGPrepBoardWindow : DefaultWindow
                     if (which != WGBoardWork.Roll || Holding(entMan, true))
                         StartWork(worked, which);
                 };
-                row.AddChild(button);
+                works.AddChild(button);
             }
 
-            var take = new Button { Text = Loc.GetString("wg-prep-ui-take") };
-            var net = item.Entity;
-            take.OnPressed += _ => OnTake?.Invoke(net);
-            row.AddChild(take);
-            _items.AddChild(row);
+            if (works.ChildCount > 0)
+                body.AddChild(works);
+            row.AddChild(body);
+            _items.AddChild(new PanelContainer { PanelOverride = CardBox, Children = { row } });
         }
 
         _recipes.RemoveAllChildren();
@@ -316,9 +378,67 @@ public sealed class WGPrepBoardWindow : DefaultWindow
                 box.AddChild(new Label { Text = Loc.GetString("wg-prep-ui-missing", ("items", string.Join(", ", recipe.Missing))), FontColorOverride = MissingColor });
             else
                 box.AddChild(new Label { Text = Loc.GetString(recipe.Unbaked ? "wg-prep-ui-ready-cook" : "wg-prep-ui-ready"), StyleClasses = { "LabelSubText" } });
-            _recipes.AddChild(box);
+            _recipes.AddChild(new PanelContainer { PanelOverride = CardBox, Children = { box } });
         }
 
         _assemble.Disabled = !anyReady;
+    }
+}
+
+/// <summary>
+/// Work a thing on the board can be given, as a tall gold button with dark text so it stands out from the window's
+/// grey ones, with a picture of the tool it needs in hand if any.
+/// </summary>
+public sealed class WGWorkButton : ContainerButton
+{
+    private static readonly Color NormalColor = Color.FromHex("#E8B84A");
+    private static readonly Color HoverColor = Color.FromHex("#F7D684");
+    private static readonly Color PressedColor = Color.FromHex("#B58A2E");
+    private static readonly Color DisabledColor = Color.FromHex("#5A5140");
+    private static readonly Color TextColor = Color.FromHex("#1B1B20");
+
+    public WGWorkButton(string text, Texture? tool = null)
+    {
+        AddStyleClass(StyleClassButton);
+        HorizontalExpand = true;
+        MinHeight = 34;
+
+        var row = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            HorizontalAlignment = HAlignment.Center,
+            SeparationOverride = 6,
+        };
+        if (tool != null)
+        {
+            row.AddChild(new TextureRect
+            {
+                Texture = tool,
+                SetSize = new Vector2(24, 24),
+                Stretch = TextureRect.StretchMode.Scale,
+                VerticalAlignment = VAlignment.Center,
+            });
+        }
+
+        row.AddChild(new Label
+        {
+            Text = text,
+            FontOverride = IoCManager.Resolve<IResourceCache>().NotoStack("Bold", 14),
+            FontColorOverride = TextColor,
+            VerticalAlignment = VAlignment.Center,
+        });
+        AddChild(row);
+    }
+
+    protected override void DrawModeChanged()
+    {
+        base.DrawModeChanged();
+        ModulateSelfOverride = DrawMode switch
+        {
+            DrawModeEnum.Hover => HoverColor,
+            DrawModeEnum.Pressed => PressedColor,
+            DrawModeEnum.Disabled => DisabledColor,
+            _ => NormalColor,
+        };
     }
 }
