@@ -11,6 +11,8 @@
   - type: Physics
     bodyType: Static
     canCollide: false
+  # It is worth nothing and nobody is near it for most of a round: space cleanup would take it.
+  - type: CleanupImmune
   - type: WGRest
   - type: WGLatticeAnchor
     strength: 0.12
@@ -42,16 +44,11 @@
   - type: Physics
     bodyType: Static
     canCollide: false
-  # 384 px frames shown at 7x: 84 m across. A small twin of Kyphrus, drawn by the black hole's own shader and turned
-  # violet: the shadow and its ring inside the 40 m it takes ships from, the disk reaching out past that.
-  - type: Sprite
-    sprite: _WG/Rests/rift.rsi
-    drawdepth: Effects
-    noRot: true
-    scale: 7, 7
-    layers:
-    - state: rift
-      shader: unshaded
+  # Space cleanup would take it as it would a Rest.
+  - type: CleanupImmune
+  # A small twin of Kyphrus, 84 m across, drawn on the client by the black hole's own shader in the colour of its
+  # light (WGRiftOverlay): the shadow and its ring inside the 40 m it takes ships from, the disk reaching out past that.
+  - type: WGRiftVisuals
   # Space bends round it, as round the Pyramid.
   - type: SingularityDistortion
     intensity: 2500

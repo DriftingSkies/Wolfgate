@@ -21,8 +21,8 @@ public sealed class WGSectorStarOverlay : Overlay
     /// <summary>Only a map round a black hole has these stars.</summary>
     public const string BlackHoleShader = "WGBlackHole";
 
-    /// <summary>How far past a star's surface its corona is drawn, in radii (the star shader's own limit).</summary>
-    private const float CoronaReach = 1.45f;
+    /// <summary>How far from a star's middle its corona is drawn, in radii (past the longest of the star shaders').</summary>
+    private const float CoronaReach = 3f;
 
     private readonly IEntityManager _entMan;
     private readonly IPrototypeManager _protoMan;

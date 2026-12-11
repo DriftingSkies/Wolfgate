@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Rests;
@@ -74,6 +75,51 @@ public sealed class WGRestTest
             Assert.That(song.Range, Is.EqualTo(radius), "It should sing as far as it holds.");
             var pieces = server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGCodaSongPrototype>();
             Assert.That(pieces.Any(p => p.Source == song.Source), Is.True, $"No piece is written for '{song.Source}'.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task SpaceCleanupLeavesARestAndItsRift()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var centre = new Vector2(100000f, 0f);
+
+        await server.WaitAssertion(() =>
+        {
+            var rests = em.System<WGRestSystem>();
+            var cleanup = em.System<SpaceCleanupSystem>();
+            em.System<WGLatticeSystem>().Setup(map.MapUid);
+
+            var rest = rests.PlaceAt(map.MapUid, centre);
+            var rift = rests.RiftOf(rest);
+            Assert.That(rift, Is.Not.Null, "A Rest should have its rift.");
+
+            var junk = em.SpawnEntity("Crowbar", new MapCoordinates(centre + new Vector2(200f, 0f), map.MapId));
+            Assert.Multiple(() =>
+            {
+                Assert.That(cleanup.WGShouldEntityCleanup(junk, 1f), Is.True, "Lonely junk should go, or this test shows nothing.");
+                Assert.That(cleanup.WGShouldEntityCleanup(rest, 1f), Is.False, "Space cleanup would delete a Rest nobody is at.");
+                Assert.That(cleanup.WGShouldEntityCleanup(rift!.Value, 1f), Is.False, "Space cleanup would delete a rift nobody is at.");
+            });
+
+            var pocket = rests.EnsurePocket(rest);
+            var ways = 0;
+            var rifts = em.EntityQueryEnumerator<WGRiftComponent, TransformComponent>();
+            while (rifts.MoveNext(out var way, out _, out var xform))
+            {
+                if (xform.MapUid != pocket.Owner)
+                    continue;
+
+                ways++;
+                Assert.That(cleanup.WGShouldEntityCleanup(way, 1f), Is.False, "Space cleanup would delete a pocket's way back.");
+            }
+
+            Assert.That(ways, Is.GreaterThan(0), "A pocket should have its way back.");
         });
 
         await pair.CleanReturnAsync();

@@ -56,7 +56,7 @@
 - type: starSystem
   id: WGSystemVallum
   # A white sun: under anything dimmer the storm is a black disc from orbit.
-  star: TypeFStar
+  star: WGStarPale
   planets:
   - planet: WGPlanetVallum
     distance: 6500

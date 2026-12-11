@@ -1,6 +1,40 @@
 # Pocket kinds: the star system behind a Rest's rift, one kind to a Rest on a map. A world can be landed on only if its
 # planet type has a wgPlanetSurface (Planets).
 
+# The pockets' suns: the stock classes' mass and colour, so their worlds are lit as before, drawn by star.swsl
+# (shaders.yml). rotation leans the axis the face turns on.
+- type: starType
+  id: WGStarBlue
+  name: White Star
+  shader: WGSunBlue
+  solarMass: 1.75
+  color: '#70BDFF'
+  rotation: 0.25
+
+- type: starType
+  id: WGStarPale
+  name: Yellow-White Dwarf
+  shader: WGSunPale
+  solarMass: 1.22
+  color: '#F2FAFF'
+  rotation: -0.2
+
+- type: starType
+  id: WGStarYellow
+  name: Yellow Dwarf
+  shader: WGSunYellow
+  solarMass: 0.92
+  color: '#FFD13B'
+  rotation: 0.4
+
+- type: starType
+  id: WGStarOrange
+  name: Orange Dwarf
+  shader: WGSunOrange
+  solarMass: 0.62
+  color: '#FF8A1C'
+  rotation: -0.5
+
 # Vorago: a ringed violet gas giant far out from a blue-white star, whose light keeps its ice world blue.
 - type: planetType
   id: WGPlanetVorago
@@ -20,7 +54,7 @@
 
 - type: starSystem
   id: WGSystemVorago
-  star: TypeAStar
+  star: WGStarBlue
   planets:
   - planet: WGPlanetVorago
     distance: 11000
@@ -67,7 +101,7 @@
 
 - type: starSystem
   id: WGSystemPallor
-  star: TypeFStar
+  star: WGStarPale
   planets:
   - planet: WGPlanetPallor
     distance: 10000
@@ -129,7 +163,7 @@
 # Oculus further out, watching the same sun.
 - type: starSystem
   id: WGSystemVestigia
-  star: TypeGStar
+  star: WGStarYellow
   planets:
   - planet: WGPlanetVestigia
     distance: 6500
@@ -159,7 +193,7 @@
 - type: starType
   id: WGStarEmber
   name: Ember
-  shader: MainSequenceStar
+  shader: WGSunEmber
   solarMass: 0.09
   color: '#7a2a12'
 
@@ -215,7 +249,7 @@
 # Ignis close in to the star.
 - type: starSystem
   id: WGSystemFracta
-  star: TypeKStar
+  star: WGStarOrange
   planets:
   - planet: WGPlanetIgnis
     distance: 3600
@@ -291,7 +325,7 @@
 # Amoena: the garden world, under a white sun that keeps its seas blue (Worlds/amoena.yml), with Pelagus beyond it.
 - type: starSystem
   id: WGSystemAmoena
-  star: TypeFStar
+  star: WGStarPale
   planets:
   - planet: WGPlanetAmoena
     distance: 6500

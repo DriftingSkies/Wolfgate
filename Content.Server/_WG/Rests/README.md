@@ -28,10 +28,12 @@ jump the Lattice doesn't stop.
 - **The pocket:** a star system made the first time a ship goes through, one for each Rest (see below).
 - **The way back:** a rift in the pocket that asks nothing and brings the ship out 300 to 450 m from the Rest.
 - **Afterwards** no rift takes that ship again for 45 seconds, and a rift that anything carries off is put back.
-- **Its look:** a small twin of Kyphrus: the same black shadow, photon ring, tilted disk of plasma streams and far
-  side of the disk bent over and under the shadow, in the violet the hole itself turns out in the deep (`rift.rsi`,
-  384 px frames shown at 7x), with space lensing round it (`SingularityDistortion`) as round the Pyramid. The frames
-  are the black hole's own shader's (BlackHole module), turned violet.
+- **Its look:** a small twin of Kyphrus, 84 m across: the same black shadow, photon ring, tilted disk of plasma
+  streams and far side of the disk bent over and under the shadow, with space lensing round it
+  (`SingularityDistortion`) as round the Pyramid. The client's `WGRiftOverlay` draws every rift in view with the black
+  hole's own shader (the `WGRift` shader prototype; BlackHole module), so it is sharp at any zoom. The shader's
+  `riftLight` input recasts the hole's warm colours in the rift's light and keeps its white heat: the way in is the
+  colour of its pocket, the way back the violet the hole itself turns out in the deep.
 - **Its sound:** within 300 m it holds one unresolved chord, the Fermata (a `WGSongSource`; the most local source
   has the listener, so it is heard over the Rest's Compline). As it carries a ship, everyone aboard her and the hulls
   docked to her hears the chord resolve (`rift_resolve.ogg`).
@@ -55,6 +57,16 @@ its map has, while one is free. No drive works in a pocket, so the rift is the o
 A world's star decides how it looks from orbit: the planet shaders light a body with its star's colour and
 brightness, so a jungle under a red dwarf is a black disc. Noctis's ember lights nothing, and the world is seen by its
 own glowing veins.
+
+**The suns** (`WGStar*` star types in `pockets.yml`, the `WGSun*` shaders in `shaders.yml`, `star.swsl`). Each is a
+stock class's mass and colour, so its worlds are lit as that class lights them, drawn by a shader of the pockets'
+own: a face that turns on a leaning axis, granules that boil and crowd together towards the limb, spots with a dark
+heart and a paler skirt that cross with the turning, bright regions round them, a limb that darkens and deepens in
+colour, prominences that rise and sink back, and a corona gathered into streamers. The look is set a shader
+prototype: `WGSunBlue` (Vorago: a white-hot face, the longest corona), `WGSunPale` (Pallor, Amoena, Vallum),
+`WGSunYellow` (Vestigia), `WGSunOrange` (Fracta: the most spotted and restless) and `WGSunEmber` (Noctis: a failed
+star, dark plates of crust with the seams between them alight in patches, and no corona to speak of). It takes
+everything the stock star shader takes, so the sector's star overlay and the far star overlay both draw it.
 
 Fracta is drawn in pieces round a molten heart by a shader of its own, `WGShatteredPlanet`
 (`Resources/Textures/_WG/Rests/Shaders/shattered_planet.swsl`). Its ground is the rocky planet shader's, from
@@ -133,8 +145,12 @@ some growth of its own, and every cavern wraps one of the sector's. A pocket's w
 comes for it, never at round start: when a ship with someone living aboard is within two of its orbit ranges
 (`WGRestSystem.Worlds.cs`). Until then no console offers its orbit. It asks before a ship enters its orbit.
 
-Each pocket has a sky of its own (`wgPocket.parallax`, the `WGPocketSky*` backdrops in `parallax.yml`, their nebulae in
-`Resources/Textures/_WG/Rests/Parallaxes/`) and a piece of the Coda's song that fills it and every layer of its
+Each pocket has a sky of its own (`wgPocket.parallax`, the `WGPocketSky*` backdrops in `parallax.yml`, their art in
+`Resources/Textures/_WG/Rests/Parallaxes/`): one great nebula shown once, a fine field of the pocket's own stars over
+it (`<pocket>_stars.png`, which tiles and is even all over so the tiling cannot be seen), and its few great stars
+with their halos and spikes along a drift of lesser ones (`<pocket>_bright.png`, shown once like the nebula). Each
+takes its colours and its crowding from the place: thick and cold behind Vorago, old gold with swollen red stars
+behind Vestigia, almost none behind Noctis. It also has a piece of the Coda's song that fills it and every layer of its
 worlds (`wgPocket.song`, `songTurned`, `songNear`): Vespers behind Vorago, Pallor and Amoena, the Litany behind the
 rest, more turned the worse the place is. A rift's Fermata is still heard over it close to. `EnsurePocket(rest, kind)` opens a
 named kind, for admins and tests.
@@ -176,10 +192,13 @@ hub map and its fleets.
 
 - [`Content.Shared/_WG/Rests/WGPocketPrototype.cs`](../../../Content.Shared/_WG/Rests/WGPocketPrototype.cs)
 - [`Content.Shared/_WG/Rests/WGRestCVars.cs`](../../../Content.Shared/_WG/Rests/WGRestCVars.cs)
+- [`Content.Shared/_WG/Rests/WGRiftVisualsComponent.cs`](../../../Content.Shared/_WG/Rests/WGRiftVisualsComponent.cs)
 
 ### Client
 
 - [`Content.Client/_WG/Rests/ShuttleNavControl.Rift.cs`](../../../Content.Client/_WG/Rests/ShuttleNavControl.Rift.cs)
+- [`Content.Client/_WG/Rests/WGRiftOverlay.cs`](../../../Content.Client/_WG/Rests/WGRiftOverlay.cs)
+- [`Content.Client/_WG/Rests/WGRiftOverlaySystem.cs`](../../../Content.Client/_WG/Rests/WGRiftOverlaySystem.cs)
 - [`Content.Client/_WG/Rests/WGSectorStarOverlay.cs`](../../../Content.Client/_WG/Rests/WGSectorStarOverlay.cs)
 - [`Content.Client/_WG/Rests/WGSectorStarSystem.cs`](../../../Content.Client/_WG/Rests/WGSectorStarSystem.cs)
 
@@ -213,24 +232,48 @@ hub map and its fleets.
 
 - [`Resources/Textures/_WG/Rests/Parallaxes/amoena.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/amoena.png)
 - [`Resources/Textures/_WG/Rests/Parallaxes/amoena.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/amoena.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/amoena_bright.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/amoena_bright.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/amoena_bright.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/amoena_bright.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/amoena_stars.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/amoena_stars.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/amoena_stars.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/amoena_stars.png.yml)
 - [`Resources/Textures/_WG/Rests/Parallaxes/attributions.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/attributions.yml)
 - [`Resources/Textures/_WG/Rests/Parallaxes/fracta.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/fracta.png)
 - [`Resources/Textures/_WG/Rests/Parallaxes/fracta.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/fracta.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/fracta_bright.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/fracta_bright.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/fracta_bright.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/fracta_bright.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/fracta_stars.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/fracta_stars.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/fracta_stars.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/fracta_stars.png.yml)
 - [`Resources/Textures/_WG/Rests/Parallaxes/noctis.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/noctis.png)
 - [`Resources/Textures/_WG/Rests/Parallaxes/noctis.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/noctis.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/noctis_bright.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/noctis_bright.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/noctis_bright.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/noctis_bright.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/noctis_stars.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/noctis_stars.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/noctis_stars.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/noctis_stars.png.yml)
 - [`Resources/Textures/_WG/Rests/Parallaxes/pallor.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/pallor.png)
 - [`Resources/Textures/_WG/Rests/Parallaxes/pallor.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/pallor.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/pallor_bright.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/pallor_bright.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/pallor_bright.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/pallor_bright.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/pallor_stars.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/pallor_stars.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/pallor_stars.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/pallor_stars.png.yml)
 - [`Resources/Textures/_WG/Rests/Parallaxes/vestigia.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/vestigia.png)
 - [`Resources/Textures/_WG/Rests/Parallaxes/vestigia.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/vestigia.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vestigia_bright.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/vestigia_bright.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vestigia_bright.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/vestigia_bright.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vestigia_stars.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/vestigia_stars.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vestigia_stars.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/vestigia_stars.png.yml)
 - [`Resources/Textures/_WG/Rests/Parallaxes/vorago.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/vorago.png)
 - [`Resources/Textures/_WG/Rests/Parallaxes/vorago.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/vorago.png.yml)
-- [`Resources/Textures/_WG/Rests/rift.rsi/`](../../../Resources/Textures/_WG/Rests/rift.rsi/)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vorago_bright.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/vorago_bright.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vorago_bright.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/vorago_bright.png.yml)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vorago_stars.png`](../../../Resources/Textures/_WG/Rests/Parallaxes/vorago_stars.png)
+- [`Resources/Textures/_WG/Rests/Parallaxes/vorago_stars.png.yml`](../../../Resources/Textures/_WG/Rests/Parallaxes/vorago_stars.png.yml)
 - [`Resources/Textures/_WG/Rests/Shaders/eye_planet.swsl`](../../../Resources/Textures/_WG/Rests/Shaders/eye_planet.swsl)
 - [`Resources/Textures/_WG/Rests/Shaders/gas_giant.swsl`](../../../Resources/Textures/_WG/Rests/Shaders/gas_giant.swsl)
 - [`Resources/Textures/_WG/Rests/Shaders/molten_planet.swsl`](../../../Resources/Textures/_WG/Rests/Shaders/molten_planet.swsl)
 - [`Resources/Textures/_WG/Rests/Shaders/ocean_planet.swsl`](../../../Resources/Textures/_WG/Rests/Shaders/ocean_planet.swsl)
 - [`Resources/Textures/_WG/Rests/Shaders/rocky_planet.swsl`](../../../Resources/Textures/_WG/Rests/Shaders/rocky_planet.swsl)
 - [`Resources/Textures/_WG/Rests/Shaders/shattered_planet.swsl`](../../../Resources/Textures/_WG/Rests/Shaders/shattered_planet.swsl)
+- [`Resources/Textures/_WG/Rests/Shaders/star.swsl`](../../../Resources/Textures/_WG/Rests/Shaders/star.swsl)
 
 ### Audio
 

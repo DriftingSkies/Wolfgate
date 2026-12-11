@@ -130,7 +130,30 @@ public sealed class WGRestSkyTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Every pocket has a backdrop no other pocket has, whose own nebula is an image that exists.</summary>
+    /// <summary>A rift is drawn by the black hole's shader, which takes what the rift overlay sets, and has no sprite.</summary>
+    [Test]
+    public async Task ARiftIsDrawnByTheBlackHolesShader()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await pair.Client.WaitAssertion(() =>
+        {
+            var protos = pair.Client.ResolveDependency<IPrototypeManager>();
+            var factory = pair.Client.ResolveDependency<IComponentFactory>();
+            AssertUniforms(protos.Index<ShaderPrototype>("WGRift"),
+                ("starWorldPos", "Vec2"), ("starRadius", "Float"), ("starColor", "Vec3"), ("starLuminosity", "Float"),
+                ("rotationAngle", "Float"), ("viewportMin", "Vec2"), ("viewportSize", "Vec2"),
+                ("parallaxCenter", "Vec2"), ("parallaxFactor", "Float"), ("solarRadiusFactor", "Float"),
+                ("effectRadius", "Float"), ("hasBackground", "Bool"), ("hasRings", "Bool"), ("unmooring", "Float"),
+                ("swell", "Float"), ("riftLight", "Vec3"));
+
+            var rift = protos.Index<EntityPrototype>("WGRift");
+            Assert.That(rift.TryGetComponent<WGRiftVisualsComponent>(out _, factory), Is.True, "The client finds rifts by this.");
+            Assert.That(rift.Components.ContainsKey("Sprite"), Is.False, "A rift's sprite would be drawn under the overlay's.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Every pocket has a backdrop no other pocket has: a nebula, a star field and great stars, all its own.</summary>
     [Test]
     public async Task EveryPocketHasASkyOfItsOwn()
     {
@@ -147,9 +170,17 @@ public sealed class WGRestSkyTest
                 Assert.That(protos.TryIndex<ParallaxPrototype>(pocket.Parallax, out var sky), Is.True, $"{pocket.ID} names no backdrop.");
                 var own = sky!.Layers.Select(l => l.Texture).OfType<ImageParallaxTextureSource>()
                     .Select(t => t.Path).Where(path => path.ToString().StartsWith("/Textures/_WG/")).ToList();
-                Assert.That(own, Has.Count.EqualTo(1), $"{pocket.Parallax} should have one nebula of its own.");
-                Assert.That(resources.ContentFileExists(own[0]), Is.True, $"{pocket.Parallax} names missing {own[0]}.");
-                Assert.That(nebulae.Add(own[0].ToString()), Is.True, $"{pocket.Parallax} borrows another pocket's nebula.");
+                Assert.That(own, Has.Count.EqualTo(3), $"{pocket.Parallax} should have a nebula, a star field and great stars of its own.");
+                foreach (var image in own)
+                {
+                    Assert.That(resources.ContentFileExists(image), Is.True, $"{pocket.Parallax} names missing {image}.");
+                    Assert.That(nebulae.Add(image.ToString()), Is.True, $"{pocket.Parallax} borrows {image} from another pocket.");
+                }
+
+                // Only the even star field may tile: a nebula or a great star seen twice gives the tiling away.
+                var tiled = sky.Layers.Where(l => l.Tiled && l.Texture is ImageParallaxTextureSource image
+                    && image.Path.ToString().StartsWith("/Textures/_WG/")).ToList();
+                Assert.That(tiled, Has.Count.EqualTo(1), $"{pocket.Parallax} should tile its star field and nothing else of its own.");
             }
         });
         await pair.CleanReturnAsync();
