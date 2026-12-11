@@ -809,3 +809,143 @@
   - type: EntityTableSpawner
     table: !type:NestedSelector
       tableId: WGLostWorldsScrapsVallum
+
+# Fallowstone: the Federation colony that went dark. Its records lie on whichever piece of it the Coda holds this
+# round (CodaSites), and the envoys pay more for them than for any other (Asf bounty WGAsfBountyFallowstone).
+- type: Tag
+  id: WGFallowstoneRecord
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGLostWorldsScrapFallowstoneCharter
+  suffix: Fallowstone
+  components:
+  - type: Paper
+    content: wg-lost-worlds-scrap-fallowstone-charter
+  - type: Tag
+    tags:
+    - Document
+    - Paper
+    - WGLostWorldsRecord
+    - WGFallowstoneRecord
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGLostWorldsScrapFallowstoneRegister
+  suffix: Fallowstone
+  components:
+  - type: Paper
+    content: wg-lost-worlds-scrap-fallowstone-register
+  - type: Tag
+    tags:
+    - Document
+    - Paper
+    - WGLostWorldsRecord
+    - WGFallowstoneRecord
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGLostWorldsScrapFallowstoneLesson
+  suffix: Fallowstone
+  components:
+  - type: Paper
+    content: wg-lost-worlds-scrap-fallowstone-lesson
+  - type: Tag
+    tags:
+    - Document
+    - Paper
+    - WGLostWorldsRecord
+    - WGFallowstoneRecord
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGLostWorldsScrapFallowstoneTransponder
+  suffix: Fallowstone
+  components:
+  - type: Paper
+    content: wg-lost-worlds-scrap-fallowstone-transponder
+  - type: Tag
+    tags:
+    - Document
+    - Paper
+    - WGLostWorldsRecord
+    - WGFallowstoneRecord
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGLostWorldsScrapFallowstoneLetter
+  suffix: Fallowstone
+  components:
+  - type: Paper
+    content: wg-lost-worlds-scrap-fallowstone-letter
+  - type: Tag
+    tags:
+    - Document
+    - Paper
+    - WGLostWorldsRecord
+    - WGFallowstoneRecord
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGLostWorldsScrapFallowstoneTable
+  suffix: Fallowstone
+  components:
+  - type: Paper
+    content: wg-lost-worlds-scrap-fallowstone-table
+  - type: Tag
+    tags:
+    - Document
+    - Paper
+    - WGLostWorldsRecord
+    - WGFallowstoneRecord
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGLostWorldsScrapFallowstoneMinute
+  suffix: Fallowstone
+  components:
+  - type: Paper
+    content: wg-lost-worlds-scrap-fallowstone-minute
+  - type: Tag
+    tags:
+    - Document
+    - Paper
+    - WGLostWorldsRecord
+    - WGFallowstoneRecord
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGLostWorldsScrapFallowstoneSearch
+  suffix: Fallowstone
+  components:
+  - type: Paper
+    content: wg-lost-worlds-scrap-fallowstone-search
+  - type: Tag
+    tags:
+    - Document
+    - Paper
+    - WGLostWorldsRecord
+    - WGFallowstoneRecord
+
+# The papers that could be anywhere in the colony.
+- type: entityTable
+  id: WGLostWorldsScrapsFallowstone
+  table: !type:GroupSelector
+    children:
+    - id: WGLostWorldsScrapFallowstoneCharter
+    - id: WGLostWorldsScrapFallowstoneMinute
+    - id: WGLostWorldsScrapFallowstoneSearch
+
+- type: entity
+  parent: MarkerBase
+  id: WGLostWorldsScrapSpawnerFallowstone
+  suffix: Fallowstone
+  components:
+  - type: Sprite
+    layers:
+    - state: red
+    - sprite: Objects/Misc/bureaucracy.rsi
+      state: paper_words
+  - type: EntityTableSpawner
+    table: !type:NestedSelector
+      tableId: WGLostWorldsScrapsFallowstone

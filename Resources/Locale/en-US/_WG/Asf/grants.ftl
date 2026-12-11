@@ -38,3 +38,6 @@ wg-asf-bounty-name-artifact-stealth = Alien artifact that fades from sight
 
 wg-asf-bounty-desc-records = The envoys are collecting anything written on the worlds this sector no longer has: letters, logs, slates. They ask no questions about where it was found, and they would rather the Bench did not hear of it.
 wg-asf-bounty-name-record = Record of a lost world (any)
+
+wg-asf-bounty-desc-fallowstone = The envoys want anything written at Fallowstone: a register, a letter, a page of the colony's log. They will not say why it matters more than the rest, and they pay as if it does.
+wg-asf-bounty-name-fallowstone = Record of Fallowstone (any)

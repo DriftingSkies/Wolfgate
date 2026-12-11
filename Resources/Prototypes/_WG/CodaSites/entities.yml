@@ -1107,3 +1107,20 @@
   - type: WGOrchardFruit
   - type: StaticPrice
     price: 200
+
+# Fallowstone: the colony's transponder, still calling on the Federation's channel.
+- type: entity
+  parent: BaseStructure
+  id: WGFallowstoneBeacon
+  components:
+  - type: Sprite
+    sprite: _WG/CodaSites/transmitter.rsi
+    state: mast
+    color: "#d8c8f0"
+    offset: 0,0.5
+    noRot: true
+  - type: PointLight
+    radius: 2.5
+    energy: 1.5
+    color: "#c79dff"
+  - type: WGFallowstoneBeacon

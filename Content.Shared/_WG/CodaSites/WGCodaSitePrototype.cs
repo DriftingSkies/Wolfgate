@@ -13,6 +13,10 @@ public sealed partial class WGCodaSitePrototype : IPrototype
     [DataField(required: true)]
     public ResPath Map;
 
+    /// <summary>Other maps it may be instead: one of these or <see cref="Map"/> is picked each time it is placed.</summary>
+    [DataField]
+    public List<ResPath> Variants = new();
+
     [DataField]
     public float MinDistance = 95000f;
 

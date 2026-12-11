@@ -1,7 +1,7 @@
 # Rests
 
 A Rest is a patch of the Coda that holds still on its own, named for a silence in a score, with a rift at its middle
-that leads to a pocket of its own. Each Lattice map is given two (`wg.rests.count`) at round start, 82 to 118 km out,
+that leads to a pocket of its own. Each Lattice map is given four (`wg.rests.count`) at round start, 82 to 118 km out,
 5 km clear of every grid and 20 km from each other. Admins: `wgrest place`, `wgrest where` (which also says what each opens on) and `wgrest set <pocket>` (the Rest
 nearest the caller, while nobody has been through it). Players have a how-to page under the Lattice's (`Rests.xml`).
 The design is in
@@ -42,7 +42,9 @@ jump the Lattice doesn't stop.
 definition the sector's own is: the star stands at the middle, its worlds on their orbits, and the way back 3.5 km
 from the star with three to five wrecks from the salvage maps round it, each with one found record of the lost worlds
 somewhere on its deck (`LeaveRecord`, the LostWorlds module's `WGLostWorldsScrapSpawnerCoda`). A Rest's pocket is a kind no other Rest on
-its map has, while one is free. No drive works in a pocket, so the rift is the only way out.
+its map has, while one is free: with seven kinds, up to seven Rests each open on a pocket of their own. A pocket is
+made the first time a ship goes through its rift and each of its worlds the first time a ship comes near, so a Rest
+nobody visits costs the server one anchor and one rift. No drive works in a pocket, so the rift is the only way out.
 
 | Pocket | Star | Worlds |
 |---|---|---|

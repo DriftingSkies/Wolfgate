@@ -1110,3 +1110,8 @@ wg-codasite-echo-announce-3 = From the ceiling, a calm voice: "A reminder that {
 wg-codasite-echo-announce-4 = From the ceiling, a calm voice: "Lost property has an item belonging to { $name }. It is still warm."
 wg-codasite-echo-announce-5 = From the ceiling, a calm voice: "Welcome back, { $name }. We kept everything as it was."
 wg-codasite-echo-stare = Every figure aboard has stopped. They are all facing you.
+
+ent-WGFallowstoneBeacon = colony transponder
+    .desc = A Federation colony set, still lit. It knows one message, and it has been sending it for a long time.
+wg-codasite-fallowstone-name = Fallowstone
+wg-codasite-fallowstone-beacon = Fallowstone colony. All is well. All is well. Homing bearing { $bearing }.

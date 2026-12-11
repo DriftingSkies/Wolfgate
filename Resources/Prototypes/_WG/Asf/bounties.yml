@@ -294,3 +294,18 @@
     whitelist:
       tags:
       - WGLostWorldsRecord
+
+# A record of Fallowstone, the envoys' second errand: one is worth what three of any other are.
+- type: cargoBounty
+  id: WGAsfBountyFallowstone
+  reward: 40
+  rewardSuffix: ARG
+  rewardProto: WGAsfRewardGrant
+  description: wg-asf-bounty-desc-fallowstone
+  idPrefix: LTN
+  entries:
+  - name: wg-asf-bounty-name-fallowstone
+    amount: 1
+    whitelist:
+      tags:
+      - WGFallowstoneRecord

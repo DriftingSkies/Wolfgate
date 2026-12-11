@@ -60,3 +60,24 @@
   clearance: 4000
   song: site-fear
   songTurned: 0.5
+
+# Fallowstone, the Federation colony that went dark: one piece of it each round, never the whole and never the people.
+# Its transponder still calls on the Federation's channel with a bearing and no range; its papers are LostWorlds
+# records, and the plans on its table are the only way to a survey array (Asf).
+- type: wgCodaSite
+  id: WGCodaSiteFallowstone
+  # The schoolhouse and the landing ground are drawn for it. The rest are homes that stand on the sector's worlds,
+  # taken as they are and set on a slab of ground as they are placed (PrepareFallowstone).
+  map: /Maps/_WG/CodaSites/fallowstone_school.yml
+  variants:
+  - /Maps/_WG/CodaSites/fallowstone_landing.yml
+  - /Maps/_WG/PlanetPois/verda_house_1.yml
+  - /Maps/_WG/PlanetPois/verda_small_house.yml
+  - /Maps/_WG/PlanetPois/verda_corner_house.yml
+  - /Maps/_WG/PlanetPois/atalis_house.yml
+  - /Maps/_WG/PlanetPois/roadside_inn.yml
+  kind: Fallowstone
+  minDistance: 98000
+  maxDistance: 126000
+  song: site-mercy
+  songTurned: 0.2

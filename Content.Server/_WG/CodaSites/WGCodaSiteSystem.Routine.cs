@@ -49,6 +49,14 @@ public sealed partial class WGCodaSiteSystem
     {
         if (Transform(ent).GridUid is { } grid)
             ent.Comp.Grid = grid;
+
+        // Whoever keeps a round out here is not killed by where they keep it: thin air, cold, or none at all.
+        // Godmode stops damage only, and the cold and the vacuum kill a body without dealing any.
+        EnsureComp<Content.Server.Atmos.Components.PressureImmunityComponent>(ent);
+        EnsureComp<Content.Shared._Shitmed.Body.Components.BreathingImmunityComponent>(ent);
+        if (TryComp<Content.Server.Atmos.Components.BarotraumaComponent>(ent, out var barotrauma))
+            barotrauma.HasImmunity = true;
+        RemComp<Content.Server.Temperature.Components.TemperatureComponent>(ent);
     }
 
     private void ResetRoutines()

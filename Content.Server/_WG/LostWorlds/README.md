@@ -12,7 +12,7 @@ Players come by it two ways:
 - **The lore book.** "The Lost Worlds" is bound under Forbidden (`WGLoreLostWorlds`,
   `Resources/ServerInfo/_WG/LostWorlds/LostWorlds.xml`). It tells what was lost and who still waits, and on purpose
   says nothing of what any of the worlds are: that is left to the records and to going there.
-- **Found records.** Sixty-three short papers and three answers (`WGLostWorldsScrap<Name>`), each a letter, log, notice or scratching.
+- **Found records.** Seventy-one short papers and three answers (`WGLostWorldsScrap<Name>`), each a letter, log, notice or scratching.
   They glint faintly so they can be seen on open ground, and examining one has the lore button to the page above.
 
 | Records | Where they turn up |
@@ -21,6 +21,7 @@ Players come by it two ways:
 | Coda (7) | One in every wreck adrift in a pocket behind a rift (`WGRestSystem.LeaveRecord`) |
 | A world's (4 to 7 each) | Lying on that world's open ground, one or two of each (`roamers` in Rests' `ruins.yml`) |
 | Vallum's (10) | In the dugouts (a biome layer in TrenchWar's `world.yml`) |
+| Fallowstone's (8) | Three on whichever piece of the colony the Coda holds this round (CodaSites): two that belong to the piece, drawn into its map, and one of the three that could be anywhere (`WGLostWorldsScrapSpawnerFallowstone`) |
 
 A world that is only seen from orbit has its records on the world it shares a pocket with: Vorago's on Hiems, Pallor's
 on Silva, Oculus's on Vestigia, Ignis's on Fracta, Pelagus's on Amoena. `WGLostWorldsScrapSpawner<Pool>` places one of
@@ -35,6 +36,12 @@ under Records), so examining one says to surrender it to the Bench, as the lore 
 **Who wants them.** The Bench seizes them (above). The envoys at Lantern Post pay for them: the `WGAsfBountyRecords`
 bounty (Asf module) takes any three records, by the `WGLostWorldsRecord` tag, for 40 ARG. A crew chooses who gets
 its finds.
+
+**Fallowstone** is not one of the Dynasty's lost worlds. It is a colony of the Astraeus Star Federation that went dark
+near the sector, and the envoys' unadvertised errand is to find it. Its records are a founding notice, a school
+register, a child's exercise, the landing ground's last log, an unsent letter, a kitchen note, a council minute and
+the slate of an earlier search. They carry the `WGFallowstoneRecord` tag as well, and the `WGAsfBountyFallowstone`
+bounty pays 40 ARG for one. None of them says what became of the settlers.
 
 **Letters that are answered** (`WGLostWorldsLetter.cs`, the module's only code). Three of the sector's records are
 letters to someone on a lost world: the one addressed to the mines on Fracta, the marine's to Vallum, and the shrine

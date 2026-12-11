@@ -408,3 +408,51 @@ wg-lost-worlds-scrap-vallum-paper-two = [italic]Trench newspaper, The Duckboard.
     NOTICE: the quartermaster wishes it known that he has never once run short of anything. He asks that the men stop thanking him.
 
     WANTED: the name of whoever sends the shells. REWARD: the shells.
+
+wg-lost-worlds-scrap-fallowstone-charter = [italic]Founding notice of Fallowstone colony, Astraeus Star Federation. Printed, and nailed to a door.[/italic]
+
+    The council grants this ground to the settlers named in the colony roll, and to their children after them. The soil is thin, and the survey said so plainly. They chose it all the same, because nobody else had.
+
+    Every household is to keep a lamp in its window through the first season, so that the landing ground can be found from the hills. The council's ship will call when the season turns.
+
+wg-lost-worlds-scrap-fallowstone-register = [italic]Class register, Fallowstone schoolhouse. The last page that was filled in.[/italic]
+
+    Nineteen names, with a tick beside each one. The teacher has ruled the same column for every morning of the term, and has written "all present" at the foot of each.
+
+    The last column is ruled and ticked like the rest. Beneath it, in the same careful hand: "All present. The hills are not where they were yesterday. Lessons as usual."
+
+wg-lost-worlds-scrap-fallowstone-lesson = [italic]Child's exercise, pinned to a schoolroom wall. The title is "Where I am from".[/italic]
+
+    I am from Fallowstone. Before that my mother was from a ship, and my father was from a place with a sea. I have not seen a sea. We have a well, and he says it is nearly the same.
+
+    When the council's ship comes I am going to show them my beans. Teacher says that it will come soon, and that I must not dig the beans up to look at them.
+
+wg-lost-worlds-scrap-fallowstone-transponder = [italic]Log of the landing ground, Fallowstone. The controller's last entry.[/italic]
+
+    The season has turned, and the council's ship has not called. I can raise nobody on any band. The stars over the hills are the wrong ones tonight. I have checked them against the almanac three times.
+
+    I have set the transponder to repeat. It knows only one message, and the message is that all is well. I would change it if I knew how. Whoever hears it, please come regardless.
+
+wg-lost-worlds-scrap-fallowstone-letter = [italic]Letter, never sent. It was in a drawer, with an envelope already addressed.[/italic]
+
+    Mother, you were right about the soil, and I will never hear the end of it. The beans came up all the same. Ilsa has started at the school, and she corrects my spelling now.
+
+    They say the ship is late because of the season. I have kept your room the way you would want it. Come on the next one, and bring your own blankets. I love you.
+
+wg-lost-worlds-scrap-fallowstone-table = [italic]Note, left on a kitchen table under a salt cellar.[/italic]
+
+    Gone up to the hall. Everyone has been called. Supper is in the oven and wants another hour. Don't let the lamp go out, it is our turn for the window.
+
+    Back before dark.
+
+wg-lost-worlds-scrap-fallowstone-minute = [italic]Minute of the Fallowstone colony council. The clerk's copy.[/italic]
+
+    Item one. The landing ground reports that the sky has changed, and that the council's ship is overdue. Item two. It was moved that the colony stay where it is and keep its lamps lit, so that it may be found.
+
+    The motion carried, and nobody voted against it. The clerk records that the hall was full, and that every lamp in Fallowstone was burning when the meeting closed.
+
+wg-lost-worlds-scrap-fallowstone-search = [italic]Survey slate, Astraeus Star Federation. Left on a doorstep by an earlier search.[/italic]
+
+    We have found one piece of Fallowstone: a few buildings, and the ground they stand on, with nothing else of the colony within a day's flying. The tables are laid. There is no dust on anything.
+
+    The colony roll gives four hundred and six settlers. We have found none of them, and no graves. The transponder still says that all is well. I have recommended that the search go on.

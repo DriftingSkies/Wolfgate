@@ -1,6 +1,6 @@
 # CodaSites
 
-Seven small places, and an echo of Central that goes by another name each round (Afterimage, The Hollow Hour...), far out in the Lattice's Coda (95 to 130 km). `WGCodaSiteSystem` places each one at round start
+Seven small places, a piece of the lost colony of Fallowstone, and an echo of Central that goes by another name each round (Afterimage, The Hollow Hour...), far out in the Lattice's Coda (95 to 130 km). `WGCodaSiteSystem` places each one at round start
 on every Lattice map, on a random bearing in the last band and clear of other grids (`wgCodaSite` prototypes in
 `Resources/Prototypes/_WG/CodaSites/sites.yml`; admins: `wgcodasite place|where`). `Docs/_WG/CodaSites/DESIGN.md` has
 the design and the decisions taken.
@@ -15,13 +15,16 @@ the design and the decisions taken.
     drawn into the Lighthouse as it is placed: self-powered, aired, protected from tile and RCD work, a relay anchor
     swapped for a station's own, and the keeper set down in the middle if the map has none. The lamp burns over the
     middle of the grid. `RoundReach` reports which of the keeper's stops a redrawn map still lets him walk to.
+  - **Its docks** are turned to face open space as it is placed (`FaceDocksOut`), so one drawn the wrong way round
+    still takes a ship.
   - **Its rules:** nobody takes its anchors or its stabiliser, and nobody harms the keeper or pulls at his clothes.
     The anchors and stabiliser can't be damaged there by anything. Putting a tool to one, unanchoring it or pulling at
     the keeper's clothes sends the player straight to the Field of Dreams (`Content.Server/_WG/FieldOfDreams`). Harm
     (to the keeper, or to an anchor) is answered with a warning the first time and the Field after that, and whoever
     is inside a mech or vehicle answers for what it does. The Field keeps any exotic matter and Coda goods they carry.
   - **Arrivals:** when a ship docks, the keeper leaves his round and comes to that dock to meet it.
-- **The Last Anchor** can be fed power cells (a minute each) or exotic matter (three) to hold longer, or to catch
+- **The Last Anchor** is a stone chapel kept by one man for a long time: pews turned to the core, his cell with its
+  bed, stove, books and rug, his store, and a porch with a bench. Its air is warm and full. It can be fed power cells (a minute each) or exotic matter (three) to hold longer, or to catch
   again while failing. It holds for three minutes and fails for one by cutting its own power, and its lights that were
   burning go out with it and come back when it catches. While it fails, players within 2 km take Drift. Examining it says how long it has left. Its tender (Hale) keeps
   a round of the core, the store and his cot, runs to the core when it lets go, thanks whoever feeds it, and gives a
@@ -44,10 +47,32 @@ the design and the decisions taken.
   mast is broken. Only players in the Coda's hazard bands receive the replays, each as they would have heard it off
   the air: a message in a language they don't have comes through as its sound, not its words.
 
+**Loss.**
+- **Fallowstone** is the Federation colony the envoys at Lantern Post are looking for (Asf module). Each round one
+  piece of it is out there, never the whole and never the people (`variants` on the site's prototype:
+  `WGCodaSiteSystem.TryPlace` picks one of them or its `map`).
+  - **Two pieces are drawn for it** by `sites.py`: the schoolhouse and the landing ground, each a slab of the colony's
+    ground with a dock in a back wall.
+  - **The rest are homes from the sector's worlds** (PlanetPois maps: three Verda houses, the Atalis house and the
+    roadside inn), taken as they are. `PrepareFallowstone` (`WGCodaSiteSystem.Fallowstone.cs`) removes whoever the map
+    had living there, lays grass five tiles out round the home to a ragged edge, sets a dock on a short jetty off the slab's
+    eastern edge with a lamp at its foot, gives the grid its own air, gravity and power, stands the transponder on the grass and lays the
+    papers and the plans on the home's tables and dressers. To add a home, add its map to `variants`.
+  - **Its transponder** (`WGFallowstoneBeacon`, `WGCodaSiteSystem.Fallowstone.cs`) calls "all is well" on the ASF
+    channel every eight minutes with its compass bearing from the middle of the sector and no range, so the envoys
+    know which way and not how far.
+  - **What is there to find:** three of the colony's records (LostWorlds module, `WGLostWorldsScrapFallowstone*`),
+    which the envoys pay most for, and the plans for a survey array (`WGAsfBlueprintSurveyArray`), which is the only
+    way the ASF comes by one.
+  - Nothing there harms anyone. `FallowstoneTest` loads every piece and checks its dock, transponder, plans and records.
+
 **People.** The keeper, the Hospice's two attendants (Sister Maren and Orderly Tobin) and the Echo's figures each carry a
 `WGCodaRoutine` (`WGCodaSiteSystem.Routine.cs`): a round of stops kept in order, each beside a piece of furniture, at
 their own post or a few steps off it, with something they are seen doing there and something to say. They only move
 while a player is within 28 tiles.
+- **Nothing about where they stand kills them:** thin air, cold or none at all. Each is made immune to pressure and
+  to not breathing and has no body temperature (`OnRoutineMapInit`), since Wolfmed's cold and vacuum kill without
+  dealing damage and Godmode stops only damage.
 - **Talk:** lines for each stop, a greeting by name for each new visitor, a word for the wounded, names from this
   round, exchanges between the two attendants, and answers by topic to what visitors say aloud near the keeper and the
   attendants. Every line and every topic's words are in `codasites.ftl`; a prefix's lines are numbered from 1 and found
@@ -114,8 +139,8 @@ More of each, beyond its one mechanic (`WGCodaSiteSystem.Depth.cs`):
   the consoles were and say visitors' words back a few minutes late and not quite right; noticeboards carry this
   round's dead as old news; a dead anchor twitches when a real one falls; and Drift builds while aboard.
 
-The Last Anchor, Waiting Room, Broadcast Tower, Graveyard and Orchard maps are written by
-`Tools/_WG/CodaSites/sites.py` from floor plans in text; run it again after changing one. Each has its resident drawn
+The Last Anchor, Waiting Room, Broadcast Tower, Graveyard, Orchard and Fallowstone maps are written by
+`Tools/_WG/CodaSites/sites.py` from floor plans in text; run it again after changing one, naming the site so only its map is rewritten. Each has its resident drawn
 in. `Summon` calls any resident off their round to stand by something and say a line (the keeper to a dock, the tender
 to the failing core).
 
@@ -140,6 +165,7 @@ only something solid that wasn't mapped on that tile, or anyone standing there, 
 - [`Content.Server/_WG/CodaSites/WGCodaSiteSystem.cs`](WGCodaSiteSystem.cs)
 - [`Content.Server/_WG/CodaSites/WGCodaSiteSystem.Depth.cs`](WGCodaSiteSystem.Depth.cs)
 - [`Content.Server/_WG/CodaSites/WGCodaSiteSystem.Echo.cs`](WGCodaSiteSystem.Echo.cs)
+- [`Content.Server/_WG/CodaSites/WGCodaSiteSystem.Fallowstone.cs`](WGCodaSiteSystem.Fallowstone.cs)
 - [`Content.Server/_WG/CodaSites/WGCodaSiteSystem.Fear.cs`](WGCodaSiteSystem.Fear.cs)
 - [`Content.Server/_WG/CodaSites/WGCodaSiteSystem.Lighthouse.cs`](WGCodaSiteSystem.Lighthouse.cs)
 - [`Content.Server/_WG/CodaSites/WGCodaSiteSystem.Refine.cs`](WGCodaSiteSystem.Refine.cs)
@@ -153,8 +179,10 @@ only something solid that wasn't mapped on that tile, or anyone standing there, 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/CodaSites/CodaSiteCareTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CodaSites/CodaSiteCareTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CodaSites/CodaSiteSongTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CodaSites/CodaSiteSongTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CodaSites/CodaSitesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CodaSites/CodaSitesTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/CodaSites/FallowstoneTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CodaSites/FallowstoneTest.cs)
 
 ### Prototypes
 
@@ -194,6 +222,8 @@ only something solid that wasn't mapped on that tile, or anyone standing there, 
 ### Maps
 
 - [`Resources/Maps/_WG/CodaSites/broadcast_tower.yml`](../../../Resources/Maps/_WG/CodaSites/broadcast_tower.yml)
+- [`Resources/Maps/_WG/CodaSites/fallowstone_landing.yml`](../../../Resources/Maps/_WG/CodaSites/fallowstone_landing.yml)
+- [`Resources/Maps/_WG/CodaSites/fallowstone_school.yml`](../../../Resources/Maps/_WG/CodaSites/fallowstone_school.yml)
 - [`Resources/Maps/_WG/CodaSites/graveyard.yml`](../../../Resources/Maps/_WG/CodaSites/graveyard.yml)
 - [`Resources/Maps/_WG/CodaSites/last_anchor.yml`](../../../Resources/Maps/_WG/CodaSites/last_anchor.yml)
 - [`Resources/Maps/_WG/CodaSites/lighthouse.yml`](../../../Resources/Maps/_WG/CodaSites/lighthouse.yml)

@@ -11,6 +11,20 @@ public sealed partial class WGCodaSiteGridComponent : Component
     public string Site = string.Empty;
 }
 
+/// <summary>Fallowstone's transponder: calls on one radio channel now and then, with its bearing and no range.</summary>
+[RegisterComponent]
+public sealed partial class WGFallowstoneBeaconComponent : Component
+{
+    [DataField]
+    public TimeSpan Every = TimeSpan.FromMinutes(8);
+
+    [DataField]
+    public string Channel = "WGAsf";
+
+    [ViewVariables]
+    public TimeSpan Next;
+}
+
 /// <summary>The Lighthouse: calls "safe harbour" on the common channel now and then.</summary>
 [RegisterComponent]
 public sealed partial class WGLighthouseComponent : Component
