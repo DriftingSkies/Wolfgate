@@ -3,7 +3,8 @@
 Additions to the Frontier shipyard. Ships sold at a station with a `UsedShipMarketComponent` are copied before they
 are scrapped and relisted a few minutes later as used ships, dents included (damage is saved with the grid). A resold
 ship is loaded from YAML and never map-initialised, so `UsedShipReinitSystem` redoes the setup it missed: device
-network addresses, wires, nav map data and charged machines such as gravity generators. The `ShipyardSystem` partials
+network addresses, wires, nav map data, charged machines such as gravity generators, and each gun's hardpoint link,
+after which the ship's gunnery relinks as Shipmaster's fix does (`WGShipAdminSystem.QueueGunneryRelink`). The `ShipyardSystem` partials
 let an NPC trader stand in for a console and register a spawned ship to an owner with a deed. Also holds the medical
 responder ship voucher, the MMC Dredger (`WGDredger`), a salvage ship sold at the MMC shipyard, and the Carabela
 (`WGCarabela`), a salvage frigate with a mobile drydock sold at the civilian shipyard beside the Caracara, and the
@@ -175,7 +176,7 @@ share from its slot, or from the counter of a trader hosting it (`ShipyardHostCa
   - New WG T0 Ships
   - new WG TSF T1 Ships
   - new CASC T0 ships on the Colonial voucher
-  - new CASC T1 ships on the Colonial voucher
+  - add Bailiff to the Colonial voucher
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/Computers/shipyard.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/Computers/shipyard.yml): Mudskipper is a UBM ship, removes it from Zvezda
 - [`Resources/Prototypes/_Mono/Outpost/caelestinus.yml`](../../../Resources/Prototypes/_Mono/Outpost/caelestinus.yml): ships sold anywhere on this station end up on the used ship lot
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/phaethon_dynasty.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/phaethon_dynasty.yml): Foxtrot-II voucher
@@ -185,7 +186,7 @@ share from its slot, or from the counter of a trader hosting it (`ShipyardHostCa
 - [`Resources/Prototypes/_NF/Entities/Objects/Devices/Misc/ship_vouchers.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Devices/Misc/ship_vouchers.yml)
   - Mono vouchers only list their vessels, access alone offers nothing
   - the mail ship, not the janitor's
-  - Judges can redeem Roswell with the standard station guard voucher
+  - keep the guard voucher empty instead of inheriting janitor ships
 - [`Resources/Prototypes/_NF/Entities/Structures/Machines/Computers/computers_shipyard.yml`](../../../Resources/Prototypes/_NF/Entities/Structures/Machines/Computers/computers_shipyard.yml): cash in a destroyed console drops instead of being deleted
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/guppy.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/Civilian/guppy.yml): Saved with its air filled in; the starter ship spawned as vacuum.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/keelback.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/keelback.yml): VG shipyard shuttle map with crew spawns for its listed jobs.

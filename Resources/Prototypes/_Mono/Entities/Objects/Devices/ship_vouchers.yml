@@ -778,6 +778,7 @@
     # WOLFGATE(Shipyard) START: new CASC T0 ships on the Colonial voucher
     - Arbiter
     - Magistrat
+    - Prosecutor
     # WOLFGATE END
 
 # Start T1
@@ -802,7 +803,6 @@
     companyName: Colonial
     vessels:
     - Petra
-    # WOLFGATE(Shipyard) START: new CASC T1 ships on the Colonial voucher
-    - Prosecutor
+    # WOLFGATE(Shipyard) START: add Bailiff to the Colonial voucher
     - Bailiff
     # WOLFGATE END
