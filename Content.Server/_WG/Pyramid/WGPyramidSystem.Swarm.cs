@@ -180,7 +180,7 @@ public sealed partial class WGPyramidSystem
         _map.FindGridsIntersecting(map, Box2.CenteredAround(position, new Vector2(26f)), ref _near, approx: true, includeMap: false);
         foreach (var grid in _near)
         {
-            if (missile.Passed.Contains(grid) || !TryComp<ShipShieldedComponent>(grid, out var shielded)
+            if (missile.Passed.Contains(grid) || missile.Spared.Contains(grid) || !TryComp<ShipShieldedComponent>(grid, out var shielded)
                 || !TryComp<WGShipShieldVisualsComponent>(shielded.Shield, out var visuals))
                 continue;
 
@@ -205,7 +205,7 @@ public sealed partial class WGPyramidSystem
             return true;
         }
 
-        if (!_map.TryFindGridAt(new MapCoordinates(position, map), out var hullUid, out var hull)
+        if (!_map.TryFindGridAt(new MapCoordinates(position, map), out var hullUid, out var hull) || missile.Spared.Contains(hullUid)
             || !_map.TryGetTileRef(hullUid, hull, _map.WorldToTile(hullUid, hull, position), out var tile) || tile.Tile.IsEmpty)
             return false;
 
@@ -245,10 +245,14 @@ public sealed partial class WGPyramidSystem
             _alerts.ReportPyramid(grid, pyramid);
     }
 
-    /// <summary>Ends a missile in a rupture for every screen on its map.</summary>
+    /// <summary>Ends a missile in a rupture for every screen on its map, unless whoever launched it draws its own end.</summary>
     private void Unmake(EntityUid uid, MapId map, Vector2 at, WGPyramidRupture kind)
     {
-        RaiseNetworkEvent(new WGPyramidRuptureEvent(map, at, kind), Filter.BroadcastMap(map));
+        var ended = new WGPyramidMissileEndedEvent(map, at, kind);
+        RaiseLocalEvent(uid, ref ended);
+        if (!ended.Handled)
+            RaiseNetworkEvent(new WGPyramidRuptureEvent(map, at, kind), Filter.BroadcastMap(map));
+
         QueueDel(uid);
     }
 

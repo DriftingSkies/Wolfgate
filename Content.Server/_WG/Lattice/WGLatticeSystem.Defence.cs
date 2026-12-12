@@ -1,6 +1,8 @@
 using System.Numerics;
 using Content.Server._Mono.FireControl;
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Server._WG.Remade.Gifts;
+using Content.Server._WG.Remade.Monolith;
 using Content.Shared.Ghost;
 using Content.Shared._Crescent.Hardpoints;
 using Content.Shared._Crescent.ShipShields;
@@ -24,7 +26,10 @@ namespace Content.Server._WG.Lattice;
 /// of them the station warns the sector it is under fire, and does nothing else. Only once its shield is down does it
 /// fight: it alerts again, calls its drones, and turns its lances on every ship that has fired on it lately and still
 /// has someone alive aboard. While the shield holds, or once a ship is dead or quiet, the lances stay silent. The
-/// lances fire only from an anchor station.
+/// lances fire only from an anchor station. Two things anger it sooner: an attacker that keeps firing past the strike
+/// limit is fired on even while the shield holds, and any ship carrying a piece of a Monolith (a Scion, a Prime, a
+/// splinter, a rooted shard), crewed or not, is fired on at once within the profile's <c>ScionRange</c>; the lances'
+/// bolts crack a Ward until it shatters. Central and anything near it are never fired on for a Monolith aboard.
 /// </summary>
 public sealed partial class WGLatticeSystem
 {
@@ -42,6 +47,16 @@ public sealed partial class WGLatticeSystem
 
     private float _defenceAccumulator;
     private readonly List<EntityUid> _expired = new();
+
+    /// <summary>Margin past Central's circle inside which a Monolith's carrier is left alone, so no fire lands on Central, in metres.</summary>
+    private const float CentralClear = 600f;
+
+    /// <summary>Grids carrying a piece of a Monolith this pass, and whether each is crewed, once asked.</summary>
+    private readonly HashSet<EntityUid> _scionShips = new();
+    private readonly Dictionary<EntityUid, bool> _scionCrewed = new();
+
+    /// <summary>Every ship any station is fighting or has been attacked by lately, this pass.</summary>
+    private readonly HashSet<EntityUid> _foes = new();
 
     private void InitializeDefence()
     {
@@ -230,8 +245,10 @@ public sealed partial class WGLatticeSystem
     }
 
     /// <summary>
-    /// Every quarter second: forgets quiet attackers, and if a station's shield is down, engages the nearest attacker
-    /// still crewed and in reach. The first pass with the shield down alerts and calls the drones.
+    /// Every quarter second: forgets quiet attackers and picks each station's target. A Scion ship in reach comes first;
+    /// then, with the shield down or the station struck directly, the nearest attacker still crewed and in reach; then a
+    /// neighbour's target in reach. The first pass against an attacker alerts and calls the drones. Every lance fires on
+    /// the target, and the station's heavier defences (<see cref="UpdateArmoury"/>) work from it.
     /// </summary>
     private void UpdateDefence(float frameTime)
     {
@@ -242,6 +259,8 @@ public sealed partial class WGLatticeSystem
         _defenceAccumulator = 0f;
         var now = _timing.CurTime;
         MarkParts(now);
+        FindScionShips();
+        _foes.Clear();
         var stations = EntityQueryEnumerator<WGLatticeAnchorStationComponent, TransformComponent>();
         while (stations.MoveNext(out var uid, out var comp, out var xform))
         {
@@ -251,64 +270,221 @@ public sealed partial class WGLatticeSystem
                 CheckTrespass(uid, comp, now);
             }
 
-            if (comp.Hostiles.Count == 0)
+            ForgetQuiet(comp, now);
+            if (!TryGetProfile(uid, out var profile))
+                continue;
+
+            if (Disarmed(xform.MapUid))
             {
-                comp.Engaged = false;
+                comp.Target = null;
                 continue;
             }
 
-            _expired.Clear();
-            foreach (var (enemy, until) in comp.Hostiles)
-            {
-                if (now >= until || TerminatingOrDeleted(enemy))
-                    _expired.Add(enemy);
-            }
-
-            foreach (var enemy in _expired)
-            {
-                comp.Hostiles.Remove(enemy);
-                comp.Strikes.Remove(enemy);
-            }
-
-            if (comp.Hostiles.Count == 0 || !TryGetProfile(uid, out var profile))
-                continue;
-
-            // The shield holding means the station is not yet in danger, unless something struck it directly.
-            if (now >= comp.ProvokedUntil && !ShieldDown(uid))
-            {
-                comp.Engaged = false;
-                continue;
-            }
-
-            var from = _transform.GetWorldPosition(xform);
-            EntityUid? target = null;
-            var best = profile.DefenceRange;
+            // Only a station fighting on its own account asks its neighbours in; one helping out doesn't pass it on.
+            var own = HuntScions(uid, comp, xform, now) ?? Retaliate(uid, comp, xform, profile, now);
+            var target = own ?? Assisting(comp, xform, profile, now);
+            comp.Target = target;
             foreach (var enemy in comp.Hostiles.Keys)
             {
-                var enemyXform = Transform(enemy);
-                if (enemyXform.MapUid != xform.MapUid)
+                if (HasComp<MapGridComponent>(enemy))
+                    _foes.Add(enemy);
+            }
+
+            if (target is { } aim)
+            {
+                _foes.Add(aim);
+                FireLances(uid, aim);
+            }
+
+            UpdateArmoury(uid, comp, xform, profile, own != null, now);
+        }
+
+        UpdateBeams(now);
+    }
+
+    /// <summary>Whether the anchors on a map hold their fire.</summary>
+    private bool Disarmed(EntityUid? map)
+    {
+        return map is { } uid && TryComp<WGLatticeFieldComponent>(uid, out var field) && field.Disarmed;
+    }
+
+    /// <summary>Drops attackers that have been quiet past their time.</summary>
+    private void ForgetQuiet(WGLatticeAnchorStationComponent comp, TimeSpan now)
+    {
+        if (comp.Hostiles.Count == 0)
+        {
+            comp.Engaged = false;
+            return;
+        }
+
+        _expired.Clear();
+        foreach (var (enemy, until) in comp.Hostiles)
+        {
+            if (now >= until || TerminatingOrDeleted(enemy))
+                _expired.Add(enemy);
+        }
+
+        foreach (var enemy in _expired)
+        {
+            comp.Hostiles.Remove(enemy);
+            comp.Strikes.Remove(enemy);
+        }
+    }
+
+    /// <summary>The nearest attacker still crewed and in reach, once the shield is down or the station was struck directly.</summary>
+    private EntityUid? Retaliate(EntityUid station, WGLatticeAnchorStationComponent comp, TransformComponent xform,
+        WGLatticeProfilePrototype profile, TimeSpan now)
+    {
+        if (comp.Hostiles.Count == 0)
+            return null;
+
+        // With the shield down, or the station struck directly, it fights every attacker; while the shield holds, only
+        // those that have kept firing past the strike limit, so a few stray hits are still forgiven.
+        var angered = now < comp.ProvokedUntil || ShieldDown(station);
+        var from = _transform.GetWorldPosition(xform);
+        EntityUid? target = null;
+        var best = profile.DefenceRange;
+        foreach (var enemy in comp.Hostiles.Keys)
+        {
+            if (!angered && (!comp.Strikes.TryGetValue(enemy, out var struck) || struck.Strikes < profile.StrikeLimit))
+                continue;
+
+            var enemyXform = Transform(enemy);
+            if (enemyXform.MapUid != xform.MapUid)
+                continue;
+
+            var distance = Vector2.Distance(from, _transform.GetWorldPosition(enemyXform));
+            if (distance > best || !Crewed(enemy))
+                continue;
+
+            best = distance;
+            target = enemy;
+        }
+
+        if (target is not { } aim)
+        {
+            if (!angered)
+                comp.Engaged = false;
+
+            return null;
+        }
+
+        if (!comp.Engaged)
+        {
+            comp.Engaged = true;
+            Alert(station, comp, angered ? "wg-lattice-defence" : "wg-lattice-defence-answering", aim, true);
+            Defend(station, aim);
+        }
+
+        return target;
+    }
+
+    /// <summary>A neighbour's target, while the neighbour still fights it and it is in this station's reach and crewed.</summary>
+    private EntityUid? Assisting(WGLatticeAnchorStationComponent comp, TransformComponent xform, WGLatticeProfilePrototype profile, TimeSpan now)
+    {
+        if (comp.Assist is not { } ship || now >= comp.AssistUntil || TerminatingOrDeleted(ship))
+        {
+            comp.Assist = null;
+            return null;
+        }
+
+        var shipXform = Transform(ship);
+        if (shipXform.MapUid != xform.MapUid
+            || Vector2.Distance(_transform.GetWorldPosition(xform), _transform.GetWorldPosition(shipXform)) > profile.DefenceRange
+            || !Crewed(ship))
+            return null;
+
+        return ship;
+    }
+
+    /// <summary>
+    /// Lists the grids that carry a piece of a Monolith: a Scion or Prime, a splinter, or a shard rooted in the deck,
+    /// bolted down or loose aboard. Central and anything at or near it are left out.
+    /// </summary>
+    private void FindScionShips()
+    {
+        _scionShips.Clear();
+        _scionCrewed.Clear();
+        var monoliths = EntityQueryEnumerator<WGMonolithComponent, TransformComponent>();
+        while (monoliths.MoveNext(out _, out var xform))
+            AddCarrier(xform);
+
+        var shards = EntityQueryEnumerator<WGMonolithShardComponent, TransformComponent>();
+        while (shards.MoveNext(out var shard, out var xform))
+        {
+            if (shard.Deployed)
+                AddCarrier(xform);
+        }
+    }
+
+    private void AddCarrier(TransformComponent xform)
+    {
+        if (xform.GridUid is not { } grid || _scionShips.Contains(grid) || HasComp<MapComponent>(grid)
+            || HasComp<WGLatticeAnchorStationComponent>(grid) || _corruption.IsMainStation(grid) || NearCentral(grid))
+            return;
+
+        _scionShips.Add(grid);
+    }
+
+    /// <summary>Whether a grid is inside Central's circle or within <see cref="CentralClear"/> of it.</summary>
+    private bool NearCentral(EntityUid grid)
+    {
+        var xform = Transform(grid);
+        return xform.MapUid is { } map && TryComp<WGLatticeFieldComponent>(map, out var field) && field.CentralRadius > 0f
+               && Vector2.Distance(_transform.GetWorldPosition(xform), field.CentralCentre) <= field.CentralRadius + CentralClear;
+    }
+
+    /// <summary>Whether a Scion ship has anyone alive aboard, asked once a pass however many stations look.</summary>
+    private bool ScionCrewed(EntityUid ship)
+    {
+        if (!_scionCrewed.TryGetValue(ship, out var crewed))
+            _scionCrewed[ship] = crewed = Crewed(ship);
+
+        return crewed;
+    }
+
+    /// <summary>
+    /// The nearest ship carrying a piece of a Monolith within the profile's <c>ScionRange</c>, crewed or not, fought
+    /// unprovoked. The first sight of a ship alerts the sector and calls the drones. Returns that ship, if any.
+    /// </summary>
+    private EntityUid? HuntScions(EntityUid station, WGLatticeAnchorStationComponent comp, TransformComponent xform, TimeSpan now)
+    {
+        EntityUid? target = null;
+        if (_scionShips.Count > 0 && TryGetProfile(station, out var profile))
+        {
+            var from = _transform.GetWorldPosition(xform);
+            var best = profile.ScionRange;
+            foreach (var ship in _scionShips)
+            {
+                var shipXform = Transform(ship);
+                if (shipXform.MapUid != xform.MapUid)
                     continue;
 
-                var distance = Vector2.Distance(from, _transform.GetWorldPosition(enemyXform));
-                if (distance > best || !Crewed(enemy))
+                var distance = Vector2.Distance(from, _transform.GetWorldPosition(shipXform));
+                if (distance > best)
                     continue;
 
                 best = distance;
-                target = enemy;
+                target = ship;
             }
 
-            if (target is not { } aim)
-                continue;
-
-            if (!comp.Engaged)
+            if (target is { } aim && comp.ScionTarget != aim)
             {
-                comp.Engaged = true;
-                Alert(uid, comp, "wg-lattice-defence", aim, true);
-                Defend(uid, aim);
-            }
+                comp.ScionTarget = aim;
+                if (now >= comp.NextScionAlert)
+                {
+                    comp.NextScionAlert = now + TimeSpan.FromSeconds(profile.AlertCooldown);
+                    Alert(station, comp, "wg-lattice-defence-scion", aim, true);
+                }
 
-            FireLances(uid, aim);
+                Defend(station, aim);
+            }
         }
+
+        if (target == null)
+            comp.ScionTarget = null;
+
+        return target;
     }
 
     /// <summary>

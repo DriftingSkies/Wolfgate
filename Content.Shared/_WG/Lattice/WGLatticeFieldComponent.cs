@@ -11,6 +11,13 @@ public sealed partial class WGLatticeFieldComponent : Component
     [DataField, AutoNetworkedField]
     public ProtoId<WGLatticeProfilePrototype> Profile = "WGDefault";
 
+    /// <summary>
+    /// The anchors hold their fire on this map: no hunting, no lances, no heavier defences and no burning beams. The hex,
+    /// the walls and the Drift work as ever. For admins (by VV) and for tests of the rest of the Lattice.
+    /// </summary>
+    [DataField, ViewVariables(VVAccess.ReadWrite)]
+    public bool Disarmed;
+
     /// <summary>Inner edge of each band for the intact Lattice, in metres from the centre; the first is 0.</summary>
     [DataField, AutoNetworkedField]
     public List<float> Edges = new();

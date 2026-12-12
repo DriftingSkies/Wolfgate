@@ -354,6 +354,9 @@ public sealed partial class WGPyramidMissileComponent : Component
     /// <summary>Shields it has already passed: a field that let it through once is not asked again.</summary>
     public readonly HashSet<EntityUid> Passed = new();
 
+    /// <summary>Grids it flies straight through, shield and hull, such as whatever launched it.</summary>
+    public readonly HashSet<EntityUid> Spared = new();
+
     // Copied from its Pyramid at launch, so it flies on if the Pyramid is gone.
 
     public float Speed;
@@ -367,4 +370,14 @@ public sealed partial class WGPyramidMissileComponent : Component
     public float Drift;
     public float Reach;
     public SoundSpecifier? Shear;
+}
+
+/// <summary>
+/// Raised on a missile flown by the Pyramid system as it ends, on a hull, on a shield or burnt out. Handle it to draw the
+/// end yourself in place of the Pyramid's rupture.
+/// </summary>
+[ByRefEvent]
+public record struct WGPyramidMissileEndedEvent(Robust.Shared.Map.MapId Map, System.Numerics.Vector2 At, Content.Shared._WG.Pyramid.WGPyramidRupture Kind)
+{
+    public bool Handled;
 }
