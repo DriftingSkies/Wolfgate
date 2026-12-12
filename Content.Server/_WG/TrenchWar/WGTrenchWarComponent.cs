@@ -105,6 +105,10 @@ public sealed partial class WGTrenchWarComponent : Component
     [DataField]
     public float ShellMax = 38f;
 
+    /// <summary>No shell of a raid's barrage lands nearer a player than this, in tiles.</summary>
+    [DataField]
+    public float BarrageClear = 4f;
+
     /// <summary>No squad is brought up nearer a player than this, in sight or not.</summary>
     [DataField]
     public float Near = 14f;

@@ -9,8 +9,8 @@ alert, and the hold lapses three seconds after it leaves the flag.
 
 A flag is raised while a conscious member of its own side carries it, or while it stands planted. Using it in hand
 plants it at the bearer's feet after two seconds, on any grid, and a flag set down that way takes a 20 second
-cooldown before it steadies anyone, so planting is a decision and not a way to free the hands for a moment. Lying
-dropped it does nothing, and anyone may pick it up, so a flag taken by the other side is silenced until its own side
+cooldown before it steadies anyone, so planting is a decision and not a way to free the hands for a moment. Shut into a crate or dragged
+away it is no longer planted. Lying dropped it does nothing, and anyone may pick it up, so a flag taken by the other side is silenced until its own side
 gets it back. Its side in range is told when the colours go up and when they fall. Nothing issues the flags yet;
 spawn them by ID.
 

@@ -11,8 +11,10 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
+using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -57,6 +59,8 @@ public sealed partial class WGBattleFlagSystem : EntitySystem
         SubscribeLocalEvent<WGBattleFlagComponent, WGBattleFlagPlantDoAfterEvent>(OnPlantDoAfter);
         SubscribeLocalEvent<WGBattleFlagComponent, GotEquippedHandEvent>(OnPickedUp);
         SubscribeLocalEvent<WGBattleFlagComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<WGBattleFlagComponent, EntGotInsertedIntoContainerMessage>(OnInserted);
+        SubscribeLocalEvent<WGBattleFlagComponent, PullStartedMessage>(OnPulled);
     }
 
     public override void Update(float frameTime)
@@ -124,8 +128,12 @@ public sealed partial class WGBattleFlagSystem : EntitySystem
         if (!Resolve(flag, ref flag.Comp1, ref flag.Comp2, false))
             return false;
 
+        // Planted, it stands on the ground itself: not shut in a crate, nor carried in anything.
         if (flag.Comp1.Planted)
-            return _timing.CurTime >= flag.Comp1.ActiveAt;
+        {
+            return _timing.CurTime >= flag.Comp1.ActiveAt
+                   && (flag.Comp2.ParentUid == flag.Comp2.GridUid || flag.Comp2.ParentUid == flag.Comp2.MapUid);
+        }
 
         var bearer = flag.Comp2.ParentUid;
         return TryComp<HandsComponent>(bearer, out var hands)
@@ -237,6 +245,20 @@ public sealed partial class WGBattleFlagSystem : EntitySystem
     private void OnPickedUp(EntityUid uid, WGBattleFlagComponent flag, GotEquippedHandEvent args)
     {
         if (flag.Planted)
+            SetPlanted((uid, flag), false);
+    }
+
+    /// <summary>A planted flag shut into anything is no longer planted.</summary>
+    private void OnInserted(EntityUid uid, WGBattleFlagComponent flag, EntGotInsertedIntoContainerMessage args)
+    {
+        if (flag.Planted)
+            SetPlanted((uid, flag), false);
+    }
+
+    /// <summary>Nor is one that is dragged out of the ground.</summary>
+    private void OnPulled(EntityUid uid, WGBattleFlagComponent flag, PullStartedMessage args)
+    {
+        if (flag.Planted && args.PulledUid == uid)
             SetPlanted((uid, flag), false);
     }
 

@@ -522,7 +522,8 @@ public sealed partial class WGRestSystem
         foreach (var grid in _inside)
         {
             if (!HasComp<ShuttleComponent>(grid) || HasComp<FTLComponent>(grid) || InGrace(grid, now)
-                || (_transform.GetWorldPosition(grid) - at.Position).Length() > radius + grid.Comp.LocalAABB.Size.Length() / 2f)
+                || (Vector2.Transform(grid.Comp.LocalAABB.Center, _transform.GetWorldMatrix(grid)) - at.Position).Length()
+                > radius + grid.Comp.LocalAABB.Size.Length() / 2f)
                 continue;
 
             var held = rift.Comp1.Holding.GetValueOrDefault(grid) + elapsed;

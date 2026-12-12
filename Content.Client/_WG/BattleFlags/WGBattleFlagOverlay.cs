@@ -35,6 +35,9 @@ public sealed class WGBattleFlagOverlay : Overlay
     public WGBattleFlagOverlay(Dictionary<EntityUid, FlagCloth> cloths)
     {
         _cloths = cloths;
+        // Drawn after everything up to the mobs: with no depth of its own an overlay goes down first, under every
+        // machine and body in view.
+        ZIndex = (int) Content.Shared.DrawDepth.DrawDepth.OverMobs;
     }
 
     protected override void Draw(in OverlayDrawArgs args)

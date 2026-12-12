@@ -71,6 +71,9 @@ public sealed partial class WGSquadComponent : Component
     /// <summary>How many men it set out with: losses are counted against this.</summary>
     public int Strength;
 
+    /// <summary>The losses it had taken when it last broke off: it breaks again only on the same share of who was left.</summary>
+    public int BrokeAt;
+
     /// <summary>The share of its strength it can lose before it breaks off, from 0 to 1.</summary>
     [DataField]
     public float Nerve = 0.6f;

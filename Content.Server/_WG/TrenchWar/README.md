@@ -58,7 +58,8 @@ man who has fallen:
   trench for 100 s, then goes home to its support line and back up to its steps.
 - A squad that breaks off under fire rests in its support line for about a minute and goes back up. A squad that is
   wiped out is replaced.
-- Stray shells land in no-man's-land within earshot, never within seven tiles of a player.
+- Stray shells land in no-man's-land within earshot, never within seven tiles of a player. A barrage's shells fall on
+  the trench being raided, but one due within `barrageClear` (4 tiles) of a player doesn't land.
 - Squads with no player within 85 tiles are taken off the field; an empty world costs nothing.
 
 **Taking a side** (`WGTrenchBrassard.cs`). Each squad leader wears his army's brassard at the neck. Worn by anyone

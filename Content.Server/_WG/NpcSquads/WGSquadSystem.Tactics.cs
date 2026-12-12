@@ -53,9 +53,11 @@ public sealed partial class WGSquadSystem
 
         // Enough of them down, with the enemy still at it: break off.
         var lost = comp.Strength - men.Count;
-        if (comp.Order != WGSquadOrder.Withdraw && comp.Strength > 1 && fighting
-            && lost >= MathF.Ceiling(comp.Strength * comp.Nerve))
+        var left = comp.Strength - comp.BrokeAt;
+        if (comp.Order != WGSquadOrder.Withdraw && comp.Strength > 1 && fighting && left > 0
+            && lost - comp.BrokeAt >= MathF.Ceiling(left * comp.Nerve))
         {
+            comp.BrokeAt = lost;
             comp.Order = WGSquadOrder.Withdraw;
             SetPosture(squad, WGSquadPosture.Withdrawing);
             Bark(squad, comp.Leader, "fallback", true, ("down", lost), ("up", men.Count));

@@ -336,8 +336,8 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
             if (entry.Side != side || entry.Pending <= 0 || !TryComp<WGSquadComponent>(entry.Squad, out var squad))
                 continue;
 
-            forming = true;
-            // Someone has come in sight of where it gathers: the rest come up elsewhere, or wait.
+            // Someone has come in sight of where it gathers: the rest come up elsewhere, or wait. A squad left
+            // waiting doesn't hold up the rest of its side.
             if (Seen(ground, war, WorldOf(ground, front, entry.Muster)))
             {
                 if (Muster(ground, war, front, works, entry.Home) is not { } elsewhere)
@@ -345,6 +345,8 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
 
                 entry.Muster = elsewhere;
             }
+
+            forming = true;
 
             for (var i = 0; i < 2 && entry.Pending > 0; i++, entry.Pending--)
             {
@@ -669,12 +671,17 @@ public sealed partial class WGTrenchWarSystem : EntitySystem
     /// <summary>Lands whatever shells are due: a barrage's, and now and then a stray one into no-man's-land.</summary>
     private void Shell(EntityUid ground, WGTrenchWarComponent war, WGTrenchFrontComponent front, TimeSpan now)
     {
+        if (war.Barrage.Count > 0)
+            Players(ground);
+
         for (var i = war.Barrage.Count - 1; i >= 0; i--)
         {
             if (now < war.Barrage[i].At)
                 continue;
 
-            Burst(ground, front, war.Barrage[i].Cell, 55f);
+            // A barrage falls on the trench, not on a player's head: a shell that close is a dud.
+            if (NearestPlayer(WorldOf(ground, front, war.Barrage[i].Cell)) >= war.BarrageClear)
+                Burst(ground, front, war.Barrage[i].Cell, 55f);
             war.Barrage.RemoveAt(i);
         }
 
