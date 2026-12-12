@@ -2,15 +2,11 @@ using Robust.Shared.Audio;
 
 namespace Content.Shared._WG.Lattice;
 
-/// <summary>
-/// The tuning for an anchor station's heavier defences, on its Lattice profile: the stillness field, the Hymnbreaker, the
-/// live beams, sympathetic fire, painted strikes, the glyph swarm, rejection, reality waves, a holding core, flickering
-/// drones and rallied crews. Each is answered only against a ship the station is fighting.
-/// </summary>
+/// <summary>The tuning for an anchor station's heavier defences, on its Lattice profile.</summary>
 [DataDefinition]
 public sealed partial class WGLatticeArmoury
 {
-    /// <summary>How near a ship the station is fighting must be for the stillness field to hold it, in metres.</summary>
+    /// <summary>How near a foe must be for the stillness field to hold it, in metres.</summary>
     [DataField]
     public float StillnessRange = 800f;
 
@@ -80,7 +76,7 @@ public sealed partial class WGLatticeArmoury
     [DataField]
     public float BeamMaxTile = 15f;
 
-    /// <summary>Whether an anchor's two neighbours on the ring fire on its target too, while it is in their reach.</summary>
+    /// <summary>Whether an anchor's two neighbours on the ring fire on its target too.</summary>
     [DataField]
     public bool Sympathy = true;
 
@@ -142,7 +138,7 @@ public sealed partial class WGLatticeArmoury
     [DataField]
     public float SwarmLife = 14f;
 
-    /// <summary>Heat each glyph missile costs a raised shield. They are for shields: on a hull they barely mark it.</summary>
+    /// <summary>Heat each glyph missile costs a raised shield.</summary>
     [DataField]
     public float SwarmShieldDamage = 3000f;
 
@@ -196,7 +192,7 @@ public sealed partial class WGLatticeArmoury
     [DataField]
     public float MendAfter = 30f;
 
-    /// <summary>Damage the core takes each time it is knocked loose and sets itself back down, instead of being lost.</summary>
+    /// <summary>Damage the core takes each time it is knocked loose and sets itself back down.</summary>
     [DataField]
     public float CoreLooseDamage = 3000f;
 
@@ -204,11 +200,9 @@ public sealed partial class WGLatticeArmoury
     [DataField]
     public float DroneFlicker = 150f;
 
-    /// <summary>How far an anchor's call reaches NPC crews, who turn on whoever it is fighting, in metres.</summary>
+    /// <summary>How far an anchor's call reaches NPC crews, in metres.</summary>
     [DataField]
     public float RallyRange = 1500f;
-
-    // The sounds, all made by Tools/_WG/Lattice/wrath_sounds.py from sounds already in the game.
 
     /// <summary>The painted strike's charge, as long as its marks take to close in.</summary>
     [DataField]

@@ -97,7 +97,7 @@ public sealed partial class WGLatticeProfilePrototype : IPrototype
     [DataField]
     public float DefenceRange = 3000f;
 
-    /// <summary>How near a crewed ship carrying a Monolith Scion may come before the station's lances open on it unprovoked, in metres.</summary>
+    /// <summary>How near a Monolith carrier may come before the lances open on it unprovoked, in metres.</summary>
     [DataField]
     public float ScionRange = 1500f;
 

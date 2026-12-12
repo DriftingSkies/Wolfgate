@@ -30,7 +30,7 @@ public sealed partial class WGWardComponent : Component
     [ViewVariables]
     public TimeSpan Next;
 
-    /// <summary>Cracks a breaking gun (<see cref="WGWardBreakerComponent"/>) has put in the field; at the limit it shatters.</summary>
+    /// <summary>Cracks from breaking guns (<see cref="WGWardBreakerComponent"/>); at the limit it shatters.</summary>
     [ViewVariables]
     public float Fracture;
 
@@ -42,7 +42,7 @@ public sealed partial class WGWardComponent : Component
     [DataField]
     public float RootedFractureLimit = 250f;
 
-    /// <summary>Cracks the field closes a second once no breaking gun has hit it for <see cref="FractureQuiet"/>.</summary>
+    /// <summary>Cracks closed a second once quiet for <see cref="FractureQuiet"/>.</summary>
     [DataField]
     public float FractureMend = 4f;
 

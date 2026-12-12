@@ -35,10 +35,7 @@ internal static class WGLatticeDraw
         }
     }
 
-    /// <summary>
-    /// The anchor's own glyph, as the Lattice's status display draws an anchor: a ring round a pulsing core, with a
-    /// halo that breathes out from it.
-    /// </summary>
+    /// <summary>The anchor glyph from the status display: a ring round a pulsing core with a breathing halo.</summary>
     public static void AnchorGlyph(DrawingHandleWorld handle, Vector2 centre, float radius, float glow, float width, Color colour)
     {
         Polygon(handle, centre, radius, 40, 0f, width, colour);
@@ -47,13 +44,7 @@ internal static class WGLatticeDraw
     }
 }
 
-/// <summary>
-/// The Lattice's fire drawn in light. Lances and rifts are quads of <c>lattice_lance.swsl</c>, all drawn at once with
-/// what tells them apart in their vertices, so one shader serves every one of them. The rest is geometry: tethers that
-/// hum in standing waves from the core to every mark, the anchor's glyph at the heart of each mark, spiral arms
-/// unwinding from where a lance lands, hexagon shockwaves and motes of light. The Marker glyphs round the marks and
-/// flung out where fire lands are drawn on screen by <see cref="WGLatticeScriptOverlay"/>.
-/// </summary>
+/// <summary>Draws the Lattice's lances, tethers, marks, spirals, shockwaves and motes.</summary>
 public sealed class WGLatticeWrathOverlay : Overlay
 {
     [Dependency] private IGameTiming _timing = default!;
@@ -134,7 +125,7 @@ public sealed class WGLatticeWrathOverlay : Overlay
         handle.UseShader(null);
     }
 
-    /// <summary>Two triangles from one point to another. UV is metres along and -1 to 1 across; UV2 is the fade and the kind with a seed.</summary>
+    /// <summary>A lance quad: UV is metres along and -1 to 1 across; UV2 is the fade and the kind plus a seed.</summary>
     private void AddQuad(Vector2 from, Vector2 to, float width, float fade, float kind, float seed)
     {
         var delta = to - from;
@@ -168,10 +159,7 @@ public sealed class WGLatticeWrathOverlay : Overlay
 
     #region Spirals
 
-    /// <summary>
-    /// Where a lance lands, arms of light unwind outward as logarithmic spirals and turn as they go, the way nothing that
-    /// burns or breaks ever moves.
-    /// </summary>
+    /// <summary>Arms of light that unwind as logarithmic spirals where a lance lands.</summary>
     private void DrawSpirals(DrawingHandleWorld handle, MapId map, TimeSpan now, float time, bool still)
     {
         foreach (var lance in _system.Lances)
@@ -203,7 +191,7 @@ public sealed class WGLatticeWrathOverlay : Overlay
                     for (var step = 1; step <= steps; step++)
                     {
                         var s = step / (float) steps * reach;
-                        // r = a·e^(bθ): it widens as it turns.
+                        // r = a·e^(bθ)
                         var radius = size * 0.12f * MathF.Exp(2.1f * s);
                         var angle = start + s * 3.2f;
                         var point = to + new Angle(angle).ToVec() * radius;
@@ -220,10 +208,7 @@ public sealed class WGLatticeWrathOverlay : Overlay
 
     #region Tethers
 
-    /// <summary>
-    /// Strings from the core to every mark, humming in standing waves: loose and low at first, climbing through their
-    /// harmonics as the charge builds, then drawn taut and white just before the strike.
-    /// </summary>
+    /// <summary>Standing-wave strings from the core to each mark, climbing harmonics as the charge builds.</summary>
     private void DrawTethers(DrawingHandleWorld handle, MapId map, TimeSpan now, float time, bool still)
     {
         var transforms = _entities.System<SharedTransformSystem>();
@@ -257,10 +242,8 @@ public sealed class WGLatticeWrathOverlay : Overlay
             var hum = 7f + 26f * charge;
             var strands = mark.Heavy ? 5 : 3;
 
-            // A soft glow under the strings, so they carry weight across the dark.
             WGLatticeDraw.Line(handle, from, to, (0.9f + 1.4f * charge) * heavy, WGLatticeWrathSystem.Violet.WithAlpha((0.05f + 0.12f * charge) * appear));
 
-            // Where a standing wave holds still, its nodes burn: bright points that pulse with the hum.
             for (var node = 1; node < harmonic; node++)
             {
                 var point = from + along * (node / (float) harmonic);
@@ -292,10 +275,7 @@ public sealed class WGLatticeWrathOverlay : Overlay
         }
     }
 
-    /// <summary>
-    /// The anchor's glyph at the heart of the mark, opening out as it appears, then closing and pulsing faster as it
-    /// charges, with a thin ring where its Marker glyphs are written (by <see cref="WGLatticeScriptOverlay"/>).
-    /// </summary>
+    /// <summary>The anchor glyph at a mark's heart, opening as it appears and closing as it charges.</summary>
     private static void DrawReticle(DrawingHandleWorld handle, Vector2 at, float charge, float heavy, float age, float appear,
         float time, bool still)
     {
@@ -309,7 +289,7 @@ public sealed class WGLatticeWrathOverlay : Overlay
     /// <summary>How long a mark takes to open out when it is painted, in seconds.</summary>
     public const float AppearSeconds = 0.35f;
 
-    /// <summary>The radius of a mark's glyph: it opens out as it appears, then draws in on its point as it charges.</summary>
+    /// <summary>A mark's glyph radius: opening as it appears, closing as it charges.</summary>
     public static float MarkRadius(float charge, float heavy, float age)
     {
         var open = Math.Clamp(age / AppearSeconds, 0f, 1f);
@@ -333,14 +313,12 @@ public sealed class WGLatticeWrathOverlay : Overlay
             if (u is < 0f or >= 1f)
                 continue;
 
-            // Out fast, then slowing; thinning, turning and fading as it goes.
             var grown = 1f - (1f - u) * (1f - u) * (1f - u);
             var fade = (1f - u) * (1f - u);
             var turn = (at.X + at.Y) * 0.1f + u * 0.9f;
             WGLatticeDraw.Polygon(handle, at, size * grown, 6, turn, 0.15f + 1.2f * fade, WGLatticeWrathSystem.Iris(u + turn, 0.8f * fade));
             WGLatticeDraw.Polygon(handle, at, size * grown * 0.8f, 6, turn + MathF.PI / 6f, 0.1f + 0.5f * fade,
                 WGLatticeWrathSystem.Pale.WithAlpha(0.6f * fade));
-            // The anchor's glyph flashes at the heart as it opens.
             if (u < 0.3f)
                 WGLatticeDraw.AnchorGlyph(handle, at, size * 0.18f, 1f - u / 0.3f, 0.3f, Color.White.WithAlpha((0.3f - u) / 0.3f));
         }
@@ -359,7 +337,6 @@ public sealed class WGLatticeWrathOverlay : Overlay
 
             var u = mote.Age / mote.Life;
             var hang = mote.Kind == WGLatticeWrathSystem.MoteKind.Hang;
-            // A soft bloom with a hard bright diamond at its heart.
             var alpha = MathF.Sin(MathF.PI * MathF.Min(1f, u * 1.2f)) * (hang ? 0.7f : 1f);
             var size = mote.Size * (hang ? 1f - 0.6f * u : 1f);
             var colour = WGLatticeWrathSystem.Iris(mote.Hue + u * 0.5f);

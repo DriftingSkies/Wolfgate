@@ -279,7 +279,7 @@ public sealed class WGLatticeStationTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A few stray hits are forgiven; past the limit the station turns its lances on the attacker, shield up or not.</summary>
+    /// <summary>Stray hits are forgiven; past the limit the lances answer, shield up or not.</summary>
     [Test]
     public async Task StationsAnswerAttacks()
     {
@@ -333,7 +333,7 @@ public sealed class WGLatticeStationTest
             Assert.That(comp.NextAlert, Is.LessThanOrEqualTo(timing.CurTime), "nine hits already raised the alarm.");
         });
 
-        // Nine stray hits on a standing shield are forgiven.
+        // Nine stray hits are forgiven.
         await pair.RunSeconds(3f);
         await server.WaitAssertion(() =>
         {
@@ -345,8 +345,7 @@ public sealed class WGLatticeStationTest
             Assert.That(comp.NextAlert, Is.GreaterThan(timing.CurTime), "ten hits didn't say the station is under fire.");
         });
 
-        // The tenth is not: the lances answer though the shield still holds. The explosive lances can wreck the one-tile
-        // attacker within seconds, which ends the fight, so watch for it, up to 30 s on a slow runner.
+        // The tenth is answered, shield up. The lances can end the fight fast, so poll for it.
         var engaged = false;
         var fired = false;
         for (var i = 0; i < 120 && !(engaged && fired); i++)
@@ -434,7 +433,7 @@ public sealed class WGLatticeStationTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A crewed ship carrying a Scion is fired on as soon as it comes in reach, unprovoked; the same ship without one is left be.</summary>
+    /// <summary>A crewed Scion ship in reach is fired on unprovoked; the same ship without one is left be.</summary>
     [Test]
     public async Task StationsHuntShipsCarryingAScion()
     {
@@ -478,7 +477,7 @@ public sealed class WGLatticeStationTest
             entities.RemoveComponent<Content.Server._WG.Remade.Director.WGRemadeDirectorComponent>(scion);
         });
 
-        // The lances can wreck the one-room ship within seconds, so watch for the first volley.
+        // The lances can end the fight fast, so poll for the first volley.
         var hunted = false;
         var fired = false;
         for (var i = 0; i < 40 && !(hunted && fired); i++)

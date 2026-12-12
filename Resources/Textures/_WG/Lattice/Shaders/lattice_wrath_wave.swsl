@@ -16,9 +16,7 @@ uniform highp float width;
 // Reduced motion: the front still glows, but space doesn't shift or split.
 uniform bool still;
 
-// An anchor's reality wave. It does not spread as a circle: its front is a hexagon, the lattice's own shape, turning a
-// little as it goes. Where it passes, space is refracted as through a crystal of the lattice, its colours part, and the
-// front burns in thin-film colours.
+// A hexagonal wavefront that refracts space and burns in thin-film colours.
 
 highp float hash1(highp vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -26,7 +24,7 @@ highp float hash1(highp vec2 p) {
     return fract(p.x * p.y);
 }
 
-// How far a point is from the nearest edge of a hexagon lattice whose cells are a given size: 0 on an edge.
+// Distance to the nearest hex cell edge; 0 on an edge.
 highp float hexEdge(highp vec2 p, highp float size) {
     p = p / size;
     highp vec2 r = vec2(1.0, 1.7320508);
@@ -42,7 +40,7 @@ highp vec3 iris(highp float x) {
     return vec3(0.60, 0.30, 0.92) + vec3(0.32, 0.24, 0.10) * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + x));
 }
 
-// Distance from a centre measured in hexagons: constant along a flat-sided hexagon.
+// Hexagonal distance: constant along a flat-sided hexagon.
 highp float hexNorm(highp vec2 p, highp float turn) {
     highp float c = cos(turn);
     highp float s = sin(turn);
@@ -82,7 +80,7 @@ void fragment() {
         discard;
     }
 
-    // Space refracted outward through the front, the lattice's cells each bending it their own way.
+    // Refraction, each lattice cell bending its own way.
     highp vec2 cell = vec2(hash1(floor(world / 3.0)), hash1(floor(world / 3.0) + 7.0)) - 0.5;
     highp vec2 displacement = still ? vec2(0.0) : (push * 4.0 + cell * lattice * 2.0);
     highp vec2 pixels = worldToScreenX * displacement.x + worldToScreenY * displacement.y;

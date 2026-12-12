@@ -9,12 +9,7 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.Lattice;
 
-/// <summary>
-/// The anchor's aimed fire, after the Pyramid's barrage. A painted strike puts marks on the target's hull, fixed in space,
-/// one under someone aboard where it can; tethers reach out from the core while they close in, and then each mark is
-/// struck. A ship that moves off its marks in time is missed. The Hymnbreaker is the slow heavy shot: one mark that follows
-/// the hull, at a Scion ship or a large hostile ship within its long reach, and a raised shield pays for it first.
-/// </summary>
+/// <summary>The anchor's aimed fire: painted strikes and the Hymnbreaker.</summary>
 public sealed partial class WGLatticeSystem
 {
     #region Painted strikes
@@ -52,7 +47,7 @@ public sealed partial class WGLatticeSystem
         PlayAround(_transform.GetMapCoordinates(target), armoury.StrikeChargeSound, 350f, 6f);
     }
 
-    /// <summary>Strikes every mark once the charge is done; whatever hull of the target still lies under it is hit.</summary>
+    /// <summary>Strikes each mark once charged, hitting whatever of the target still lies under it.</summary>
     private void UpdateStrikes(EntityUid station, WGLatticeAnchorStationComponent comp, TransformComponent xform,
         WGLatticeArmoury armoury, TimeSpan now)
     {
@@ -73,7 +68,7 @@ public sealed partial class WGLatticeSystem
                 continue;
 
             to.Add(at.Position);
-            // Only the target is struck: a mark it has moved off, or one another ship has drifted under, hits nothing.
+            // Only the target's hull under a mark is struck.
             if (comp.StrikeTarget is not { } target || !_maps.TryFindGridAt(at, out var hull, out _) || hull != target)
                 continue;
 
@@ -117,7 +112,7 @@ public sealed partial class WGLatticeSystem
 
     #region Hymnbreaker
 
-    /// <summary>Marks the Hymnbreaker's next target once it is ready, and fires once the mark has charged.</summary>
+    /// <summary>Marks the Hymnbreaker's next target, and fires once the mark has charged.</summary>
     private void UpdateHymn(EntityUid station, WGLatticeAnchorStationComponent comp, TransformComponent xform,
         WGLatticeProfilePrototype profile, TimeSpan now)
     {
@@ -137,7 +132,7 @@ public sealed partial class WGLatticeSystem
         comp.NextHymn = now + TimeSpan.FromSeconds(armoury.HymnEvery + armoury.HymnCharge);
         comp.HymnAt = now + TimeSpan.FromSeconds(armoury.HymnCharge);
         comp.HymnTarget = target;
-        // It follows the hull: there is no stepping out from under this one, only a shield to take it.
+        // It follows the hull: only a shield stops it.
         var mark = SpawnMark(comp, _transform.GetMapCoordinates(target), armoury.HymnCharge, true);
         _transform.SetCoordinates(mark, HullPoint((target, grid)));
         comp.HymnMark = mark;
@@ -145,10 +140,7 @@ public sealed partial class WGLatticeSystem
         PlayAround(_transform.GetMapCoordinates(target), armoury.HymnChargeSound, 500f, 8f);
     }
 
-    /// <summary>
-    /// The Hymnbreaker's choice: the nearest ship carrying a piece of a Monolith in reach, crewed or not, else the largest
-    /// ship the Lattice is fighting in reach that is big enough to be worth it.
-    /// </summary>
+    /// <summary>The Hymnbreaker's target: the nearest Monolith carrier, else the largest worthwhile foe.</summary>
     private EntityUid? HymnTarget(WGLatticeAnchorStationComponent comp, TransformComponent xform, WGLatticeArmoury armoury)
     {
         EntityUid? best = null;

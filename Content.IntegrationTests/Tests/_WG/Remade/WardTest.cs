@@ -276,7 +276,7 @@ public sealed class WardTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Raises a shield hit on a grid as if fired by a weapon, the way an absorbed round reports it.</summary>
+    /// <summary>Raises a shield hit on a grid as if fired by a weapon.</summary>
     private static void Hit(IEntityManager entMan, EntityUid grid, EntityUid attacker, EntityUid weapon, int times)
     {
         for (var i = 0; i < times; i++)

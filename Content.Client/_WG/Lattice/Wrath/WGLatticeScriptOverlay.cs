@@ -8,12 +8,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Lattice.Wrath;
 
-/// <summary>
-/// The Lattice's fire written in Marker glyphs (the Shage font, where each capital letter is a glyph), drawn on screen
-/// over the world so they stay sharp. Round every mark a ring of glyphs is written in one by one, each flaring as it
-/// lands, turns and rewrites itself as the charge builds, then locks still and burns white just before the strike.
-/// Where fire lands a burst of glyphs is flung out and fades. Each glyph missile carries a glyph of its own.
-/// </summary>
+/// <summary>Draws the Lattice's Marker glyphs: rings round marks, bursts where fire lands, one per glyph missile.</summary>
 public sealed class WGLatticeScriptOverlay : Overlay
 {
     [Dependency] private IEntityManager _entities = default!;
@@ -57,7 +52,7 @@ public sealed class WGLatticeScriptOverlay : Overlay
         if (pixelsPerTile < 4f)
             return;
 
-        // A glyph about half a tile tall, whatever the zoom.
+        // About half a tile tall at any zoom.
         var scale = Math.Clamp(pixelsPerTile * 0.55f / FontSize, 0.3f, 5f);
         var handle = args.ScreenHandle;
         var now = _timing.CurTime;
@@ -83,7 +78,6 @@ public sealed class WGLatticeScriptOverlay : Overlay
             var seed = uid.Id * 7;
             for (var i = 0; i < count; i++)
             {
-                // Written in one by one round the ring, each flaring as it lands.
                 var written = age - WriteIn * i / count;
                 if (written < 0f)
                     continue;
@@ -110,7 +104,6 @@ public sealed class WGLatticeScriptOverlay : Overlay
             if (u is < 0f or >= 1f)
                 continue;
 
-            // Flung out fast, slowing, and fading; the glyphs keep rewriting as they go.
             var flung = 1f - (1f - u) * (1f - u);
             var count = Math.Clamp((int) (size * 0.6f), 6, 16);
             for (var i = 0; i < count; i++)

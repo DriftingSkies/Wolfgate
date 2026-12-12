@@ -11,14 +11,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Lattice.Wrath;
 
-/// <summary>
-/// The Lattice at war, on screen, and deliberately unlike the Pyramid's broken-picture glitches: where the Pyramid unmakes,
-/// the Lattice imposes order. Its fire is the braided light of its own beams wound into a helix, its marks are bound to the
-/// core by strings that hum in standing waves, its marks and its fire are written in Marker glyphs round the anchor's own
-/// glyph, and where it lands space bends like light round the black hole and folds into six mirrored wedges. Motes of light move as nothing in this world does: they swirl out and are drawn back, hang
-/// still in the air, or are pulled home towards the anchor. Reduced motion keeps the light and drops the bending,
-/// folding and shaking.
-/// </summary>
+/// <summary>Client effects for the Lattice in combat: lances, tears, rifts, waves, motes and the screen jolt.</summary>
 public sealed class WGLatticeWrathSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
@@ -54,7 +47,7 @@ public sealed class WGLatticeWrathSystem : EntitySystem
         Homing,
     }
 
-    /// <summary>A mote of light. Its path is worked out from its age, so it moves smoothly whatever the frame rate.</summary>
+    /// <summary>A mote of light; its path is worked out from its age.</summary>
     public struct Mote
     {
         public MapId Map;
@@ -89,7 +82,7 @@ public sealed class WGLatticeWrathSystem : EntitySystem
     public readonly List<(MapId Map, Vector2 At, TimeSpan When, float Size)> Rings = new();
     public readonly List<Mote> Motes = new();
 
-    /// <summary>Bursts of Marker glyphs flung out where the Lattice's fire lands: where, when, how far, and a seed for the glyphs.</summary>
+    /// <summary>Bursts of Marker glyphs flung out where the Lattice's fire lands.</summary>
     public readonly List<(MapId Map, Vector2 At, TimeSpan When, float Size, int Seed)> Scripts = new();
 
     /// <summary>How long a burst of script takes to fly out and fade, in seconds.</summary>
@@ -153,7 +146,7 @@ public sealed class WGLatticeWrathSystem : EntitySystem
     /// <summary>How long a lance of this kind stays on screen.</summary>
     public static float LanceLife(WGLatticeLance kind) => kind == WGLatticeLance.Hymn ? WGLatticeWrathMath.HymnSeconds : WGLatticeWrathMath.LanceSeconds;
 
-    /// <summary>Thin-film colours that lean violet, as the shaders draw them: indigo, rose, a pale cold blue, and back.</summary>
+    /// <summary>Thin-film colours leaning violet, matching the shaders.</summary>
     public static Color Iris(float x, float alpha = 1f)
     {
         const float tau = MathF.PI * 2f;
@@ -171,7 +164,6 @@ public sealed class WGLatticeWrathSystem : EntitySystem
         switch (mote.Kind)
         {
             case MoteKind.Hang:
-                // Barely moves: a slow creep, as if time had all but stopped where it hangs.
                 return mote.Origin + new Angle(mote.Angle).ToVec() * mote.Radius * u * 0.15f;
             case MoteKind.Homing:
             {
@@ -182,7 +174,6 @@ public sealed class WGLatticeWrathSystem : EntitySystem
             }
             default:
             {
-                // Out and back again, turning as it goes.
                 var reach = mote.Radius * MathF.Sin(MathF.PI * u);
                 return mote.Origin + new Angle(mote.Angle + mote.Swirl * u).ToVec() * reach;
             }
@@ -207,7 +198,6 @@ public sealed class WGLatticeWrathSystem : EntitySystem
             if (ev.Kind == WGLatticeLance.Hymn)
                 Rings.Add((ev.Map, to, now + TimeSpan.FromSeconds(0.15), ring * 1.6f));
 
-            // Light from what it struck is pulled home along the lance.
             var home = ev.From - to;
             home = home.LengthSquared() > 0.01f ? to + Vector2.Normalize(home) * MathF.Min(home.Length(), ring * 3f) : to;
             Burst(ev.Map, to, motes, ring, home);
@@ -236,7 +226,7 @@ public sealed class WGLatticeWrathSystem : EntitySystem
 
         AddHit(ev.Map, ev.At, now, kind);
         Rings.Add((ev.Map, ev.At, now, ring));
-        // A lance writes its own burst of glyphs where it lands; only a rift or a broken Ward writes one of its own.
+        // Lances write their own bursts; only rifts and broken Wards add one here.
         if (ev.Kind is WGLatticeTear.Rift or WGLatticeTear.Shatter)
         {
             Scripts.Add((ev.Map, ev.At, now, ring * 0.8f, _random.Next(1000)));
@@ -311,7 +301,7 @@ public sealed class WGLatticeWrathSystem : EntitySystem
         UpdateMotes(frameTime);
     }
 
-    /// <summary>Every glyph missile on screen leaves motes hanging in the air behind it, as if time stopped where it passed.</summary>
+    /// <summary>Glyph missiles on screen leave motes hanging behind them.</summary>
     private void UpdateGlyphs(float frameTime)
     {
         _trail += frameTime * (Still ? 20f : 60f);
@@ -356,10 +346,7 @@ public sealed class WGLatticeWrathSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// Motes thrown from a point: most swirl out and are drawn back into it, and with a home given some are pulled
-    /// towards it instead.
-    /// </summary>
+    /// <summary>Throws motes from a point; with a home given, some are pulled towards it.</summary>
     private void Burst(MapId map, Vector2 at, int count, float size, Vector2? home)
     {
         if (Still)

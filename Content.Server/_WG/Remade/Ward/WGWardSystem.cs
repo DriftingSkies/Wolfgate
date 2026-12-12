@@ -93,7 +93,7 @@ public sealed partial class WGWardSystem : EntitySystem
     private void Tick(Entity<WGMonolithComponent> scion, WGWardComponent ward, ShipShieldEmitterComponent emitter, ApcPowerReceiverComponent receiver, TimeSpan now)
     {
         var monolith = scion.Comp;
-        // A shattered field stays down like a barred one, and comes back fresh.
+        // Shattered: down like a barred stone, back fresh.
         var shattered = now < ward.ShatteredUntil;
         var barred = shattered || _monolith.IsBarred(scion);
         var dial = _monolith.GetDial(scion, WGGift.Ward);
@@ -105,7 +105,7 @@ public sealed partial class WGWardSystem : EntitySystem
             receiver.PowerDisabled = true;
             ward.Capacity = 0f;
             ward.Walled = false;
-            // A shattered field is held in overload as well, which drops it and keeps it down whatever the power does.
+            // Overload keeps it down whatever the power does.
             if (shattered)
                 emitter.OverloadAccumulator = MathF.Max(emitter.OverloadAccumulator, (float) (ward.ShatteredUntil - now).TotalSeconds);
             return;
@@ -293,10 +293,7 @@ public sealed partial class WGWardSystem : EntitySystem
         return MathF.Sqrt(offset.X * offset.X / (radii.X * radii.X) + offset.Y * offset.Y / (radii.Y * radii.Y));
     }
 
-    /// <summary>
-    /// Moves something out along the oval's radius to its edge, and takes off the speed it carried into it. Returns that
-    /// speed, or zero if it wasn't moving inwards.
-    /// </summary>
+    /// <summary>Moves something to the oval's edge and removes its speed into it. Returns that speed.</summary>
     private float PushOut(EntityUid uid, TransformComponent xform, PhysicsComponent body, Vector2 deepest, float depth,
         Vector2 centre, Vector2 radii, Matrix3x2 toWorld, Vector2 homeVelocity)
     {

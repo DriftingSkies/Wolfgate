@@ -1,11 +1,7 @@
 light_mode unshaded;
 
-// A lance of the Lattice's light, drawn on a quad: the same braided light as the beams between the anchors, wound into
-// a helix, its light running backwards from what it struck into the anchor that fired it.
-// UV.x runs along the lance in metres from where it leaves; UV.y runs across it, -1 to 1.
-// UV2.x is how much of the lance is left: 1 as it fires, 0 when it is gone.
-// UV2.y holds its kind in the whole part (0 a painted strike, 1 the Hymnbreaker, 2 a live beam's lash, 3 a rift) and a
-// seed in the fraction.
+// A Lattice lance on a quad. UV: metres along, -1 to 1 across. UV2.x: fade, 1 to 0.
+// UV2.y: kind in the whole part (0 strike, 1 Hymnbreaker, 2 lash, 3 rift), seed in the fraction.
 
 const highp vec3 Haze = vec3(0.32, 0.06, 0.62);
 const highp vec3 Core = vec3(0.98, 0.92, 1.00);
@@ -29,7 +25,7 @@ highp float gauss(highp float x, highp float width) {
     return exp(-k * k);
 }
 
-// Thin-film colours that lean violet: indigo, rose, a pale cold blue, and back.
+// Thin-film colours leaning violet.
 highp vec3 iris(highp float x) {
     return vec3(0.60, 0.30, 0.92) + vec3(0.32, 0.24, 0.10) * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + x));
 }
@@ -46,21 +42,20 @@ void fragment() {
     highp float rift = step(2.5, kind);
     highp float count = kind > 1.5 && kind < 2.5 ? 2.0 : (hymn > 0.5 ? 6.0 : 3.0);
 
-    // Soft where it leaves.
     highp float start = smoothstep(0.0, 6.0, u);
 
-    // The current runs from the far end home, so the noise flows towards the start.
+    // Flows towards the start.
     highp float flow = vnoise(vec2(u * 0.05 + t * 2.4 + seed, v * 2.5));
     highp float bend = (flow - 0.5) * 0.25;
 
-    // As it fades it thins and parts into beads that slide apart, rather than flickering out.
+    // Fading: thins and parts into beads.
     highp float width = mix(0.22, 1.0, fade);
     highp float beads = mix(smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(u * 0.8 + t * 7.0 + seed)), 1.0, fade * fade);
     highp float w = v / width;
 
     highp float body = gauss(w + bend, 0.34);
 
-    // Strands wound round the heart of it in a helix that turns as it flows; the near side of each turn is brighter.
+    // Helical strands; the near side of each turn is brighter.
     highp float strands = 0.0;
     highp float tint = 0.0;
     for (int k = 0; k < 6; k++) {
@@ -78,10 +73,9 @@ void fragment() {
         tint += strand * float(k);
     }
 
-    // Knots where the strands cross, beating: the lattice's nodes standing in the light.
+    // Knots where the strands cross.
     highp float knots = pow(0.5 + 0.5 * cos(u * 0.32 - seed), 14.0) * gauss(w, 0.45) * (0.6 + 0.4 * sin(t * 11.0 + seed));
 
-    // Fine filaments streaming home inside the body.
     highp float ridge = 1.0 - abs(vnoise(vec2(u * 0.08 + t * 4.0, w * 7.0 + seed)) * 2.0 - 1.0);
     highp float filaments = pow(ridge, 6.0) * gauss(w, 0.4);
 

@@ -42,8 +42,7 @@ public sealed class WGLatticeHexTest
             // Lost anchors let go at once here; the fade has its own test.
             config.SetCVar(WGLatticeEndgameCVars.AnchorFade, 0f);
             lattice.Setup(map.MapUid);
-            // The anchors fire on any hull carrying a Monolith, and their beams burn one beside them, which would break up
-            // this test's one-tile carriers; this test is about the hex, so they hold their fire.
+            // The anchors would fire on this test's Monolith carriers; this test is about the hex.
             entities.GetComponent<WGLatticeFieldComponent>(map.MapUid).Disarmed = true;
         });
         await pair.RunSeconds(2f);

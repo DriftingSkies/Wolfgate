@@ -5,7 +5,7 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Lattice;
 
-/// <summary>A painted strike's or the Hymnbreaker's mark on a hull; the client draws tethers to it from the anchor core.</summary>
+/// <summary>A painted strike's or the Hymnbreaker's mark; the client tethers it to the anchor core.</summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class WGLatticeMarkComponent : Component
 {
@@ -44,7 +44,7 @@ public enum WGLatticeLance : byte
     Lash,
 }
 
-/// <summary>Lances of light from an anchor (or a beam) into points of space, for every screen on the map.</summary>
+/// <summary>Lances of light from an anchor or a beam into points of space.</summary>
 [Serializable, NetSerializable]
 public sealed class WGLatticeLanceEvent(MapId map, Vector2 from, List<Vector2> to, WGLatticeLance kind) : EntityEventArgs
 {
@@ -64,7 +64,7 @@ public enum WGLatticeTear : byte
     /// <summary>A lance or glyph was stopped by a shield.</summary>
     Shield,
 
-    /// <summary>Something was torn out of place here, or set down here: a rejected ship, the anchor's drones.</summary>
+    /// <summary>Something torn out of place or set down here: a rejected ship, the anchor's drones.</summary>
     Rift,
 
     /// <summary>A Scion's Ward broke under the anchor's fire.</summary>
@@ -80,7 +80,7 @@ public sealed class WGLatticeTearEvent(MapId map, Vector2 at, WGLatticeTear kind
     public readonly WGLatticeTear Kind = kind;
 }
 
-/// <summary>A ship torn out of place by an anchor and set down elsewhere: a rift between the two points.</summary>
+/// <summary>A ship thrown out by an anchor: a rift between the two points.</summary>
 [Serializable, NetSerializable]
 public sealed class WGLatticeRejectEvent(MapId map, Vector2 from, Vector2 to) : EntityEventArgs
 {

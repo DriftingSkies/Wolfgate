@@ -94,10 +94,10 @@
   - type: StaticPrice
     price: 0
   - type: WGLatticeDefenceWeapon
-  # Each bolt that strikes a Scion's Ward cracks it; about a hundred shatter it, two hundred and fifty once rooted.
+  # Each bolt on a Scion's Ward is one crack.
   - type: WGWardBreaker
     fracture: 1
-  # Alien work: firing barely warms the station, so its guns never hold fire for heat, shield or no shield.
+  # Barely heats the station, so the lances never hold fire for heat.
   - type: WGShipGunHeat
     heatPerShot: 0.5
 
@@ -178,7 +178,7 @@
     energy: 1.2
     color: "#b040e0"
 
-# A painted strike's or the Hymnbreaker's mark: the Pyramid's reticle burnt violet. Clients draw tethers to it from the core.
+# A painted strike's or the Hymnbreaker's mark.
 - type: entity
   id: WGLatticeMark
   categories: [ HideSpawnMenu ]
@@ -198,8 +198,7 @@
   - type: TimedDespawn
     lifetime: 9
 
-# A glyph missile of an anchor's swarm. The Pyramid's system flies it (WGPyramidMissile); it has no body for guns to hit.
-# It costs a shield dear and barely marks a hull.
+# A glyph missile, flown by the Pyramid's system; guns can't hit it.
 - type: entity
   id: WGLatticeGlyphMissile
   categories: [ HideSpawnMenu ]

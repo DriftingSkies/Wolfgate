@@ -18,8 +18,7 @@
   kind: source
   path: "/Textures/_WG/Lattice/Shaders/tacet_shockwave.swsl"
 
-# The Lattice at war (WGLatticeWrathSystem): tears where its fire lands, its reality waves, its lances and rifts, and the
-# jolt of a close hit.
+# The Lattice's combat effects (WGLatticeWrathSystem).
 - type: shader
   id: WGLatticeTear
   kind: source

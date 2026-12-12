@@ -372,10 +372,7 @@ public sealed partial class WGPyramidMissileComponent : Component
     public SoundSpecifier? Shear;
 }
 
-/// <summary>
-/// Raised on a missile flown by the Pyramid system as it ends, on a hull, on a shield or burnt out. Handle it to draw the
-/// end yourself in place of the Pyramid's rupture.
-/// </summary>
+/// <summary>Raised on a Pyramid-flown missile as it ends; handle it to draw the end yourself.</summary>
 [ByRefEvent]
 public record struct WGPyramidMissileEndedEvent(Robust.Shared.Map.MapId Map, System.Numerics.Vector2 At, Content.Shared._WG.Pyramid.WGPyramidRupture Kind)
 {

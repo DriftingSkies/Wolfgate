@@ -227,9 +227,8 @@ drawn as a Lattice tear through the Pyramid's `WGPyramidMissileEndedEvent`, and 
 station and anything docked at one (`WGPyramidMissileComponent.Spared`). No anchor's fire bursts within 12 m of an anchor
 station, and the live beams don't burn within 150 m of the anchors at their ends. An admin can set `Disarmed` on a map's
 `WGLatticeFieldComponent` (VV) to make its anchors hold all fire; the hex, walls and Drift work as ever. The sounds (`Audio/_WG/Lattice/Wrath`,
-one field each on the armoury) are made by `Tools/_WG/Lattice/wrath_sounds.py` from sounds already in the game,
-distorted smoothly: repitched, stretched, reversed, layered octaves apart, swept and given a diffuse reverb, never
-crushed or echoed.
+one field each on the armoury) are sounds already in the game, distorted smoothly: repitched, stretched, reversed,
+layered octaves apart, swept and given a diffuse reverb.
 
 **Relay anchors.** The autolathe makes a relay anchor flatpack (20 shards of exotic matter). Bolted down with 10 kW,
 on a grid moving under 1 m/s for a minute, a relay holds 0.4 of a primary's strength and pushes anchored space out
@@ -507,7 +506,6 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 ### Tools
 
 - [`Tools/_WG/Lattice/gen_drift_alert.py`](../../../Tools/_WG/Lattice/gen_drift_alert.py)
-- [`Tools/_WG/Lattice/wrath_sounds.py`](../../../Tools/_WG/Lattice/wrath_sounds.py)
 
 ### Docs
 

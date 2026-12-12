@@ -48,7 +48,7 @@ public sealed partial class WGLatticeSystem
     private float _defenceAccumulator;
     private readonly List<EntityUid> _expired = new();
 
-    /// <summary>Margin past Central's circle inside which a Monolith's carrier is left alone, so no fire lands on Central, in metres.</summary>
+    /// <summary>Margin past Central's circle where Monolith carriers are left alone, in metres.</summary>
     private const float CentralClear = 600f;
 
     /// <summary>Grids carrying a piece of a Monolith this pass, and whether each is crewed, once asked.</summary>
@@ -244,12 +244,7 @@ public sealed partial class WGLatticeSystem
         return false;
     }
 
-    /// <summary>
-    /// Every quarter second: forgets quiet attackers and picks each station's target. A Scion ship in reach comes first;
-    /// then, with the shield down or the station struck directly, the nearest attacker still crewed and in reach; then a
-    /// neighbour's target in reach. The first pass against an attacker alerts and calls the drones. Every lance fires on
-    /// the target, and the station's heavier defences (<see cref="UpdateArmoury"/>) work from it.
-    /// </summary>
+    /// <summary>Every quarter second: forgets quiet attackers and picks each station's target.</summary>
     private void UpdateDefence(float frameTime)
     {
         _defenceAccumulator += frameTime;
@@ -280,7 +275,7 @@ public sealed partial class WGLatticeSystem
                 continue;
             }
 
-            // Only a station fighting on its own account asks its neighbours in; one helping out doesn't pass it on.
+            // Only a station fighting for itself rouses its neighbours.
             var own = HuntScions(uid, comp, xform, now) ?? Retaliate(uid, comp, xform, profile, now);
             var target = own ?? Assisting(comp, xform, profile, now);
             comp.Target = target;
@@ -331,15 +326,14 @@ public sealed partial class WGLatticeSystem
         }
     }
 
-    /// <summary>The nearest attacker still crewed and in reach, once the shield is down or the station was struck directly.</summary>
+    /// <summary>The nearest crewed attacker in reach that the station is answering.</summary>
     private EntityUid? Retaliate(EntityUid station, WGLatticeAnchorStationComponent comp, TransformComponent xform,
         WGLatticeProfilePrototype profile, TimeSpan now)
     {
         if (comp.Hostiles.Count == 0)
             return null;
 
-        // With the shield down, or the station struck directly, it fights every attacker; while the shield holds, only
-        // those that have kept firing past the strike limit, so a few stray hits are still forgiven.
+        // Shield down or struck: every attacker. Shield up: only those past the strike limit.
         var angered = now < comp.ProvokedUntil || ShieldDown(station);
         var from = _transform.GetWorldPosition(xform);
         EntityUid? target = null;
@@ -379,7 +373,7 @@ public sealed partial class WGLatticeSystem
         return target;
     }
 
-    /// <summary>A neighbour's target, while the neighbour still fights it and it is in this station's reach and crewed.</summary>
+    /// <summary>A neighbour's target, while it is still fought, crewed and in this station's reach.</summary>
     private EntityUid? Assisting(WGLatticeAnchorStationComponent comp, TransformComponent xform, WGLatticeProfilePrototype profile, TimeSpan now)
     {
         if (comp.Assist is not { } ship || now >= comp.AssistUntil || TerminatingOrDeleted(ship))
@@ -397,10 +391,7 @@ public sealed partial class WGLatticeSystem
         return ship;
     }
 
-    /// <summary>
-    /// Lists the grids that carry a piece of a Monolith: a Scion or Prime, a splinter, or a shard rooted in the deck,
-    /// bolted down or loose aboard. Central and anything at or near it are left out.
-    /// </summary>
+    /// <summary>Lists grids carrying a Scion, Prime, splinter or rooted shard, except at or near Central.</summary>
     private void FindScionShips()
     {
         _scionShips.Clear();
@@ -434,7 +425,7 @@ public sealed partial class WGLatticeSystem
                && Vector2.Distance(_transform.GetWorldPosition(xform), field.CentralCentre) <= field.CentralRadius + CentralClear;
     }
 
-    /// <summary>Whether a Scion ship has anyone alive aboard, asked once a pass however many stations look.</summary>
+    /// <summary>Whether a Monolith carrier has anyone alive aboard, cached for the pass.</summary>
     private bool ScionCrewed(EntityUid ship)
     {
         if (!_scionCrewed.TryGetValue(ship, out var crewed))
@@ -443,10 +434,7 @@ public sealed partial class WGLatticeSystem
         return crewed;
     }
 
-    /// <summary>
-    /// The nearest ship carrying a piece of a Monolith within the profile's <c>ScionRange</c>, crewed or not, fought
-    /// unprovoked. The first sight of a ship alerts the sector and calls the drones. Returns that ship, if any.
-    /// </summary>
+    /// <summary>The nearest Monolith carrier within <c>ScionRange</c>; alerts and calls drones on first sight.</summary>
     private EntityUid? HuntScions(EntityUid station, WGLatticeAnchorStationComponent comp, TransformComponent xform, TimeSpan now)
     {
         EntityUid? target = null;

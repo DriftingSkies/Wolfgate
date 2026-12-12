@@ -7,10 +7,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.Lattice;
 
-/// <summary>
-/// The Lattice's look when it fights: tears in reality where its fire lands, a glyph missile ends or a ship is thrown
-/// out, and a Ward breaks. Clients draw them violet and violent (<c>WGLatticeWrathSystem</c>).
-/// </summary>
+/// <summary>Sends the Lattice's effect events and sounds.</summary>
 public sealed partial class WGLatticeSystem
 {
     private void InitializeWrath()

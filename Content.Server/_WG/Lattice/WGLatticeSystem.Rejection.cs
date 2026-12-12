@@ -12,12 +12,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Lattice;
 
-/// <summary>
-/// How an anchor station holds against being rammed. A ship that hits its hull or its wall faster than the profile's
-/// <c>rejectSpeed</c> is torn out of place and set down <c>rejectDistance</c> farther out from the station. A core knocked loose
-/// sets itself back down on fresh deck at a heavy cost to itself instead of being lost, so a breach needs the core worn
-/// down. Left alone for <c>mendAfter</c>, the core and everything on the station mend.
-/// </summary>
+/// <summary>How an anchor station holds against rams: rejection, a core that holds, and mending.</summary>
 public sealed partial class WGLatticeSystem
 {
     [Dependency] private DamageableSystem _damageable = default!;
@@ -49,7 +44,7 @@ public sealed partial class WGLatticeSystem
             _rejects.Add((args.Grid, args.Other, args.ClosingSpeed));
     }
 
-    /// <summary>Throws back every ship queued since the last tick that came in fast enough. Run outside physics.</summary>
+    /// <summary>Throws back queued ships that came in fast enough, outside physics.</summary>
     private void UpdateRejection()
     {
         if (_rejects.Count == 0)
@@ -70,7 +65,7 @@ public sealed partial class WGLatticeSystem
         _rejects.Clear();
     }
 
-    /// <summary>Tears a ship, and whatever is docked to it, out of place and sets it down back along its path.</summary>
+    /// <summary>Moves a ship and anything docked to it out from the station, with a rift at each end.</summary>
     private void Reject(EntityUid ship, EntityUid station, WGLatticeArmoury armoury)
     {
         if (!TryComp<PhysicsComponent>(ship, out var body) || body.BodyType != BodyType.Dynamic)
@@ -78,7 +73,7 @@ public sealed partial class WGLatticeSystem
 
         var from = _transform.GetMapCoordinates(ship);
         var away = from.Position - _transform.GetWorldPosition(station);
-        // Straight out from the station: by now the wall or the crash has already turned its velocity round.
+        // Away from the station: by now its velocity has already been turned round.
         var back = away.LengthSquared() > 0.01f ? Vector2.Normalize(away) : Vector2.UnitX;
         var shift = back * armoury.RejectDistance;
 
@@ -114,10 +109,7 @@ public sealed partial class WGLatticeSystem
             _rejects.Add((grid, station, into));
     }
 
-    /// <summary>
-    /// A primary core knocked loose is queued to set itself back down on its station. A blown-out tile leaves what stood
-    /// on it loose on the map, so the station is found by its core, not by where the core now is.
-    /// </summary>
+    /// <summary>Queues a loosed primary core to set itself back down on its station.</summary>
     private bool TryHold(Entity<WGLatticeAnchorComponent> ent)
     {
         if (!ent.Comp.Primary || !ent.Comp.Active || StationOf(ent.Owner) is not { } station
@@ -156,7 +148,7 @@ public sealed partial class WGLatticeSystem
             if (xform.Anchored)
                 continue;
 
-            // Only one still within its station's bounds is set back down; one thrown clear is lost.
+            // One thrown clear of its station is lost.
             var at = _transform.GetWorldPosition(xform);
             if (StationOf(core) is not { } station || !TryComp<MapGridComponent>(station, out var grid)
                 || !TryGetProfile(station, out var profile)
@@ -217,7 +209,7 @@ public sealed partial class WGLatticeSystem
         }
     }
 
-    /// <summary>Takes up to an amount of damage off something, spread over what it has. False once it is whole.</summary>
+    /// <summary>Heals up to an amount of damage. False once whole.</summary>
     private bool Mend(EntityUid uid, float amount)
     {
         if (amount <= 0f || !TryComp<DamageableComponent>(uid, out var damageable) || damageable.TotalDamage <= 0)

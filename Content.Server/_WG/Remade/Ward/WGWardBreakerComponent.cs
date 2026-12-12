@@ -1,6 +1,6 @@
 namespace Content.Server._WG.Remade.Ward;
 
-/// <summary>A gun whose hits on a Ward's field crack it, however strong the field; enough cracks shatter it for a while.</summary>
+/// <summary>A gun whose hits crack a Ward's field, however strong; enough cracks shatter it.</summary>
 [RegisterComponent]
 public sealed partial class WGWardBreakerComponent : Component
 {

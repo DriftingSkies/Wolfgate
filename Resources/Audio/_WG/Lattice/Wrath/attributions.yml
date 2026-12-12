@@ -1,5 +1,4 @@
-# All made by Tools/_WG/Lattice/wrath_sounds.py from sounds already in the game: repitched, stretched, reversed, layered,
-# swept and given a diffuse reverb.
+# Sounds already in the game, distorted: repitched, stretched, reversed, layered, swept and given a diffuse reverb.
 - files: ["strike_charge.ogg", "hymn_charge.ogg"]
   license: "CC-BY-SA-3.0"
   copyright: "Paragon-Moon's chrome pyramid laser charge (Audio/_WG/Pyramid), with the tacet burst and drift pulse (Audio/_WG/Lattice, Wolfgate), distorted for Wolfgate"

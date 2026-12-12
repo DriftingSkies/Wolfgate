@@ -217,7 +217,7 @@ public sealed partial class WGLatticeSystem
         if (args.Anchored || TerminatingOrDeleted(ent.Owner) || Transform(ent.Owner).MapUid is not { } map || TerminatingOrDeleted(map))
             return;
 
-        // A core still on its station sets itself back down, at a cost; only one thrown clear is lost.
+        // A core still on its station sets itself back down.
         if (TryHold(ent))
             return;
 
@@ -313,10 +313,7 @@ public sealed partial class WGLatticeSystem
         Strike(args.Grid, args.AttackerGrid, 1f);
     }
 
-    /// <summary>
-    /// Calls out the anchor's drones unless they came out lately. Against an attacker they tear into being beside it, the
-    /// way the Pyramid flickers; with none they come out between the station and a random bearing.
-    /// </summary>
+    /// <summary>Calls out the anchor's drones beside the attacker, unless they came out lately.</summary>
     public void Defend(EntityUid station, EntityUid? attacker)
     {
         if (!TryComp<WGLatticeAnchorStationComponent>(station, out var comp)

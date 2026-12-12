@@ -5,17 +5,14 @@ uniform highp vec2 viewportMin;
 uniform highp vec2 viewportSize;
 uniform highp vec2 worldToScreenX;
 uniform highp vec2 worldToScreenY;
-// Up to twelve tears: where each is, seconds since it opened (negative for none), and what opened it:
-// 0 a hull hit, 1 a shield hit, 2 a rift, 3 a broken Ward, 4 a painted strike, 5 the Hymnbreaker, 6 a live beam's lash.
+// Up to 12 tears: centre, age in seconds (negative for none), and kind:
+// 0 hull, 1 shield, 2 rift, 3 broken Ward, 4 strike, 5 Hymnbreaker, 6 lash.
 uniform highp vec2[12] centres;
 uniform highp float[12] ages;
 uniform highp float[12] kinds;
 uniform bool still;
 
-// Where the Lattice strikes, space does not break, it is put in order. The world bends round the point like light round
-// the black hole, a photon ring burns at the bend, and inside it the picture folds into six mirrored wedges, the
-// lattice's own symmetry, turning slowly. The colours part outward like light through a prism, and a hexagon lattice
-// shows through for a moment in thin-film colours. A rift or a broken Ward also twists space round a dark iris.
+// Lenses space round each point with a photon ring, folds it six ways, splits its colours and burns in a hex lattice.
 
 highp float hash1(highp vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -23,7 +20,7 @@ highp float hash1(highp vec2 p) {
     return fract(p.x * p.y);
 }
 
-// How far a point is from the nearest edge of a hexagon lattice whose cells are a given size: 0 on an edge.
+// Distance to the nearest hex cell edge; 0 on an edge.
 highp float hexEdge(highp vec2 p, highp float size) {
     p = p / size;
     highp vec2 r = vec2(1.0, 1.7320508);
@@ -47,7 +44,6 @@ highp vec2 rotate(highp vec2 p, highp float a) {
 
 void fragment() {
     highp vec2 world = viewportMin + UV * viewportSize;
-    // The world point each pixel shows, moved by every tear that reaches it.
     highp vec2 source = world;
     highp float prism = 0.0;
     highp float ring = 0.0;
@@ -94,7 +90,6 @@ void fragment() {
         highp vec2 off = world - centres[i];
         highp float d = length(off);
         highp float u = age / life;
-        // It opens at once, holds, and lets go slowly.
         highp float open = smoothstep(0.0, 0.06, u) * (1.0 - smoothstep(0.55, 1.0, u));
         highp float reach = size * (0.9 + 0.5 * u);
         highp float within = 1.0 - smoothstep(reach * 0.6, reach, d);
@@ -102,11 +97,11 @@ void fragment() {
             continue;
         }
 
-        // The bend: space is drawn in towards the point and swells round it, as round a heavy star.
+        // Lensing towards the point.
         highp float lens = open * size * size * 0.18 / (d + size * 0.35);
         highp vec2 bent = off - off / max(d, 0.001) * lens * within;
 
-        // Inside, six mirrored wedges, turning: the lattice's order laid over the world.
+        // Six-fold mirror fold, turning.
         highp float fold = open * (1.0 - smoothstep(size * 0.45, size * 0.9, d));
         if (fold > 0.01) {
             highp float wedge = 1.0471976;
@@ -117,7 +112,7 @@ void fragment() {
             bent = mix(bent, rotate(folded, -age * 0.8), fold);
         }
 
-        // A rift or a broken Ward twists the world round a dark iris.
+        // Twist round a dark iris.
         if (hole > 0.5) {
             highp float twist = open * 2.6 * exp(-d / (size * 0.7));
             bent = rotate(bent, twist);
@@ -126,14 +121,14 @@ void fragment() {
 
         source += bent - off;
 
-        // The photon ring where the bend is sharpest, wobbling.
+        // Photon ring.
         highp float wobble = 1.0 + 0.06 * sin(atan(off.y, off.x) * 6.0 + age * 9.0);
         highp float edge = (d - size * 0.55 * wobble) / (0.5 + size * 0.04);
         ring = max(ring, exp(-edge * edge) * open);
         prism = max(prism, within * open);
         hue += atan(off.y, off.x) * 0.16 + d * 0.05;
 
-        // The lattice showing through.
+        // Hex lattice burn.
         highp float hexes = 1.0 - smoothstep(0.0, 0.06, hexEdge(rotate(off, age * 0.5), 1.4 + size * 0.04));
         burn = max(burn, hexes * (1.0 - smoothstep(size * 0.4, size * 1.15, d)) * (1.0 - u) * (1.0 - u));
 
@@ -150,7 +145,7 @@ void fragment() {
         coord += worldToScreenX * move.x + worldToScreenY * move.y;
     }
 
-    // The colours part along the bend, radially round each point, like light through a prism.
+    // Radial colour split.
     highp vec2 bend = worldToScreenX * move.x + worldToScreenY * move.y;
     highp vec2 part = normalize(bend + vec2(0.0001, 0.0)) * prism * (still ? 2.0 : 5.0);
     highp vec2 safe = SCREEN_PIXEL_SIZE * 0.5;

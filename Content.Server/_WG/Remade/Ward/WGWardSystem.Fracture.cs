@@ -8,10 +8,7 @@ using Robust.Shared.Audio.Systems;
 
 namespace Content.Server._WG.Remade.Ward;
 
-/// <summary>
-/// The Ward's one weakness: a breaking gun's hits crack its field whatever its strength, rooted or not. Enough cracks
-/// shatter it, and the stone's ship flies bare for <see cref="WGWardComponent.ShatterTime"/>; left alone, the cracks close.
-/// </summary>
+/// <summary>A breaking gun's hits crack a Ward, rooted or not, until it shatters.</summary>
 public sealed partial class WGWardSystem
 {
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -56,7 +53,7 @@ public sealed partial class WGWardSystem
         ward.ShatteredUntil = now + ward.ShatterTime;
         _audio.PlayPvs(ShatterSound, ent);
         _popup.PopupEntity(Loc.GetString("wg-ward-shattered"), ent, PopupType.LargeCaution);
-        // Dropped at once, not at the next tick, so a ram a moment later already lands on the hull.
+        // Drop the field now, not next tick.
         ward.Next = now;
         var shattered = new WGWardShatteredEvent();
         RaiseLocalEvent(ent, ref shattered);

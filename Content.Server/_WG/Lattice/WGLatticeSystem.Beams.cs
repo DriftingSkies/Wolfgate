@@ -6,11 +6,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.Lattice;
 
-/// <summary>
-/// The live beams. A standing beam between two primary anchors burns any ship the Lattice is fighting, or any ship carrying a Monolith,
-/// that comes within the profile's <c>beamWidth</c> of it, about once a second, and cracks a Ward a little each time.
-/// Everyone else crosses the beams freely.
-/// </summary>
+/// <summary>Live beams: a standing beam burns foes and Monolith carriers on it.</summary>
 public sealed partial class WGLatticeSystem
 {
     private readonly Dictionary<EntityUid, TimeSpan> _nextBurn = new();
@@ -37,7 +33,7 @@ public sealed partial class WGLatticeSystem
 
             _nextBurn[ship] = now + TimeSpan.FromSeconds(armoury.BeamEvery);
             var mapId = Transform(ship).MapID;
-            // A metre inside the hull's edge nearest the beam, so the burn lands on deck and not in the space beside it.
+            // A metre inside the hull edge, so the burn lands on deck.
             var edge = bounds.ClosestPoint(from);
             var inward = bounds.Center - edge;
             var hit = new MapCoordinates(inward.Length() > 1f ? edge + Vector2.Normalize(inward) : bounds.Center, mapId);
@@ -47,7 +43,6 @@ public sealed partial class WGLatticeSystem
             PlayAround(hit, armoury.Lash, 250f, 4f);
         }
 
-        // Forget ships long gone, so the table stays small.
         if (_nextBurn.Count > 64)
         {
             foreach (var ship in new List<EntityUid>(_nextBurn.Keys))
@@ -58,10 +53,10 @@ public sealed partial class WGLatticeSystem
         }
     }
 
-    /// <summary>How far from the anchors at its ends a beam starts to burn, in metres: it burns in the open, not at their doors.</summary>
+    /// <summary>How far from the anchors at its ends a beam starts to burn, in metres.</summary>
     private const float BeamEndClear = 150f;
 
-    /// <summary>The point on the nearest standing beam within a distance of a box, if any; the hex must be loaded.</summary>
+    /// <summary>The point on the nearest standing beam within a distance of a box; the hex must be loaded.</summary>
     private Vector2? NearestBeam(Box2 bounds, float width)
     {
         Vector2? best = null;

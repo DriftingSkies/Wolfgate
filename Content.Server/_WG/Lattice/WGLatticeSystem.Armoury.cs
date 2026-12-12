@@ -19,12 +19,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.Lattice;
 
-/// <summary>
-/// An anchor station's heavier defences, all worked from the ship it is fighting (<see cref="WGLatticeAnchorStationComponent.Target"/>):
-/// the stillness field bleeds hostile ships' speed, its neighbours on the ring join in, reality waves run out from it and
-/// NPC crews nearby are told who it is fighting. The rest are in their own files: painted strikes and the Hymnbreaker,
-/// the glyph swarm, the live beams, and rejection and mending. Every number is on the profile's <see cref="WGLatticeArmoury"/>.
-/// </summary>
+/// <summary>An anchor station's heavier defences, all worked from its current target.</summary>
 public sealed partial class WGLatticeSystem
 {
     [Dependency] private ExplosionSystem _explosion = default!;
@@ -44,7 +39,7 @@ public sealed partial class WGLatticeSystem
     private readonly List<LatticeWave> _latticeWaves = new();
     private readonly HashSet<EntityUid> _rallied = new();
 
-    /// <summary>A reality wave running out from an anchor, and the ships and people it has already passed.</summary>
+    /// <summary>A reality wave in flight, and the ships and people it has passed.</summary>
     private sealed record LatticeWave(EntityUid Station, MapId Map, Vector2 Origin, TimeSpan Left, float Speed, float Reach)
     {
         public readonly HashSet<EntityUid> Reached = new();
@@ -88,10 +83,7 @@ public sealed partial class WGLatticeSystem
 
     #region Stillness
 
-    /// <summary>
-    /// Bleeds the speed of every ship the station is fighting, or that carries a Scion, within its stillness range down
-    /// towards the cap, so nothing it fights can come at it fast.
-    /// </summary>
+    /// <summary>Slows every ship the station fights, and any crewed Monolith carrier, within its stillness range.</summary>
     private void Stillness(EntityUid station, WGLatticeAnchorStationComponent comp, TransformComponent xform, WGLatticeArmoury armoury)
     {
         var from = _transform.GetWorldPosition(xform);
@@ -115,7 +107,7 @@ public sealed partial class WGLatticeSystem
         }
     }
 
-    /// <summary>The ships a station turns its defences on: its target, its attackers and any crewed Scion ship.</summary>
+    /// <summary>A station's foes: its target, its attackers and any crewed Monolith carrier.</summary>
     private IEnumerable<EntityUid> Foes(WGLatticeAnchorStationComponent comp)
     {
         if (comp.Target is { } target)
@@ -164,7 +156,7 @@ public sealed partial class WGLatticeSystem
 
     #region Waves
 
-    /// <summary>Sends a reality wave out from the station: hostile ships it reaches lurch, and those aboard feel it.</summary>
+    /// <summary>Sends a reality wave out from the station.</summary>
     private void SendWave(EntityUid station, TransformComponent xform, WGLatticeArmoury armoury, TimeSpan now)
     {
         var at = _transform.GetMapCoordinates(xform);
@@ -198,7 +190,6 @@ public sealed partial class WGLatticeSystem
                     Lurch(ship, profile.Armoury);
                 }
 
-                // Everyone hears it go through them, friend or foe, quieter the farther out.
                 foreach (var session in _player.Sessions)
                 {
                     if (session.AttachedEntity is not { } mob || wave.Heard.Contains(mob))
@@ -222,7 +213,7 @@ public sealed partial class WGLatticeSystem
         }
     }
 
-    /// <summary>A wave passing through a hostile ship: it loses speed, and everyone aboard takes Drift and a jolt.</summary>
+    /// <summary>A wave passing through a hostile ship: it slows, and those aboard take Drift and a jolt.</summary>
     private void Lurch(EntityUid ship, WGLatticeArmoury armoury)
     {
         if (TryComp<PhysicsComponent>(ship, out var body))
@@ -239,7 +230,7 @@ public sealed partial class WGLatticeSystem
 
     #region Rally
 
-    /// <summary>Tells every NPC crew within reach that the ship the station fights is a threat, unless it is their own kind.</summary>
+    /// <summary>Tells NPC crews in reach that the station's target is a threat, unless it is their own kind.</summary>
     private void Rally(TransformComponent xform, WGLatticeArmoury armoury, EntityUid target)
     {
         if (!HasComp<MapGridComponent>(target))
@@ -260,7 +251,7 @@ public sealed partial class WGLatticeSystem
             calls.Add((grid, crew.Group));
         }
 
-        // Reported once the walk is over: an alert changes what its crews carry.
+        // Reported after the walk: an alert changes the crews' components.
         foreach (var (grid, group) in calls)
             _crewAlerts.ReportShipThreat(grid, group, target);
     }
@@ -298,10 +289,7 @@ public sealed partial class WGLatticeSystem
             _ward.Fracture((source, ward), monolith, cracks);
     }
 
-    /// <summary>
-    /// A heavy hit on a ship at a point: a raised shield takes <paramref name="shieldDamage"/> of heat first and a Ward
-    /// <paramref name="cracks"/>; what the shield can't hold lands as an explosion scaled to it. Returns whether the hull was hit.
-    /// </summary>
+    /// <summary>Hits a ship at a point; a raised shield and Ward pay first. Returns whether the hull was hit.</summary>
     private bool Smite(EntityUid grid, MapCoordinates at, float shieldDamage, float cracks, string explosion, float intensity,
         float slope, float maxTile, EntityUid? cause)
     {
@@ -318,7 +306,7 @@ public sealed partial class WGLatticeSystem
             }
         }
 
-        // Never a blast at an anchor's own door: a ship pressed against one or docked to it is torn, not blown open.
+        // No blasts at an anchor's own door.
         if (!NearAnchorStation(at, AnchorBlastClear))
             _explosion.QueueExplosion(at, explosion, intensity * through, slope, maxTile, cause);
 

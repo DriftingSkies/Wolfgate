@@ -21,11 +21,7 @@ internal static class WGLatticeAxes
     }
 }
 
-/// <summary>
-/// Reality torn where the Lattice's fire lands: a white-violet flash, a shockwave that throws the picture aside, the
-/// world broken into blocks and a hexagon lattice burnt into it for a moment. A rift or a broken Ward also turns the
-/// world to its violet negative and slips its rows.
-/// </summary>
+/// <summary>Bends, folds and lights the screen where the Lattice's fire lands.</summary>
 public sealed class WGLatticeTearOverlay : Overlay
 {
     [Dependency] private IPrototypeManager _proto = default!;
@@ -56,7 +52,6 @@ public sealed class WGLatticeTearOverlay : Overlay
         var now = _timing.CurTime;
         var count = 0;
         var view = args.WorldAABB.Enlarged(80f);
-        // The newest first: they are the ones still flaring.
         for (var i = _system.Hits.Count - 1; i >= 0 && count < Max; i--)
         {
             var (map, at, when, kind) = _system.Hits[i];
@@ -100,7 +95,7 @@ public sealed class WGLatticeTearOverlay : Overlay
     }
 }
 
-/// <summary>An anchor's reality waves running out: a violet front that shears space and crackles with the lattice.</summary>
+/// <summary>An anchor's reality waves: hexagonal fronts that refract space.</summary>
 public sealed class WGLatticeWrathWaveOverlay : Overlay
 {
     [Dependency] private IPrototypeManager _proto = default!;
@@ -182,7 +177,7 @@ public sealed class WGLatticeWrathWaveOverlay : Overlay
     }
 }
 
-/// <summary>A heavy hit close by: the screen's edges flare violet, its colours split and its rows tear, then settle.</summary>
+/// <summary>A heavy hit close by: the view bows, its colours split and its edges flare violet.</summary>
 public sealed class WGLatticeJoltOverlay : Overlay
 {
     [Dependency] private IPrototypeManager _proto = default!;
@@ -221,7 +216,6 @@ public sealed class WGLatticeJoltOverlay : Overlay
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
         var t = (float) (_timing.CurTime - _start).TotalSeconds / Seconds;
-        // Hits at once, then drains away.
         _strength = t is < 0f or > 1f ? 0f : _peak * (1f - t) * (1f - t);
         return _strength > 0.001f;
     }

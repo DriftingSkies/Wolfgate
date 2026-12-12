@@ -7,12 +7,7 @@ using Robust.Shared.Map.Components;
 
 namespace Content.Server._WG.Lattice;
 
-/// <summary>
-/// The glyph swarm, the anchor's answer to a shield. Missiles leave the core one after another, fan out and curl in on a
-/// shielded ship it is fighting; guns can't touch them, and each costs the field a heavy share of its heat, so a swarm
-/// overloads a ship's generator. On a bare hull they barely leave a mark. They are flown like the Pyramid's own
-/// (<see cref="WGPyramidMissileComponent"/>, flown by the Pyramid system), with no Pyramid behind them.
-/// </summary>
+/// <summary>The glyph swarm: missiles that overload a shield and barely mark a hull.</summary>
 public sealed partial class WGLatticeSystem
 {
     private static readonly EntProtoId GlyphProto = "WGLatticeGlyphMissile";
@@ -62,17 +57,15 @@ public sealed partial class WGLatticeSystem
         var here = _transform.GetWorldPosition(Exists(comp.Core) ? comp.Core : station);
         var toward = _transform.GetWorldPosition(target) - here;
         var heading = toward.LengthSquared() > 0.01f ? Vector2.Normalize(toward) : Vector2.UnitY;
-        // They leave from clear of the station's hull on the side facing the target: one born over its deck would
-        // burst on it at once.
+        // Launched clear of the station's hull, on the side facing the target.
         var hull = _transform.GetWorldMatrix(station).TransformBox(Comp<MapGridComponent>(station).LocalAABB);
         var origin = hull.Center + heading * (hull.Size.Length() / 2f + 8f);
-        // They leave sideways, alternating flanks, and curl in.
         var side = comp.SwarmLeft % 2 == 0 ? 1f : -1f;
         var leave = new Angle(side * _random.NextFloat(1.1f, 2.3f)).RotateVec(heading);
 
         var uid = Spawn(GlyphProto, new MapCoordinates(origin + leave * _random.NextFloat(4f, 9f), xform.MapID));
         var missile = EnsureComp<WGPyramidMissileComponent>(uid);
-        // It never bursts on an anchor or anything docked at one, however its weave carries it.
+        // Never bursts on an anchor or anything docked at one.
         SpareAnchors(missile.Spared);
         missile.Aim = HullPoint((target, grid));
         missile.Velocity = leave * armoury.SwarmSpeed;

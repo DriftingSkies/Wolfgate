@@ -22,10 +22,10 @@ using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Lattice;
 
-/// <summary>The anchor stations' heavier defences: stillness, rejection, a core that holds and mends, live beams, and the fight against a Scion ship.</summary>
+/// <summary>The anchor stations' heavier defences.</summary>
 public sealed class WGLatticeArmouryTest
 {
-    /// <summary>Sets up the Lattice on the test map and returns its first station, with friction off so ships keep their speed.</summary>
+    /// <summary>Sets up the Lattice, friction off, and returns its first station.</summary>
     private static async Task<EntityUid> SetupStation(TestPair pair, TestMapData map)
     {
         var server = pair.Server;
@@ -66,7 +66,7 @@ public sealed class WGLatticeArmouryTest
 
     private static Vector2 At(IEntityManager entMan, EntityUid uid) => entMan.System<SharedTransformSystem>().GetWorldPosition(uid);
 
-    /// <summary>A ship the station has been attacked by is bled down to the stillness cap; one that rams its wall is thrown back.</summary>
+    /// <summary>Attackers are slowed to the stillness cap; a ship ramming the wall is thrown back.</summary>
     [Test]
     public async Task StillnessHoldsAttackersAndTheWallThrowsRammersBack()
     {
@@ -88,7 +88,7 @@ public sealed class WGLatticeArmouryTest
             comp.Hostiles[attacker] = server.ResolveDependency<IGameTiming>().CurTime + TimeSpan.FromMinutes(5);
             physics.SetLinearVelocity(attacker, new Vector2(25f, 0f));
 
-            // Clear of everything else, flying straight at the station's wall from just outside it.
+            // Just outside the station's wall, flying at it.
             var hull = entMan.System<SharedTransformSystem>().GetWorldMatrix(station)
                 .TransformBox(entMan.GetComponent<MapGridComponent>(station).LocalAABB);
             rammer = Ship(pair, map, new Vector2(hull.Left - 60f, hull.Center.Y));
@@ -112,7 +112,7 @@ public sealed class WGLatticeArmouryTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A core whose deck is blown out sets itself back down at a cost instead of being lost, and mends once left alone.</summary>
+    /// <summary>A loosed core sets itself back down at a cost, and mends once left alone.</summary>
     [Test]
     public async Task ALoosedCoreHoldsAndMends()
     {
@@ -140,7 +140,7 @@ public sealed class WGLatticeArmouryTest
             Assert.That(entMan.System<WGLatticeBreachObserver>().Breaches, Is.Zero, "a loosed core was announced as a breach.");
             Assert.That(entMan.GetComponent<DamageableComponent>(core).TotalDamage.Float(), Is.GreaterThan(0f), "setting itself down cost the core nothing.");
 
-            // Left alone long enough; a fresh test server's clock may not have run that long yet.
+            // Long enough ago, even on a fresh server's clock.
             entMan.GetComponent<WGLatticeAnchorStationComponent>(station).LastHit =
                 server.ResolveDependency<IGameTiming>().CurTime - TimeSpan.FromMinutes(5);
         });
@@ -174,7 +174,7 @@ public sealed class WGLatticeArmouryTest
                                  || entMan.GetComponent<DamageableComponent>(wall).TotalDamage.Float() > 0f);
     }
 
-    /// <summary>A standing beam burns a ship the Lattice is fighting that sits on it, and leaves an ordinary one be.</summary>
+    /// <summary>A standing beam burns a foe sitting on it and leaves an ordinary ship be.</summary>
     [Test]
     public async Task LiveBeamsBurnFoesOnly()
     {
@@ -188,7 +188,7 @@ public sealed class WGLatticeArmouryTest
 
         await server.WaitPost(() =>
         {
-            // The middle of the beam between the first two anchors round the ring.
+            // Middle of the beam between the first two anchors.
             var corners = entMan.EntityQuery<WGLatticeAnchorComponent>()
                 .Where(a => a.Primary)
                 .Select(a => At(entMan, a.Owner))
@@ -214,10 +214,7 @@ public sealed class WGLatticeArmouryTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// A crewed Scion ship in reach is fought with everything: painted marks, a glyph swarm at its raised Ward, the
-    /// Hymnbreaker's mark, and both neighbours on the ring join in.
-    /// </summary>
+    /// <summary>A Scion ship in reach is fought with marks, the swarm, the Hymnbreaker and both neighbours.</summary>
     [Test]
     public async Task AScionShipIsFoughtWithEverything()
     {
@@ -240,7 +237,7 @@ public sealed class WGLatticeArmouryTest
             entMan.System<WGMonolithSystem>().SetDial((scion, entMan.GetComponent<WGMonolithComponent>(scion)), WGGift.Ward, 1f);
         });
 
-        // Its Ward comes up far off, then it comes in.
+        // Raise the Ward out of reach, then come in.
         await pair.RunSeconds(4f);
         await server.WaitPost(() =>
         {
@@ -286,10 +283,7 @@ public sealed class WGLatticeArmouryTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// Watches a station for a few seconds and reports whether it fought a ship and whether its lances fired, polling as
-    /// it goes, since the fight can end the ship quickly.
-    /// </summary>
+    /// <summary>Polls a station for a few seconds: whether it fought a ship, fired its lances and painted a strike.</summary>
     private static async Task<(bool Fought, bool Fired, bool Painted)> Watch(TestPair pair, EntityUid station, EntityUid ship)
     {
         var entMan = pair.Server.EntMan;
@@ -311,10 +305,7 @@ public sealed class WGLatticeArmouryTest
         return (fought, fired, painted);
     }
 
-    /// <summary>
-    /// After one threat is gone the station takes on the next: an empty hull carrying a splinter, then a crewed ship that
-    /// only shoots the shield, which past the strike limit is fought with the lances and painted strikes alike.
-    /// </summary>
+    /// <summary>With its first threat gone, the station fights the next Monolith carrier and a persistent attacker.</summary>
     [Test]
     public async Task TheStationKeepsFightingAfterItsFirstThreat()
     {
@@ -326,7 +317,7 @@ public sealed class WGLatticeArmouryTest
         var station = await SetupStation(pair, map);
         EntityUid first = default, second = default, third = default, crewman = default;
 
-        // An empty hull with a Scion: fought though nobody is aboard.
+        // An empty hull with a Scion.
         await server.WaitPost(() =>
         {
             first = Ship(pair, map, At(entMan, station) + new Vector2(0f, 700f));
@@ -338,7 +329,7 @@ public sealed class WGLatticeArmouryTest
         Assert.That(fought, Is.True, "the station didn't fight an empty hull carrying a Scion.");
         Assert.That(fired, Is.True, "the lances didn't fire on an empty hull carrying a Scion.");
 
-        // That threat is gone; an empty hull with a splinter comes in from the other side.
+        // Then an empty hull with a splinter.
         await server.WaitPost(() =>
         {
             entMan.DeleteEntity(first);
@@ -351,7 +342,7 @@ public sealed class WGLatticeArmouryTest
         Assert.That(fought, Is.True, "after its first threat the station didn't fight a hull carrying a splinter.");
         Assert.That(fired, Is.True, "after its first threat the lances didn't fire on a hull carrying a splinter.");
 
-        // Gone too; a crewed ship keeps shooting the standing shield.
+        // Then a crewed ship shooting the raised shield.
         await server.WaitPost(() =>
         {
             entMan.DeleteEntity(second);
@@ -378,7 +369,7 @@ public sealed class WGLatticeArmouryTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A glyph missile whose path runs straight across its own anchor flies through it and bursts on its target instead.</summary>
+    /// <summary>A glyph missile flies straight through its own anchor and bursts on its target.</summary>
     [Test]
     public async Task GlyphsNeverBurstOnAnAnchor()
     {
@@ -399,7 +390,7 @@ public sealed class WGLatticeArmouryTest
             var hull = entMan.System<SharedTransformSystem>().GetWorldMatrix(station).TransformBox(grid.LocalAABB);
             var target = Ship(pair, map, new Vector2(hull.Right + 120f, hull.Center.Y));
 
-            // Born on the far side, aimed through the middle of the station.
+            // Aimed through the middle of the station.
             glyph = entMan.SpawnEntity("WGLatticeGlyphMissile", new MapCoordinates(new Vector2(hull.Left - 20f, hull.Center.Y), map.MapId));
             var missile = entMan.GetComponent<Content.Server._WG.Pyramid.WGPyramidMissileComponent>(glyph);
             entMan.System<WGLatticeSystem>().SpareAnchors(missile.Spared);
@@ -435,7 +426,7 @@ public sealed class WGLatticeArmouryTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The Lattice's wrath shaders load and parse; the headless client compiles no GL, but Robust's own parser runs.</summary>
+    /// <summary>The Lattice's wrath shaders load and parse.</summary>
     [Test]
     public async Task TheWrathShadersParse()
     {

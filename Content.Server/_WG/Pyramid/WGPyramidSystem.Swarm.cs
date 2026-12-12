@@ -73,7 +73,6 @@ public sealed partial class WGPyramidSystem
         var here = _transform.GetWorldPosition(xform);
         var toward = _transform.GetWorldPosition(prey) - here;
         var heading = toward.LengthSquared() > 0.01f ? Vector2.Normalize(toward) : Vector2.UnitY;
-        // They leave sideways, alternating flanks, and curl in.
         var side = ent.Comp.SwarmLeft % 2 == 0 ? 1f : -1f;
         var leave = new Angle(side * _random.NextFloat(1.1f, 2.3f)).RotateVec(heading);
 
@@ -245,7 +244,7 @@ public sealed partial class WGPyramidSystem
             _alerts.ReportPyramid(grid, pyramid);
     }
 
-    /// <summary>Ends a missile in a rupture for every screen on its map, unless whoever launched it draws its own end.</summary>
+    /// <summary>Ends a missile in a rupture, unless whoever launched it draws its own end.</summary>
     private void Unmake(EntityUid uid, MapId map, Vector2 at, WGPyramidRupture kind)
     {
         var ended = new WGPyramidMissileEndedEvent(map, at, kind);
@@ -347,7 +346,7 @@ public sealed partial class WGPyramidSystem
                 _alarmed.Add(grid);
         }
 
-        // Reported once the walk is over: an alert changes what its crews carry.
+        // Reported after the walk: an alert changes the crews' components.
         foreach (var grid in _alarmed)
         {
             if (!TerminatingOrDeleted(grid) && InRange(grid, xform, ent.Comp.AlarmRange))
