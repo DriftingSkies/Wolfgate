@@ -85,6 +85,8 @@ public sealed partial class WGLatticeSystem
             if (TerminatingOrDeleted(moved))
                 continue;
 
+            // The whole group was thrown once, so another of its grids queued in this crash is not thrown again.
+            _rejected[moved] = _timing.CurTime + RejectGap;
             _transform.SetWorldPosition(moved, _transform.GetWorldPosition(moved) + shift);
             if (TryComp<PhysicsComponent>(moved, out var movedBody))
             {

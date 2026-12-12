@@ -68,10 +68,13 @@ public sealed partial class WGLatticeSystem
 
             var a = _hexCorners[i];
             var b = _hexCorners[(i + 1) % _hexCorners.Count];
-            var distance = SegmentToBox(a, b, bounds, out var on);
-            if (Vector2.Distance(on, a) < BeamEndClear || Vector2.Distance(on, b) < BeamEndClear)
+            var length = Vector2.Distance(a, b);
+            if (length <= BeamEndClear * 2f)
                 continue;
 
+            // Only the stretch clear of both anchors burns, so a hull reaching into it is measured from there.
+            var clear = (b - a) / length * BeamEndClear;
+            var distance = SegmentToBox(a + clear, b - clear, bounds, out var on);
             if (distance <= nearest)
             {
                 nearest = distance;
