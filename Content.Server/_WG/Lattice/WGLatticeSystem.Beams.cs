@@ -31,12 +31,12 @@ public sealed partial class WGLatticeSystem
             if (NearestBeam(bounds, armoury.BeamWidth) is not { } from)
                 continue;
 
+            if (NearestTile((ship, grid), from) is not { } tile)
+                continue;
+
             _nextBurn[ship] = now + TimeSpan.FromSeconds(armoury.BeamEvery);
             var mapId = Transform(ship).MapID;
-            // A metre inside the hull edge, so the burn lands on deck.
-            var edge = bounds.ClosestPoint(from);
-            var inward = bounds.Center - edge;
-            var hit = new MapCoordinates(inward.Length() > 1f ? edge + Vector2.Normalize(inward) : bounds.Center, mapId);
+            var hit = new MapCoordinates(tile, mapId);
             Smite(ship, hit, armoury.BeamShieldDamage, armoury.BeamFracture, "Default", armoury.BeamIntensity,
                 armoury.BeamSlope, armoury.BeamMaxTile, null);
             RaiseNetworkEvent(new WGLatticeLanceEvent(mapId, from, new List<Vector2> { hit.Position }, WGLatticeLance.Lash), Filter.BroadcastMap(mapId));
@@ -61,7 +61,6 @@ public sealed partial class WGLatticeSystem
     {
         Vector2? best = null;
         var nearest = width;
-        var centre = bounds.Center;
         for (var i = 0; i < _hexCorners.Count; i++)
         {
             if (!_hexUp[i])
@@ -69,11 +68,10 @@ public sealed partial class WGLatticeSystem
 
             var a = _hexCorners[i];
             var b = _hexCorners[(i + 1) % _hexCorners.Count];
-            var on = ClosestOnSegment(a, b, centre);
+            var distance = SegmentToBox(a, b, bounds, out var on);
             if (Vector2.Distance(on, a) < BeamEndClear || Vector2.Distance(on, b) < BeamEndClear)
                 continue;
 
-            var distance = Vector2.Distance(bounds.ClosestPoint(on), on);
             if (distance <= nearest)
             {
                 nearest = distance;
@@ -82,6 +80,78 @@ public sealed partial class WGLatticeSystem
         }
 
         return best;
+    }
+
+    /// <summary>The world centre of a grid's standing tile nearest a world point, if it has any.</summary>
+    private Vector2? NearestTile(Entity<MapGridComponent> grid, Vector2 world)
+    {
+        var local = Vector2.Transform(world, _transform.GetInvWorldMatrix(grid));
+        Vector2? best = null;
+        var nearest = float.MaxValue;
+        foreach (var tile in _maps.GetAllTiles(grid, grid.Comp))
+        {
+            var centre = new Vector2(tile.GridIndices.X + 0.5f, tile.GridIndices.Y + 0.5f) * grid.Comp.TileSize;
+            var distance = Vector2.DistanceSquared(centre, local);
+            if (distance < nearest)
+            {
+                nearest = distance;
+                best = centre;
+            }
+        }
+
+        return best is { } found ? Vector2.Transform(found, _transform.GetWorldMatrix(grid)) : null;
+    }
+
+    /// <summary>The gap between a segment and a box, and the segment's point nearest it; 0 where they cross.</summary>
+    private static float SegmentToBox(Vector2 a, Vector2 b, Box2 box, out Vector2 on)
+    {
+        // Clipped against the box: a segment that enters it is touching.
+        var t0 = 0f;
+        var t1 = 1f;
+        var d = b - a;
+        if (Clip(-d.X, a.X - box.Left, ref t0, ref t1) && Clip(d.X, box.Right - a.X, ref t0, ref t1)
+            && Clip(-d.Y, a.Y - box.Bottom, ref t0, ref t1) && Clip(d.Y, box.Top - a.Y, ref t0, ref t1) && t0 <= t1)
+        {
+            on = a + d * t0;
+            return 0f;
+        }
+
+        // Apart, the gap is from an end of the segment to the box or from a corner of the box to the segment.
+        on = a;
+        var best = Vector2.Distance(box.ClosestPoint(a), a);
+        var end = Vector2.Distance(box.ClosestPoint(b), b);
+        if (end < best)
+        {
+            best = end;
+            on = b;
+        }
+
+        foreach (var corner in new[] { box.BottomLeft, box.BottomRight, box.TopLeft, box.TopRight })
+        {
+            var point = ClosestOnSegment(a, b, corner);
+            var gap = Vector2.Distance(point, corner);
+            if (gap < best)
+            {
+                best = gap;
+                on = point;
+            }
+        }
+
+        return best;
+    }
+
+    private static bool Clip(float p, float q, ref float t0, ref float t1)
+    {
+        if (p == 0f)
+            return q >= 0f;
+
+        var r = q / p;
+        if (p < 0f)
+            t0 = MathF.Max(t0, r);
+        else
+            t1 = MathF.Min(t1, r);
+
+        return t0 <= t1;
     }
 
     private static Vector2 ClosestOnSegment(Vector2 a, Vector2 b, Vector2 point)

@@ -55,7 +55,7 @@ public sealed partial class WGLatticeSystem
     private readonly HashSet<EntityUid> _scionShips = new();
     private readonly Dictionary<EntityUid, bool> _scionCrewed = new();
 
-    /// <summary>Every ship any station is fighting or has been attacked by lately, this pass.</summary>
+    /// <summary>Every ship any station is fighting or answering this pass; these draw the beams and the Hymnbreaker.</summary>
     private readonly HashSet<EntityUid> _foes = new();
 
     private void InitializeDefence()
@@ -275,13 +275,16 @@ public sealed partial class WGLatticeSystem
                 continue;
             }
 
+            // Shield down or struck: every attacker. Shield up: only those past the strike limit.
+            var angered = comp.Hostiles.Count > 0 && (now < comp.ProvokedUntil || ShieldDown(uid));
+
             // Only a station fighting for itself rouses its neighbours.
-            var own = HuntScions(uid, comp, xform, now) ?? Retaliate(uid, comp, xform, profile, now);
+            var own = HuntScions(uid, comp, xform, now) ?? Retaliate(uid, comp, xform, profile, angered);
             var target = own ?? Assisting(comp, xform, profile, now);
             comp.Target = target;
             foreach (var enemy in comp.Hostiles.Keys)
             {
-                if (HasComp<MapGridComponent>(enemy))
+                if (HasComp<MapGridComponent>(enemy) && Answering(comp, profile, enemy, angered))
                     _foes.Add(enemy);
             }
 
@@ -294,6 +297,7 @@ public sealed partial class WGLatticeSystem
             UpdateArmoury(uid, comp, xform, profile, own != null, now);
         }
 
+        UpdateWaves(now);
         UpdateBeams(now);
     }
 
@@ -326,21 +330,25 @@ public sealed partial class WGLatticeSystem
         }
     }
 
+    /// <summary>Whether the station fights back at an attacker: when angered, or once it is past the strike limit.</summary>
+    private static bool Answering(WGLatticeAnchorStationComponent comp, WGLatticeProfilePrototype profile, EntityUid enemy, bool angered)
+    {
+        return angered || comp.Strikes.TryGetValue(enemy, out var struck) && struck.Strikes >= profile.StrikeLimit;
+    }
+
     /// <summary>The nearest crewed attacker in reach that the station is answering.</summary>
     private EntityUid? Retaliate(EntityUid station, WGLatticeAnchorStationComponent comp, TransformComponent xform,
-        WGLatticeProfilePrototype profile, TimeSpan now)
+        WGLatticeProfilePrototype profile, bool angered)
     {
         if (comp.Hostiles.Count == 0)
             return null;
 
-        // Shield down or struck: every attacker. Shield up: only those past the strike limit.
-        var angered = now < comp.ProvokedUntil || ShieldDown(station);
         var from = _transform.GetWorldPosition(xform);
         EntityUid? target = null;
         var best = profile.DefenceRange;
         foreach (var enemy in comp.Hostiles.Keys)
         {
-            if (!angered && (!comp.Strikes.TryGetValue(enemy, out var struck) || struck.Strikes < profile.StrikeLimit))
+            if (!Answering(comp, profile, enemy, angered))
                 continue;
 
             var enemyXform = Transform(enemy);

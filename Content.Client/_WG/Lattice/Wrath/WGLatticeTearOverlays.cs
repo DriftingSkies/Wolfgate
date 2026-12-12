@@ -101,6 +101,7 @@ public sealed class WGLatticeWrathWaveOverlay : Overlay
     [Dependency] private IPrototypeManager _proto = default!;
 
     private static readonly ProtoId<ShaderPrototype> Shader = "WGLatticeWrathWave";
+    private const float HexCircumradius = 1.1547f;
     private readonly WGLatticeWrathSystem _system;
     private readonly ShaderInstance _shader;
     private readonly Vector2[] _centres = new Vector2[4];
@@ -135,7 +136,8 @@ public sealed class WGLatticeWrathWaveOverlay : Overlay
 
             var front = _system.Front(wave);
             var near = Vector2.Distance(wave.Event.Origin, args.WorldAABB.ClosestPoint(wave.Event.Origin));
-            if (front + pad < near || front > wave.Event.Reach + pad)
+            // The front is a hexagon whose apothem is the front: its corners reach out to the circumradius.
+            if (front * HexCircumradius + pad < near || front > wave.Event.Reach + pad)
                 continue;
 
             _centres[count] = wave.Event.Origin;
@@ -204,19 +206,27 @@ public sealed class WGLatticeJoltOverlay : Overlay
         _shader = _proto.Index(Shader).InstanceUnique();
     }
 
+    /// <summary>Starts a jolt unless the one running is still stronger.</summary>
     public void Start(TimeSpan now, float strength)
     {
-        if (strength <= _strength)
+        if (strength <= Envelope(now))
             return;
 
         _start = now;
         _peak = strength;
+        _strength = strength;
+    }
+
+    /// <summary>The running jolt's strength at a moment: it hits at once, then drains away.</summary>
+    private float Envelope(TimeSpan now)
+    {
+        var t = (float) (now - _start).TotalSeconds / Seconds;
+        return t is < 0f or > 1f ? 0f : _peak * (1f - t) * (1f - t);
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        var t = (float) (_timing.CurTime - _start).TotalSeconds / Seconds;
-        _strength = t is < 0f or > 1f ? 0f : _peak * (1f - t) * (1f - t);
+        _strength = Envelope(_timing.CurTime);
         return _strength > 0.001f;
     }
 

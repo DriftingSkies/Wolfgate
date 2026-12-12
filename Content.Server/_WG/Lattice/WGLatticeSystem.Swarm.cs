@@ -17,10 +17,7 @@ public sealed partial class WGLatticeSystem
     {
         var stations = EntityQueryEnumerator<WGLatticeAnchorStationComponent>();
         while (stations.MoveNext(out var station, out _))
-        {
-            spared.Add(station);
             _shuttle.GetAllDockedShuttles(station, spared);
-        }
     }
 
     /// <summary>Opens the swarm on a ship: its missiles leave one after another from now on.</summary>
@@ -73,7 +70,7 @@ public sealed partial class WGLatticeSystem
         missile.Weave = _random.NextFloat(0f, MathF.Tau);
         missile.Speed = armoury.SwarmSpeed;
         missile.Turn = armoury.SwarmTurn;
-        missile.Life = TimeSpan.FromSeconds(armoury.SwarmLife);
+        missile.Life = TimeSpan.FromSeconds(armoury.SwarmLife + Vector2.Distance(origin, _transform.GetWorldPosition(target)) / armoury.SwarmSpeed);
         missile.ShieldDamage = armoury.SwarmShieldDamage;
         missile.Explosion = armoury.SwarmExplosion;
         missile.Intensity = armoury.SwarmIntensity;

@@ -238,7 +238,7 @@ public sealed class WGLatticeWrathOverlay : Overlay
             var side = new Vector2(-along.Y, along.X) / length;
             var harmonic = 1 + (int) (charge * 5f);
             var taut = MathF.Max(0f, (charge - 0.85f) / 0.15f);
-            var amplitude = (still ? 0.3f : 1f) * ((1f - charge) * MathF.Min(length * 0.03f, 7f) + 0.4f) * (1f - taut) * heavy;
+            var amplitude = still ? 0f : ((1f - charge) * MathF.Min(length * 0.03f, 7f) + 0.4f) * (1f - taut) * heavy;
             var hum = 7f + 26f * charge;
             var strands = mark.Heavy ? 5 : 3;
 

@@ -55,7 +55,6 @@ public sealed partial class WGLatticeSystem
         UpdateStrikes(station, comp, xform, armoury, now);
         UpdateHymn(station, comp, xform, profile, now);
         UpdateSwarm(station, comp, xform, armoury, now);
-        UpdateWaves(now);
         if (comp.Target is not { } target)
             return;
 
@@ -164,12 +163,18 @@ public sealed partial class WGLatticeSystem
         RaiseNetworkEvent(new WGLatticeWaveEvent(at.MapId, at.Position, armoury.WaveSpeed, armoury.WaveReach), Filter.BroadcastMap(at.MapId));
     }
 
-    /// <summary>Touches each hostile ship a wave's front has reached since the last pass.</summary>
+    /// <summary>Touches each hostile ship a wave's front has reached since the last pass; a disarmed map's waves are dropped.</summary>
     private void UpdateWaves(TimeSpan now)
     {
         for (var i = _latticeWaves.Count - 1; i >= 0; i--)
         {
             var wave = _latticeWaves[i];
+            if (!_maps.TryGetMap(wave.Map, out var map) || Disarmed(map))
+            {
+                _latticeWaves.RemoveAt(i);
+                continue;
+            }
+
             var front = (float) (now - wave.Left).TotalSeconds * wave.Speed;
             if (TryComp<WGLatticeAnchorStationComponent>(wave.Station, out var comp) && TryGetProfile(wave.Station, out var profile))
             {
@@ -213,17 +218,14 @@ public sealed partial class WGLatticeSystem
         }
     }
 
-    /// <summary>A wave passing through a hostile ship: it slows, and those aboard take Drift and a jolt.</summary>
+    /// <summary>A wave passing through a hostile ship: it slows, and those aboard take Drift. The client jolts their view.</summary>
     private void Lurch(EntityUid ship, WGLatticeArmoury armoury)
     {
         if (TryComp<PhysicsComponent>(ship, out var body))
             _physics.SetLinearVelocity(ship, body.LinearVelocity * Math.Clamp(armoury.WaveStutter, 0f, 1f), body: body);
 
         foreach (var mob in Aboard(ship))
-        {
             _driftMind.Add(mob, armoury.WaveDrift, WGDriftFlavour.Unmooring);
-            _recoil.KickCamera(mob, _random.NextAngle().ToVec() * 0.8f);
-        }
     }
 
     #endregion

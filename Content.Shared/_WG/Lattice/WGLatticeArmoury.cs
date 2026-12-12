@@ -135,6 +135,7 @@ public sealed partial class WGLatticeArmoury
     [DataField]
     public float SwarmTurn = 2.2f;
 
+    /// <summary>Seconds a glyph missile flies beyond what its target's distance takes at full speed.</summary>
     [DataField]
     public float SwarmLife = 14f;
 

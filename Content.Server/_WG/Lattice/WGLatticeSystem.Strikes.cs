@@ -90,6 +90,10 @@ public sealed partial class WGLatticeSystem
     private EntityUid SpawnMark(WGLatticeAnchorStationComponent comp, MapCoordinates at, float charge, bool heavy)
     {
         var uid = Spawn(MarkProto, at);
+        // Spawning over a hull parents to it; a painted strike's mark stays fixed in space so a ship can move off it.
+        if (!heavy && _maps.TryGetMap(at.MapId, out var map))
+            _transform.SetCoordinates(uid, new EntityCoordinates(map.Value, at.Position));
+
         var mark = EnsureComp<WGLatticeMarkComponent>(uid);
         mark.Source = Exists(comp.Core) ? comp.Core : null;
         mark.FireAt = _timing.CurTime + TimeSpan.FromSeconds(charge);

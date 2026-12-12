@@ -23,7 +23,8 @@ one hunts its grid whoever is aboard and attacks every other grid in range too, 
 - **Attacks** every 12 s within 320 m. Four times in five it is a swarm; one in five (`laserChance`) the laser barrage.
 - Anything else can launch a missile the Pyramid system flies (the Lattice's glyph swarm does): spawn an entity with
   `WGPyramidMissile`, fill it in, list any grids it should fly straight through in `Spared`, and handle
-  `WGPyramidMissileEndedEvent` on it to draw its end in place of a rupture.
+  `WGPyramidMissileEndedEvent` on it to draw its end in place of a rupture. Cancelling `WGPyramidMissileBlastEvent`
+  keeps a hull blast back.
 - **Antimatter swarm**: twelve missiles leave it 0.14 s apart, alternating flanks, fan out and weave in on random
   points of the hull at 34 m/s. `WGPyramidSystem.Swarm.cs` flies them itself; they have no body, so guns can't hit
   them, but they show on scanners.

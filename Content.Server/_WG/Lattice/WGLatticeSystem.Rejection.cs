@@ -77,8 +77,8 @@ public sealed partial class WGLatticeSystem
         var back = away.LengthSquared() > 0.01f ? Vector2.Normalize(away) : Vector2.UnitX;
         var shift = back * armoury.RejectDistance;
 
+        // The lookup adds the ship itself; adding it first would stop it before it walks the docks.
         _moving.Clear();
-        _moving.Add(ship);
         _shuttle.GetAllDockedShuttles(ship, _moving);
         foreach (var moved in _moving)
         {

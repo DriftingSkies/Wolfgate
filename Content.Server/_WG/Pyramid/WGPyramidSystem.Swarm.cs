@@ -210,7 +210,10 @@ public sealed partial class WGPyramidSystem
 
         var at = new MapCoordinates(position, map);
         var source = missile.Pyramid is { } pyramid && !TerminatingOrDeleted(pyramid) ? pyramid : (EntityUid?) null;
-        _explosion.QueueExplosion(at, missile.Explosion, missile.Intensity, missile.Slope, missile.MaxTile, source);
+        var blast = new WGPyramidMissileBlastEvent(at);
+        RaiseLocalEvent(uid, ref blast);
+        if (!blast.Cancelled)
+            _explosion.QueueExplosion(at, missile.Explosion, missile.Intensity, missile.Slope, missile.MaxTile, source);
         Blame(missile, hullUid);
         foreach (var session in _player.Sessions)
         {

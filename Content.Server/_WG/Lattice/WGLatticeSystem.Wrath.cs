@@ -13,6 +13,7 @@ public sealed partial class WGLatticeSystem
     private void InitializeWrath()
     {
         SubscribeLocalEvent<WGLatticeGlyphVisualsComponent, WGPyramidMissileEndedEvent>(OnGlyphEnded);
+        SubscribeLocalEvent<WGLatticeGlyphVisualsComponent, WGPyramidMissileBlastEvent>(OnGlyphBlast);
         SubscribeLocalEvent<WGWardComponent, WGWardShatteredEvent>(OnWardShattered);
     }
 
@@ -42,6 +43,13 @@ public sealed partial class WGLatticeSystem
     {
         args.Handled = true;
         Tear(new MapCoordinates(args.At, args.Map), args.Kind == WGPyramidRupture.Hull ? WGLatticeTear.Hull : WGLatticeTear.Shield);
+    }
+
+    /// <summary>A glyph never bursts at an anchor's own door, whatever hull it meets there.</summary>
+    private void OnGlyphBlast(Entity<WGLatticeGlyphVisualsComponent> ent, ref WGPyramidMissileBlastEvent args)
+    {
+        if (NearAnchorStation(args.At, AnchorBlastClear))
+            args.Cancelled = true;
     }
 
     /// <summary>A Ward breaking is reality reasserting itself round the Scion.</summary>

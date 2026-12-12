@@ -200,8 +200,11 @@ public sealed class WGLatticeArmouryTest
             passer = Ship(pair, map, middle + along * 100f);
             foeWalls = Walls(entMan, foe);
             passerWalls = Walls(entMan, passer);
+            // An attacker past the strike limit: the station is answering it, so the beams burn it.
             var comp = entMan.GetComponent<WGLatticeAnchorStationComponent>(station);
-            comp.Hostiles[foe] = server.ResolveDependency<IGameTiming>().CurTime + TimeSpan.FromMinutes(5);
+            var now = server.ResolveDependency<IGameTiming>().CurTime;
+            comp.Hostiles[foe] = now + TimeSpan.FromMinutes(5);
+            comp.Strikes[foe] = (10f, now);
         });
 
         await pair.RunSeconds(4f);
@@ -247,6 +250,7 @@ public sealed class WGLatticeArmouryTest
 
         var targeted = false;
         var marked = false;
+        var fixedInSpace = true;
         var swarmed = false;
         var hymned = false;
         var neighbours = 0;
@@ -258,6 +262,7 @@ public sealed class WGLatticeArmouryTest
                 var comp = entMan.GetComponent<WGLatticeAnchorStationComponent>(station);
                 targeted |= comp.Target == ship;
                 marked |= comp.Marks.Count > 0;
+                fixedInSpace &= comp.Marks.All(m => entMan.Deleted(m) || entMan.GetComponent<TransformComponent>(m).ParentUid == map.MapUid);
                 hymned |= comp.HymnMark != null;
                 swarmed |= entMan.EntityQuery<MetaDataComponent>().Any(m => m.EntityPrototype?.ID == "WGLatticeGlyphMissile");
                 neighbours = Math.Max(neighbours, entMan.EntityQuery<WGLatticeAnchorStationComponent>().Count(s => s.Assist == ship));
@@ -268,6 +273,7 @@ public sealed class WGLatticeArmouryTest
         {
             Assert.That(targeted, Is.True, "the station never fought the Scion ship.");
             Assert.That(marked, Is.True, "the station painted no strike on the Scion ship.");
+            Assert.That(fixedInSpace, Is.True, "a painted strike's mark rode along with the ship.");
             Assert.That(swarmed, Is.True, "the station loosed no glyph swarm at the Ward.");
             Assert.That(hymned, Is.True, "the Hymnbreaker didn't mark the Scion ship.");
             Assert.That(neighbours, Is.EqualTo(2), "the station's neighbours on the ring weren't asked to join in.");

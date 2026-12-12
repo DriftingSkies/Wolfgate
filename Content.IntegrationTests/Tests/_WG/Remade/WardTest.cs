@@ -322,6 +322,7 @@ public sealed class WardTest
             Assert.That(wards.IsShattered(scion), Is.False, "the Ward shattered short of its limit.");
             Hit(entMan, map.Grid.Owner, attacker, lance, 1);
             Assert.That(wards.IsShattered(scion), Is.True, "the Ward didn't shatter at its limit.");
+            Assert.That(entMan.GetComponent<ShipShieldEmitterComponent>(scion).Shield, Is.Null, "the field outlived the shatter.");
         });
         await pair.RunSeconds(1.5f);
 

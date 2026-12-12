@@ -313,13 +313,14 @@ public sealed partial class WGLatticeSystem
         Strike(args.Grid, args.AttackerGrid, 1f);
     }
 
-    /// <summary>Calls out the anchor's drones beside the attacker, unless they came out lately.</summary>
+    /// <summary>Calls out the anchor's drones beside the attacker, unless they came out lately or the map is disarmed.</summary>
     public void Defend(EntityUid station, EntityUid? attacker)
     {
         if (!TryComp<WGLatticeAnchorStationComponent>(station, out var comp)
             || _timing.CurTime < comp.NextDefence
             || Transform(station).MapUid is not { } map
             || !TryComp<WGLatticeFieldComponent>(map, out var field)
+            || field.Disarmed
             || !_proto.TryIndex(field.Profile, out var profile))
             return;
 

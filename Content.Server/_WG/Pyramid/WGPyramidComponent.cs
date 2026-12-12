@@ -372,6 +372,13 @@ public sealed partial class WGPyramidMissileComponent : Component
     public SoundSpecifier? Shear;
 }
 
+/// <summary>Raised on a Pyramid-flown missile just before it bursts on a hull; cancel it to keep the blast back.</summary>
+[ByRefEvent]
+public record struct WGPyramidMissileBlastEvent(Robust.Shared.Map.MapCoordinates At)
+{
+    public bool Cancelled;
+}
+
 /// <summary>Raised on a Pyramid-flown missile as it ends; handle it to draw the end yourself.</summary>
 [ByRefEvent]
 public record struct WGPyramidMissileEndedEvent(Robust.Shared.Map.MapId Map, System.Numerics.Vector2 At, Content.Shared._WG.Pyramid.WGPyramidRupture Kind)

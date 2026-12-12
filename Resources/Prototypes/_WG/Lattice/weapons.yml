@@ -184,6 +184,8 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: WGLatticeMark
+  - type: Transform
+    gridTraversal: false
   - type: Sprite
     sprite: _WG/Pyramid/mark.rsi
     state: mark

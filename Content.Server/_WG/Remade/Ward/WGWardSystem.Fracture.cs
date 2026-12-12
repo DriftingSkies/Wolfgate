@@ -1,3 +1,4 @@
+using Content.Server._Crescent.ShipShields;
 using Content.Server._WG.Remade.Monolith;
 using Content.Server._WG.ShipShields;
 using Content.Shared._Crescent.ShipShields;
@@ -13,6 +14,7 @@ public sealed partial class WGWardSystem
 {
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private ShipShieldsSystem _shields = default!;
 
     private static readonly SoundSpecifier ShatterSound = new SoundCollectionSpecifier("GlassBreak", AudioParams.Default.WithVolume(6f));
 
@@ -53,8 +55,15 @@ public sealed partial class WGWardSystem
         ward.ShatteredUntil = now + ward.ShatterTime;
         _audio.PlayPvs(ShatterSound, ent);
         _popup.PopupEntity(Loc.GetString("wg-ward-shattered"), ent, PopupType.LargeCaution);
-        // Drop the field now, not next tick.
+        // Drop the field now, and hold it down until the Ward's own tick takes over.
         ward.Next = now;
+        if (TryComp<ShipShieldEmitterComponent>(ent, out var emitter))
+        {
+            emitter.Recharging = true;
+            emitter.OverloadAccumulator = MathF.Max(emitter.OverloadAccumulator, (float) ward.ShatterTime.TotalSeconds);
+            _shields.DropWolfgateField(ent, emitter, "ward shattered");
+        }
+
         var shattered = new WGWardShatteredEvent();
         RaiseLocalEvent(ent, ref shattered);
         return true;
