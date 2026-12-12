@@ -226,11 +226,13 @@ public sealed class WGLatticeArmouryTest
         var map = await pair.CreateTestMap();
         var entMan = server.EntMan;
         var station = await SetupStation(pair, map);
+        // Straight out from the ring's centre, so coming in never crosses a standing beam.
+        var outward = Vector2.Normalize(At(entMan, station));
         EntityUid ship = default, crewman = default, scion = default;
 
         await server.WaitPost(() =>
         {
-            ship = Ship(pair, map, At(entMan, station) + new Vector2(0f, 8000f), 5);
+            ship = Ship(pair, map, At(entMan, station) + outward * 8000f, 5);
             crewman = entMan.SpawnEntity("MobHuman", new EntityCoordinates(ship, new Vector2(0.5f, 0.5f)));
             var players = server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
             players.SetAttachedEntity(players.Sessions.Single(), crewman, force: true);
@@ -245,7 +247,7 @@ public sealed class WGLatticeArmouryTest
         await server.WaitPost(() =>
         {
             Assert.That(entMan.GetComponent<ShipShieldEmitterComponent>(scion).Shield, Is.Not.Null, "the Scion raised no Ward.");
-            entMan.System<SharedTransformSystem>().SetWorldPosition(ship, At(entMan, station) + new Vector2(0f, 700f));
+            entMan.System<SharedTransformSystem>().SetWorldPosition(ship, At(entMan, station) + outward * 700f);
         });
 
         var targeted = false;
