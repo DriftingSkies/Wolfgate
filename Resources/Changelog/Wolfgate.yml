@@ -11829,3 +11829,12 @@ Entries:
   id: 100731
   time: '2026-12-11T16:32:43.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1083
+- author: qwertythreeight
+  changes:
+    - type: Add
+      message: >-
+        Added a new T1 medical ship for the TSF. Shielded rapid reponse ship
+        designed to catch bodies in space and fly to safety.
+  id: 100732
+  time: '2026-12-12T10:14:02.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/953
