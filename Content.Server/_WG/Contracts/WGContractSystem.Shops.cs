@@ -168,6 +168,6 @@ public sealed partial class WGContractSystem
             ("percent", Percent(ent.Comp.Discount)), ("station", station), ("services", services), ("max", ent.Comp.MaxOff),
             ("reusable", ent.Comp.Reusable)));
         if (ent.Comp.Holder is { } bound)
-            args.PushMarkup(Loc.GetString("wg-contract-chit-bound", ("name", bound.Character)));
+            args.PushMarkup(Loc.GetString("wg-contract-chit-bound", ("name", ShownName(bound.Character))));
     }
 }

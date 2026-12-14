@@ -449,11 +449,20 @@ public sealed class ContractCallInTest
                 "The sale day took nothing off.");
             Assert.That(services.Quote(vendor, mob, WGShipServiceKind.Counter, 1000), Is.EqualTo(1000), "The sale day reached the counters.");
 
-            // Faction flagships wait for standing with the board.
-            Assert.That(contracts.HullLocked(mob, "Flyssa"), Does.Contain("Experienced"));
-            Assert.That(contracts.HullLocked(mob, "SomeOrdinaryHull"), Is.Null);
-            contracts.GrantStanding(holder, "WGContractorTSFRequisitions", 1750);
-            Assert.That(contracts.HullLocked(mob, "Flyssa"), Is.Null, "A hull stayed shut at its rank.");
+            // A hull a contractor lists waits for standing with it. No shipped contractor lists one, so the test adds it.
+            var yard = server.ProtoMan.Index<WGContractorPrototype>("WGContractorTSFRequisitions");
+            yard.Hulls["WGTestHull"] = 1750;
+            try
+            {
+                Assert.That(contracts.HullLocked(mob, "WGTestHull"), Does.Contain("Experienced"));
+                Assert.That(contracts.HullLocked(mob, "SomeOrdinaryHull"), Is.Null);
+                contracts.GrantStanding(holder, "WGContractorTSFRequisitions", 1750);
+                Assert.That(contracts.HullLocked(mob, "WGTestHull"), Is.Null, "A hull stayed shut at its rank.");
+            }
+            finally
+            {
+                yard.Hulls.Remove("WGTestHull");
+            }
 
             // What can't be done costs nothing and says why.
             Assert.That(contracts.TryCallIn(mob, "WGTestCallInBuy"), Does.Contain("account"));

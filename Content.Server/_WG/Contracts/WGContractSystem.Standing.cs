@@ -36,6 +36,7 @@ public sealed partial class WGContractSystem
         return rank;
     }
 
+    /// <summary>The rank at an index, clamped to the table.</summary>
     public WGContractRank Rank(int rank)
     {
         var ranks = Table.Ranks;
@@ -55,6 +56,7 @@ public sealed partial class WGContractSystem
         return ranks.Count - 1;
     }
 
+    /// <summary>The Fluent key of the rank at an index.</summary>
     public string RankName(int rank) => Rank(rank).Name;
 
     /// <summary>The lowest rank given a first look at new work, or the top rank if none is.</summary>

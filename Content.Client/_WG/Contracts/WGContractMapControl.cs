@@ -141,8 +141,22 @@ public sealed class WGContractMapControl : Control
         _taken.AddRange(taken);
         _context = context;
         _selected = selected;
-        if (_contoursFor != context)
+        // Each state brings a new context, so the field is compared rather than the object.
+        if (!SameField(_contoursFor, context))
             TraceEdges();
+    }
+
+    /// <summary>Whether two contexts trace the same band edges, so the last tracing still holds.</summary>
+    private static bool SameField(WGContractMapContext? a, WGContractMapContext? b)
+    {
+        if (a == null || b == null)
+            return a == b;
+
+        return a.Reach.Equals(b.Reach)
+               && a.Bands.Select(band => band.Inner).SequenceEqual(b.Bands.Select(band => band.Inner))
+               && a.Thresholds.SequenceEqual(b.Thresholds)
+               && a.FieldAnchors.SequenceEqual(b.FieldAnchors)
+               && a.FieldStrengths.SequenceEqual(b.FieldStrengths);
     }
 
     /// <summary>Picks out a contract. A newly picked one folded into the gathering in the middle zooms the chart in to show it.</summary>

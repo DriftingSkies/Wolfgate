@@ -257,9 +257,12 @@ public sealed partial class WGContractSystem
                 if (DepositWaived(taker, contract))
                     view.Deposit = 0;
 
-                // Swapping or holding is for open offers only, not a chapter or a follow-up kept for someone.
-                if (contract.ReservedFor == null && contract.Story == null)
+                // Swapping or holding is for open offers only: not a chapter, a follow-up, or one another's favour holds.
+                if (contract.ReservedFor == null && contract.Story == null && HeldElsewhere(taker, contract) == null)
+                {
                     view.Favours = Favours(taker, contractor.ID);
+                    view.NoSwap = contract.AdminPosted;
+                }
                 if (contract.HeldFor == taker && _timing.CurTime < contract.HeldUntil)
                     view.HeldUntil = contract.HeldUntil;
             }

@@ -203,6 +203,9 @@ public sealed class WGContract
     /// <summary>Whether an admin posted it by hand for an event, so no favour swaps it off the board.</summary>
     public bool AdminPosted;
 
+    /// <summary>Whether it is the next step of a chain, kept for the crew that finished the last one.</summary>
+    public bool FollowUp;
+
     /// <summary>Whether a favour has already added time to it.</summary>
     public bool Extended;
 

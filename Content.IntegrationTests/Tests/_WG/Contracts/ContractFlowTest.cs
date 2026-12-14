@@ -294,8 +294,9 @@ public sealed class ContractFlowTest
             Assert.That(contracts.TryAccept(mob, lost.Id, board), Is.Null);
             entMan.DeleteEntity(lost.Items[0]);
             Assert.That(contracts.ActiveFor(holder), Is.Empty, "Destroyed cargo did not fail the contract.");
-            Assert.That(contracts.Standing(holder, "WGContractorSevastopol"), Is.EqualTo(before - 100));
-            Assert.That(contracts.State(mob).Standing.Single(s => s.Contractor == "Sevastopol Data Storage").Ledger.First().Points, Is.EqualTo(-100),
+            var loss = server.ProtoMan.Index<WGContractStandingPrototype>("WGContractStanding").Loss;
+            Assert.That(contracts.Standing(holder, "WGContractorSevastopol"), Is.EqualTo(before - loss));
+            Assert.That(contracts.State(mob).Standing.Single(s => s.Contractor == "Sevastopol Data Storage").Ledger.First().Points, Is.EqualTo(-loss),
                 "The failure was not listed on the contractor's card.");
             Assert.That(contracts.State(mob).History.First().Status, Is.EqualTo(WGContractStatus.Failed));
         });

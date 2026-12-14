@@ -23,6 +23,7 @@ public sealed partial class WGContractSystem
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(_ => _rivals = null);
     }
 
+    /// <summary>How many favours a contractor owes a character.</summary>
     public int Favours(WGContractHolder holder, string contractor)
     {
         return _favours.TryGetValue(holder, out var favours) ? favours.GetValueOrDefault(contractor) : 0;
@@ -152,7 +153,16 @@ public sealed partial class WGContractSystem
         if (BoardStation() is not { } board)
             return Loc.GetString("wg-contract-favour-no-reroll");
 
-        var contractor = _proto.Index(_proto.Index(contract.Prototype).Contractor);
+        // Only work the caller could take: not another company's, above their rank, or held for a first look.
+        var proto = _proto.Index(contract.Prototype);
+        var contractor = _proto.Index(proto.Contractor);
+        if (contractor.Companies.Count > 0 && (CompOrNull<Content.Shared._Mono.Company.CompanyComponent>(mob)?.CompanyName.Id is not { } company
+                                               || !contractor.Companies.Any(c => c.Id == company)))
+            return Loc.GetString("wg-contract-locked-company", ("contractor", Loc.GetString(contractor.Name)));
+
+        if (RankOf(Standing(holder, proto.Contractor)) < RankForTier(proto.Tier) || HeldForFirstLook(holder, contract))
+            return Loc.GetString("wg-contract-favour-reroll-rank");
+
         _contracts.Remove(contract.Id);
         if (RollOffer(contractor, ContractorHomes(), board, _players.PlayerCount, _timing.CurTime, contract.Prototype,
                 RankWith(holder, contractor.ID).Tier) is not { } offer)
@@ -234,6 +244,13 @@ public sealed partial class WGContractSystem
         if (from == null || to == null || from == to || !_proto.TryIndex<WGContractorPrototype>(from, out var giver)
             || !_proto.TryIndex<WGContractorPrototype>(to, out var taker))
             return Loc.GetString("wg-contract-favour-no-word");
+
+        // The peak below must be the stored one, or ranks the word crosses would owe favours once the record loads.
+        if (!_loaded.Contains(holder))
+        {
+            EnsureLoaded(holder);
+            return Loc.GetString("wg-contract-favour-loading");
+        }
 
         if (Favours(holder, from) <= 0)
             return Loc.GetString("wg-contract-favour-none", ("contractor", Loc.GetString(giver.Name)));

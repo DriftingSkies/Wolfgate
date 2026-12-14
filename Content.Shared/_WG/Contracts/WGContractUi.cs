@@ -128,6 +128,9 @@ public sealed class WGContractView
     /// <summary>Favours the viewer holds with its contractor, to spend on it.</summary>
     public int Favours;
 
+    /// <summary>Whether a favour may not swap it, as for an admin's event offer.</summary>
+    public bool NoSwap;
+
     /// <summary>Until when a favour holds the offer for the viewer alone; null when it holds it for no one, or for someone else.</summary>
     public TimeSpan? HeldUntil;
 

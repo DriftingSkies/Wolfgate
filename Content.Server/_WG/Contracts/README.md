@@ -168,7 +168,8 @@ each paying its share as it is done; everything that runs an objective reads `Ob
     Senior 8%, Partner 12%) are paid that share on top of what their pallet sales at the
     contractor's station fetch for goods other than trade crates (`WGPalletSaleEvent`). `hulls` on a contractor
     sells a vessel only to those with that standing with it (`ShipyardSystem.Contracts.cs`, a marked line in the
-    purchase): the TSF, USSP, Viper and MMC flagships from Experienced and Senior.
+    purchase). Vouchers skip it, so it only gates hulls sold outright; the faction flagships are voucher-only and
+    list none.
   - **Pay and early game**: ranks with `retainer` are paid it once a shift, once their standing is read and they are
     in the round (Experienced 5,000, Senior 15,000, Partner 30,000), never to a character an admin only looks up.
     Only `retainerContractors` (1) pay, the largest first, so high rank with many contractors doesn't stack; the

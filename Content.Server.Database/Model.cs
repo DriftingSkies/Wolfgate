@@ -2368,6 +2368,7 @@ namespace Content.Server.Database
     // WOLFGATE END
 
     // WOLFGATE(Contracts) START: how many chapters of one contract story a character has finished
+    /// <summary>One character's place in one contract story.</summary>
     public class WolfgateContractStory
     {
         [Key]

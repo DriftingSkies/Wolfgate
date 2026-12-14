@@ -42,10 +42,21 @@ public sealed partial class WGContractSystem
 
         var table = Table;
         var change = Math.Clamp(points, table.Min, table.Max) - Standing(holder, contractor);
+        RaisePeakForAdmin(holder, contractor, change);
         AddStanding(holder, contractor, change, Loc.GetString("wg-contract-ledger-admin"), keepRun: true);
         _adminLog.Add(LogType.AdminCommands, LogImpact.Medium,
             $"{admin} set {holder.Character} ({holder.User})'s standing with {contractor} to {Standing(holder, contractor)}");
         return null;
+    }
+
+    /// <summary>Raises the peak to where an admin's change lands, so ranks it crosses owe no favours.</summary>
+    private void RaisePeakForAdmin(WGContractHolder holder, string contractor, int change)
+    {
+        if (change <= 0 || !_loaded.Contains(holder))
+            return;
+
+        var peaks = _peaks.GetOrNew(holder);
+        peaks[contractor] = Math.Max(peaks.GetValueOrDefault(contractor), Math.Min(Standing(holder, contractor) + change, Table.Max));
     }
 
     /// <summary>Moves a character's standing with a contractor. Returns why not, or null once moved.</summary>
@@ -54,9 +65,17 @@ public sealed partial class WGContractSystem
         if (!_proto.HasIndex<WGContractorPrototype>(contractor))
             return Loc.GetString("wg-contract-admin-unknown-contractor", ("id", contractor));
 
+        // Unread, the peak can't be raised, and the merge on reading would pay favours for the ranks the move crosses.
+        if (!_loaded.Contains(holder))
+        {
+            EnsureLoaded(holder);
+            return Loc.GetString("wg-contract-admin-loading", ("character", holder.Character));
+        }
+
         // No move needs more than the table's whole span, and a larger one would overflow the sum.
         var span = Table.Max - Table.Min;
         points = Math.Clamp(points, -span, span);
+        RaisePeakForAdmin(holder, contractor, points);
         AddStanding(holder, contractor, points, Loc.GetString("wg-contract-ledger-admin"), keepRun: true);
         _adminLog.Add(LogType.AdminCommands, LogImpact.Medium,
             $"{admin} moved {holder.Character} ({holder.User})'s standing with {contractor} by {points}");

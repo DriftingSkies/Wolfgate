@@ -39,6 +39,14 @@ public sealed partial class WGTradeMarketSystem
     public void GrantBuyerCapBonus(EntityUid buyer, int extra, TimeSpan until)
     {
         var bonus = EnsureComp<WGTradeBuyerCapBonusComponent>(buyer);
+        // A lapsed licence lends the new one nothing.
+        if (_timing.CurTime >= bonus.Until)
+        {
+            bonus.Extra = extra;
+            bonus.Until = until;
+            return;
+        }
+
         bonus.Extra = Math.Max(bonus.Extra, extra);
         if (until > bonus.Until)
             bonus.Until = until;
@@ -70,7 +78,7 @@ public sealed partial class WGTradeMarketSystem
             return false;
 
         var profile = Profile(grid);
-        _popup.PopupEntity(Loc.GetString("wg-trade-buyer-cap", ("count", profile.BuyerCap),
+        _popup.PopupEntity(Loc.GetString("wg-trade-buyer-cap", ("count", profile.BuyerCap + BuyerCapBonus(buyer)),
             ("minutes", (int) profile.BuyerCapWindow.TotalMinutes)), vendor, buyer);
         return true;
     }

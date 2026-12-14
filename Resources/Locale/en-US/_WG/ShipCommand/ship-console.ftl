@@ -142,7 +142,14 @@ wg-ship-console-log-line = {$time} {$customer}: {$kind}, {$service}, {$what}; pa
 wg-ship-console-log-empty = Nothing logged yet.
 wg-ship-service-drift = drift cleaning
 wg-ship-service-repair = repair
-wg-ship-service-shop = shop, {$items} items
+wg-ship-service-shop = shop, {$items} {$items ->
+        [one] item
+       *[other] items
+    }
+wg-ship-service-refuel = refuelling, {$count} {$count ->
+        [one] generator
+       *[other] generators
+    }
 wg-ship-service-recall = recovery pad recall by {$who}
 wg-ship-service-nobody = nobody
 wg-ship-service-refused = You are barred from {$ship}. Nobody aboard will serve you.
@@ -150,7 +157,7 @@ wg-ship-service-rate-cheaper = {$rule}: {$amount} {$amount ->
         [one] thaler
        *[other] thalers
     } off.
-wg-ship-service-menu-notice = {$rule}: the prices below include it.
+wg-ship-service-menu-notice = The prices below allow for: {$rule}.
 wg-ship-service-rate-dearer = {$rule}: {$amount} {$amount ->
         [one] thaler
        *[other] thalers

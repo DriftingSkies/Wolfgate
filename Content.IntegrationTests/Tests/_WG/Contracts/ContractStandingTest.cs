@@ -23,6 +23,7 @@ namespace Content.IntegrationTests.Tests._WG.Contracts;
 public sealed class ContractStandingTest
 {
     private const string Run = "WGTestStandingRun";
+    private const string Chain = "WGTestStandingChain";
     private const string Contractor = "WGContractorSevastopol";
 
     [TestPrototypes]
@@ -36,6 +37,21 @@ public sealed class ContractStandingTest
   briefing: wg-contract-cael-errand-spares-brief
   reward: 1000, 1000
   deposit: 500
+  minutes: 40
+  weight: 0
+  objective: !type:WGContractCourier
+    package: WGContractParcel
+    from: Board
+    to: Contractor
+
+- type: wgContract
+  id: {Chain}
+  contractor: {Contractor}
+  category: Delivery
+  tier: 3
+  title: wg-contract-cael-errand-spares
+  briefing: wg-contract-cael-errand-spares-brief
+  reward: 1000, 1000
   minutes: 40
   weight: 0
   objective: !type:WGContractCourier
@@ -407,6 +423,14 @@ public sealed class ContractStandingTest
             var other = new WGContractHolder(new NetUserId(Guid.NewGuid()), "Someone Else");
             Assert.That(contracts.Locked(other, held), Does.Contain("favour holds"), "A held offer was open to someone else.");
             Assert.That(contracts.Locked(holder, held), Is.Null, "A held offer was closed to the one it was held for.");
+
+            // A chain's next step is kept for the crew that began it, whatever their rank.
+            var step = contracts.PostOffer(Chain)!;
+            Assert.That(contracts.Locked(other, step), Does.Contain("Junior Contractor"), "A tier 3 offer was open to an Applicant.");
+            step.ReservedFor = other.User;
+            step.FollowUp = true;
+            Assert.That(contracts.Locked(other, step), Is.Null, "A chain's next step was closed to the crew that began it by rank.");
+            contracts.Withdraw(step.Id);
             Assert.That(contracts.State(mob).Offers.Single(o => o.Id == held.Id).HeldUntil, Is.Not.Null);
 
             // More time, once per contract; then being let off loses no standing.

@@ -133,6 +133,8 @@ public sealed partial class WGContractSystem
         contract.Distance = 0f;
         contract.RivalStation = null;
         contract.ClueCentre = null;
+        contract.Quarry = null;
+        contract.QuarryWorld = null;
     }
 
     /// <summary>The stages as the board shows them: each one's name and share of the pay.</summary>

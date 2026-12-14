@@ -83,7 +83,8 @@ public sealed class WGVendorTermsSystem : EntitySystem
         if (_services.Refuses(vendor, customer, WGShipServiceKind.Vending, out var refusal))
             return new WGVendorTermsMessage(prices, refusal);
 
-        string? rule = null;
+        // Different items can be priced by different rules, such as a capped chit on cheap items and a rank's rate on dear ones.
+        var rules = new List<string>();
         if (vendor.Comp.RequiresCash)
         {
             foreach (var entry in _vending.GetAllInventory(vendor, vendor.Comp))
@@ -97,18 +98,19 @@ public sealed class WGVendorTermsSystem : EntitySystem
                     continue;
 
                 prices[entry.ID] = price;
-                rule ??= why;
+                // A commanded ship's free service is named by its switch, not the key the service log keeps.
+                var named = why switch
+                {
+                    "owner" => Loc.GetString("wg-ship-console-switch-ownerservedfree"),
+                    "admins" => Loc.GetString("wg-ship-console-switch-adminsservedfree"),
+                    _ => why,
+                };
+                if (named != null && !rules.Contains(named))
+                    rules.Add(named);
             }
         }
 
-        // A commanded ship's free service is named by its switch, not the key the service log keeps.
-        rule = rule switch
-        {
-            "owner" => Loc.GetString("wg-ship-console-switch-ownerservedfree"),
-            "admins" => Loc.GetString("wg-ship-console-switch-adminsservedfree"),
-            _ => rule,
-        };
-
-        return new WGVendorTermsMessage(prices, rule == null ? null : Loc.GetString("wg-ship-service-menu-notice", ("rule", rule)));
+        return new WGVendorTermsMessage(prices, rules.Count == 0 ? null
+            : Loc.GetString("wg-ship-service-menu-notice", ("rule", string.Join("; ", rules))));
     }
 }

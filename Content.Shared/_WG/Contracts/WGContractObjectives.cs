@@ -64,6 +64,7 @@ public sealed partial class WGContractSweep : WGContractObjective
     [DataField]
     public float CacheChance;
 
+    /// <summary>Road sweep: what a cache turns up as.</summary>
     [DataField]
     public EntProtoId Cache = "WGContractRoadsideCache";
 }
@@ -268,6 +269,7 @@ public sealed partial class WGContractDeploy : WGContractObjective
 /// <summary>On foot: carry packages from the board to another contract pad on the same station and set them down on it.</summary>
 public sealed partial class WGContractErrand : WGContractObjective
 {
+    /// <summary>What each package is.</summary>
     [DataField(required: true)]
     public EntProtoId Package;
 

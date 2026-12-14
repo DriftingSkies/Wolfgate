@@ -1,6 +1,6 @@
 # Contractors and their stations. Helios and the Underground post no station work.
 # homeServices: services its ranks get rank prices for at its home station; tradeServices: anywhere.
-# Members-only contractors price nothing for outsiders. hulls: vessels sold only at that standing.
+# Members-only contractors price nothing for outsiders.
 
 - type: wgContractor
   id: WGContractorCaelPort
@@ -110,10 +110,6 @@
   offers: 30
   order: 10
   homeServices: [ Vending, Counter ]
-  # Flagships sold only to those in standing with the board.
-  hulls:
-    Flyssa: 1750
-    WGChengdu: 3500
 
 - type: wgContractor
   id: WGContractorUSSPCommissariat
@@ -127,9 +123,6 @@
   offers: 26
   order: 11
   homeServices: [ Vending, Counter ]
-  hulls:
-    Buran: 1750
-    Ledokol: 3500
 
 - type: wgContractor
   id: WGContractorPDVQuartermaster
@@ -192,9 +185,6 @@
   companies: [ TheViperGroup ]
   offers: 14
   order: 16
-  hulls:
-    Keelback: 1750
-    Leviathan: 3500
 
 - type: wgContractor
   id: WGContractorMMCOperations
@@ -210,6 +200,3 @@
   offers: 16
   order: 17
   homeServices: [ Vending, Counter ]
-  hulls:
-    Senkusha: 1750
-    WGTetsukuzu: 3500

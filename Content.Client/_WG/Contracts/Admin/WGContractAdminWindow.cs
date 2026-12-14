@@ -125,6 +125,8 @@ public sealed class WGContractAdminWindow : DefaultWindow
             if (Selected() is { } away)
                 _system.Send(new WGContractAdminRequest { Action = WGContractAdminAction.Forget, User = away.User, Character = away.Character });
             _selected = null;
+            RedrawCharacters(true);
+            RedrawDetail();
         };
         right.AddChild(Row(_characterHeader, _forget));
         right.AddChild(_characterLive);
@@ -267,7 +269,7 @@ public sealed class WGContractAdminWindow : DefaultWindow
         var shown = _last.Characters.Where(c => search.Length == 0
                                                 || c.Character.Contains(search, StringComparison.OrdinalIgnoreCase)
                                                 || c.Player.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
-        var signature = string.Join("|", shown.Select(c => $"{c.User}/{c.Character}")) + $"#{_selected}";
+        var signature = string.Join("|", shown.Select(c => $"{c.User}/{c.Character}/{c.Online}")) + $"#{_selected}";
         if (!force && signature == _charactersShown)
             return;
 

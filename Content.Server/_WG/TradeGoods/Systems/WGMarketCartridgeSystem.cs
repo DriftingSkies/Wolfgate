@@ -173,7 +173,8 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
             }
         }
 
-        return best.OrderByDescending(pair => pair.Value.Factor)
+        return best.Where(pair => pair.Value.Factor > 1f)
+            .OrderByDescending(pair => pair.Value.Factor)
             .Take(Math.Max(0, count))
             .Select(pair => (pair.Key, pair.Value.Station, pair.Value.Amount))
             .ToList();

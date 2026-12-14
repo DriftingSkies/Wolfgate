@@ -218,9 +218,10 @@ public sealed partial class WGContractSystem : EntitySystem
         if (Rank(rank).Tier <= 0)
             return Loc.GetString("wg-contract-locked-hostile", ("contractor", Loc.GetString(contractor.Name)));
 
-        // A sector event's work is for anyone the contractor will deal with, whatever its tier.
+        // A sector event's work is for anyone the contractor will deal with, and a chain's next step for the crew that
+        // began it, whatever their tier.
         var needed = RankForTier(proto.Tier);
-        if (rank < needed && !IsSectorCopy(contract))
+        if (rank < needed && !IsSectorCopy(contract) && !contract.FollowUp)
             return Loc.GetString("wg-contract-locked-rank", ("rank", Loc.GetString(RankName(needed))));
 
         if (HeldForFirstLook(who, contract))
@@ -283,8 +284,14 @@ public sealed partial class WGContractSystem : EntitySystem
             || contract.Status != WGContractStatus.Offered)
             return false;
 
+        // A start that fails can leave the offer on the board, which keeps its deposit for whoever takes it next.
+        var deposit = contract.Deposit;
         contract.Deposit = 0;
-        return Begin(mob, holder, contract, board) == null;
+        if (Begin(mob, holder, contract, board) == null)
+            return true;
+
+        contract.Deposit = deposit;
+        return false;
     }
 
     /// <summary>Makes an offer live for its holder and puts its objective in the world. Returns why not, or null.</summary>

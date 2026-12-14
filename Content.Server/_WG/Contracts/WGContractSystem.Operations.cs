@@ -1054,6 +1054,7 @@ public sealed partial class WGContractSystem
             offer.TurnInGround = outpost;
 
         offer.ReservedFor = holder.User;
+        offer.FollowUp = true;
         offer.Deadline = _timing.CurTime + FollowUpLifetime;
         _contracts[offer.Id] = offer;
         _dirty = true;

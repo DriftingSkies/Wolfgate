@@ -201,6 +201,10 @@ public sealed class WGContractDetails : BoxContainer
     /// <summary>A favour pressed once on the contract shown, waiting for the second press that spends it.</summary>
     private (int Id, WGContractFavour Favour)? _armed;
 
+    /// <summary>What the page was last shown with, so arming a favour redraws it the same way.</summary>
+    private string? _blocked;
+    private bool _confirm;
+
     public event Action<WGContractView>? OnAction;
 
     /// <summary>A favour spent on the contract shown.</summary>
@@ -387,6 +391,8 @@ public sealed class WGContractDetails : BoxContainer
             _armed = null;
 
         _contract = contract;
+        _blocked = blocked;
+        _confirm = confirm;
         _clock = null;
         _held = null;
         _body.RemoveAllChildren();
@@ -677,7 +683,8 @@ public sealed class WGContractDetails : BoxContainer
         var options = new List<WGContractFavour>();
         if (mode == Mode.Offer)
         {
-            options.Add(WGContractFavour.Reroll);
+            if (!contract.NoSwap)
+                options.Add(WGContractFavour.Reroll);
             if (contract.HeldUntil == null)
                 options.Add(WGContractFavour.Hold);
         }
@@ -710,7 +717,7 @@ public sealed class WGContractDetails : BoxContainer
                 if (_armed != (contract.Id, favour))
                 {
                     _armed = (contract.Id, favour);
-                    Show(contract, mode, contract.Locked);
+                    Show(contract, mode, _blocked, _confirm);
                     return;
                 }
 
