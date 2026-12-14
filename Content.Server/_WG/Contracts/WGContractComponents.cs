@@ -93,3 +93,98 @@ public sealed partial class WGContractDenComponent : Component
 /// <summary>A supply or mining parcel: goods used on it, or it on goods, are taken as far as the manifest still needs.</summary>
 [RegisterComponent]
 public sealed partial class WGContractParcelComponent : Component;
+
+/// <summary>
+/// A shop chit: held in hand when buying at its contractor's station shops, it takes a share off one purchase, up to a
+/// cap, and is spent. Anyone may use it. A note for a kind of service anywhere, such as drydock work, sets
+/// <see cref="Kinds"/> and <see cref="Anywhere"/>; a loyalty card is <see cref="Reusable"/> and bound to its holder.
+/// </summary>
+[RegisterComponent]
+public sealed partial class WGContractChitComponent : Component
+{
+    [DataField(required: true)]
+    public Robust.Shared.Prototypes.ProtoId<Shared._WG.Contracts.WGContractorPrototype> Contractor;
+
+    [DataField]
+    public float Discount = 0.2f;
+
+    /// <summary>The most it takes off, in thalers.</summary>
+    [DataField]
+    public int MaxOff = 5000;
+
+    /// <summary>The services it covers; empty for those its contractor runs at its station.</summary>
+    [DataField]
+    public List<Shared._WG.ShipCommand.WGShipServiceKind> Kinds = new();
+
+    /// <summary>Whether it works at any station, not only its contractor's.</summary>
+    [DataField]
+    public bool Anywhere;
+
+    /// <summary>Whether it is kept after use, like a loyalty card.</summary>
+    [DataField]
+    public bool Reusable;
+
+    /// <summary>The character it is bound to, who alone may use it; null for anyone.</summary>
+    [ViewVariables]
+    public WGContractHolder? Holder;
+}
+
+/// <summary>
+/// A recall beacon a contractor hands over: set off in hand, it brings its holder to the contractor's station after a
+/// countdown, if they are still holding it and alive, and is spent.
+/// </summary>
+[RegisterComponent]
+public sealed partial class WGContractRecallBeaconComponent : Component
+{
+    /// <summary>The contractor whose station it brings its holder to; set when it is given.</summary>
+    [DataField]
+    public string Contractor = "WGContractorCaelPort";
+
+    /// <summary>Seconds from setting it off to the recall.</summary>
+    [DataField]
+    public float Delay = 15f;
+
+    [ViewVariables]
+    public EntityUid? ArmedBy;
+
+    [ViewVariables]
+    public TimeSpan ArmedUntil;
+}
+
+/// <summary>A shuttle a contractor lent through a favour: it goes back once its time is up and nobody is aboard.</summary>
+[RegisterComponent]
+public sealed partial class WGContractLoanerComponent : Component
+{
+    [ViewVariables]
+    public TimeSpan Until;
+
+    /// <summary>Who borrowed it, told when it is due and when it goes.</summary>
+    [ViewVariables]
+    public WGContractHolder Holder;
+
+    /// <summary>Whether its borrower has been told it is overdue.</summary>
+    [ViewVariables]
+    public bool Warned;
+
+    /// <summary>The station it was lent at, where anyone still aboard at the hard deadline is set down.</summary>
+    [ViewVariables]
+    public EntityUid? Station;
+
+    /// <summary>Everything aboard when it was lent, which goes back with it wherever it was carried off to.</summary>
+    [ViewVariables]
+    public HashSet<EntityUid> Fittings = new();
+}
+
+/// <summary>Something a contractor lent through a favour, gone back when the loan runs out.</summary>
+[RegisterComponent]
+public sealed partial class WGContractLoanComponent : Component
+{
+    [ViewVariables]
+    public TimeSpan Until;
+
+    /// <summary>
+    /// What it held when lent, which goes back with it, taken out since or not; anything put in it since is left behind.
+    /// </summary>
+    [ViewVariables]
+    public HashSet<EntityUid> Parts = new();
+}

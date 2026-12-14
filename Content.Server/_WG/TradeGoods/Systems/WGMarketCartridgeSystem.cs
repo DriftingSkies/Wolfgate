@@ -146,11 +146,51 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
         return !underground && good != null && _contraband.AtDropOnly(good);
     }
 
-    /// <summary>Whether someone belongs to an underground company, and so sees the hidden markets.</summary>
+    /// <summary>
+    /// Whether someone sees the hidden markets: a member of an underground company, or anyone granted a look that hasn't
+    /// run out (<see cref="WGUndergroundLookComponent"/>).
+    /// </summary>
     public bool SeesUnderground(EntityUid holder)
     {
+        if (TryComp<WGUndergroundLookComponent>(holder, out var look) && _timing.CurTime < look.Until)
+            return true;
+
         return CompOrNull<CompanyComponent>(holder)?.CompanyName is { } company
                && _proto.Index(WGTradeMarketSystem.DefaultProfile).UndergroundCompanies.Contains(company);
+    }
+
+    /// <summary>
+    /// The goods that sell furthest above their usual price right now, each at the station paying most for it, as the
+    /// Market app shows a holder the prices: hidden markets only for those who see them.
+    /// </summary>
+    public List<(string Good, string Station, int Amount)> BestSales(EntityUid holder, int count)
+    {
+        var sees = SeesUnderground(holder);
+        var best = new Dictionary<string, (string Station, int Amount, float Factor)>();
+        foreach (var station in Sector().Stations)
+        {
+            if (station.Underground && !sees)
+                continue;
+
+            foreach (var price in station.Prices)
+            {
+                if (!best.TryGetValue(price.Good, out var current) || price.Amount > current.Amount)
+                    best[price.Good] = (station.Name, price.Amount, price.Factor);
+            }
+        }
+
+        return best.OrderByDescending(pair => pair.Value.Factor)
+            .Take(Math.Max(0, count))
+            .Select(pair => (pair.Key, pair.Value.Station, pair.Value.Amount))
+            .ToList();
+    }
+
+    /// <summary>Grants someone a look at the hidden markets until a time, or extends one they hold.</summary>
+    public void GrantUndergroundLook(EntityUid holder, TimeSpan until)
+    {
+        var look = EnsureComp<WGUndergroundLookComponent>(holder);
+        if (until > look.Until)
+            look.Until = until;
     }
 
     /// <summary>What one loader's Market app shows right now, hidden markets included for those who see them.</summary>

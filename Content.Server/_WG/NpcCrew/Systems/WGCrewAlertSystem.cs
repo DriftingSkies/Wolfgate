@@ -99,7 +99,35 @@ public sealed partial class WGCrewAlertSystem : EntitySystem
     private bool ValidShip(EntityUid grid, EntityUid ship, bool attacked, bool fired = false)
     {
         return !TerminatingOrDeleted(ship) && IsVessel(ship) && !_stealth.ShipUnseen(ship) && !_status.ShouldDisengage(grid, ship, range: !fired, shooter: fired)
-            && Transform(ship).MapID == Transform(grid).MapID && (attacked || !_escorts.AreInFormation(grid, ship));
+            && Transform(ship).MapID == Transform(grid).MapID && (attacked || !_escorts.AreInFormation(grid, ship))
+            && IsFoe(grid, ship);
+    }
+
+    /// <summary>
+    /// Whether a crew limited to certain foes (<see cref="WGCrewFoesComponent"/>) may fight a ship: no player aboard, and
+    /// an NPC of one of its foe factions is. Any ship, for a crew with no such limit.
+    /// </summary>
+    public bool IsFoe(EntityUid grid, EntityUid ship)
+    {
+        if (!TryComp<WGCrewFoesComponent>(grid, out var foes))
+            return true;
+
+        // Players first: there are few of them, and the crew scan can then stop at the first foe it finds.
+        var players = EntityQueryEnumerator<ActorComponent, TransformComponent>();
+        while (players.MoveNext(out _, out var xform))
+        {
+            if (xform.GridUid == ship)
+                return false;
+        }
+
+        var crew = EntityQueryEnumerator<Content.Shared.NPC.Components.NpcFactionMemberComponent, TransformComponent>();
+        while (crew.MoveNext(out _, out var member, out var xform))
+        {
+            if (xform.GridUid == ship && member.Factions.Any(faction => foes.Factions.Contains(faction.Id)))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Whether a mob is one of a crew's shared alert targets.</summary>

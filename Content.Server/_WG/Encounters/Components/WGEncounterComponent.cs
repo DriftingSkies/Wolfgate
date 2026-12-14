@@ -100,6 +100,10 @@ public sealed partial class WGEncounterComponent : Component
     [DataField]
     public float StartRadius;
 
+    /// <summary>The player ship its orders against the nearest player ship go for instead, such as the one an escort was called for.</summary>
+    [DataField]
+    public EntityUid? Prey;
+
     /// <summary>How far from the origin a ship may stray before it is called back; zero for no limit.</summary>
     [DataField]
     public float Leash;

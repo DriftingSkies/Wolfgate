@@ -174,6 +174,7 @@ namespace Content.Server.Preferences.Managers
             }
             // WOLFGATE END
 
+            var wgUndoRename = _entityManager.System<Content.Server._WG.Contracts.WGContractSystem>().ProfileSaved(userId, slot, curPrefs.Characters, profile); // WOLFGATE(Contracts): standing and stories follow a renamed character
             var profiles = new Dictionary<int, ICharacterProfile>(curPrefs.Characters)
 
             {
@@ -191,8 +192,28 @@ namespace Content.Server.Preferences.Managers
                 _entityManager.System<BodyRigSystem>().Preload(wgBodied, session);
             // WOLFGATE END
 
+            // WOLFGATE(Contracts) START: a failed save moves the contract record back to the name the slot keeps
+            // if (ShouldStorePrefs(session.Channel.AuthType))
+            //     await _db.SaveCharacterSlotAsync(userId, profile, slot);
             if (ShouldStorePrefs(session.Channel.AuthType))
-                await _db.SaveCharacterSlotAsync(userId, profile, slot);
+            {
+                try
+                {
+                    await _db.SaveCharacterSlotAsync(userId, profile, slot);
+                }
+                catch
+                {
+                    // The cached slot goes back too, or a later save of it would store the new name away from its record.
+                    if (wgUndoRename != null && prefsData.Prefs is { } wgPrefs && wgPrefs.Characters.GetValueOrDefault(slot) == profile)
+                    {
+                        var wgSlots = new Dictionary<int, ICharacterProfile>(wgPrefs.Characters) { [slot] = curPrefs.Characters[slot] };
+                        prefsData.Prefs = new PlayerPreferences(wgSlots, wgPrefs.SelectedCharacterIndex, wgPrefs.AdminOOCColor);
+                        wgUndoRename();
+                    }
+                    throw;
+                }
+            }
+            // WOLFGATE END
 
             // WOLFGATE(Augments): the creator shows the balance, unlocks and dropped augments the save left
             if (wgAugmentsSettled)
@@ -242,9 +263,14 @@ namespace Content.Server.Preferences.Managers
 
             prefsData.Prefs = new PlayerPreferences(arr, nextSlot ?? curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor);
             _entityManager.System<WGFactionLockSystem>().ForgetSlot(userId, slot); // WOLFGATE(FactionLock): the deleted character's lock goes with it
+            var wgUndoDelete = _entityManager.System<Content.Server._WG.Contracts.WGContractSystem>().CharacterDeleted(userId, slot, curPrefs.Characters); // WOLFGATE(Contracts): a deleted character's record is set aside, not inherited by a namesake
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
+                // WOLFGATE(Contracts) START: a failed deletion moves the contract record back to the character still saved
+                try
+                {
+                // WOLFGATE END
                 if (nextSlot != null)
                 {
                     await _db.DeleteSlotAndSetSelectedIndex(userId, slot, nextSlot.Value);
@@ -253,6 +279,14 @@ namespace Content.Server.Preferences.Managers
                 {
                     await _db.SaveCharacterSlotAsync(userId, null, slot);
                 }
+                // WOLFGATE(Contracts) START: a failed deletion moves the contract record back to the character still saved
+                }
+                catch
+                {
+                    wgUndoDelete?.Invoke();
+                    throw;
+                }
+                // WOLFGATE END
             }
         }
 

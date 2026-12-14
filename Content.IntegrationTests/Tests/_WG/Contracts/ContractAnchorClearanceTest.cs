@@ -26,7 +26,8 @@ public sealed class ContractAnchorClearanceTest
         var map = await pair.CreateTestMap();
         var entMan = server.EntMan;
         var contracts = entMan.System<WGContractSystem>();
-        var pickSite = typeof(WGContractSystem).GetMethod("PickSite", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var pickSite = typeof(WGContractSystem).GetMethod("PickSite", BindingFlags.Instance | BindingFlags.NonPublic, null,
+            new[] { typeof(EntityUid), typeof(float), typeof(float), typeof(float), typeof(bool) }, null)!;
 
         await server.WaitAssertion(() =>
         {

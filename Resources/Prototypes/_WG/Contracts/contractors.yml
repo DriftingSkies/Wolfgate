@@ -1,4 +1,7 @@
 # Contractors and their stations. Helios and the Underground post no station work.
+# homeServices: what its ranks pay less (or more, or are refused) for at its home station. tradeServices: what its ranks
+# pay less for anywhere. A members-only contractor prices nothing for anyone outside its companies. hulls: vessels its
+# faction's shipyards sell only to those with that much standing with it.
 
 - type: wgContractor
   id: WGContractorCaelPort
@@ -9,6 +12,10 @@
   stations: [ Frontier ]
   offers: 24
   order: 0
+  homeServices: [ Vending, Counter ]
+  tradeServices: [ Deposit ]
+  # Central is everyone's harbour: the Hostile pay more there but are never turned away.
+  refuses: false
 
 - type: wgContractor
   id: WGContractorCaelMarshals
@@ -31,6 +38,8 @@
   stockSilo: true
   offers: 22
   order: 2
+  homeServices: [ Vending, Counter ]
+  tradeServices: [ Drydock ]
 
 - type: wgContractor
   id: WGContractorSevastopol
@@ -41,6 +50,7 @@
   stations: [ Sevastopol ]
   offers: 16
   order: 3
+  homeServices: [ Vending, Counter ]
 
 - type: wgContractor
   id: WGContractorStellarBlessing
@@ -51,6 +61,7 @@
   stations: [ TSFMCIndustry ]
   offers: 18
   order: 4
+  homeServices: [ Vending, Counter ]
 
 - type: wgContractor
   id: WGContractorHalcyon
@@ -61,6 +72,7 @@
   stations: [ TSFMCHalcyon ]
   offers: 16
   order: 5
+  homeServices: [ Vending, Counter ]
 
 - type: wgContractor
   id: WGContractorCamelot
@@ -72,6 +84,7 @@
   stockSilo: true
   offers: 16
   order: 6
+  homeServices: [ Vending, Counter ]
 
 - type: wgContractor
   id: WGContractorAnomalousLab
@@ -82,6 +95,7 @@
   stations: [ AnomalousLab ]
   offers: 18
   order: 7
+  homeServices: [ Vending, Counter ]
 
 # Faction boards: members only.
 
@@ -96,6 +110,11 @@
   companies: [ TSF, TSFCivilian, TSFHighComm ]
   offers: 30
   order: 10
+  homeServices: [ Vending, Counter ]
+  # Flagships sold only to those in standing with the board.
+  hulls:
+    Flyssa: 1750
+    WGChengdu: 3500
 
 - type: wgContractor
   id: WGContractorUSSPCommissariat
@@ -108,6 +127,10 @@
   companies: [ USSP ]
   offers: 26
   order: 11
+  homeServices: [ Vending, Counter ]
+  hulls:
+    Buran: 1750
+    Ledokol: 3500
 
 - type: wgContractor
   id: WGContractorPDVQuartermaster
@@ -120,6 +143,7 @@
   companies: [ PDV, PDVCivilian, PDVHighComm ]
   offers: 24
   order: 12
+  homeServices: [ Vending, Counter ]
 
 - type: wgContractor
   id: WGContractorColonyCouncil
@@ -132,6 +156,7 @@
   companies: [ TSFCivilian ]
   offers: 20
   order: 13
+  homeServices: [ Vending, Counter ]
 
 - type: wgContractor
   id: WGContractorAsfResearch
@@ -144,6 +169,7 @@
   companies: [ WGAsf ]
   offers: 18
   order: 14
+  homeServices: [ Vending, Counter ]
 
 - type: wgContractor
   id: WGContractorColonialDevelopment
@@ -154,6 +180,7 @@
   stations: [ Frontier ]
   offers: 2
   order: 15
+  tradeServices: [ Vehicles ]
 
 - type: wgContractor
   id: WGContractorViperGroup
@@ -166,3 +193,24 @@
   companies: [ TheViperGroup ]
   offers: 14
   order: 16
+  hulls:
+    Keelback: 1750
+    Leviathan: 3500
+
+- type: wgContractor
+  id: WGContractorMMCOperations
+  name: wg-contractor-mmc-operations
+  description: wg-contractor-mmc-operations-desc
+  employer: wg-contractor-mmc-operations-employer
+  color: "#d9d9d9"
+  stations: [ Hokkaido ]
+  board: MMC
+  companies: [ MMC ]
+  # Hokkaido's silo takes the materials its quota runs bring in.
+  stockSilo: true
+  offers: 16
+  order: 17
+  homeServices: [ Vending, Counter ]
+  hulls:
+    Senkusha: 1750
+    WGTetsukuzu: 3500

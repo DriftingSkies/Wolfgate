@@ -19,6 +19,14 @@ public sealed partial class WGContractSystem
     /// <summary>Each contractor in the round and its home station: the first of its maps that exists.</summary>
     public Dictionary<string, EntityUid> ContractorHomes()
     {
+        // Asked for many times a tick (every vending item's price, every board view), and each answer scans every station
+        // for every contractor: kept briefly, and read again whenever a station comes or goes.
+        var now = _timing.CurTime;
+        var stations = EntityManager.Count<StationDataComponent>();
+        if (_homes != null && stations == _homesStations && now >= _homesAt && now - _homesAt < HomesLifetime
+            && _homes.Values.All(home => !TerminatingOrDeleted(home)))
+            return new Dictionary<string, EntityUid>(_homes);
+
         var homes = new Dictionary<string, EntityUid>();
         foreach (var contractor in _proto.EnumeratePrototypes<WGContractorPrototype>())
         {
@@ -32,8 +40,19 @@ public sealed partial class WGContractSystem
             }
         }
 
-        return homes;
+        _homes = homes;
+        _homesStations = stations;
+        _homesAt = now;
+        return new Dictionary<string, EntityUid>(homes);
     }
+
+    /// <summary>How long the contractors' stations are kept before they are looked up again.</summary>
+    private static readonly TimeSpan HomesLifetime = TimeSpan.FromSeconds(2);
+
+    /// <summary>The contractors' stations last looked up, how many stations there were then, and when.</summary>
+    private Dictionary<string, EntityUid>? _homes;
+    private int _homesStations;
+    private TimeSpan _homesAt;
 
     /// <summary>The round's station for a game map, matched by name.</summary>
     public EntityUid? StationOf(string map)

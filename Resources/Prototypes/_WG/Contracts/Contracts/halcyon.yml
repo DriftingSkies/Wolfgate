@@ -12,7 +12,16 @@
   minutes: 60
   weight: 2.4
   harms:
-    WGContractorCamelot: 1
+    WGContractorCamelot: 100
+  bonuses:
+  - !type:WGContractBonusFast {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-ambush-dropoff
+    encounter: WGContractTargetRaiderPair
+    at: Destination
+    chance: 0.15
+    pay: 0.3
   objective: !type:WGContractCourier
     package: WGContractFreightMunitions
     count: 3, 6
@@ -34,7 +43,16 @@
   weight: 1.2
   minPlayers: 4
   harms:
-    WGContractorCamelot: 1
+    WGContractorCamelot: 100
+  bonuses:
+  - !type:WGContractBonusFast {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-ambush-dropoff
+    encounter: WGContractTargetRaiderPair
+    at: Destination
+    chance: 0.15
+    pay: 0.3
   objective: !type:WGContractCourier
     package: WGContractFreightReactor
     count: 4, 6
@@ -54,6 +72,15 @@
   deposit: 1000
   minutes: 30
   weight: 1.5
+  bonuses:
+  - !type:WGContractBonusFast {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-ambush-dropoff
+    encounter: WGContractTargetRaiderPair
+    at: Destination
+    chance: 0.15
+    pay: 0.3
   objective: !type:WGContractCourier
     package: WGContractParcelPriority
     count: 1, 2
@@ -73,6 +100,10 @@
   deposit: 1000
   minutes: 50
   weight: 3
+  bonuses:
+  - !type:WGContractBonusFast {}
+  rival:
+    contractor: WGContractorCamelot
   objective: !type:WGContractSupply
     pick: 2
     premium: 1.5
@@ -101,7 +132,11 @@
   minutes: 60
   weight: 2
   harms:
-    WGContractorCamelot: 1
+    WGContractorCamelot: 100
+  bonuses:
+  - !type:WGContractBonusFast {}
+  rival:
+    contractor: WGContractorCamelot
   objective: !type:WGContractSupply
     pick: 2
     premium: 1.5
@@ -128,6 +163,12 @@
   crewBonus: 0.25
   weight: 1.2
   minPlayers: 3
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-target-friends
+    chance: 0.2
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
     minDistance: 4000
@@ -146,6 +187,13 @@
   crewBonus: 0.25
   weight: 0.7
   minPlayers: 5
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-target-friends
+    chance: 0.2
+  clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetGunship ]
     minDistance: 4500
@@ -163,6 +211,22 @@
   minutes: 60
   crewBonus: 0.25
   weight: 1
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-rival-crew
+    encounter: WGContractTargetClaimJumper
+    chance: 0.15
+  - !type:WGContractTwistTrap
+    message: wg-contract-twist-trapped
+    chance: 0.15
+    pay: 0.2
+    spawns:
+    - entity: LandMineExplosive
+      count: 2, 4
+  rival:
+    contractor: WGContractorCamelot
   objective: !type:WGContractRecovery
     item: WGContractFlightRecorder
     minDistance: 4000
@@ -185,6 +249,8 @@
   crewBonus: 0.25
   weight: 0.8
   minPlayers: 3
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
   objective: !type:WGContractEscort
     encounters: [ WGContractEscortHeavy ]
     destinations: [ WGContractorCaelPort, WGContractorStellarBlessing ]
@@ -204,7 +270,16 @@
   minutes: 45
   weight: 0.8
   harms:
-    WGContractorUSSPCommissariat: 1
+    WGContractorUSSPCommissariat: 100
+  bonuses:
+  - !type:WGContractBonusFast {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-ambush-dropoff
+    encounter: WGContractTargetRaiderPair
+    at: Destination
+    chance: 0.15
+    pay: 0.3
   objective: !type:WGContractCourier
     package: WGContractDiplomaticPouch
     from: Contractor
@@ -223,6 +298,10 @@
   deposit: 1500
   minutes: 60
   weight: 2.4
+  bonuses:
+  - !type:WGContractBonusFast {}
+  rival:
+    contractor: WGContractorCamelot
   objective: !type:WGContractSupply
     premium: 1.25
     goodsCap: 21000
@@ -248,6 +327,12 @@
   weight: 1
   # Contested Sector rounds have their own pirate invasion.
   excludePresets: [ WGContestedSector ]
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-target-friends
+    chance: 0.2
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPirateCull ]
     minDistance: 4000
@@ -267,6 +352,13 @@
   minutes: 55
   crewBonus: 0.25
   weight: 1
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-rival-crew
+    encounter: WGContractTargetClaimJumper
+    chance: 0.15
   objective: !type:WGContractRepair
     infestation:
     - entity: MobCarpSalvage
@@ -294,6 +386,20 @@
     name: wg-contract-requires-rope
   - entity: WGTetherInstaller
     name: wg-contract-requires-tether-installer
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-rival-crew
+    encounter: WGContractTargetClaimJumper
+    chance: 0.15
+  - !type:WGContractTwistTrap
+    message: wg-contract-twist-trapped
+    chance: 0.15
+    pay: 0.2
+    spawns:
+    - entity: LandMineExplosive
+      count: 2, 4
   objective: !type:WGContractOperation
     item: WGContractFlightRecorder
     count: 2, 3
@@ -354,6 +460,8 @@
   deposit: 1000
   minutes: 70
   weight: 1.2
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
   objective: !type:WGContractRecovery
     wrecks: []
     item: WGContractFlightRecorder

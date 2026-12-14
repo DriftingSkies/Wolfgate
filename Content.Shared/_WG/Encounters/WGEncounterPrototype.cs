@@ -288,6 +288,13 @@ public sealed partial class WGEncounterShip
     [DataField]
     public bool NpcTargetsOnly;
 
+    /// <summary>
+    /// When set, the only ships its crew ever fights: NPC ships crewed by these factions. No ship with a player aboard
+    /// is fired on, even one that fires first. For friendly ships such as a contractor's escort wing.
+    /// </summary>
+    [DataField]
+    public List<ProtoId<NpcFactionPrototype>> Foes = new();
+
     /// <summary>Player ships of another company inside this range are told over the radio to turn away.</summary>
     [DataField]
     public float WarnRange;

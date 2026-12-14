@@ -1,114 +1,287 @@
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._WG.Contracts;
+using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Contracts;
 
-/// <summary>The contract board window: offers, accepted, history and standing.</summary>
+/// <summary>
+/// The contract board window, as the mockup lays it out: a header naming the board and how the Lattice stands, tabs
+/// with the chart or list switch and the viewer's chips, then the rail of what to show, the bands and the key on the
+/// left, the sector chart or the list in the middle, and the picked contract's page, or the viewer's own, on the right.
+/// </summary>
 public sealed partial class WGContractBoardWindow : FancyWindow
 {
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
 
     public enum Tab
     {
         Offers,
         Accepted,
+        Stories,
         History,
         Standing,
+        Favours,
+    }
+
+    /// <summary>The groups the rail shows or hides, as the mockup sorts the work.</summary>
+    private enum Group
+    {
+        Station,
+        Space,
+        Planet,
+        Story,
+        Goal,
     }
 
     public event Action<int>? OnAccept;
     public event Action<int>? OnAbandon;
 
-    private readonly Dictionary<Tab, Button> _tabs = new();
+    /// <summary>A favour spent: on a contract by id, or for a word from one contractor with another, by id.</summary>
+    public event Action<WGContractFavour, int, string?, string?>? OnFavour;
+
+    /// <summary>A call-in asked for on the Favours tab, by its prototype id.</summary>
+    public event Action<string>? OnCallIn;
+
+    /// <summary>The map view, for pointing it at a spot.</summary>
+    public WGContractMapControl Map => _map;
+
+    private readonly Dictionary<Tab, WGContractTabButton> _tabs = new();
+    private readonly WGContractLetters _location;
+    private readonly WGContractLetters _lattice;
+    private readonly Label _character;
+    private readonly WGContractTheme.ClipRow _chips;
+    private readonly WGContractSwitch _view;
     private readonly BoxContainer _rail;
+    private readonly Control _listColumn;
     private readonly BoxContainer _list;
-    private readonly BoxContainer _listColumn;
     private readonly WGContractDetails _details;
     private readonly ScrollContainer _standingScroll;
     private readonly WGContractStandingList _standing;
-    private readonly Label _status;
-    private readonly List<WGContractRow> _rows = new();
+    private readonly ScrollContainer _storiesScroll;
+    private readonly WGContractStoryList _stories;
+    private readonly ScrollContainer _favoursScroll;
+    private readonly WGContractFavourList _favours;
+    private readonly List<WGContractTableRow> _rows = new();
+    private readonly WGContractMapControl _map;
+    private readonly HashSet<Group> _hiddenGroups = new();
+    private readonly HashSet<string> _hiddenBands = new();
+    private readonly HashSet<string> _hiddenCareers = new();
+    private readonly HashSet<int> _hiddenTiers = new();
+    private List<WGContractCareerPrototype> _careers = new();
+
+    /// <summary>The one contractor whose work is shown, or null for every one.</summary>
+    private string? _contractor;
+
+    /// <summary>What the rail was last built from, so a state that changes none of it leaves the rail alone.</summary>
+    private string? _railShown;
 
     private WGContractBoardState? _state;
     private Tab _tab = Tab.Offers;
-    private WGContractCategory? _category;
     private int? _selected;
     private int? _confirm;
     private TimeSpan _nextTick;
+    private bool _mapView = true;
+    private bool _canTake;
+    private bool _onFoot;
 
     public WGContractBoardWindow()
     {
         IoCManager.InjectDependencies(this);
         Title = Loc.GetString("wg-contract-board-title");
-        SetSize = new Vector2(980, 620);
-        MinSize = new Vector2(760, 480);
+        // A small screen, or a large UI scale, gets a window that fits on it.
+        var screen = UserInterfaceManager.RootControl.Size - new Vector2(24, 24);
+        MinSize = Vector2.Min(new Vector2(1040, 660), screen);
+        SetSize = Vector2.Max(MinSize, Vector2.Min(new Vector2(1440, 930), screen));
 
-        var root = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Margin = new Thickness(6) };
-        ContentsContainer.AddChild(root);
+        var root = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
+        ContentsContainer.AddChild(new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Window), Children = { root } });
 
-        var tabs = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        // The header: the board's mark and name, where it stands, and how many of the Lattice's anchors still do.
+        var header = new WGContractHeaderBar();
+        var headerRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(16, 0, 14, 0), MinHeight = 46 };
+        headerRow.AddChild(new WGContractKeyIcon(WGContractKeyIcon.Kind.Hex, WGContractTheme.Amber)
+        {
+            MinSize = new Vector2(22, 22), VerticalAlignment = VAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
+        });
+        headerRow.AddChild(new WGContractLetters(Loc.GetString("wg-contract-header-title"), WGContractTheme.Display(15), WGContractTheme.White, 0.22f)
+        {
+            VerticalAlignment = VAlignment.Center,
+        });
+        headerRow.AddChild(new PanelContainer
+        {
+            PanelOverride = WGContractTheme.Box(Color.FromHex("#333a46")), MinSize = new Vector2(1, 18), Margin = new Thickness(14, 0),
+            VerticalAlignment = VAlignment.Center,
+        });
+        _location = new WGContractLetters(string.Empty, WGContractTheme.Mono(12), WGContractTheme.Muted, 0.08f)
+        {
+            VerticalAlignment = VAlignment.Center, HorizontalExpand = true,
+        };
+        headerRow.AddChild(_location);
+        _lattice = new WGContractLetters(string.Empty, WGContractTheme.Mono(11), WGContractTheme.Lattice, 0.08f) { VerticalAlignment = VAlignment.Center };
+        headerRow.AddChild(_lattice);
+        header.AddChild(headerRow);
+        root.AddChild(header);
+
+        // The tabs, the chart or list switch, and the viewer's name and chips.
+        var tabBar = new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Panel) };
+        var tabs = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(16, 0) };
         foreach (var tab in Enum.GetValues<Tab>())
         {
-            var button = new Button { ToggleMode = true, MinWidth = 120 };
+            var button = new WGContractTabButton();
             button.OnPressed += _ => SetTab(tab);
             _tabs[tab] = button;
             tabs.AddChild(button);
         }
 
-        _status = new Label { HorizontalExpand = true, HorizontalAlignment = HAlignment.Right, FontColorOverride = WGContractStyle.Dim };
-        tabs.AddChild(_status);
-        root.AddChild(tabs);
+        _view = new WGContractSwitch(Loc.GetString("wg-contract-view-map"), Loc.GetString("wg-contract-view-list"))
+        {
+            Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VAlignment.Center,
+        };
+        _view.OnPicked += index => SetView(index == 0);
+        tabs.AddChild(_view);
+        // The name and chips take only what the tabs leave: what doesn't fit is dropped, the name first, which the
+        // summary page shows too, never widening the window.
+        _character = WGContractTheme.Text(string.Empty, WGContractTheme.White, WGContractTheme.Sans(12, true));
+        _character.VerticalAlignment = VAlignment.Center;
+        // Spaced as the chips are, which sit 6 above their own bottom margin, so all of them centre on the tabs.
+        _character.Margin = new Thickness(0, 0, 10, 6);
+        _chips = new WGContractTheme.ClipRow { HorizontalExpand = true, VerticalAlignment = VAlignment.Stretch, Margin = new Thickness(12, 6, 0, 0) };
+        tabs.AddChild(_chips);
+        tabBar.AddChild(tabs);
+        root.AddChild(tabBar);
+        root.AddChild(Rule());
 
         var body = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, VerticalExpand = true };
         root.AddChild(body);
 
-        _rail = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, MinWidth = 150, Margin = new Thickness(0, 0, 6, 0) };
-        body.AddChild(_rail);
-
-        var listScroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
-        _list = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true };
-        listScroll.AddChild(_list);
-        _listColumn = new BoxContainer
+        _rail = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Margin = new Thickness(16, 16, 16, 18) };
+        var railScroll = new ScrollContainer { HScrollEnabled = false, VerticalExpand = true };
+        railScroll.AddChild(_rail);
+        body.AddChild(new PanelContainer
         {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            HorizontalExpand = true,
-            SizeFlagsStretchRatio = 1.2f,
-            Margin = new Thickness(0, 0, 6, 0),
-        };
-        _listColumn.AddChild(listScroll);
-        body.AddChild(_listColumn);
+            PanelOverride = WGContractTheme.Box(WGContractTheme.Panel), MinWidth = 264, Children = { railScroll },
+        });
+        body.AddChild(new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Line), MinWidth = 1 });
 
-        _details = new WGContractDetails(_timing) { SizeFlagsStretchRatio = 1f };
-        _details.OnAction += OnDetailsAction;
-        body.AddChild(_details);
+        var centre = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true };
+        _map = new WGContractMapControl { HorizontalExpand = true, VerticalExpand = true };
+        _map.OnSelect += Select;
+        centre.AddChild(_map);
+
+        // The list: a table on the starfield.
+        _list = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
+        var table = new PanelContainer
+        {
+            PanelOverride = WGContractTheme.Box(WGContractTheme.Lit(Color.FromHex("#0c0e12").WithAlpha(0.94f)), WGContractTheme.Line),
+            Margin = new Thickness(18), VerticalAlignment = VAlignment.Top,
+            Children = { new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Children = { new WGContractTableHeader(), _list } } },
+        };
+        var listScroll = new ScrollContainer { HScrollEnabled = false, VerticalExpand = true };
+        listScroll.AddChild(table);
+        _listColumn = new WGContractSkyPanel { HorizontalExpand = true, VerticalExpand = true, Children = { listScroll } };
+        centre.AddChild(_listColumn);
 
         _standing = new WGContractStandingList();
         _standingScroll = new ScrollContainer { VerticalExpand = true, HorizontalExpand = true, HScrollEnabled = false, Visible = false };
         _standingScroll.AddChild(_standing);
-        body.AddChild(_standingScroll);
+        centre.AddChild(_standingScroll);
+
+        _stories = new WGContractStoryList();
+        _storiesScroll = new ScrollContainer { VerticalExpand = true, HorizontalExpand = true, HScrollEnabled = false, Visible = false };
+        _storiesScroll.AddChild(_stories);
+        centre.AddChild(_storiesScroll);
+
+        _favours = new WGContractFavourList();
+        _favours.OnCallIn += id => OnCallIn?.Invoke(id);
+        _favours.OnWord += (from, to) => OnFavour?.Invoke(WGContractFavour.Word, 0, from, to);
+        _favoursScroll = new ScrollContainer { VerticalExpand = true, HorizontalExpand = true, HScrollEnabled = false, Visible = false };
+        _favoursScroll.AddChild(_favours);
+        centre.AddChild(_favoursScroll);
+        body.AddChild(centre);
+
+        body.AddChild(new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Line), MinWidth = 1 });
+        _details = new WGContractDetails(_timing) { HorizontalExpand = false, SetWidth = 340 };
+        _details.OnAction += OnDetailsAction;
+        _details.OnFavour += (contract, favour) => OnFavour?.Invoke(favour, contract.Id, null, null);
+        _details.OnClose += () => Select(null);
+        _details.OnPick += id => Select(id);
+        body.AddChild(_details);
 
         SetTab(Tab.Offers);
+    }
+
+    private static PanelContainer Rule()
+    {
+        return new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Line), MinHeight = 1 };
     }
 
     public void UpdateState(WGContractBoardState state)
     {
         _state = state;
-        _tabs[Tab.Offers].Text = Loc.GetString("wg-contract-tab-offers", ("count", state.Offers.Count));
-        _tabs[Tab.Accepted].Text = Loc.GetString("wg-contract-tab-accepted", ("count", state.Active.Count), ("max", state.MaxActive));
-        _tabs[Tab.History].Text = Loc.GetString("wg-contract-tab-history");
-        _tabs[Tab.Standing].Text = Loc.GetString("wg-contract-tab-standing");
-        _status.Text = !state.CanHold
-            ? Loc.GetString("wg-contract-board-no-character")
-            : state.Owed > 0
-                ? Loc.GetString("wg-contract-board-owed", ("pay", state.Owed))
-                : Loc.GetString("wg-contract-board-slots", ("crew", state.CrewSize), ("slots", state.MaxActive),
-                    ("next", state.NextSlotAt));
+        _details.Context = state.Map;
+        _tabs[Tab.Offers].Title = Loc.GetString("wg-contract-tab-offers-plain");
+        _tabs[Tab.Accepted].Title = Loc.GetString("wg-contract-tab-accepted-plain", ("count", state.Active.Count), ("max", state.MaxActive));
+        _tabs[Tab.Stories].Title = Loc.GetString("wg-contract-tab-stories-plain");
+        _tabs[Tab.History].Title = Loc.GetString("wg-contract-tab-history");
+        _tabs[Tab.Standing].Title = Loc.GetString("wg-contract-tab-standing");
+        _tabs[Tab.Favours].Title = Loc.GetString("wg-contract-tab-favours");
+        _location.Text = (state.Location ?? Loc.GetString("wg-contract-header-pda")).ToUpperInvariant();
+        _lattice.Text = state.Map is { Anchors: > 0 } map
+            ? Loc.GetString("wg-contract-header-lattice", ("standing", map.AnchorsStanding), ("count", map.Anchors))
+            : string.Empty;
+        _lattice.Color = state.Map is { } field && field.AnchorsStanding < field.Anchors ? WGContractTheme.Coda : WGContractTheme.Lattice;
+        BuildChips(state);
         _standing.Update(state.Standing);
+        _stories.Update(state.Stories);
+        _favours.Update(state);
         Rebuild();
+    }
+
+    /// <summary>The viewer's name and chips by the tabs: their crew, best standing, the deepest band they are cleared to and any pay owed.</summary>
+    private void BuildChips(WGContractBoardState state)
+    {
+        _chips.RemoveAllChildren();
+        _character.Text = state.Character ?? string.Empty;
+        _chips.AddChild(_character);
+        if (!state.CanHold)
+        {
+            _chips.AddChild(WGContractTheme.Chip(Loc.GetString("wg-contract-chip-no-character"), color: WGContractTheme.Soft, border: WGContractTheme.Line));
+            return;
+        }
+
+        _chips.AddChild(WGContractTheme.Chip(state.CrewSize > 1
+            ? Loc.GetString("wg-contract-chip-crew", ("crew", state.CrewSize))
+            : Loc.GetString("wg-contract-chip-solo"), color: WGContractTheme.Soft, border: WGContractTheme.Line));
+        if (state.Rank is { } rank)
+            _chips.AddChild(WGContractTheme.Chip(rank, color: WGContractTheme.Soft, border: WGContractTheme.Line));
+
+        if (state.Map?.Bands.LastOrDefault(b => b.Cleared == true)?.Name is { } cleared)
+        {
+            _chips.AddChild(WGContractTheme.Chip(Loc.GetString("wg-contract-chip-cleared", ("band", cleared)), color: WGContractTheme.Teal,
+                border: WGContractTheme.TealLine));
+        }
+
+        // The shift's shop events, short of hands and sale day, are on the summary page rather than up here, which is full.
+        if (state.Owed > 0)
+        {
+            _chips.AddChild(WGContractTheme.Chip(Loc.GetString("wg-contract-chip-owed", ("pay", WGContractTheme.Number(state.Owed))),
+                color: WGContractTheme.Amber, border: WGContractTheme.Mix(WGContractTheme.Panel, WGContractTheme.Amber, 0.5f)));
+        }
+    }
+
+    /// <summary>Shows a tab, as its button does.</summary>
+    public void ShowTab(Tab tab)
+    {
+        SetTab(tab);
     }
 
     private void SetTab(Tab tab)
@@ -116,16 +289,45 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         _tab = tab;
         foreach (var (key, button) in _tabs)
         {
-            button.Pressed = key == tab;
+            button.SetActive(key == tab);
         }
 
         _selected = null;
-        var standing = tab == Tab.Standing;
-        _standingScroll.Visible = standing;
-        _listColumn.Visible = !standing;
-        _details.Visible = !standing;
-        _rail.Visible = tab == Tab.Offers;
+        UpdateVisibility();
         Rebuild();
+    }
+
+    /// <summary>Shows offers and accepted contracts on the chart or as a list.</summary>
+    public void SetView(bool map)
+    {
+        _mapView = map;
+        _view.Pick(map ? 0 : 1);
+        UpdateVisibility();
+        Rebuild();
+    }
+
+    private void UpdateVisibility()
+    {
+        var mappable = _tab is Tab.Offers or Tab.Accepted;
+        _view.Visible = mappable;
+        _standingScroll.Visible = _tab == Tab.Standing;
+        _storiesScroll.Visible = _tab == Tab.Stories;
+        _favoursScroll.Visible = _tab == Tab.Favours;
+        _map.Visible = mappable && _mapView;
+        _listColumn.Visible = _tab == Tab.History || mappable && !_mapView;
+    }
+
+    private static Group GroupOf(WGContractView contract)
+    {
+        if (contract.Goal != null)
+            return Group.Goal;
+        if (contract.Story != null)
+            return Group.Story;
+        if (contract.Map?.World != null || contract.Site == WGContractSite.Planet)
+            return Group.Planet;
+        if (contract.Map is { Centre: not null })
+            return Group.Space;
+        return Group.Station;
     }
 
     private List<WGContractView> Shown()
@@ -135,8 +337,16 @@ public sealed partial class WGContractBoardWindow : FancyWindow
 
         return _tab switch
         {
-            Tab.Offers => _state.Offers.Where(c => WGContractStyle.InCategory(c, _category))
-                .OrderBy(c => c.Locked != null)
+            Tab.Offers => _state.Offers
+                .Where(c => !_hiddenGroups.Contains(GroupOf(c)))
+                .Where(c => c.Map?.Band is not { } band || !_hiddenBands.Contains(band))
+                .Where(c => CareerOf(c) is not { } career || !_hiddenCareers.Contains(career.ID))
+                .Where(c => !_hiddenTiers.Contains(TierOf(c)))
+                .Where(c => _contractor == null || c.Contractor == _contractor)
+                .Where(c => !_canTake || c.Locked == null)
+                .Where(c => !_onFoot || c.OnFoot)
+                .OrderBy(c => BandIndex(c))
+                .ThenBy(c => c.Locked != null)
                 .ThenBy(c => c.Tier)
                 .ThenByDescending(c => c.Reward)
                 .ToList(),
@@ -144,6 +354,29 @@ public sealed partial class WGContractBoardWindow : FancyWindow
             Tab.History => _state.History,
             _ => new List<WGContractView>(),
         };
+    }
+
+    /// <summary>The career a contract's kind of work belongs to; none for odd jobs and story chapters.</summary>
+    private WGContractCareerPrototype? CareerOf(WGContractView contract)
+    {
+        return _careers.FirstOrDefault(c => c.Categories.Contains(contract.Category));
+    }
+
+    /// <summary>A contract's tier as the rail's tier buttons count it: on-foot work is tier 0.</summary>
+    private static int TierOf(WGContractView contract)
+    {
+        return contract.Category == WGContractCategory.Errand ? 0 : Math.Clamp(contract.Tier, 0, 5);
+    }
+
+    private int BandIndex(WGContractView contract)
+    {
+        return _state?.Map is { } map && contract.Map?.Band is { } band ? Math.Max(0, map.Bands.FindIndex(b => b.Name == band)) : 0;
+    }
+
+    /// <summary>The viewer's own contracts, drawn on the chart taken and leading to their waypoints.</summary>
+    private IEnumerable<WGContractView> Taken()
+    {
+        return _state == null || _tab == Tab.Accepted ? Enumerable.Empty<WGContractView>() : _state.Active.Where(c => c.Mine);
     }
 
     private void Rebuild()
@@ -157,117 +390,287 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         var shown = Shown();
         if (shown.Count == 0)
         {
-            _list.AddChild(new Label
+            _list.AddChild(WGContractTheme.Wrapped(Loc.GetString(_tab switch
             {
-                Text = Loc.GetString(_tab switch
-                {
-                    Tab.Offers when _category == WGContractCategory.Planetary => "wg-contract-empty-planetary",
-                    Tab.Offers => "wg-contract-empty-offers",
-                    Tab.Accepted => "wg-contract-empty-accepted",
-                    _ => "wg-contract-empty-history",
-                }),
-                FontColorOverride = WGContractStyle.Dim,
-                Margin = new Thickness(4),
-            });
+                Tab.Offers => "wg-contract-empty-offers",
+                Tab.Accepted => "wg-contract-empty-accepted",
+                _ => "wg-contract-empty-history",
+            }), WGContractTheme.Soft, 12, margin: new Thickness(12)));
         }
 
         foreach (var contract in shown)
         {
-            var row = new WGContractRow(contract, _timing);
+            var row = new WGContractTableRow(contract, _state.Map);
             row.OnPressed += _ => Select(contract.Id);
             _rows.Add(row);
             _list.AddChild(row);
         }
 
-        if (_selected is not { } selected || shown.All(c => c.Id != selected))
-            _selected = shown.FirstOrDefault()?.Id;
+        if (_selected is { } selected && Find(selected) == null)
+            _selected = null;
 
+        _map.Update(shown, Taken(), _state.Map, _selected);
         ShowSelected();
     }
 
-    /// <summary>The category rail: every category with its offer count; Planetary also counts planetside work of other kinds.</summary>
+    /// <summary>A contract the board knows: an offer, one of the crew's or one in the history.</summary>
+    private WGContractView? Find(int id)
+    {
+        if (_state == null)
+            return null;
+
+        return _state.Offers.FirstOrDefault(c => c.Id == id)
+               ?? _state.Active.FirstOrDefault(c => c.Id == id)
+               ?? _state.History.FirstOrDefault(c => c.Id == id);
+    }
+
+    /// <summary>
+    /// The rail: SHOW, the groups of work to show; CAREERS, the lines of work; BANDS, the bands; TIER and CONTRACTOR;
+    /// Only what I can take now; and the KEY.
+    /// </summary>
     private void BuildRail()
     {
-        _rail.RemoveAllChildren();
         if (_state == null)
+        {
+            _rail.RemoveAllChildren();
+            _railShown = null;
+            return;
+        }
+
+        _careers = _proto.EnumeratePrototypes<WGContractCareerPrototype>().OrderBy(c => c.Order).ToList();
+
+        // Rebuilt only when what it shows changes: every state push would otherwise close the contractor picker under the mouse.
+        var signature = string.Join("|", _state.Offers.Select(c => $"{GroupOf(c)}:{CareerOf(c)?.ID}:{c.Map?.Band}:{c.Contractor}"))
+                        + "#" + string.Join("|", _careers.Select(c => c.ID))
+                        + "#" + string.Join("|", _state.Map?.Bands.Select(b => $"{b.Name}:{b.Inner}:{b.Cleared}") ?? Enumerable.Empty<string>())
+                        + "#" + string.Join(",", _hiddenGroups) + "#" + string.Join(",", _hiddenCareers) + "#" + string.Join(",", _hiddenBands)
+                        + "#" + string.Join(",", _hiddenTiers) + $"#{_contractor}#{_canTake}#{_onFoot}";
+        if (signature == _railShown)
             return;
 
-        AddRailButton(null, Loc.GetString("wg-contract-category-all"), _state.Offers.Count);
-        foreach (var category in Enum.GetValues<WGContractCategory>())
+        _railShown = signature;
+        _rail.RemoveAllChildren();
+
+        _rail.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-rail-show"), size: 11));
+        _rail.AddChild(new Control { MinHeight = 8 });
+        foreach (var group in Enum.GetValues<Group>())
         {
-            AddRailButton(category, WGContractStyle.Category(category), _state.Offers.Count(c => WGContractStyle.InCategory(c, category)));
+            var count = _state.Offers.Count(c => GroupOf(c) == group);
+            // Sector goals are not posted yet; their row shows only when one is on the board.
+            if (group == Group.Goal && count == 0)
+                continue;
+
+            var row = new WGContractToggleRow(Loc.GetString($"wg-contract-group-{group.ToString().ToLowerInvariant()}"), null,
+                count.ToString(CultureInfo.InvariantCulture), null, null);
+            row.SetOn(!_hiddenGroups.Contains(group));
+            row.OnPressed += _ =>
+            {
+                if (!_hiddenGroups.Remove(group))
+                    _hiddenGroups.Add(group);
+                Rebuild();
+            };
+            _rail.AddChild(row);
         }
-    }
 
-    private void AddRailButton(WGContractCategory? category, string name, int count)
-    {
-        var button = new Button
+        if (_careers.Count > 0)
         {
-            Text = Loc.GetString("wg-contract-rail-entry", ("name", name), ("count", count)),
-            ToggleMode = true,
-            Pressed = _category == category,
-            Margin = new Thickness(0, 0, 0, 2),
-        };
-        button.Label.HorizontalAlignment = HAlignment.Left;
-        if (count == 0 && category != null)
-            button.ModulateSelfOverride = WGContractStyle.Dim;
+            _rail.AddChild(new Control { MinHeight = 14 });
+            _rail.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-rail-careers"), size: 11));
+            _rail.AddChild(new Control { MinHeight = 8 });
+            foreach (var career in _careers)
+            {
+                var count = _state.Offers.Count(c => CareerOf(c) == career);
+                var row = new WGContractToggleRow(Loc.GetString(career.Name), null, count.ToString(CultureInfo.InvariantCulture),
+                    WGContractTheme.Muted, career.Color);
+                row.SetOn(!_hiddenCareers.Contains(career.ID));
+                var id = career.ID;
+                row.OnPressed += _ =>
+                {
+                    if (!_hiddenCareers.Remove(id))
+                        _hiddenCareers.Add(id);
+                    Rebuild();
+                };
+                _rail.AddChild(row);
+            }
+        }
 
-        button.OnPressed += _ =>
+        if (_state.Map is { Bands.Count: > 0 } map)
         {
-            _category = category;
-            _selected = null;
+            _rail.AddChild(new Control { MinHeight = 14 });
+            _rail.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-rail-bands"), size: 11));
+            _rail.AddChild(new Control { MinHeight = 8 });
+            for (var i = 0; i < map.Bands.Count; i++)
+            {
+                var band = map.Bands[i];
+                var last = i + 1 >= map.Bands.Count;
+                var edge = last ? band.Inner : map.Bands[i + 1].Inner;
+                // The first row names the unit; the rest leave it out, to keep the rows short.
+                var reach = Loc.GetString(last ? "wg-contract-rail-band-past" : i == 0 ? "wg-contract-rail-band-to" : "wg-contract-rail-band-to-short",
+                    ("km", (int) MathF.Round(edge / 1000f)));
+                var (state, color) = band.Cleared switch
+                {
+                    true => (Loc.GetString("wg-contract-rail-cleared"), WGContractTheme.Teal),
+                    false => (Loc.GetString("wg-contract-rail-locked"), WGContractTheme.Faint),
+                    _ => (_state.Offers.Count(c => c.Map?.Band == band.Name).ToString(CultureInfo.InvariantCulture), WGContractTheme.Muted),
+                };
+                var row = new WGContractToggleRow(band.Name, reach, state, color, WGContractTheme.BandColor(i));
+                row.SetOn(!_hiddenBands.Contains(band.Name));
+                var name = band.Name;
+                row.OnPressed += _ =>
+                {
+                    if (!_hiddenBands.Remove(name))
+                        _hiddenBands.Add(name);
+                    Rebuild();
+                };
+                _rail.AddChild(row);
+            }
+        }
+
+        _rail.AddChild(new Control { MinHeight = 14 });
+        _rail.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-rail-tiers"), size: 11));
+        _rail.AddChild(new Control { MinHeight = 8 });
+        var tiers = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
+        for (var tier = 0; tier <= 5; tier++)
+        {
+            var shown = !_hiddenTiers.Contains(tier);
+            var button = new ContainerButton { HorizontalExpand = true, MinHeight = 30 };
+            var panel = new PanelContainer
+            {
+                PanelOverride = WGContractTheme.Box(shown ? WGContractTheme.Raised : WGContractTheme.Ink, shown ? WGContractTheme.LineStrong : WGContractTheme.Line),
+            };
+            var label = WGContractTheme.Text(tier.ToString(CultureInfo.InvariantCulture), shown ? WGContractTheme.White : WGContractTheme.Dash,
+                WGContractTheme.Display(12));
+            label.HorizontalAlignment = HAlignment.Center;
+            label.VerticalAlignment = VAlignment.Center;
+            panel.AddChild(label);
+            button.AddChild(panel);
+            button.ToolTip = tier == 0 ? Loc.GetString("wg-contract-rail-tier-foot") : null;
+            var which = tier;
+            button.OnPressed += _ =>
+            {
+                if (!_hiddenTiers.Remove(which))
+                    _hiddenTiers.Add(which);
+                Rebuild();
+            };
+            tiers.AddChild(button);
+        }
+
+        _rail.AddChild(tiers);
+
+        var contractors = _state.Offers.Select(c => c.Contractor).Distinct().OrderBy(c => c).ToList();
+        if (_contractor != null && !contractors.Contains(_contractor))
+            contractors.Add(_contractor);
+
+        _rail.AddChild(new Control { MinHeight = 14 });
+        _rail.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-rail-contractor"), size: 11));
+        _rail.AddChild(new Control { MinHeight = 8 });
+        var picker = new OptionButton { HorizontalExpand = true };
+        picker.AddItem(Loc.GetString("wg-contract-rail-contractor-all"), 0);
+        for (var i = 0; i < contractors.Count; i++)
+        {
+            picker.AddItem(contractors[i], i + 1);
+        }
+
+        picker.SelectId(_contractor == null ? 0 : contractors.IndexOf(_contractor) + 1);
+        picker.OnItemSelected += args =>
+        {
+            _contractor = args.Id == 0 ? null : contractors[args.Id - 1];
             Rebuild();
         };
-        _rail.AddChild(button);
+        _rail.AddChild(picker);
+
+        _rail.AddChild(new Control { MinHeight = 14 });
+        var canTake = new WGContractSwitchRow(Loc.GetString("wg-contract-rail-can-take")) { On = _canTake };
+        canTake.OnPressed += _ =>
+        {
+            _canTake = !_canTake;
+            Rebuild();
+        };
+        _rail.AddChild(canTake);
+
+        _rail.AddChild(new Control { MinHeight = 6 });
+        var onFoot = new WGContractSwitchRow(Loc.GetString("wg-contract-rail-no-ship")) { On = _onFoot, ToolTip = Loc.GetString("wg-contract-rail-no-ship-tip") };
+        onFoot.OnPressed += _ =>
+        {
+            _onFoot = !_onFoot;
+            Rebuild();
+        };
+        _rail.AddChild(onFoot);
+
+        _rail.AddChild(new Control { MinHeight = 20 });
+        _rail.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-rail-key"), size: 11));
+        _rail.AddChild(new Control { MinHeight = 4 });
+        AddKey(WGContractKeyIcon.Kind.Marker, "wg-contract-key-marker");
+        AddKey(WGContractKeyIcon.Kind.Story, "wg-contract-key-story");
+        // Like the rail's group, the key lists sector goals only once one is on the board.
+        if (_state.Offers.Any(c => c.Goal != null))
+            AddKey(WGContractKeyIcon.Kind.Goal, "wg-contract-key-goal");
+        AddKey(WGContractKeyIcon.Kind.Site, "wg-contract-key-site");
+        AddKey(WGContractKeyIcon.Kind.Route, "wg-contract-key-route");
+        AddKey(WGContractKeyIcon.Kind.Orbit, "wg-contract-key-orbit");
+        AddKey(WGContractKeyIcon.Kind.Locked, "wg-contract-key-locked");
+        AddKey(WGContractKeyIcon.Kind.Accepted, "wg-contract-key-accepted");
     }
 
-    private void Select(int id)
+    private void AddKey(WGContractKeyIcon.Kind kind, string key)
+    {
+        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(0, 5, 0, 0) };
+        row.AddChild(new WGContractKeyIcon(kind, WGContractTheme.Soft) { MinSize = new Vector2(18, 18), Margin = new Thickness(0, 0, 10, 0) });
+        var label = WGContractTheme.Text(Loc.GetString(key), WGContractTheme.Soft, WGContractTheme.Sans(11));
+        label.VerticalAlignment = VAlignment.Center;
+        row.AddChild(label);
+        _rail.AddChild(row);
+    }
+
+    /// <summary>Picks a contract out on the chart or in the list, and shows its page; null shows the viewer's own.</summary>
+    public void Select(int? id)
     {
         _selected = id;
         _confirm = null;
         ShowSelected();
     }
 
+    /// <summary>Picks a contract out on the chart or in the list, and shows its page.</summary>
+    public void Select(int id)
+    {
+        Select((int?) id);
+    }
+
     private void ShowSelected()
     {
+        _map.SetSelected(_selected);
         foreach (var row in _rows)
         {
             row.SetSelected(row.Contract.Id == _selected);
         }
 
-        var contract = _rows.FirstOrDefault(r => r.Contract.Id == _selected)?.Contract;
-        if (contract == null)
+        if (_selected is not { } id || Find(id) is not { } contract)
         {
-            _details.Clear();
+            if (_state != null)
+                _details.ShowSummary(_state);
+            else
+                _details.Clear();
+
             return;
         }
 
-        switch (_tab)
-        {
-            case Tab.Offers:
-                _details.Show(contract, Loc.GetString("wg-contract-action-accept", ("deposit", contract.Deposit)), contract.Locked);
-                break;
-            case Tab.Accepted:
-                _details.Show(contract, !contract.Mine
-                    ? null
-                    : Loc.GetString(_confirm == contract.Id ? "wg-contract-action-abandon-confirm" : "wg-contract-action-abandon",
-                        ("deposit", contract.Deposit)));
-                break;
-            default:
-                _details.Show(contract, null);
-                break;
-        }
+        if (contract.Status == WGContractStatus.Offered)
+            _details.Show(contract, WGContractDetails.Mode.Offer, contract.Locked);
+        else if (contract.Status == WGContractStatus.Active)
+            _details.Show(contract, contract.Mine ? WGContractDetails.Mode.Mine : WGContractDetails.Mode.Crewmate, confirm: _confirm == contract.Id);
+        else
+            _details.Show(contract, WGContractDetails.Mode.View);
     }
 
     private void OnDetailsAction(WGContractView contract)
     {
-        if (_tab == Tab.Offers)
+        if (contract.Status == WGContractStatus.Offered)
         {
             OnAccept?.Invoke(contract.Id);
             return;
         }
 
-        if (_tab != Tab.Accepted)
+        if (contract.Status != WGContractStatus.Active || !contract.Mine)
             return;
 
         // Abandoning loses the deposit, so it takes a second press.
@@ -289,11 +692,49 @@ public sealed partial class WGContractBoardWindow : FancyWindow
             return;
 
         _nextTick = _timing.RealTime + TimeSpan.FromSeconds(1);
-        foreach (var row in _rows)
+        _details.UpdateTime();
+    }
+}
+
+/// <summary>The header's bar, shading down from a lighter grey, with a line under it.</summary>
+public sealed class WGContractHeaderBar : PanelContainer
+{
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        var box = new UIBox2(Vector2.Zero, PixelSize);
+        WGContractTheme.Gradient(handle, box, Color.FromHex("#1a1d25"), Color.FromHex("#13151b"));
+        handle.DrawLine(new Vector2(0f, box.Bottom - 1f), new Vector2(box.Right, box.Bottom - 1f), WGContractTheme.Line);
+        base.Draw(handle);
+    }
+}
+
+/// <summary>A panel with the starfield behind its children, covering it.</summary>
+public sealed class WGContractSkyPanel : PanelContainer
+{
+    private readonly Texture? _sky;
+
+    public WGContractSkyPanel()
+    {
+        // The starfield is drawn to cover the panel, so on a wide, short panel it would spill over the tabs above.
+        RectClipContent = true;
+        _sky = IoCManager.Resolve<IResourceCache>().TryGetResource<TextureResource>("/Textures/_WG/Contracts/Map/starfield.png", out var sky)
+            ? sky.Texture
+            : null;
+    }
+
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        var size = (Vector2) PixelSize;
+        handle.DrawRect(new UIBox2(Vector2.Zero, size), WGContractTheme.Sky);
+        if (_sky != null)
         {
-            row.UpdateTime();
+            var aspect = (float) _sky.Width / _sky.Height;
+            var width = MathF.Max(size.X, size.Y * aspect);
+            var box = new Vector2(width, width / aspect);
+            var corner = (size - box) / 2f;
+            handle.DrawTextureRect(_sky, new UIBox2(corner, corner + box));
         }
 
-        _details.UpdateTime();
+        base.Draw(handle);
     }
 }

@@ -17,9 +17,6 @@ public sealed partial class WGContractSystem
 {
     [Dependency] private WGWaypointSystem _waypoints = default!;
 
-    /// <summary>Standing lost for firing on someone else's claimed target.</summary>
-    private const int InterferencePenalty = 2;
-
     /// <summary>Labels a bounty's ships or a wreck with who holds the contract, as they appear.</summary>
     private void Claim(WGContract contract)
     {
@@ -33,7 +30,7 @@ public sealed partial class WGContractSystem
                 _meta.SetEntityName(twin, Loc.GetString("wg-contract-claimed-name", ("name", Name(twin)), ("claimant", claimant)));
         }
 
-        if (_proto.Index(contract.Prototype).Objective is not WGContractBounty
+        if (Objective(contract) is not WGContractBounty
             || contract.EncounterEntity is not { } encounter || !TryComp<WGEncounterComponent>(encounter, out var comp))
             return;
 
@@ -49,16 +46,23 @@ public sealed partial class WGContractSystem
     /// <summary>The holder's crew name, else the holder.</summary>
     private string Claimant(WGContract contract)
     {
-        return contract.User is { } user && _crews.CrewNameOf(user) is { } crew ? crew : contract.Character;
+        return contract.User is { } user && _crews.CrewNameOf(user) is { } crew ? crew : ShownName(contract.Character);
     }
 
     /// <summary>Where a live contract's target is now: a ship, a wreck or cargo waiting for pickup.</summary>
     private MapCoordinates? MarkerPosition(WGContract contract)
     {
+        // While its target is still being searched for, the waypoint is the middle of the search circle.
+        return ClueSpot(contract) ?? TrueSpot(contract);
+    }
+
+    /// <summary>Where the work really is: its target, wreck, cargo or next point.</summary>
+    private MapCoordinates? TrueSpot(WGContract contract)
+    {
         if (PlanetDevice(contract) is { } device)
             return _transform.GetMapCoordinates(device);
 
-        switch (_proto.Index(contract.Prototype).Objective)
+        switch (Objective(contract))
         {
             case WGContractBounty:
             case WGContractEscort:
@@ -96,7 +100,7 @@ public sealed partial class WGContractSystem
     private EntityUid? PlanetDevice(WGContract contract)
     {
         if (contract.PlanetSite == null
-            || _proto.Index(contract.Prototype).Objective is not (WGContractRepair or WGContractDownload or WGContractInspect)
+            || Objective(contract) is not (WGContractRepair or WGContractDownload or WGContractInspect)
             || contract.Targets.FirstOrDefault() is not { Valid: true } device || TerminatingOrDeleted(device))
             return null;
 
@@ -241,9 +245,10 @@ public sealed partial class WGContractSystem
                 || SideOf(CompOrNull<CompanyComponent>(body)?.CompanyName.Id) is { } side && friends.Contains(side))
                 continue;
 
-            AddStanding(meddler, contractor, -InterferencePenalty);
+            var penalty = Table.Interference;
+            AddStanding(meddler, contractor, -penalty, Loc.GetString("wg-contract-ledger-interfered", ("claimant", Claimant(contract))));
             Tell(meddler, Loc.GetString("wg-contract-interfered", ("contractor", Loc.GetString(_proto.Index(contractor).Name)),
-                ("claimant", Claimant(contract)), ("points", InterferencePenalty)));
+                ("claimant", Claimant(contract)), ("points", penalty)));
         }
     }
 }

@@ -754,7 +754,7 @@
     - kind: Hold
 
 # Faction contract targets: navy ships of one side, hunted by the other's board.
-# T3: a Federation patrol pair, for the PDV.
+# T3: a UN patrol pair, for the PDV.
 - type: wgEncounter
   id: WGContractTargetTsfPatrol
   name: wg-contract-target-tsf-patrol
@@ -808,7 +808,7 @@
     - kind: Escort
       target: lead
 
-# T3: a Federation transport and its escort, for the PDV to raid.
+# T3: a UN transport and its escort, for the PDV to raid.
 - type: wgEncounter
   id: WGContractTargetTsfConvoy
   name: wg-contract-target-tsf-convoy
@@ -863,7 +863,7 @@
     - kind: Escort
       target: transport
 
-# T4: a Federation warship with two gunboats, for the PDV.
+# T4: a UN warship with two gunboats, for the PDV.
 - type: wgEncounter
   id: WGContractTargetTsfHeavy
   name: wg-contract-target-tsf-heavy
@@ -1109,7 +1109,7 @@
     objectives:
     - kind: Hold
 
-# T3 escort: a Federation transport on its way home; Dynasty gunboats lie in wait, then strike.
+# T3 escort: a UN transport on its way home; Dynasty gunboats lie in wait, then strike.
 - type: wgEncounter
   id: WGContractEscortFederation
   name: wg-contract-escort-federation

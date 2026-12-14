@@ -140,6 +140,8 @@ ships that do not yet have ship access management.
 A gunner's guns hold fire while any ship its crew does not count as hostile lies between them and the aim point
 (`WGGunnerDutySystem.LineOfFire.cs`, a ray per gun every half second), so bystanders and friends are not shot through;
 a company whose `wgStanding` has `recklessFire` (the Reavers) fires through anything.
+A grid with `WGCrewFoesComponent` (an encounter ship's `foes`, such as a favour's escort wing) counts as hostile only
+a ship with one of those NPC factions aboard and no players (`WGCrewAlertSystem.IsFoe`, checked in `ValidShip`).
 Crew-operated cannon rounds also protect allies and allied hulls, retaining their firing origin after a gunner dies
 or a player takes over. Explicit Attack orders, incoming fire and hostile docking permit retaliation against
 the targeted ship, including a normally friendly company; escorts in the same formation remain protected. A cannon
@@ -448,6 +450,7 @@ crew never turns on what it carries, such as the Remade aboard a flesh ship.
 - [`Content.Server/_WG/NpcCrew/Components/WGCrewComponent.cs`](Components/WGCrewComponent.cs)
 - [`Content.Server/_WG/NpcCrew/Components/WGCrewDowntimeComponent.cs`](Components/WGCrewDowntimeComponent.cs)
 - [`Content.Server/_WG/NpcCrew/Components/WGCrewEngineerComponent.cs`](Components/WGCrewEngineerComponent.cs)
+- [`Content.Server/_WG/NpcCrew/Components/WGCrewFoesComponent.cs`](Components/WGCrewFoesComponent.cs)
 - [`Content.Server/_WG/NpcCrew/Components/WGCrewGrabberComponent.cs`](Components/WGCrewGrabberComponent.cs)
 - [`Content.Server/_WG/NpcCrew/Components/WGCrewHuntedHullComponent.cs`](Components/WGCrewHuntedHullComponent.cs)
 - [`Content.Server/_WG/NpcCrew/Components/WGCrewMedicComponent.cs`](Components/WGCrewMedicComponent.cs)

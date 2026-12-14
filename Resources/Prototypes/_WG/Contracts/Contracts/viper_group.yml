@@ -16,6 +16,12 @@
   credits: 3
   creditEntity: TradeGoodShipComponents
   excludePresets: [ WGContestedSector ]
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-target-friends
+    chance: 0.2
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfConvoy ]
     minDistance: 4000
@@ -37,6 +43,12 @@
   credits: 3
   creditEntity: TradeGoodShipComponents
   excludePresets: [ WGContestedSector ]
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-target-friends
+    chance: 0.2
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPdvPatrol ]
     minDistance: 4000
@@ -56,6 +68,12 @@
   crewBonus: 0.25
   credits: 2
   creditEntity: TradeGoodShipComponents
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-target-friends
+    chance: 0.2
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetMercHunter ]
     minDistance: 3500
@@ -77,6 +95,13 @@
   credits: 5
   creditEntity: TradeGoodShipComponents
   excludePresets: [ WGContestedSector ]
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-target-friends
+    chance: 0.2
+  clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetAce ]
     minDistance: 4000
@@ -96,6 +121,8 @@
   crewBonus: 0.25
   credits: 1
   creditEntity: TradeGoodShipComponents
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
   objective: !type:WGContractPicket
     encounters: [ WGContractTargetClaimJumper, WGContractTargetSmuggler ]
     duration: 360
@@ -120,6 +147,13 @@
     name: wg-contract-requires-rope
   - entity: WGTetherInstaller
     name: wg-contract-requires-tether-installer
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-rival-crew
+    encounter: WGContractTargetClaimJumper
+    chance: 0.15
   objective: !type:WGContractTow
     minDistance: 3500
     maxDistance: 5500
@@ -146,6 +180,20 @@
   crewBonus: 0.25
   credits: 2
   creditEntity: TradeGoodShipComponents
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-rival-crew
+    encounter: WGContractTargetClaimJumper
+    chance: 0.15
+  - !type:WGContractTwistTrap
+    message: wg-contract-twist-trapped
+    chance: 0.15
+    pay: 0.2
+    spawns:
+    - entity: LandMineExplosive
+      count: 2, 4
   objective: !type:WGContractRecovery
     item: WGContractStrongbox
     count: 2, 3
@@ -173,6 +221,13 @@
   crewBonus: 0.3
   credits: 2
   creditEntity: TradeGoodShipComponents
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-rival-crew
+    encounter: WGContractTargetClaimJumper
+    chance: 0.15
   objective: !type:WGContractDownload
     duration: 180
     waveInterval: 50
@@ -196,6 +251,8 @@
   weight: 2.2
   credits: 1
   creditEntity: TradeGoodShipComponents
+  bonuses:
+  - !type:WGContractBonusFast {}
   objective: !type:WGContractSupply
     premium: 1.25
     goods:
@@ -221,6 +278,8 @@
   crewBonus: 0.25
   credits: 3
   creditEntity: TradeGoodShipComponents
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
   objective: !type:WGContractRecovery
     wrecks: []
     item: WGContractStasisBag
@@ -243,6 +302,8 @@
   crewBonus: 0.25
   credits: 3
   creditEntity: TradeGoodShipComponents
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
   objective: !type:WGContractClear
     wrecks: []
     targets:
@@ -264,6 +325,8 @@
   weight: 1.1
   credits: 1
   creditEntity: TradeGoodShipComponents
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
   objective: !type:WGContractInspect
     wrecks: []
     planet:
@@ -306,6 +369,13 @@
     name: wg-contract-requires-rope
   - entity: WGTetherInstaller
     name: wg-contract-requires-tether-installer
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  twists:
+  - !type:WGContractTwistAmbush
+    message: wg-contract-twist-rival-crew
+    encounter: WGContractTargetClaimJumper
+    chance: 0.15
   objective: !type:WGContractTow
     minDistance: 2500
     maxDistance: 4500
@@ -327,6 +397,8 @@
   deposit: 1000
   credits: 1
   creditEntity: TradeGoodShipComponents
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
   objective: !type:WGContractRecovery
     wrecks: []
     item: WGContractDataCore

@@ -129,18 +129,22 @@ public sealed partial class TraderShopSystem : EntitySystem
         if (!TryPriceBasket(ent, wanted, out var lines, out var basePrice))
             return false;
 
-        // On a commanded ship each line costs what its price rules make of one of it, as the catalogue shows it, so the
-        // basket costs the sum of what was shown; goods are marked and taxed at the price they were sold for.
-        string? rule = null;
+        // The basket is one purchase, quoted whole, so a shop chit's cap holds across its lines and the chit is spent
+        // against the same price it set. Each line gets its share; a commanded ship's rules, a flat multiplier, come out
+        // as the catalogue shows them. Goods are marked and taxed at the price they were sold for.
+        var whole = _shipServices.Quote(ent.Owner, customer, WGShipServiceKind.Counter, basePrice, out var rule);
         var sold = new List<TraderShopLine>(lines.Count);
         var total = 0;
         foreach (var line in lines)
         {
-            var unit = _shipServices.Quote(ent.Owner, customer, WGShipServiceKind.Counter, line.Price, out var lineRule);
-            rule ??= lineRule;
+            // Rounded down, so the goods together never resell for more than the whole quote paid.
+            var unit = basePrice > 0 ? (int) Math.Floor((double) line.Price * whole / basePrice) : line.Price;
             sold.Add(line with { Price = unit });
             total += unit * line.Count;
         }
+
+        // Each line's share is rounded down for its marks and taxes; the customer pays the whole quote, no more and no less.
+        total = whole;
 
         if (!_trader.TryTakePayment(trader, customer, total, out var tendered, out var change))
             return false;

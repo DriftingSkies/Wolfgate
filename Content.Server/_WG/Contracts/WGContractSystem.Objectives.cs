@@ -84,7 +84,7 @@ public sealed partial class WGContractSystem
     private bool TryRoll(WGContract contract, WGContractPrototype template, Dictionary<string, EntityUid> homes, EntityUid board)
     {
         var boardTag = _proto.Index(template.Contractor).Board;
-        switch (template.Objective)
+        switch (Objective(contract))
         {
             case WGContractCourier courier:
             {
@@ -180,7 +180,10 @@ public sealed partial class WGContractSystem
         if (TryRollOperation(contract, template, homes, board, boardTag) is { } rolled)
             return rolled;
 
-        Log.Error($"Contract {template.ID} has an objective the board cannot run: {template.Objective.GetType().Name}.");
+        if (TryRollErrand(contract, template, board) is { } errand)
+            return errand;
+
+        Log.Error($"Contract {template.ID} has an objective the board cannot run: {Objective(contract).GetType().Name}.");
         return false;
     }
 
@@ -316,7 +319,7 @@ public sealed partial class WGContractSystem
     public List<int> Packed(WGContract contract, EntityUid crate)
     {
         var have = new List<int>(contract.Goods.Select(_ => 0));
-        if (_proto.Index(contract.Prototype).Objective is not WGContractSupply supply)
+        if (Objective(contract) is not WGContractSupply supply)
             return have;
 
         foreach (var uid in Contents(crate))
@@ -339,7 +342,7 @@ public sealed partial class WGContractSystem
     private bool TryStart(WGContract contract, EntityUid board)
     {
         var proto = _proto.Index(contract.Prototype);
-        switch (proto.Objective)
+        switch (Objective(contract))
         {
             case WGContractCourier courier:
             {
@@ -375,7 +378,7 @@ public sealed partial class WGContractSystem
 
                 for (var attempt = 0; attempt < 3; attempt++)
                 {
-                    if (PickSite(contract.Home, bounty.MinDistance, bounty.MaxDistance, bounty.StationClearance) is not { } site)
+                    if (PickSite(contract, bounty.MinDistance, bounty.MaxDistance, bounty.StationClearance) is not { } site)
                         continue;
 
                     if (!_encounters.TrySpawn(encounterProto, site, out var encounter, offBudget: true, tier: proto.Tier))
@@ -453,7 +456,7 @@ public sealed partial class WGContractSystem
 
                 for (var attempt = 0; attempt < 3; attempt++)
                 {
-                    if (PickSite(contract.Home, escort.MinDistance, escort.MaxDistance, EscortClearance) is not { } site
+                    if (PickSite(contract, escort.MinDistance, escort.MaxDistance, EscortClearance) is not { } site
                         || !_encounters.TrySpawn(encounterProto, site, out var encounter, stops: new[] { stop }, offBudget: true,
                             tier: proto.Tier))
                         continue;
@@ -467,7 +470,7 @@ public sealed partial class WGContractSystem
             }
         }
 
-        return TryStartOperation(contract, proto.Objective, board) ?? false;
+        return TryStartOperation(contract, Objective(contract), board) ?? TryStartErrand(contract, Objective(contract), board) ?? false;
     }
 
     private void Track(WGContract contract, EntityUid item)
@@ -481,10 +484,10 @@ public sealed partial class WGContractSystem
     {
         var proto = _proto.Index(contract.Prototype);
         // A construct site is only somewhere to set kits down; no boss guards it.
-        if (proto.Objective.Planet is { } planet)
-            return ClaimSite(contract, planet, proto.Tier, boss: proto.Objective is not WGContractConstruct);
+        if (Objective(contract).Planet is { } planet)
+            return ClaimSite(contract, planet, proto.Tier, boss: Objective(contract) is not WGContractConstruct);
 
-        if (contract.Wreck is not { } wreck || PickSite(contract.Home, min, max, clearance) is not { } site
+        if (contract.Wreck is not { } wreck || PickSite(contract, min, max, clearance) is not { } site
             || !_mapLoader.TryLoadGrid(site.MapId, wreck, out var grid, offset: site.Position, rot: _random.NextAngle()))
             return null;
 
@@ -568,7 +571,7 @@ public sealed partial class WGContractSystem
     private void CheckObjective(WGContract contract)
     {
         var proto = _proto.Index(contract.Prototype);
-        switch (proto.Objective)
+        switch (Objective(contract))
         {
             case WGContractCourier:
                 foreach (var item in contract.Items)
@@ -628,7 +631,8 @@ public sealed partial class WGContractSystem
                 }
                 break;
             default:
-                CheckOperation(contract, proto.Objective);
+                if (!CheckOperation(contract, Objective(contract)))
+                    CheckErrand(contract, Objective(contract));
                 break;
             case WGContractSurvey:
                 UpdateSurvey(contract);
@@ -701,7 +705,7 @@ public sealed partial class WGContractSystem
             var set = comp.Delivered;
             comp.Delivered = true;
             // An undelivered parcel gives its goods back; an undelivered crate is the holder's to keep.
-            if (proto.Objective is WGContractSupply && contract.Status != WGContractStatus.Completed
+            if (Objective(contract) is WGContractSupply && contract.Status != WGContractStatus.Completed
                 && HasComp<WGContractParcelComponent>(item))
             {
                 SpillParcel(item);
@@ -709,17 +713,17 @@ public sealed partial class WGContractSystem
                 continue;
             }
 
-            if (proto.Objective is WGContractSupply && contract.Status != WGContractStatus.Completed)
+            if (Objective(contract) is WGContractSupply && contract.Status != WGContractStatus.Completed)
             {
                 RemComp<WGContractItemComponent>(item);
                 _meta.SetEntityName(item, Loc.GetString("wg-contract-crate-void-name"));
                 continue;
             }
 
-            if (proto.Objective is WGContractSupply)
+            if (Objective(contract) is WGContractSupply)
                 TakeDelivery(contract, item);
 
-            if (proto.Objective is WGContractDeploy && set && contract.Status == WGContractStatus.Completed)
+            if (Objective(contract) is WGContractDeploy && set && contract.Status == WGContractStatus.Completed)
             {
                 RemComp<WGContractItemComponent>(item);
                 _departures[item] = _timing.CurTime + BuoyLifetime;
@@ -740,6 +744,8 @@ public sealed partial class WGContractSystem
         contract.Anomalies.Clear();
         ClearMarkers(contract);
         WithdrawRaiders(contract);
+        CleanupDepth(contract);
+        ReleasePests(contract);
         foreach (var twin in contract.ExtraWrecks)
         {
             if (!TerminatingOrDeleted(twin))
@@ -762,7 +768,7 @@ public sealed partial class WGContractSystem
     /// <summary>Takes a delivered parcel's or crate's manifest goods and puts everything else, players above all, out beside it.</summary>
     private void TakeDelivery(WGContract contract, EntityUid crate)
     {
-        if (_proto.Index(contract.Prototype).Objective is not WGContractSupply supply)
+        if (Objective(contract) is not WGContractSupply supply)
             return;
 
         var needed = contract.Goods.Select(g => g.Count).ToList();
@@ -823,12 +829,12 @@ public sealed partial class WGContractSystem
             {
                 var (site, world) = PlanetNames(contract);
                 args.PushMarkup(Loc.GetString("wg-contract-item-examine-site", ("id", contract.Id), ("title", Title(contract)),
-                    ("site", site), ("world", world), ("holder", contract.Character)));
+                    ("site", site), ("world", world), ("holder", ShownName(contract.Character))));
             }
             else
                 args.PushMarkup(Loc.GetString("wg-contract-item-examine", ("id", contract.Id), ("title", Title(contract)),
-                    ("destination", StationName(contract.Destination)), ("holder", contract.Character)));
-            if (_proto.Index(contract.Prototype).Objective is not WGContractSupply supply)
+                    ("destination", StationName(contract.Destination)), ("holder", ShownName(contract.Character))));
+            if (Objective(contract) is not WGContractSupply supply)
                 return;
 
             var have = Packed(contract, ent);
@@ -845,7 +851,7 @@ public sealed partial class WGContractSystem
     private void OnCrateClosed(Entity<WGContractItemComponent> ent, ref StorageAfterCloseEvent args)
     {
         if (!_contracts.TryGetValue(ent.Comp.Contract, out var contract) || contract.Status != WGContractStatus.Active
-            || _proto.Index(contract.Prototype).Objective is not WGContractSupply supply
+            || Objective(contract) is not WGContractSupply supply
             || !AtTurnIn(ent, contract))
             return;
 
@@ -871,7 +877,7 @@ public sealed partial class WGContractSystem
         if (contract == null)
             return;
 
-        if (_proto.Index(contract.Prototype).Objective is WGContractEscort escort)
+        if (Objective(contract) is WGContractEscort escort)
         {
             // A surrender ends the run too, and is the escort's failure, not the target leaving.
             if (EscortedShip(contract, escort) is { Surrendered: true })
@@ -887,7 +893,7 @@ public sealed partial class WGContractSystem
         }
 
         // Destroying a picket's raiders completes it; their leaving doesn't.
-        if (_proto.Index(contract.Prototype).Objective is WGContractPicket)
+        if (Objective(contract) is WGContractPicket)
         {
             if (args.Resolution == WGEncounterResolution.Destroyed)
                 Complete(contract);
@@ -953,9 +959,7 @@ public sealed partial class WGContractSystem
             for (var attempt = 0; attempt < 40; attempt++)
             {
                 var point = centre.Position + _random.NextAngle().ToVec() * _random.NextFloat(min, far);
-                if (_scheduler.IsClearSpace(centre.MapId, point, SiteClearance, clearance)
-                    && !_lattice.NearAnchor(centre.MapId, point, AnchorClearance)
-                    && !PlayerNear(new MapCoordinates(point, centre.MapId), PlayerClearance))
+                if (ClearSite(centre.MapId, point, clearance))
                     return new MapCoordinates(point, centre.MapId);
             }
 

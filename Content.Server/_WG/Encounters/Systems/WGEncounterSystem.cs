@@ -362,10 +362,11 @@ public sealed partial class WGEncounterSystem : EntitySystem
     /// placement chose: orders can aim at the first and last, and a route calls at each in turn. Fails, leaving
     /// nothing behind, when a ship cannot be loaded or crewed or its orders are invalid. A simulated ship is only built
     /// when a player comes near; one that cannot be built then is lost, with whatever was made of it. Ships that fly by
-    /// tier take <paramref name="tier"/>, else the sector threat's, else tier 0.
+    /// tier take <paramref name="tier"/>, else the sector threat's, else tier 0. Orders aimed at the nearest player ship
+    /// go for <paramref name="prey"/> instead while it lasts.
     /// </summary>
     public bool TrySpawn(WGEncounterPrototype prototype, MapCoordinates origin, out EntityUid encounter, EntityUid? spawner = null,
-        IReadOnlyList<EntityUid>? stops = null, bool pinned = false, bool offBudget = false, int? tier = null)
+        IReadOnlyList<EntityUid>? stops = null, bool pinned = false, bool offBudget = false, int? tier = null, EntityUid? prey = null)
     {
         encounter = default;
         if (origin.MapId == MapId.Nullspace || prototype.Ships.Count == 0 || !_mapSystem.TryGetMap(origin.MapId, out var map))
@@ -412,6 +413,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
         comp.AnnouncementColor = prototype.AnnouncementColor;
         comp.Announcer = prototype.Announcer ?? prototype.Ships[0].Key;
         comp.StartRadius = prototype.StartRadius;
+        comp.Prey = prey;
         comp.Leash = prototype.Leash;
         if (stops != null)
             comp.Stops.AddRange(stops);
@@ -577,11 +579,19 @@ public sealed partial class WGEncounterSystem : EntitySystem
                 || !encounter.Ships.TryGetValue(ship.Key, out var state) || TerminatingOrDeleted(state.Grid))
                 continue;
 
-            if (NearestCrewedShip(state.Grid, MathF.Max(encounter.StartRadius * 2f, PlayerTargetRange)) == null)
+            if (PlayerPrey(encounter, state.Grid) == null)
                 return false;
         }
 
         return true;
+    }
+
+    /// <summary>The player ship an encounter's orders against the nearest player ship go for: its own prey while it lasts, else the nearest crewed one.</summary>
+    private EntityUid? PlayerPrey(WGEncounterComponent encounter, EntityUid grid)
+    {
+        return encounter.Prey is { } prey && !TerminatingOrDeleted(prey)
+            ? prey
+            : NearestCrewedShip(grid, MathF.Max(encounter.StartRadius * 2f, PlayerTargetRange));
     }
 
     /// <summary>Whether a living player is within a distance of any of the encounter's ships.</summary>
@@ -630,9 +640,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
             {
                 "@origin" => comp.Stops.Count > 0 ? GetNetEntity(comp.Stops[0]) : null,
                 "@destination" => comp.Stops.Count > 0 ? GetNetEntity(comp.Stops[^1]) : null,
-                PlayerTarget => NearestCrewedShip(grid, MathF.Max(comp.StartRadius * 2f, PlayerTargetRange)) is { } prey
-                    ? GetNetEntity(prey)
-                    : null,
+                PlayerTarget => PlayerPrey(comp, grid) is { } prey ? GetNetEntity(prey) : null,
                 { } key when comp.Ships.TryGetValue(key, out var other) => GetNetEntity(other.Grid),
                 _ => null,
             };
