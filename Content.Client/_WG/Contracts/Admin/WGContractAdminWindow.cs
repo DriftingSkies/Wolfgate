@@ -10,11 +10,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Contracts.Admin;
 
-/// <summary>
-/// The admin contracts window. Characters sets a character's standing, favours and stories; Board posts offers, takes
-/// them down and picks the shift's short-handed contractor and sale day; Sector events runs the sector-wide stories.
-/// Controls typed into are built once, and only the read-outs are rebuilt as the state refreshes.
-/// </summary>
+/// <summary>The admin contracts window: character standing, favours and stories; board offers; sector events.</summary>
 [UsedImplicitly]
 public sealed class WGContractAdminWindow : DefaultWindow
 {

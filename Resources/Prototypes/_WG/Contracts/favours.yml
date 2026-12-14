@@ -1,12 +1,5 @@
-# Favours: what each contractor will do for a character on the board's Favours tab, paid for with favours it owes,
-# with standing (never below neutral), or both. from is the standing needed; perShift how often it may be asked for.
-# Everything handed over resells for nothing, and a loan goes back when its minutes are up. Viper Group's crate of
-# ship components is the one exception: it is cargo, bought with standing to be sold on.
-#
-# What each costs follows what it is worth. Favours are few (one a rank reached, one every fourth job in a run, a
-# story's reward), so they buy what changes a shift: an escort, a supply pod, a recall, a raise, a credit note, a
-# vehicle, a word on the radio. Standing buys everyday help: kit lent for a job, food, chits, first pick of new work.
-# Thalers buy the counter's stock. story: names a story to finish before a call-in opens, for rewards built on later.
+# Favours tab call-ins, paid in favours, standing (never below neutral) or both. from: standing needed; perShift: limit;
+# story: a story to finish first. Handed items resell for nothing and loans return; the Viper crate is the exception.
 
 - type: wgContractCallIn
   id: WGCallInPortChit

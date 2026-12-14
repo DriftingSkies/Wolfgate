@@ -9,10 +9,7 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Offer areas and the board's map: the circle a space site will be picked in, rolled when the offer is posted so the
-/// map can show it, and what the map draws for each contract and behind them all.
-/// </summary>
+/// <summary>Offer areas and the board's map data.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>Smallest radius of an offer's area, in metres.</summary>
@@ -39,10 +36,7 @@ public sealed partial class WGContractSystem
     /// <summary>The board's station the kept map was read round; another station's board reads its own.</summary>
     private EntityUid? _mapContextBoard;
 
-    /// <summary>
-    /// The band of open space round its contractor an objective's site is picked in, its clearance from grids and how
-    /// many points it needs; null for work at stations or on a world.
-    /// </summary>
+    /// <summary>The band round its contractor an objective's site is picked in; null for station or world work.</summary>
     private (float Min, float Max, float Clearance, int Points)? SpaceBand(WGContract contract, WGContractObjective objective)
     {
         if (objective.Planet != null)
@@ -74,10 +68,7 @@ public sealed partial class WGContractSystem
         return points > 1 ? Math.Max(radius, SweepSpacing * MathF.Sqrt(points) * 1.2f) : radius;
     }
 
-    /// <summary>
-    /// Rolls the circle an offer's space site will be picked in. True for work with no space site; false if no clear
-    /// circle can be found now, so the offer is not posted.
-    /// </summary>
+    /// <summary>Rolls an offer's site circle. True when there's no space site; false when no clear circle is found.</summary>
     private bool RollArea(WGContract contract, WGContractPrototype template)
     {
         if (SpaceBand(contract, Objective(contract)) is not { } band)
@@ -99,10 +90,7 @@ public sealed partial class WGContractSystem
         return true;
     }
 
-    /// <summary>
-    /// A clear point inside the contract's posted area; if that has filled up since it was posted, or the offer has
-    /// none, anywhere in the band round its contractor, widening as the plain search does.
-    /// </summary>
+    /// <summary>A clear point in the posted area, falling back to the contractor's band.</summary>
     private MapCoordinates? PickSite(WGContract contract, float min, float max, float clearance, bool quiet = false)
     {
         if (contract.Area is { } area)

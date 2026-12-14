@@ -1,7 +1,6 @@
 # Contracts: overhaul design
 
-Status: direction agreed, building started. Compiled on 2026-12-12 from the planning sessions on branch
-`Contract-Overhaul`. The owner called every idea here solid and singled out the map board. The questions at the end
+Status: direction agreed, building started on branch `Contract-Overhaul`. The questions at the end
 are still open, and the build order is a proposal.
 
 **Built so far** (see the module README for how each works):

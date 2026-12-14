@@ -146,10 +146,7 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
         return !underground && good != null && _contraband.AtDropOnly(good);
     }
 
-    /// <summary>
-    /// Whether someone sees the hidden markets: a member of an underground company, or anyone granted a look that hasn't
-    /// run out (<see cref="WGUndergroundLookComponent"/>).
-    /// </summary>
+    /// <summary>Whether someone sees the hidden markets.</summary>
     public bool SeesUnderground(EntityUid holder)
     {
         if (TryComp<WGUndergroundLookComponent>(holder, out var look) && _timing.CurTime < look.Until)
@@ -159,10 +156,7 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
                && _proto.Index(WGTradeMarketSystem.DefaultProfile).UndergroundCompanies.Contains(company);
     }
 
-    /// <summary>
-    /// The goods that sell furthest above their usual price right now, each at the station paying most for it, as the
-    /// Market app shows a holder the prices: hidden markets only for those who see them.
-    /// </summary>
+    /// <summary>The goods selling furthest above their usual price, each at its best station; hidden markets only for those who see them.</summary>
     public List<(string Good, string Station, int Amount)> BestSales(EntityUid holder, int count)
     {
         var sees = SeesUnderground(holder);

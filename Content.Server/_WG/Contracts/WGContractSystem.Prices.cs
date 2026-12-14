@@ -6,12 +6,7 @@ using Content.Shared._WG.ShipCommand;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Prices by standing, through <see cref="WGServiceTermsEvent"/>: a contractor's ranks are given a discount on the
-/// services it runs at its home station and on its trade anywhere, the contractor short of hands thanks those who worked
-/// for it, a shop chit in hand takes a share off once, and bad standing pays more at the station or is turned away.
-/// Ships are never discounted, so none can be bought cheap and sold back.
-/// </summary>
+/// <summary>Prices by standing via <see cref="WGServiceTermsEvent"/>: rank discounts, short-handed thanks, chits, surcharges and refusals. Ships are never discounted.</summary>
 public sealed partial class WGContractSystem
 {
     private void InitializePrices()
@@ -19,11 +14,7 @@ public sealed partial class WGContractSystem
         SubscribeLocalEvent<WGServiceTermsEvent>(OnServiceTerms);
     }
 
-    /// <summary>
-    /// The lowest price among the discounts that apply: rank, short of hands, a chit in hand. The station's own
-    /// contractors then decide on bad standing: nothing if any of them stands the customer neutral or better, else the
-    /// mildest surcharge under any discount, and refusal, whatever the discounts, once all of them refuse.
-    /// </summary>
+    /// <summary>The best applicable discount, then the station's contractors' bad-standing surcharge or refusal.</summary>
     private void OnServiceTerms(ref WGServiceTermsEvent ev)
     {
         if (ev.Kind is WGShipServiceKind.Shipyard or WGShipServiceKind.None || HolderOf(ev.Customer) is not { } holder)
@@ -107,8 +98,7 @@ public sealed partial class WGContractSystem
             }
         }
 
-        // Bad standing at the station isn't bought off: the refused stay refused on a sale day or with a chit in hand, and
-        // a surcharge is paid before any discount comes off it.
+        // Refusal and surcharges apply before any discount.
         if (owners > 0 && !fine)
         {
             if (mildest is { } surcharge)
@@ -132,10 +122,7 @@ public sealed partial class WGContractSystem
         ev.Spent = spent;
     }
 
-    /// <summary>
-    /// Why a hull is not sold to a buyer: a contractor sells it only to those with so much standing with it. Null when it
-    /// is sold to them, or to anyone.
-    /// </summary>
+    /// <summary>Why a hull isn't sold to a buyer, or null.</summary>
     public string? HullLocked(EntityUid buyer, string vessel)
     {
         foreach (var contractor in _proto.EnumeratePrototypes<WGContractorPrototype>())
@@ -151,11 +138,7 @@ public sealed partial class WGContractSystem
         return null;
     }
 
-    /// <summary>
-    /// The shop chit the customer holds that takes most off this price, if any: one for this station's shops and this
-    /// kind of service, or a note for this kind anywhere. A bound card works for its holder alone; a kept card wins a tie.
-    /// A chit already spent this tick, waiting to be deleted, takes nothing off.
-    /// </summary>
+    /// <summary>The held chit that takes most off this price; a bound card works only for its holder. Spent chits don't count.</summary>
     private Entity<WGContractChitComponent>? Chit(EntityUid customer, WGContractHolder holder, EntityUid? station, WGShipServiceKind kind,
         Dictionary<string, EntityUid> homes, int basePrice)
     {

@@ -8,9 +8,6 @@ public readonly record struct WGContractStoryChapterDoneEvent(WGContractHolder H
 [ByRefEvent]
 public readonly record struct WGContractStoryFinishedEvent(WGContractHolder Holder, EntityUid? Mob, string Story);
 
-/// <summary>
-/// Raised when a sector event moves on: a chapter done by enough of the sector, or the whole story finished. Chapter is
-/// the one just done.
-/// </summary>
+/// <summary>Raised when a sector event's chapter closes or the story finishes.</summary>
 [ByRefEvent]
 public readonly record struct WGContractSectorStoryEvent(string Story, int Chapter, bool Finished);

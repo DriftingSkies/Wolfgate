@@ -55,10 +55,7 @@ public sealed class WGShipServiceSystem : EntitySystem
         return Refuses(service, customer, WGShipServiceKind.None, out reason);
     }
 
-    /// <summary>
-    /// Whether a service turns this customer away: aboard a commanded ship the barred, anywhere else whoever
-    /// <see cref="WGServiceTermsEvent"/> refuses for this kind of service.
-    /// </summary>
+    /// <summary>Whether a service refuses this customer.</summary>
     public bool Refuses(EntityUid service, EntityUid customer, WGShipServiceKind kind, [NotNullWhen(true)] out string? reason)
     {
         reason = null;
@@ -142,10 +139,7 @@ public sealed class WGShipServiceSystem : EntitySystem
         return best is { } multiplier ? Math.Max(0, (int) MathF.Round(basePrice * Math.Max(0f, multiplier))) : basePrice;
     }
 
-    /// <summary>
-    /// Tells a customer served off a commanded ship why they paid other than the usual price, as the rule that set it
-    /// names. Aboard one the service log keeps it instead.
-    /// </summary>
+    /// <summary>Tells a customer off a commanded ship why their price differs.</summary>
     public void Notify(EntityUid service, EntityUid customer, int basePrice, int charged, string? rule)
     {
         if (rule == null || charged == basePrice || Transform(service).GridUid is not { } grid || HasComp<WGShipCommandComponent>(grid))

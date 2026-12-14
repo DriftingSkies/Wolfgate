@@ -21,10 +21,7 @@ public enum WGContractAdminAction : byte
     /// <summary>Sets how many chapters of a story a character has finished to Value; a granted admin story at 0.</summary>
     SetStory,
 
-    /// <summary>
-    /// Posts an offer from the template in Prototype, kept for the character when one is picked, with the request's
-    /// title, briefing, pay, minutes and copies where they are given.
-    /// </summary>
+    /// <summary>Posts an offer from Prototype, reserved for the picked character, with any request overrides.</summary>
     Post,
 
     /// <summary>Makes the contractor in Prototype the one short of hands this shift.</summary>

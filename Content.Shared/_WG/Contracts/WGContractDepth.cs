@@ -4,10 +4,7 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Contracts;
 
-/// <summary>
-/// An optional extra shown on the offer. Each one met pays its share of the reward on top, so a contract's pay is graded
-/// instead of pass or fail.
-/// </summary>
+/// <summary>An optional bonus shown on the offer; each met pays its share on top.</summary>
 [ImplicitDataDefinitionForInheritors]
 public abstract partial class WGContractBonus
 {
@@ -29,10 +26,7 @@ public sealed partial class WGContractBonusNoDeaths : WGContractBonus;
 /// <summary>Every piece of its cargo arrived without a scratch. Needs cargo that can take damage, such as fragile parcels.</summary>
 public sealed partial class WGContractBonusIntact : WGContractBonus;
 
-/// <summary>
-/// A complication rolled in secret when the contract is taken. The offer only says one may happen; if it fires, the
-/// holder is told and it pays extra. A contract rolls at most one.
-/// </summary>
+/// <summary>A hidden complication rolled on signing; pays extra if it fires. At most one per contract.</summary>
 [ImplicitDataDefinitionForInheritors]
 public abstract partial class WGContractTwist
 {
@@ -85,10 +79,7 @@ public sealed partial class WGContractTwistTrap : WGContractTwist
     public List<WGContractSpawn> Spawns = new();
 }
 
-/// <summary>
-/// Someone else who would take the delivery instead: bring it to their station rather than the client's for more pay,
-/// at a cost in the client's standing. The choice is made at hand-in, by where the cargo is taken.
-/// </summary>
+/// <summary>A rival buyer: deliver to their station instead for more pay, at a cost in the client's standing.</summary>
 [DataDefinition]
 public sealed partial class WGContractRivalBuyer
 {
@@ -104,10 +95,7 @@ public sealed partial class WGContractRivalBuyer
     public int Cost = 200;
 }
 
-/// <summary>
-/// No waypoint at first: the target is known only to lie somewhere in a wide circle, and sightings narrow it as the
-/// clock runs, until it is pinned down.
-/// </summary>
+/// <summary>No waypoint: the target lies in a circle that sightings narrow over time.</summary>
 [DataDefinition]
 public sealed partial class WGContractClues
 {
@@ -145,10 +133,7 @@ public enum WGContractBonusState : byte
     Lost,
 }
 
-/// <summary>
-/// Several objectives in turn, each a stage with its own site, waypoint and share of the pay: sweep to find, inspect to
-/// confirm, a bounty to act, a recovery to bring it home. Each stage's share is paid as it is done.
-/// </summary>
+/// <summary>Objectives in turn, each a stage with its own site and share of the pay.</summary>
 public sealed partial class WGContractStages : WGContractObjective
 {
     [DataField(required: true)]

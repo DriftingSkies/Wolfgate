@@ -13,10 +13,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>
-/// Depth inside a contract: bonus objectives graded at hand-in, a sale to the client's rival, a complication that fires
-/// once the crew comes close, and a target found by sightings that narrow until it is pinned down.
-/// </summary>
+/// <summary>Bonuses, rival sales, twists and sighting-based searches.</summary>
 [TestFixture]
 [TestOf(typeof(WGContractSystem))]
 public sealed class ContractDepthTest

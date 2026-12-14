@@ -17,11 +17,7 @@ using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>
-/// Standing as the standing table counts it: ranks and gains, work beneath a rank, the pay and deposit a rank gives, the
-/// first look at new work, the changes each contractor's card lists, bad standing mending between shifts, prices by
-/// standing, runs of jobs, favours and mentors.
-/// </summary>
+/// <summary>Ranks, gains, perks, first look, ledger, drift, prices, runs, favours and mentors.</summary>
 [TestFixture]
 [TestOf(typeof(WGContractSystem))]
 public sealed class ContractStandingTest
@@ -230,10 +226,7 @@ public sealed class ContractStandingTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// A contractor's ranks pay less at its station and for its trade anywhere, the distrusted pay more there, the hostile
-    /// are turned away except at Central, where they pay more, and ships are never discounted.
-    /// </summary>
+    /// <summary>Rank discounts, distrust surcharges, refusal except at Central, and no ship discounts.</summary>
     [Test]
     public async Task PricesFollowStanding()
     {
@@ -307,12 +300,7 @@ public sealed class ContractStandingTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// Jobs in a row for one contractor earn more standing and then its regular's rate, and a failure ends the run; a
-    /// contractor owes a favour for each rank first reached, up to the most it gives, and forgets them below neutral;
-    /// favours hold an offer, add time, let a holder off and put in a word, never with a rival; and a senior rank
-    /// mentors another player's newcomer.
-    /// </summary>
+    /// <summary>Runs, favours (earned, spent, forgotten) and mentoring.</summary>
     [Test]
     public async Task StreaksFavoursAndMentors()
     {
@@ -379,8 +367,7 @@ public sealed class ContractStandingTest
             });
         }
 
-        // A newcomer is new to the sector, not only to the contractor: an Applicant whose player is not under the newbie
-        // playtime (here none is, with the playtime set to nothing) is not one.
+        // A newcomer must also be under the newbie playtime, set to zero here.
         await server.WaitAssertion(() =>
         {
             var hours = server.CfgMan.GetCVar(Content.Shared._WG.Newbie.WGNewbieCVars.Hours);

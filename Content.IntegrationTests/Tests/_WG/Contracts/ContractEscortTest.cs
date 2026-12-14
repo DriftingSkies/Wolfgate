@@ -12,10 +12,7 @@ using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>
-/// A favour's escort wing fires only on the hostile factions it is set against: a ship with them aboard and no players,
-/// never one with a player aboard, nor one with neutral crew.
-/// </summary>
+/// <summary>A favour escort fires only on ships crewed by its listed hostile factions with no players aboard.</summary>
 [TestFixture]
 public sealed class ContractEscortTest
 {

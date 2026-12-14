@@ -10,11 +10,7 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// The contractors' shops beyond rank prices: shop chits and notes, spent on one cheaper purchase, and loyalty cards,
-/// kept; the contractor short of hands each shift, whose station thanks anyone who works for it; a sale day at another
-/// station's vending machines; and buy-backs, a premium on its ranks' pallet sales at its station.
-/// </summary>
+/// <summary>Shops beyond rank prices: chits, notes and loyalty cards, the short-handed contractor, sale days and buy-backs.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>The contractor short of hands this round, and the characters who have worked for it since.</summary>
@@ -38,10 +34,7 @@ public sealed partial class WGContractSystem
         SubscribeLocalEvent<WGPalletSaleEvent>(OnPalletSale);
     }
 
-    /// <summary>
-    /// Once a round, when the stations are up: one public contractor with shops at its station is short of hands, and the
-    /// cargo channel says so.
-    /// </summary>
+    /// <summary>Once a round, picks a public contractor with shops to be short of hands and announces it.</summary>
     private void PickShortHanded(Dictionary<string, EntityUid> homes)
     {
         if (_shortHandedPicked)
@@ -82,10 +75,7 @@ public sealed partial class WGContractSystem
             : null;
     }
 
-    /// <summary>
-    /// A buy-back: the seller's best rank with the station's own contractors adds its share to what goods other than
-    /// trade crates fetched, paid to them on top.
-    /// </summary>
+    /// <summary>A buy-back: the seller's best rank with the station's contractors adds its share to non-trade-crate sales.</summary>
     private void OnPalletSale(ref WGPalletSaleEvent ev)
     {
         if (ev.Seller is not { } seller || HolderOf(seller) is not { } holder || _station.GetOwningStation(ev.Console) is not { } station)
@@ -112,9 +102,7 @@ public sealed partial class WGContractSystem
         if (by == null)
             return;
 
-        // Goods bought at a discount (the bargain mark) earn no buy-back, or buying at a home vendor and selling at its
-        // pallet would turn a profit every time. Each is valued as the sale values it, with a vend's resale cut on its
-        // own grid taken off.
+        // Bargain-marked goods earn no buy-back; each item is valued as the sale values it, less its vend resale cut.
         var grid = ev.Grid;
         var value = ev.Goods.Where(good => !HasComp<WGTradeOriginComponent>(good) && !HasComp<WGBargainComponent>(good))
             .Sum(good => _pricing.GetPriceWithVendingDiscount(good, grid, includeContents: false));
@@ -153,10 +141,7 @@ public sealed partial class WGContractSystem
             ("percent", Percent(Table.ShortHandedDiscount)));
     }
 
-    /// <summary>
-    /// A chit that set the price of something paid for is spent, even where it only took a surcharge back down to the
-    /// list price.
-    /// </summary>
+    /// <summary>A chit that set a price is spent, even if it only cancelled a surcharge.</summary>
     private void OnServiceCharged(ref WGServiceChargedEvent ev)
     {
         if (ev.BasePrice <= 0)

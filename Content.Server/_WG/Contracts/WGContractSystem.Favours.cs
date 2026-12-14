@@ -6,11 +6,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Favours a contractor owes a character: earned the first time they reach each rank, every few jobs in a row, and by
-/// work that pays in one; lost when standing falls too low; spent to swap or hold an offer, add time to a live contract,
-/// be let off one, or have a word put in with another contractor.
-/// </summary>
+/// <summary>Favours a contractor owes: earned by ranks, runs and some work; lost at low standing; spent on offers, time, let-offs and words.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>Favours owed per character and contractor, as stored.</summary>
@@ -57,10 +53,7 @@ public sealed partial class WGContractSystem
         SaveStanding(holder, contractor);
     }
 
-    /// <summary>
-    /// After standing moves: a favour for each rank reached for the first time, or every favour lost once standing falls
-    /// below what keeps them.
-    /// </summary>
+    /// <summary>After standing moves: grants favours for new ranks, or clears them below the floor.</summary>
     private void SettleFavours(WGContractHolder holder, string contractor, int points)
     {
         var table = Table;
@@ -235,10 +228,7 @@ public sealed partial class WGContractSystem
         return contract.Status == WGContractStatus.Active && contract.User == holder.User && contract.Character == holder.Character;
     }
 
-    /// <summary>
-    /// Turns a favour with one contractor into standing with another that isn't its rival, and that deals with the
-    /// caller's company if it deals only with members.
-    /// </summary>
+    /// <summary>Turns a favour into standing with another contractor that isn't its rival and deals with the caller.</summary>
     private string? TryWord(WGContractHolder holder, EntityUid mob, string? from, string? to)
     {
         if (from == null || to == null || from == to || !_proto.TryIndex<WGContractorPrototype>(from, out var giver)

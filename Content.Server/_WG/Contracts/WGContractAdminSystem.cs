@@ -198,10 +198,7 @@ public sealed class WGContractAdminSystem : EntitySystem
         string Done() => Loc.GetString("wg-contract-admin-done");
     }
 
-    /// <summary>
-    /// The state; with <paramref name="full"/>, the lists that never change in a round as well. Characters looked up
-    /// who aren't in the round are listed after those who are.
-    /// </summary>
+    /// <summary>The state; with <paramref name="full"/>, the per-round lists too. Away characters are listed last.</summary>
     public WGContractAdminState BuildState(bool full, List<WGContractHolder>? lookedUp = null)
     {
         var state = new WGContractAdminState

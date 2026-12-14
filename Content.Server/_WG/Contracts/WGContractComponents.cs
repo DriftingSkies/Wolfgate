@@ -94,11 +94,7 @@ public sealed partial class WGContractDenComponent : Component
 [RegisterComponent]
 public sealed partial class WGContractParcelComponent : Component;
 
-/// <summary>
-/// A shop chit: held in hand when buying at its contractor's station shops, it takes a share off one purchase, up to a
-/// cap, and is spent. Anyone may use it. A note for a kind of service anywhere, such as drydock work, sets
-/// <see cref="Kinds"/> and <see cref="Anywhere"/>; a loyalty card is <see cref="Reusable"/> and bound to its holder.
-/// </summary>
+/// <summary>A shop chit: a one-off discount at its contractor's station, or a note or card per <see cref="Kinds"/>, <see cref="Anywhere"/> and <see cref="Reusable"/>.</summary>
 [RegisterComponent]
 public sealed partial class WGContractChitComponent : Component
 {
@@ -129,10 +125,7 @@ public sealed partial class WGContractChitComponent : Component
     public WGContractHolder? Holder;
 }
 
-/// <summary>
-/// A recall beacon a contractor hands over: set off in hand, it brings its holder to the contractor's station after a
-/// countdown, if they are still holding it and alive, and is spent.
-/// </summary>
+/// <summary>A recall beacon: after a countdown in hand, brings its holder to the contractor's station and is spent.</summary>
 [RegisterComponent]
 public sealed partial class WGContractRecallBeaconComponent : Component
 {

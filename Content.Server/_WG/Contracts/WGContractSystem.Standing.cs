@@ -6,11 +6,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Standing with contractors, counted by <see cref="WGContractStandingPrototype"/>: the ranks and what each opens, what
-/// a finished job earns, a run of jobs for one contractor, a mentor's share, and the recent changes each contractor's
-/// card lists.
-/// </summary>
+/// <summary>Standing per <see cref="WGContractStandingPrototype"/>: ranks, gains, runs, mentoring and the recent-changes ledger.</summary>
 public sealed partial class WGContractSystem
 {
     private static readonly ProtoId<WGContractStandingPrototype> StandingTable = "WGContractStanding";
@@ -72,10 +68,7 @@ public sealed partial class WGContractSystem
     /// <summary>A character's rank with a contractor and what it opens.</summary>
     private WGContractRank RankWith(WGContractHolder holder, string contractor) => Rank(RankOf(Standing(holder, contractor)));
 
-    /// <summary>
-    /// The standing a finished job earns: by its tier, more for each bonus met, and a share of that for work two tiers or
-    /// more beneath what the character's rank opens.
-    /// </summary>
+    /// <summary>Standing a finished job earns: by tier plus bonuses, reduced for work well beneath the rank.</summary>
     public int Gain(int tier, int rank, int bonuses, out bool beneath)
     {
         var table = Table;
@@ -87,10 +80,7 @@ public sealed partial class WGContractSystem
         return (int) MathF.Round(gain);
     }
 
-    /// <summary>
-    /// Moves a character's standing with a contractor, notes why on their card and saves it. A loss ends their run with
-    /// it unless <paramref name="keepRun"/>, as for standing spent on a favour.
-    /// </summary>
+    /// <summary>Moves standing, logs the reason and saves. A loss ends the run unless <paramref name="keepRun"/>.</summary>
     private void AddStanding(WGContractHolder holder, string contractor, int points, string? reason = null, bool keepRun = false)
     {
         if (points == 0)
@@ -128,12 +118,7 @@ public sealed partial class WGContractSystem
         _dirty = true;
     }
 
-    /// <summary>
-    /// Moves standing for a finished contract: the client, or the rival it was sold to, gains by its tier and bonuses;
-    /// a client sold out and every contractor it worked against lose. Work for the client also runs the member's
-    /// streak with it, pays a mentor's share with a newcomer in the crew, and leaves a favour owed for work that pays
-    /// in one. <paramref name="newcomers"/> are the crew who were newcomers with the client before it paid.
-    /// </summary>
+    /// <summary>Standing for a finished contract: client or rival gains, betrayed and opposed contractors lose; also runs, mentoring and favours. <paramref name="newcomers"/> is taken before pay.</summary>
     private void SettleStanding(WGContractHolder member, WGContract contract, WGContractPrototype proto, List<WGContractHolder> newcomers)
     {
         var title = Title(contract);
@@ -182,10 +167,7 @@ public sealed partial class WGContractSystem
         }
     }
 
-    /// <summary>
-    /// The newcomer a crew member is mentoring on a job for a contractor: another player among
-    /// <paramref name="newcomers"/>, while the member's rank mentors. Null when they mentor no one.
-    /// </summary>
+    /// <summary>The newcomer a member mentors on this job, if their rank mentors.</summary>
     public WGContractHolder? Mentee(WGContractHolder member, string contractor, IEnumerable<WGContractHolder> newcomers)
     {
         if (!RankWith(member, contractor).Mentor)
@@ -207,10 +189,7 @@ public sealed partial class WGContractSystem
         return pay + (int) MathF.Round(pay * share);
     }
 
-    /// <summary>
-    /// Whether a crew member counts as a newcomer for a contractor: a rank that marks newcomers with it, held by a player
-    /// still under the newbie playtime. A veteran new to one contractor is not a newcomer.
-    /// </summary>
+    /// <summary>A newcomer holds a newcomer rank and is under the newbie playtime.</summary>
     public bool IsNewcomer(WGContractHolder member, string contractor)
     {
         if (!RankWith(member, contractor).Newcomer)
@@ -255,10 +234,7 @@ public sealed partial class WGContractSystem
         return _timing.CurTime < contract.FirstLookUntil && !RankWith(holder, _proto.Index(contract.Prototype).Contractor).FirstLook;
     }
 
-    /// <summary>
-    /// Holds a refilled offer back for the ranks given a first look. The opening board and follow-ups are shown to
-    /// everyone at once.
-    /// </summary>
+    /// <summary>Holds a refilled offer for first-look ranks; opening and follow-up offers aren't held.</summary>
     private void StartFirstLook(WGContract contract, string contractor, TimeSpan now)
     {
         if (_nextOffer.ContainsKey(contractor))
@@ -281,10 +257,7 @@ public sealed partial class WGContractSystem
         return parts.Count > 0 ? string.Join(" · ", parts) : null;
     }
 
-    /// <summary>
-    /// One contractor's card: rank, what it opens, progress to the next, favours, streak, what bad standing costs and the
-    /// changes this shift. <paramref name="company"/> is the viewer's, for who it would put in a word with.
-    /// </summary>
+    /// <summary>One contractor's standing card. <paramref name="company"/> is the viewer's, for the word picker.</summary>
     private WGContractStandingView StandingView(WGContractHolder? holder, WGContractorPrototype contractor, bool present,
         Dictionary<string, EntityUid> homes, string? company = null)
     {
@@ -331,10 +304,7 @@ public sealed partial class WGContractSystem
         return view;
     }
 
-    /// <summary>
-    /// What a rank with a contractor opens, or with <paramref name="over"/> only what it adds to that rank: tiers, pay,
-    /// deposits, a first look, a retainer, and its discounts at the contractor's station and on its trade.
-    /// </summary>
+    /// <summary>What a rank opens, or with <paramref name="over"/> only what it adds.</summary>
     private List<string> Perks(WGContractorPrototype contractor, WGContractRank rank, WGContractRank? over, Dictionary<string, EntityUid> homes)
     {
         var perks = new List<string>();

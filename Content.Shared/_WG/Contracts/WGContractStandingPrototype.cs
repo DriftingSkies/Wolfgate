@@ -2,10 +2,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Contracts;
 
-/// <summary>
-/// How standing with a contractor is counted: the ranks and what each opens, what a finished job earns, what failing
-/// costs, and how bad standing mends. The sector's is <c>WGContractStanding</c>.
-/// </summary>
+/// <summary>How standing is counted: ranks, gains, losses and drift. The sector's is <c>WGContractStanding</c>.</summary>
 [Prototype("wgContractStanding")]
 public sealed partial class WGContractStandingPrototype : IPrototype
 {
@@ -24,10 +21,7 @@ public sealed partial class WGContractStandingPrototype : IPrototype
     [DataField]
     public float BonusGain = 0.1f;
 
-    /// <summary>
-    /// A job this many tiers or more below the highest the rank opens earns only <see cref="BeneathShare"/> of its gain,
-    /// so rank is earned by moving outward, not by repeating the easiest work.
-    /// </summary>
+    /// <summary>Work this many tiers below the rank's top earns only <see cref="BeneathShare"/> of its gain.</summary>
     [DataField]
     public int BeneathTiers = 2;
 

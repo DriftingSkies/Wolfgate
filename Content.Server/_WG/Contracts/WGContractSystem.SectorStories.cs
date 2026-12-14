@@ -6,11 +6,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Sector events: stories an admin runs for everyone in the round. Each chapter goes up on the board in as many copies
-/// as it asks, for anyone; once enough are done the sector moves on to the next, said on the cargo channel. Everyone
-/// who finished a copy along the way shares the story's reward at the end. Progress is the round's.
-/// </summary>
+/// <summary>Sector events: admin-run stories whose chapters post in copies for anyone; participants share the reward. Per round.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>A running sector event: the chapter under way, how many of its copies are done, and who has taken part.</summary>
@@ -50,10 +46,7 @@ public sealed partial class WGContractSystem
         }
     }
 
-    /// <summary>
-    /// Pays everyone who took part in a sector event still running its reward's share for the chapters closed, and ends
-    /// it. Run at the round's end, and again at its restart for a round restarted without one. Returns a summary line for each.
-    /// </summary>
+    /// <summary>Pays participants of running sector events their share and ends them. Returns a summary line each.</summary>
     private List<string> SettleSectorStories()
     {
         var lines = new List<string>();
@@ -129,10 +122,7 @@ public sealed partial class WGContractSystem
         return true;
     }
 
-    /// <summary>
-    /// A copy of a sector event's chapter done: counted toward the chapter, and the sector moved on once enough are. A copy
-    /// finished after its chapter closed still earns its part, but no longer counts.
-    /// </summary>
+    /// <summary>Counts a finished copy toward its chapter; late copies still pay but don't count.</summary>
     private void AdvanceSectorStory(WGContractHolder holder, WGContract chapter, WGContractStoryPrototype story)
     {
         if (chapter.Chapter >= story.Chapters.Count)
@@ -213,10 +203,7 @@ public sealed partial class WGContractSystem
                 ("title", Loc.GetString(finished.Title)), ("debrief", Loc.GetString(debrief))));
     }
 
-    /// <summary>
-    /// A finished sector event's reward, paid to one who took part: for the chapters run since it last started, so one
-    /// resumed after a shift that paid for its first chapters doesn't pay for them again.
-    /// </summary>
+    /// <summary>A participant's share for the chapters run since the event last started, so a resumed event doesn't pay twice.</summary>
     private void PaySectorReward(WGContractHolder holder, WGContractStoryPrototype story, SectorStory state)
     {
         var count = story.Chapters.Count;

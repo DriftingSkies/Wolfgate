@@ -11,10 +11,7 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// First-steps objectives: errands on foot between a station's contract pads, vermin loose aboard a station, a first
-/// flight and a first landing.
-/// </summary>
+/// <summary>First-steps objectives: errands between pads, pests aboard, a first flight and a first landing.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>Compass points from north, clockwise, for naming where a pad stands.</summary>
@@ -30,9 +27,7 @@ public sealed partial class WGContractSystem
         switch (Objective(contract))
         {
             case WGContractErrand errand:
-                // Done aboard the contractor's own station: Central for the Port Authority, the Halcyon or Helios for a
-                // faction. The pad is picked when the job is taken, by the board it is taken at; here only that there
-                // is another.
+                // Run aboard the contractor's own station; the far pad is picked on signing.
                 if (Pads(contract.Home).Count < 2)
                     return false;
 
@@ -207,18 +202,14 @@ public sealed partial class WGContractSystem
         return false;
     }
 
-    /// <summary>
-    /// Lets a pest contract's vermin loose on clear floor about the station the board stands on, none too near the board.
-    /// False if there isn't room for them all.
-    /// </summary>
+    /// <summary>Spawns a pest contract's vermin on reachable floor away from the board. False if there isn't room.</summary>
     private bool LoosePests(WGContract contract, WGContractPests pests, EntityUid board)
     {
         if (pests.Mobs.Count == 0 || _station.GetOwningStation(board) is not { } station || _station.GetLargestGrid(station) is not { } gridUid
             || !TryComp<MapGridComponent>(gridUid, out var grid))
             return false;
 
-        // Only floor the crew can walk to from the board, through open floor and doors anyone may open: never a locked
-        // room or a pocket walled off from the rest.
+        // Only floor reachable from the board through public doors.
         var from = _transform.GetWorldPosition(board);
         if (BoardDrop(board) is not { } drop || Transform(drop.EntityId).GridUid != gridUid)
             return false;
@@ -249,10 +240,7 @@ public sealed partial class WGContractSystem
     /// <summary>How many tiles a walk from the board covers looking for floor to let pests loose on.</summary>
     private const int PestFloorTiles = 6000;
 
-    /// <summary>
-    /// The clear floor a walk from a tile reaches, through open floor and doors that ask for no access: where the crew
-    /// can follow, so where pests may be let loose.
-    /// </summary>
+    /// <summary>Floor reachable from a tile through open floor and public doors.</summary>
     private List<Vector2i> ReachableFloor(EntityUid gridUid, MapGridComponent grid, Vector2i start)
     {
         var floor = new List<Vector2i>();
@@ -281,10 +269,7 @@ public sealed partial class WGContractSystem
         return floor;
     }
 
-    /// <summary>
-    /// Whether a tile is inside the hull: every side meets more of the station, not open space. Catwalks and floor outside
-    /// an airlock border space, and pests let loose there would only suffocate.
-    /// </summary>
+    /// <summary>Whether a tile is indoors: no side borders space.</summary>
     private bool Indoors(EntityUid gridUid, MapGridComponent grid, Vector2i tile)
     {
         foreach (var step in new[] { new Vector2i(0, -1), new Vector2i(1, 0), new Vector2i(0, 1), new Vector2i(-1, 0) })
@@ -378,10 +363,7 @@ public sealed partial class WGContractSystem
         return station is not { } home || SiteDistance(home, _transform.GetMapCoordinates(body)) >= distance;
     }
 
-    /// <summary>
-    /// Whether a grid is a ship that can be flown and is no contractor's station. A bought ship is often a station of its
-    /// own, for late joins, so owning one is no bar.
-    /// </summary>
+    /// <summary>Whether a grid is a flyable ship and no contractor's station.</summary>
     private bool FlyableShip(EntityUid grid)
     {
         if (!HasComp<ShuttleComponent>(grid))

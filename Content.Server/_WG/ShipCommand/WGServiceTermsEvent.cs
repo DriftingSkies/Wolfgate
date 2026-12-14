@@ -2,10 +2,7 @@ using Content.Shared._WG.ShipCommand;
 
 namespace Content.Server._WG.ShipCommand;
 
-/// <summary>
-/// Raised off a commanded ship when a service prices something for a customer or checks whether to serve them, so
-/// other systems can set the terms: a multiplier on the price with the name of what set it, or a refusal.
-/// </summary>
+/// <summary>Raised off a commanded ship when a service prices or serves a customer, to set a multiplier or refuse.</summary>
 [ByRefEvent]
 public record struct WGServiceTermsEvent(EntityUid Service, EntityUid Customer, WGShipServiceKind Kind)
 {
@@ -25,9 +22,6 @@ public record struct WGServiceTermsEvent(EntityUid Service, EntityUid Customer, 
     public EntityUid? Spent;
 }
 
-/// <summary>
-/// Raised once a customer has paid for a service off a commanded ship, with what it would have cost and what they paid,
-/// so whatever lowered the price can be spent.
-/// </summary>
+/// <summary>Raised after a customer paid off a commanded ship, so whatever lowered the price can be spent.</summary>
 [ByRefEvent]
 public readonly record struct WGServiceChargedEvent(EntityUid Service, EntityUid Customer, WGShipServiceKind Kind, int BasePrice, int Charged);

@@ -8,10 +8,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.ShipCommand;
 
-/// <summary>
-/// Tells a vending menu what its viewer pays: each item quoted for them through <see cref="WGShipServiceSystem.Quote"/>,
-/// so a rank's rate, a surcharge or a chit in hand shows in the list before they buy, and why.
-/// </summary>
+/// <summary>Sends a vending menu its viewer's own prices and the reasons.</summary>
 public sealed class WGVendorTermsSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _proto = default!;
@@ -37,8 +34,7 @@ public sealed class WGVendorTermsSystem : EntitySystem
 
     private void OnRequest(Entity<VendingMachineComponent> ent, ref WGVendorTermsRequestMessage args)
     {
-        // A client can ask as often as it likes, and every ask prices the whole machine: answer at most five times a
-        // second, the latest ask once the cooldown is over.
+        // Vending terms are answered at most five times a second; the latest ask is answered after the cooldown.
         var now = _timing.CurTime;
         var key = (ent.Owner, args.Actor);
         if (_lastAsked.TryGetValue(key, out var last) && now - last < RequestCooldown)
@@ -80,10 +76,7 @@ public sealed class WGVendorTermsSystem : EntitySystem
         _ui.ServerSendUiMessage(key.Vendor, VendingMachineUiKey.Key, Terms((key.Vendor, vending), key.Viewer), key.Viewer);
     }
 
-    /// <summary>
-    /// What a customer pays at a vending machine: the items whose price for them differs from the list, and why; or
-    /// that the machine won't serve them.
-    /// </summary>
+    /// <summary>A customer's differing prices at a vending machine and why, or a refusal.</summary>
     public WGVendorTermsMessage Terms(Entity<VendingMachineComponent> vendor, EntityUid customer)
     {
         var prices = new Dictionary<string, int>();

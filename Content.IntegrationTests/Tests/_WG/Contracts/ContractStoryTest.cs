@@ -19,12 +19,7 @@ using Robust.UnitTesting;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>
-/// Errands on foot and stories: parcels carried across a station count only once set down on the far pad, and a
-/// story's next chapter waits for its character alone, comes back after an abandoned try, moves on when done, pays the
-/// story's reward at the end and is stored. A sector event posts its chapter for anyone in copies, moves on once enough
-/// are done, and rewards everyone who took part at the end.
-/// </summary>
+/// <summary>Errands on foot, per-character story chapters, and sector events.</summary>
 [TestFixture]
 [TestOf(typeof(WGContractSystem))]
 public sealed class ContractStoryTest
@@ -33,6 +28,7 @@ public sealed class ContractStoryTest
     private const int StoryReward = 1000;
     private const string TsfStory = "WGTestStoryTsf";
     private const string SectorStory = "WGTestStorySector";
+    private const string NewcomerStory = "WGTestStoryNewcomer";
     // As the sector story below pays: its reward at the end, and its first chapter's own.
     private const int SectorReward = 700;
     private const int SectorChapterPay = 200;
@@ -104,6 +100,77 @@ public sealed class ContractStoryTest
   contractor: WGContractorTSFRequisitions
   chapters:
   - contract: WGTestStoryTsfErrand
+    title: wg-contract-cael-errand-spares
+
+- type: wgContract
+  id: WGTestStoryNewcomerOne
+  contractor: WGContractorCaelPort
+  category: Errand
+  tier: 1
+  title: wg-contract-cael-errand-spares
+  briefing: wg-contract-cael-errand-spares-brief
+  reward: 500, 500
+  minutes: 20
+  weight: 0
+  objective: !type:WGContractErrand
+    package: WGContractParcel
+
+- type: wgContract
+  id: WGTestStoryNewcomerTwo
+  contractor: WGContractorCaelPort
+  category: Errand
+  tier: 1
+  title: wg-contract-cael-errand-spares
+  briefing: wg-contract-cael-errand-spares-brief
+  reward: 500, 500
+  minutes: 20
+  weight: 0
+  objective: !type:WGContractErrand
+    package: WGContractParcel
+
+- type: wgContract
+  id: WGTestStoryNewcomerThree
+  contractor: WGContractorCaelPort
+  category: Errand
+  tier: 1
+  title: wg-contract-cael-errand-spares
+  briefing: wg-contract-cael-errand-spares-brief
+  reward: 500, 500
+  minutes: 20
+  weight: 0
+  objective: !type:WGContractErrand
+    package: WGContractParcel
+
+- type: wgContract
+  id: WGTestStoryNewcomerFour
+  contractor: WGContractorCaelPort
+  category: Errand
+  tier: 1
+  title: wg-contract-cael-errand-spares
+  briefing: wg-contract-cael-errand-spares-brief
+  reward: 500, 500
+  minutes: 20
+  weight: 0
+  objective: !type:WGContractErrand
+    package: WGContractParcel
+
+# Admin-only, so it opens only where the test sets it and never for other tests' players.
+- type: wgContractStory
+  id: {NewcomerStory}
+  name: wg-contract-category-story
+  description: wg-contract-stories-help
+  ending: wg-contract-stories-finished
+  contractor: WGContractorCaelPort
+  newcomerHours: 100000
+  admin: true
+  chapters:
+  - contract: WGTestStoryNewcomerOne
+    title: wg-contract-cael-errand-spares
+  - contract: WGTestStoryNewcomerTwo
+    title: wg-contract-cael-errand-spares
+  - contract: WGTestStoryNewcomerThree
+    title: wg-contract-cael-errand-spares
+  - contract: WGTestStoryNewcomerFour
     title: wg-contract-cael-errand-spares
 
 - type: wgContract
@@ -270,8 +337,7 @@ public sealed class ContractStoryTest
         });
         await Deliver(pair, server, second!);
 
-        // A faction's story waits for its members alone: nothing for this character until they join the TSF, then the
-        // first chapter, an errand bound for the Halcyon.
+        // A faction story waits for its members: nothing until the character joins the TSF.
         await server.WaitAssertion(() =>
         {
             Assert.That(contracts.ChapterFor(holder, TsfStory), Is.Null, "A faction story was posted for a character outside the faction.");
@@ -296,6 +362,30 @@ public sealed class ContractStoryTest
         var db = server.ResolveDependency<IServerDbManager>();
         var stored = await db.GetContractStoriesAsync(holder.User, holder.Character);
         Assert.That(stored.Any(s => s.Story == Story && s.Chapters == 2), Is.True, "The finished story was not stored.");
+
+        // A new players' story leaves the board and the Stories tab when the option is off, and resumes when it is on.
+        await server.WaitAssertion(() =>
+        {
+            contracts.SetStoryChapters(holder, NewcomerStory, 1);
+            Assert.That(contracts.ChapterFor(holder, NewcomerStory)?.Chapter, Is.EqualTo(1), "A new players' story did not post its next chapter.");
+        });
+        await pair.Client.WaitPost(() => pair.Client.CfgMan.SetCVar(WGContractCVars.NewcomerStories, false));
+        await pair.RunTicksSync(10);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(contracts.WantsNewcomerStories(holder), Is.False, "The server did not see the player's option.");
+            contracts.SetStoryChapters(holder, NewcomerStory, 1);
+            Assert.That(contracts.ChapterFor(holder, NewcomerStory), Is.Null, "A new players' story stayed on the board once turned off.");
+            Assert.That(contracts.State(mob).Stories.Any(s => s.Chapters.Count == 4), Is.False, "A new players' story stayed on the Stories tab once turned off.");
+        });
+        await pair.Client.WaitPost(() => pair.Client.CfgMan.SetCVar(WGContractCVars.NewcomerStories, true));
+        await pair.RunTicksSync(10);
+        await server.WaitAssertion(() =>
+        {
+            contracts.SetStoryChapters(holder, NewcomerStory, 1);
+            Assert.That(contracts.ChapterFor(holder, NewcomerStory)?.Chapter, Is.EqualTo(1), "A new players' story did not come back where it was.");
+            contracts.SetStoryChapters(holder, NewcomerStory, 4);
+        });
 
         // A sector event: never a character's own, its first chapter goes up in two copies for anyone.
         WGContract? copy = null;

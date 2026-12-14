@@ -176,11 +176,7 @@ public sealed class WGContractWorldCard : BoxContainer
     }
 }
 
-/// <summary>
-/// A contract's page, as the mockup's side panel: who posts it, its title, its world, its chips and story, what it
-/// pays, where it is and how far, what it needs and offers besides, and the button to take or abandon it. With nothing
-/// picked it shows the viewer's character, their first steps or stories, their contracts and how to read the chart.
-/// </summary>
+/// <summary>A contract's page: poster, title, chips, pay, place, needs and the sign button; with nothing picked, the viewer's summary.</summary>
 public sealed class WGContractDetails : BoxContainer
 {
     [Dependency] private IPlayerManager _player = default!;
@@ -482,8 +478,7 @@ public sealed class WGContractDetails : BoxContainer
         _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-details-where")));
         Gap(5);
         _body.AddChild(WGContractTheme.Wrapped(contract.Location, WGContractTheme.Light, 13));
-        // A target found by sightings says so; otherwise only work set inside a circle has a spot still to settle, and a
-        // sector goal is delivered at any board.
+        // Sightings, a search circle or any board for a sector goal.
         if (contract.Clues is { } clues)
         {
             Gap(4);
@@ -572,8 +567,7 @@ public sealed class WGContractDetails : BoxContainer
         _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-card-brief")));
         Gap(5);
         var briefing = new RichTextLabel();
-        // The briefing keeps its own markup, but not fonts: the tags allow them for the wrapper, and an admin's text or a
-        // station's name could otherwise set any size or close the wrapper early.
+        // Briefings keep their markup but not font tags, so text can't resize or close the wrapper.
         var brief = contract.Briefing.Replace("[font", "\\[font", StringComparison.OrdinalIgnoreCase)
             .Replace("[/font", "\\[/font", StringComparison.OrdinalIgnoreCase);
         briefing.SetMessage(FormattedMessage.FromMarkupPermissive($"[font size={WGContractTheme.Pt(13)}]{brief}[/font]"), WGContractTheme.Tags, WGContractTheme.Soft);
@@ -670,10 +664,7 @@ public sealed class WGContractDetails : BoxContainer
         }
     }
 
-    /// <summary>
-    /// How long a favour holds an offer for the viewer, and the favours they may spend on it: on an offer, swapping it
-    /// or holding it; on their own live contract, more time or being let off. Spending one takes a second press.
-    /// </summary>
+    /// <summary>The favours that apply to an offer or the viewer's live contract. Spending one takes a second press.</summary>
     private void Favours(WGContractView contract, Mode mode)
     {
         if (mode == Mode.Offer && contract.HeldUntil is { } until)
@@ -895,7 +886,7 @@ public sealed class WGContractTableRow : ContainerButton
     public readonly WGContractView Contract;
     private readonly PanelContainer _panel;
 
-    /// <summary>The share of the row's width each column takes, as the mockup sets them.</summary>
+    /// <summary>The share of the row's width each column takes.</summary>
     public static readonly float[] Columns = { 0.40f, 0.15f, 0.09f, 0.13f, 0.10f, 0.13f };
 
     public WGContractTableRow(WGContractView contract, WGContractMapContext? context)
@@ -1017,10 +1008,7 @@ public sealed class WGContractTableHeader : PanelContainer
     }
 }
 
-/// <summary>
-/// A contract in the PDA's list, as compact as a pocket needs: its chart marker, its title, who posts it and where, and
-/// on the right what it pays and the time it takes or has left, or how it ended.
-/// </summary>
+/// <summary>A compact PDA list row: marker, title, poster, pay and time.</summary>
 public sealed class WGContractPdaRow : ContainerButton
 {
     public readonly WGContractView Contract;

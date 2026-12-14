@@ -15,13 +15,7 @@ using static Content.Client._WG.Contracts.WGContractKeyIcon;
 
 namespace Content.Client._WG.Contracts;
 
-/// <summary>
-/// The board's sector chart, as the mockup draws it: the starfield, the Lattice bands as glowing rings with the Coda's
-/// static past them, Kyphrus and its warm glow, the worlds on their orbits with their hazard pay, the anchors and
-/// stations, and every contract as a marker with its tier, its site's circle, its world's ring or its route. Markers
-/// near the middle gather into one when zoomed out. Right-drag pans, the wheel or the corner buttons zoom, a click on a
-/// marker picks it and a click on a gathering zooms in.
-/// </summary>
+/// <summary>The sector chart: starfield, Lattice bands, Kyphrus, worlds, stations and contract markers. Right-drag pans, wheel zooms, click picks.</summary>
 public sealed class WGContractMapControl : Control
 {
     [Dependency] private IPlayerManager _player = default!;
@@ -192,10 +186,10 @@ public sealed class WGContractMapControl : Control
     /// <summary>Pixels per metre at the current zoom.</summary>
     private float Scale => PixelSize.X > 0 ? MathF.Min(PixelSize.X, PixelSize.Y) * ReachShare / _reach : 0f;
 
-    /// <summary>How the chart's sizes grow as it zooms in, against the mockup's middle zoom of 24 km.</summary>
+    /// <summary>How the chart's sizes grow as it zooms in, against the 24 km zoom.</summary>
     private float Growth => 24000f / _reach;
 
-    /// <summary>The mockup's zoom levels: 0 close in, 1 the Unison, 2 the bands, 3 out to the Coda's sites.</summary>
+    /// <summary>Zoom levels: 0 close in, 1 the Unison, 2 the bands, 3 out to the Coda's sites.</summary>
     private int Level => _reach <= 16000f ? 0 : _reach <= 40000f ? 1 : _reach <= 100000f ? 2 : 3;
 
     private Vector2 ToView(Vector2 world)
@@ -559,10 +553,7 @@ public sealed class WGContractMapControl : Control
         Between(handle, origin, deep, far, stain.WithAlpha(0.45f), stain.WithAlpha(0.45f));
     }
 
-    /// <summary>
-    /// The Lattice bands as rings round Kyphrus, each lit faintly inside and glowing at its edge. Each edge follows the
-    /// field, so a lost anchor pulls the rings in on its side and a relay pushes them out round it.
-    /// </summary>
+    /// <summary>The Lattice bands as glowing rings that follow the live field.</summary>
     private void DrawBands(DrawingHandleScreen handle)
     {
         if (_context == null || _context.Bands.Count < 2)
@@ -581,10 +572,7 @@ public sealed class WGContractMapControl : Control
         }
     }
 
-    /// <summary>
-    /// Traces each band edge from the field, as the radar finds the Coda: along every bearing, how far out the anchors'
-    /// hold falls to the edge's threshold. With no field to read, the edges are plain circles.
-    /// </summary>
+    /// <summary>Traces each band edge along every bearing from the field; plain circles without one.</summary>
     private void TraceEdges()
     {
         _contoursFor = _context;
@@ -711,10 +699,7 @@ public sealed class WGContractMapControl : Control
         return bearings;
     }
 
-    /// <summary>
-    /// A band between two closed curves round a point, each a radius in pixels along every traced bearing, shading from
-    /// one colour at the inner to another at the outer in steps, textured if given one that repeats every <paramref name="tile"/> pixels.
-    /// </summary>
+    /// <summary>A shaded band between two traced curves, optionally textured.</summary>
     private static void Between(DrawingHandleScreen handle, Vector2 centre, float[] inner, float[] outer, Color innerColor, Color outerColor,
         Texture? texture = null, float tile = 1f)
     {
@@ -1161,11 +1146,7 @@ public sealed class WGContractMapControl : Control
         WGContractTheme.DrawSpaced(handle, font, corner + new Vector2(4f, 1f) * UIScale, text, WGContractTheme.Amber, UIScale, 0.14f);
     }
 
-    /// <summary>
-    /// A marker: a job's tier in a glowing ring of its contractor's colour, a story chapter's diamond, a sector goal's
-    /// hexagon with its progress, or the gathering in the middle with its count. Locked ones are dashed and dimmed,
-    /// taken ones filled amber, and the picked one pulses.
-    /// </summary>
+    /// <summary>A marker: tier ring, story diamond, goal hexagon or the central gathering; dashed when locked, amber when taken, pulsing when picked.</summary>
     private void DrawMarker(DrawingHandleScreen handle, Marker marker, float time)
     {
         var at = marker.At;
@@ -1316,7 +1297,7 @@ public sealed class WGContractMapControl : Control
     private static void DrawVignette(DrawingHandleScreen handle, Vector2 size)
     {
         var middle = size / 2f;
-        // The ellipse through the corners, as a CSS gradient to the farthest corner.
+        // The ellipse through the corners, reaching the farthest corner.
         var rx = size.X / 2f * 1.4143f;
         var ry = size.Y / 2f * 1.4143f;
         EllipseAnnulus(handle, middle, rx * 0.55f, ry * 0.55f, rx, ry, Color.Black.WithAlpha(0f), Color.Black.WithAlpha(0.6f));
@@ -1524,10 +1505,7 @@ public sealed class WGContractMapControl : Control
         EllipseAnnulus(handle, centre, inner, inner, outer, outer, innerColor, outerColor, texture, tile);
     }
 
-    /// <summary>
-    /// A band between two ellipses, cut into steps when it shades so each step's opacity can be remapped for the engine's
-    /// linear blending; a straight blend would leave the middle of every fade too bright.
-    /// </summary>
+    /// <summary>A band between two ellipses, stepped so each step's alpha can be remapped for linear blending.</summary>
     private static void EllipseAnnulus(DrawingHandleScreen handle, Vector2 centre, float innerX, float innerY, float outerX, float outerY,
         Color innerColor, Color outerColor, Texture? texture = null, float tile = 1f)
     {

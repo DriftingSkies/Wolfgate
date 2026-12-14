@@ -1,9 +1,5 @@
-# How standing with contractors is counted. Ranks hold from their points; tier is the highest tier of work they open.
-# Discount comes off the prices a contractor sets (its home station's services, its trade anywhere); below 0 it is a
-# surcharge, and refused turns the rank away at its station. A mentor earns mentorGain for a job with a newcomer aboard.
-# retainer is thalers paid once a shift, once the character is in the round; buyBack a share added to pallet sales at
-# the contractor's station. Pay, retainers and buy-backs are sized against what the work pays: a tier-3 job is worth
-# 75,000 to 90,000, so a Senior's retainer is a fair part of a job and a Partner's most of one.
+# Standing table. Ranks hold from their points; tier is the highest they open. discount below 0 is a surcharge;
+# refused turns the rank away at the station. retainer: thalers once a shift; buyBack: share added to pallet sales.
 
 - type: wgContractStanding
   id: WGContractStanding

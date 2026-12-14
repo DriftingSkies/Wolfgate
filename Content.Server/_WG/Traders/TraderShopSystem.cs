@@ -129,9 +129,7 @@ public sealed partial class TraderShopSystem : EntitySystem
         if (!TryPriceBasket(ent, wanted, out var lines, out var basePrice))
             return false;
 
-        // The basket is one purchase, quoted whole, so a shop chit's cap holds across its lines and the chit is spent
-        // against the same price it set. Each line gets its share; a commanded ship's rules, a flat multiplier, come out
-        // as the catalogue shows them. Goods are marked and taxed at the price they were sold for.
+        // The basket is quoted as one purchase so a chit's cap holds across lines; each line gets its share.
         var whole = _shipServices.Quote(ent.Owner, customer, WGShipServiceKind.Counter, basePrice, out var rule);
         var sold = new List<TraderShopLine>(lines.Count);
         var total = 0;

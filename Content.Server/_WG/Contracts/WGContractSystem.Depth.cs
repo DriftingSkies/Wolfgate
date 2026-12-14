@@ -11,10 +11,7 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Depth inside a contract: bonus objectives that grade its pay, a complication rolled in secret when it is taken, a
-/// rival who would take its delivery instead, and a target found by sightings that narrow over time.
-/// </summary>
+/// <summary>Bonuses, twists, rival buyers and sighting-based searches.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>Share of a search circle's radius the target may lie from its middle.</summary>
@@ -47,8 +44,7 @@ public sealed partial class WGContractSystem
     private void StartStageDepth(WGContract contract)
     {
         var proto = _proto.Index(contract.Prototype);
-        // Not for cargo handed in on a world: a hub or pad there takes it whatever station it is checked against. Only a
-        // staged contract's last stage, as an earlier one sold there would only move the contract on.
+        // Not for world hand-ins, and only on a staged contract's last stage.
         if (proto.Rival is { } rival && !StagesLeft(contract) && SingleDelivery(contract) && TurnInWorld(contract) == null
             && ContractorHomes().TryGetValue(rival.Contractor, out var station) && station != contract.Destination)
             contract.RivalStation = station;
@@ -102,10 +98,7 @@ public sealed partial class WGContractSystem
 
     #region Bonuses
 
-    /// <summary>
-    /// A crew member died: the no-deaths bonus is lost at once, as a body gibbed or spaced may be gone before the next
-    /// check would find it dead. One dead at the start and brought back counts from then on.
-    /// </summary>
+    /// <summary>A crew death loses the no-deaths bonus at once; one dead at the start counts from revival.</summary>
     private void OnCrewDied(MobStateChangedEvent ev)
     {
         if (ev.NewMobState != MobState.Dead)
@@ -236,8 +229,7 @@ public sealed partial class WGContractSystem
                 if (AmbushPlace(contract, ambush) is not { } place)
                     return;
 
-                // Crew already aboard the drop-off, or any contractor's station, are not who the ambush waits for: it would
-                // be sent against the station.
+                // The ambush ignores crew already aboard a station.
                 if (CrewBodies(contract).FirstOrDefault(b => Near(b, place, ambush.Range) && !AboardStation(b, contract)) is not { Valid: true } near)
                     return;
 
@@ -313,11 +305,7 @@ public sealed partial class WGContractSystem
 
     #region Rival buyer
 
-    /// <summary>
-    /// Whether the cargo has been taken to the rival's station and set down there: the objective is checked as if that
-    /// were its destination, and if it completes there, the sale stands at the rival's price. Cargo carried aboard in a
-    /// hand or a bag, as a crew stopping there to refuel would, is not sold.
-    /// </summary>
+    /// <summary>Whether the cargo was set down at the rival's station. Cargo still in hand or a bag doesn't count.</summary>
     private void TrySellToRival(WGContract contract, WGContractPrototype proto)
     {
         if (proto.Rival is not { } rival || contract.RivalStation is not { } station || contract.Status != WGContractStatus.Active
@@ -418,8 +406,7 @@ public sealed partial class WGContractSystem
         if (contract.TwistFired && contract.Twist is { } twist && twist < proto.Twists.Count)
             view.TwistNote = Loc.GetString("wg-contract-twist-fired", ("percent", Percent(proto.Twists[twist].Pay)));
 
-        // An offer names the rival only where taking it could find one: in the round, not where the cargo goes anyway,
-        // and not for cargo handed in on a world.
+        // Only offer a rival where one could apply.
         EntityUid? offeredTo = null;
         if (proto.Rival is { } offered && contract.Status == WGContractStatus.Offered && !StagesLeft(contract) && SingleDeliveryOffer(contract)
             && TurnInWorld(contract) == null && ContractorHomes().TryGetValue(offered.Contractor, out var home)

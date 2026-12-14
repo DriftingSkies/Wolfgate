@@ -10,10 +10,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Posts an offer on the contract board from a template, on top of what the contractors keep up; kept for one character
-/// when a player and character are given.
-/// </summary>
+/// <summary>Posts an offer from a template, reserved for one character if given.</summary>
 [AdminCommand(AdminFlags.Fun)]
 public sealed partial class ContractPostCommand : LocalizedEntityCommands
 {
@@ -88,10 +85,7 @@ public sealed partial class ContractListCommand : LocalizedEntityCommands
     }
 }
 
-/// <summary>
-/// Sets how many chapters of a story a character has finished, the caller's own unless a player and character are
-/// given, and posts the next chapter. 0 grants an admin's story. Saved progress, so Admin, as in the admin window.
-/// </summary>
+/// <summary>Sets a character's finished chapters of a story and posts the next; 0 grants an admin story.</summary>
 [AdminCommand(AdminFlags.Admin)]
 public sealed partial class ContractStoryCommand : LocalizedEntityCommands
 {

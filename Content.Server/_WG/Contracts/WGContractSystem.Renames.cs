@@ -8,12 +8,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Standing and stories belong to the character, which is its slot in the character editor; they are stored by name, so
-/// a rename moves them with it and a deletion sets them aside, where a new character given the name can't inherit them.
-/// A body in the round keeps the name it spawned with, so a rename made this round is followed as an alias of its mind:
-/// a new character later given the old name spawns with a mind of its own and is not taken for the renamed one.
-/// </summary>
+/// <summary>Standing is stored by character name: renames move it, deletes set it aside, and in-round renames are mind aliases.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>The longest name the database keeps.</summary>
@@ -31,10 +26,7 @@ public sealed partial class WGContractSystem
         return _renamed.GetValueOrDefault(mind) ?? name;
     }
 
-    /// <summary>
-    /// A holder named as its body spawned, as other modules read it off the mind, under the name the character goes by
-    /// now.
-    /// </summary>
+    /// <summary>A holder under the character's current name.</summary>
     private WGContractHolder Current(WGContractHolder holder)
     {
         return _mind.TryGetMind(holder.User, out var mind) && mind.Value.Comp.CharacterName == holder.Character
@@ -43,15 +35,8 @@ public sealed partial class WGContractSystem
             : holder;
     }
 
-    /// <summary>
-    /// A character slot was saved: if its name changed, its standing and stories go with it. Two slots sharing a name
-    /// share one record, which stays with the one keeping the name; a rename onto a name another slot uses joins that
-    /// slot's record and sets its own aside, as a deletion does, so a new character given the old name starts afresh.
-    /// </summary>
-    /// <returns>
-    /// What undoes the move, for the caller to run if the profile itself then fails to save, so the record stays with the
-    /// name the slot keeps; null when nothing moved.
-    /// </returns>
+    /// <summary>A slot was saved: a rename moves its record, or joins another slot's and sets its own aside.</summary>
+    /// <returns>An undo for a failed profile save, or null.</returns>
     public Action? ProfileSaved(NetUserId user, int slot, IReadOnlyDictionary<int, ICharacterProfile> before, ICharacterProfile after)
     {
         // Called from the profile save itself, which must go ahead whatever happens to the contract record.
@@ -93,8 +78,8 @@ public sealed partial class WGContractSystem
         };
     }
 
-    /// <summary>A character slot was deleted: its record is kept under a name no character can take, for admins to find.</summary>
-    /// <returns>What undoes the move, for the caller to run if the deletion then fails to save; null when nothing moved.</returns>
+    /// <summary>A slot was deleted: its record is set aside under a marked name.</summary>
+    /// <returns>An undo for a failed deletion, or null.</returns>
     public Action? CharacterDeleted(NetUserId user, int slot, IReadOnlyDictionary<int, ICharacterProfile> before)
     {
         // Called from the deletion itself, which must go ahead whatever happens to the contract record.
@@ -146,10 +131,7 @@ public sealed partial class WGContractSystem
     /// <summary>Starts the mark on a set-aside record's name.</summary>
     private const string SetAsideMark = " (deleted ";
 
-    /// <summary>
-    /// The name a deleted character's record is kept under: its own, marked deleted with the date and a short tag. It is
-    /// a database key for admins to find, not a name players see; <see cref="ShownName"/> takes the mark off.
-    /// </summary>
+    /// <summary>The marked key a deleted character's record is kept under; <see cref="ShownName"/> strips it.</summary>
     public static string SetAsideName(string name)
     {
         var mark = $"{SetAsideMark}{DateTime.UtcNow:yyyy-MM-dd} {Guid.NewGuid().ToString()[..4]})";
@@ -167,14 +149,8 @@ public sealed partial class WGContractSystem
     /// <summary>The length of the whole mark: " (deleted yyyy-MM-dd tag)".</summary>
     private const int SetAsideMarkLength = 26;
 
-    /// <summary>
-    /// Moves a character's record to a new name, in the database and in this round's memory. The body in the round goes
-    /// on as <paramref name="follow"/> (by default the new name): when a rename joins another slot's record, the old one
-    /// is set aside while the body, its running contracts and what it is owed carry on under the name it now has.
-    /// An <paramref name="undo"/> moves rows only while some are left under <paramref name="from"/>, so undoing a move
-    /// that never landed can't clear the record still under <paramref name="to"/>.
-    /// </summary>
-    /// <returns>What the body carried over to <paramref name="follow"/>, when that differs from the new name.</returns>
+    /// <summary>Moves a record to a new name; the body goes on as <paramref name="follow"/>. An <paramref name="undo"/> moves only rows still under <paramref name="from"/>.</summary>
+    /// <returns>What the body carried over, when <paramref name="follow"/> isn't the new name.</returns>
     public FollowedWork? RenameCharacter(WGContractHolder from, string to, string? follow = null, bool undo = false)
     {
         if (from.Character == to)
@@ -200,8 +176,7 @@ public sealed partial class WGContractSystem
         async Task Move()
         {
             await AfterSaves(previous);
-            // The move is one transaction, so a failed one left the rows where they were and is safe to make again; a retry
-            // only goes ahead while rows remain under the old name, in case the first did land and only its answer was lost.
+            // One transaction, retried only while rows remain under the old name.
             for (var attempt = 0; attempt < MoveAttempts; attempt++)
             {
                 try
@@ -228,11 +203,7 @@ public sealed partial class WGContractSystem
         return followed;
     }
 
-    /// <summary>
-    /// Moves everything held in memory for a character to their new name, in place of what was held for that name, as
-    /// the rows are moved. Returns whether a read of either name was under way, which is dropped and made again for the
-    /// new one once the rows have moved.
-    /// </summary>
+    /// <summary>Moves this round's memory to the new name. Returns whether a read was under way, to redo it.</summary>
     private bool Rekey(WGContractHolder from, WGContractHolder to)
     {
         MoveKey(_standing, from, to);
@@ -292,10 +263,7 @@ public sealed partial class WGContractSystem
         return reload;
     }
 
-    /// <summary>
-    /// Hands what belongs to the body in the round, not to the record, from a set-aside name to the name the body goes on
-    /// as: its running and held contracts and what it is owed. The record under that name is read in if it isn't yet.
-    /// </summary>
+    /// <summary>Moves the body's contracts and owed pay from a set-aside name to the name it goes on as.</summary>
     private FollowedWork Follow(WGContractHolder setAside, WGContractHolder body)
     {
         var work = new FollowedWork();
@@ -344,10 +312,7 @@ public sealed partial class WGContractSystem
         return work;
     }
 
-    /// <summary>
-    /// Undoes a <see cref="Follow"/>: hands back to the character's old name only what that move carried over, leaving
-    /// what the other slot held under the shared name where it is.
-    /// </summary>
+    /// <summary>Undoes <see cref="Follow"/>, returning only what it moved.</summary>
     private void Unfollow(FollowedWork work, WGContractHolder body, WGContractHolder back)
     {
         if (work.Owed > 0 && _owed.TryGetValue(body, out var owed))

@@ -103,10 +103,7 @@ public sealed partial class WGCrewAlertSystem : EntitySystem
             && IsFoe(grid, ship);
     }
 
-    /// <summary>
-    /// Whether a crew limited to certain foes (<see cref="WGCrewFoesComponent"/>) may fight a ship: no player aboard, and
-    /// an NPC of one of its foe factions is. Any ship, for a crew with no such limit.
-    /// </summary>
+    /// <summary>Whether a foe-limited crew may fight a ship: no players aboard and one of its foes is.</summary>
     public bool IsFoe(EntityUid grid, EntityUid ship)
     {
         if (!TryComp<WGCrewFoesComponent>(grid, out var foes))

@@ -18,10 +18,7 @@ public sealed partial class VendingMachineSystem
     /// <summary>Vends sold below their usual price, by machine, until the item comes out: the usual price and what was paid.</summary>
     private readonly Dictionary<EntityUid, (int Base, int Paid)> _wgShipBargains = new();
 
-    /// <summary>
-    /// True, with a popup and the machine's deny, when a vending machine turns the customer away: the barred aboard a
-    /// commanded ship, or someone its station's contractors won't serve.
-    /// </summary>
+    /// <summary>True, with a popup and deny, when a vending machine turns the customer away.</summary>
     private bool WgShipCommandRefuses(EntityUid vendor, EntityUid customer, VendingMachineComponent component)
     {
         if (!_wgShipServices.Refuses(vendor, customer, WGShipServiceKind.Vending, out var reason))
@@ -57,11 +54,7 @@ public sealed partial class VendingMachineSystem
             _wgShipBargains.Remove(vendor);
     }
 
-    /// <summary>
-    /// What a vend lists at before anyone's own terms, worked out as <c>AuthorizedVend</c> does: the estimated price (20
-    /// with none), the machine's market modifier, an explicit vend price over that, then a trade vendor's live price.
-    /// Keep the two in step.
-    /// </summary>
+    /// <summary>A vend's list price before personal terms, computed as <c>AuthorizedVend</c> does. Keep the two in step.</summary>
     public int WgListPrice(EntityUid vendor, EntityPrototype proto, VendingMachineComponent component)
     {
         if (!component.RequiresCash)

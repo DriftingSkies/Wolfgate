@@ -10,7 +10,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Contracts;
 
-/// <summary>The board's look, as the mockup sets it: its colours, lettering and small parts.</summary>
+/// <summary>The board's theme: colours, fonts and small parts.</summary>
 public static class WGContractTheme
 {
     public static readonly Color Amber = Color.FromHex("#f0b45c");
@@ -66,7 +66,7 @@ public static class WGContractTheme
 
     private static readonly Dictionary<(string, int), Font> Fonts = new();
 
-    /// <summary>A size in the mockup's pixels as the engine's font size, which is in points at 96 DPI.</summary>
+    /// <summary>A pixel size as the engine's font size, in points at 96 DPI.</summary>
     public static int Pt(float px) => Math.Max(1, (int) MathF.Round(px * 0.75f));
 
     /// <summary>The display face for headings, numbers and markers, at a size in pixels.</summary>
@@ -100,10 +100,7 @@ public static class WGContractTheme
         return box;
     }
 
-    /// <summary>
-    /// A row of equal columns, each child measured to its column's width, so text in one wraps there instead of
-    /// widening the row.
-    /// </summary>
+    /// <summary>A row of equal columns; text wraps inside its column instead of widening the row.</summary>
     public sealed class EvenRow : Container
     {
         /// <summary>The gap between columns.</summary>
@@ -142,11 +139,7 @@ public static class WGContractTheme
         }
     }
 
-    /// <summary>
-    /// A row that asks for no width of its own: it fills what the rest of its bar leaves, laying its children out from
-    /// the right, and drops whole the first that doesn't fit and all before it, so a long name or many chips never push
-    /// a window past the screen. The last child is kept longest.
-    /// </summary>
+    /// <summary>A right-aligned row that drops whole children from the left when they don't fit; the last child is kept longest.</summary>
     public sealed class ClipRow : Container
     {
         public ClipRow()
@@ -191,10 +184,7 @@ public static class WGContractTheme
         }
     }
 
-    /// <summary>
-    /// The part of the starfield a box shows: its own size from an offset, moved in, or the whole field scaled, so it
-    /// never reads past the texture's edge on a wide card or a large UI scale.
-    /// </summary>
+    /// <summary>The part of the starfield a box shows, kept inside the texture.</summary>
     public static UIBox2 SkyRegion(Texture sky, Vector2 size, Vector2 offset)
     {
         var field = (Vector2) sky.Size;
@@ -274,10 +264,7 @@ public static class WGContractTheme
         return FieldAnchors;
     }
 
-    /// <summary>
-    /// An offer's title as the board shows it: garbled where names garble, as they do in the Coda, the more the deeper
-    /// its area lies. Each <paramref name="flicker"/> garbles other letters; the same one always the same.
-    /// </summary>
+    /// <summary>An offer's title as shown: garbled by its area's depth in a garbling band, the same way for the same flicker.</summary>
     public static string Title(WGContractView contract, WGContractMapContext? context, int flicker = 0)
     {
         if (contract.Status != WGContractStatus.Offered || context is not { Thresholds.Count: > 0, Reach: > 0f }
@@ -317,11 +304,7 @@ public static class WGContractTheme
     private static Color? _litUnder;
     private static Color _litOut;
 
-    /// <summary>
-    /// A colour with a browser's opacity, made ready for the engine. The engine blends in linear light, which lifts a faint
-    /// layer far above what the same opacity shows in a browser, so the alpha is remapped to land where the browser's would
-    /// over <paramref name="under"/>: by default the chart's sky, or a mid tone for a dark colour, which only darkens.
-    /// </summary>
+    /// <summary>A colour at a given opacity, its alpha remapped for the engine's linear blending over <paramref name="under"/>.</summary>
     public static Color Lit(Color color, Color? under = null)
     {
         if (color.A >= 0.999f || color.A <= 0.001f)
@@ -350,7 +333,7 @@ public static class WGContractTheme
 
     private static float Linear(float c) => c <= 0.04045f ? c / 12.92f : MathF.Pow((c + 0.055f) / 1.055f, 2.4f);
 
-    /// <summary>A colour at a browser's opacity over a known solid one, as the solid colour the browser would show.</summary>
+    /// <summary>A colour at an opacity over a known solid one, flattened to the solid result.</summary>
     public static Color Mix(Color under, Color color, float alpha)
     {
         return new Color(under.R + (color.R - under.R) * alpha, under.G + (color.G - under.G) * alpha, under.B + (color.B - under.B) * alpha);
@@ -403,7 +386,7 @@ public static class WGContractTheme
         }
     }
 
-    /// <summary>Text with extra room between its letters, by a share of the font's size, as the mockup sets its capitals.</summary>
+    /// <summary>Text with letter spacing as a share of the font size.</summary>
     public static float DrawSpaced(DrawingHandleScreen handle, Font font, Vector2 topLeft, string text, Color color, float scale, float spacing)
     {
         var extra = font.GetHeight(scale) * spacing;
@@ -439,7 +422,7 @@ public sealed class WGContractLetters : Control
 
     public Color Color;
 
-    /// <summary>A soft glow drawn behind the letters, as the mockup's text shadows.</summary>
+    /// <summary>A soft glow drawn behind the letters.</summary>
     public Color? Glow;
 
     public WGContractLetters(string text, Font font, Color color, float spacing)
@@ -971,10 +954,7 @@ public sealed class WGContractProgress : Control
     }
 }
 
-/// <summary>
-/// Children in rows of equal columns, as a CSS grid of equal fractions sets them. Each is measured at its column's width,
-/// so text wraps to fit rather than widening its column.
-/// </summary>
+/// <summary>Children in rows of equal columns; text wraps to its column.</summary>
 public sealed class WGContractColumns : Control
 {
     public int Columns = 3;
@@ -1091,10 +1071,7 @@ public sealed class WGContractChipToggle : ContainerButton
     }
 }
 
-/// <summary>
-/// A contract's marker as the chart draws it: its tier in a ring of its contractor's colour, a story chapter's diamond,
-/// a sector goal's hexagon; filled amber once taken, dashed and dimmed while locked.
-/// </summary>
+/// <summary>A contract's marker: tier ring, story diamond or goal hexagon; amber when taken, dashed when locked.</summary>
 public sealed class WGContractMarkerIcon : Control
 {
     private readonly WGContractView _contract;

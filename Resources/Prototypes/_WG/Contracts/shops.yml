@@ -1,6 +1,5 @@
-# Shop chits: held in hand when buying at a station's vending machines or traders' counters, each takes a fifth off one
-# purchase, up to 5,000 thalers, and is spent. Anyone may use one, so they can be given, traded or sold. They come
-# from favours, a few contracts and the faction scrip stores.
+# Shop chits: a fifth off one purchase at a station's vendors or counters, up to 5,000 thalers, then spent.
+# Transferable. From favours, some contracts and faction scrip stores.
 
 - type: entity
   abstract: true

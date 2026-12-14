@@ -5,10 +5,7 @@ namespace Content.Server._WG.Contracts;
 /// <summary>What other modules may ask of contracts: standing with a contractor, and a world's native fauna.</summary>
 public sealed partial class WGContractSystem
 {
-    /// <summary>
-    /// Adds standing with a contractor to a character's record; negative points take it away. The reason is listed on the
-    /// contractor's standing card.
-    /// </summary>
+    /// <summary>Adds standing with a contractor; negative takes it away. The reason shows on the standing card.</summary>
     public void GrantStanding(WGContractHolder holder, string contractor, int points, string? reason = null)
     {
         // A holder read off the mind by name still follows a rename made this round.

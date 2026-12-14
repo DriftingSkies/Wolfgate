@@ -12,11 +12,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Contracts;
 
-/// <summary>
-/// The contract board window, as the mockup lays it out: a header naming the board and how the Lattice stands, tabs
-/// with the chart or list switch and the viewer's chips, then the rail of what to show, the bands and the key on the
-/// left, the sector chart or the list in the middle, and the picked contract's page, or the viewer's own, on the right.
-/// </summary>
+/// <summary>The contract board window: header, tabs, the rail, the sector chart or list, and the picked contract's page.</summary>
 public sealed partial class WGContractBoardWindow : FancyWindow
 {
     [Dependency] private IGameTiming _timing = default!;
@@ -32,7 +28,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         Favours,
     }
 
-    /// <summary>The groups the rail shows or hides, as the mockup sorts the work.</summary>
+    /// <summary>The groups the rail shows or hides.</summary>
     private enum Group
     {
         Station,
@@ -148,8 +144,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         };
         _view.OnPicked += index => SetView(index == 0);
         tabs.AddChild(_view);
-        // The name and chips take only what the tabs leave: what doesn't fit is dropped, the name first, which the
-        // summary page shows too, never widening the window.
+        // The name and chips drop out, name first, rather than widen the window.
         _character = WGContractTheme.Text(string.Empty, WGContractTheme.White, WGContractTheme.Sans(12, true));
         _character.VerticalAlignment = VAlignment.Center;
         // Spaced as the chips are, which sit 6 above their own bottom margin, so all of them centre on the tabs.
@@ -424,10 +419,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
                ?? _state.History.FirstOrDefault(c => c.Id == id);
     }
 
-    /// <summary>
-    /// The rail: SHOW, the groups of work to show; CAREERS, the lines of work; BANDS, the bands; TIER and CONTRACTOR;
-    /// Only what I can take now; and the KEY.
-    /// </summary>
+    /// <summary>The rail: groups, careers, bands, tier, contractor, the can-take filter and the key.</summary>
     private void BuildRail()
     {
         if (_state == null)

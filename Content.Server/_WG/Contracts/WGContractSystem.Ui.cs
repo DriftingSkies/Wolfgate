@@ -51,8 +51,7 @@ public sealed partial class WGContractSystem
 
     private void OnRefresh(Entity<WGContractBoardComponent> ent, ref WGContractRefreshMessage args)
     {
-        // A client can ask as often as it likes; the board pushes changes on its own, so asks are answered four times a
-        // second at most.
+        // Board refresh asks are answered at most four times a second.
         var now = _timing.CurTime;
         if (_lastRefresh.TryGetValue(args.Actor, out var last) && now - last < RefreshCooldown)
             return;

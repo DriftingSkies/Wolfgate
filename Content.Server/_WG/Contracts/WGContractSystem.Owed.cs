@@ -10,10 +10,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// What a character earns while away from their body: pay and story items wait until they next open a board, and pay
-/// still waiting when the shift ends is banked into their saved character, as nothing held in memory outlives the round.
-/// </summary>
+/// <summary>Pay and items earned while away wait for the next board visit; unpaid pay is banked at shift end.</summary>
 public sealed partial class WGContractSystem
 {
     [Dependency] private IServerPreferencesManager _prefs = default!;
@@ -40,10 +37,7 @@ public sealed partial class WGContractSystem
         Tell(holder, Loc.GetString("wg-contract-owed-items"));
     }
 
-    /// <summary>
-    /// The shift is over: pay still owed is banked into each character's saved account, and story items still owed are
-    /// logged for admins to hand over, since neither outlives the round.
-    /// </summary>
+    /// <summary>At shift end, banks owed pay into saved profiles and logs owed story items for admins.</summary>
     private void SettleOwed()
     {
         foreach (var (holder, items) in _owedItems)

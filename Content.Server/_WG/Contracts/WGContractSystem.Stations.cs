@@ -19,8 +19,7 @@ public sealed partial class WGContractSystem
     /// <summary>Each contractor in the round and its home station: the first of its maps that exists.</summary>
     public Dictionary<string, EntityUid> ContractorHomes()
     {
-        // Asked for many times a tick (every vending item's price, every board view), and each answer scans every station
-        // for every contractor: kept briefly, and read again whenever a station comes or goes.
+        // Called many times a tick and scans every station, so cached briefly and dropped when a station goes.
         var now = _timing.CurTime;
         var stations = EntityManager.Count<StationDataComponent>();
         if (_homes != null && stations == _homesStations && now >= _homesAt && now - _homesAt < HomesLifetime

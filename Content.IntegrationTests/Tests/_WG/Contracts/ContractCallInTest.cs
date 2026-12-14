@@ -20,11 +20,7 @@ using Robust.Shared.Spawners;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>
-/// The Favours tab and the shops: call-ins cost favours or standing and do what they say, a shop chit takes its share
-/// off once and is spent, the contractor short of hands thanks those who work for it, scrip stock waits for a rank, a
-/// favour opens the hidden markets, and a vending menu is told each customer's own prices.
-/// </summary>
+/// <summary>Call-ins, shop chits, the short-handed contractor, rank-locked stock, the hidden markets and per-customer vending prices.</summary>
 [TestFixture]
 [TestOf(typeof(WGContractSystem))]
 public sealed class ContractCallInTest
@@ -500,11 +496,7 @@ public sealed class ContractCallInTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// A loaner past its time and grace goes back with people still aboard: every body, a disconnected player's in a
-    /// crate and one whose player has left it too, is set down at the station it was lent at, out of the crate, and only
-    /// the ship is deleted.
-    /// </summary>
+    /// <summary>An overdue loaner sets everyone aboard down at its station, out of containers, and only the ship is deleted.</summary>
     [Test]
     public async Task OverdueLoanersGoHome()
     {

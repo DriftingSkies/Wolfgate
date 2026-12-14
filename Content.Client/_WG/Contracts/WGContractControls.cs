@@ -36,10 +36,7 @@ public static class WGContractStyle
     }
 }
 
-/// <summary>
-/// Standing with each contractor, as cards: its rank and what it opens, what it is, what bad standing costs there,
-/// progress to the next rank and what that adds, the run of jobs for it, favours owed, and the latest changes this shift.
-/// </summary>
+/// <summary>Standing with each contractor, as cards: rank, perks, progress, run, favours and recent changes.</summary>
 public sealed class WGContractStandingList : BoxContainer
 {
     private readonly int _columns;
@@ -146,11 +143,7 @@ public sealed class WGContractStandingList : BoxContainer
     }
 }
 
-/// <summary>
-/// The Favours tab: a card for each contractor with something to offer, with the favours it owes and the viewer's rank,
-/// what it will do and for what (favours, standing or both), why anything is out of reach, and a word it would put in
-/// with another contractor. Calling one in takes a second press.
-/// </summary>
+/// <summary>The Favours tab: each contractor's call-ins, their costs and locks, and the word picker. Calling in takes a second press.</summary>
 public sealed class WGContractFavourList : BoxContainer
 {
     private readonly int _columns;
@@ -349,10 +342,7 @@ public sealed class WGContractFavourList : BoxContainer
     }
 }
 
-/// <summary>
-/// The stories as cards in a grid, as the mockup's Stories tab: each with its starfield banner in its contractor's
-/// colour, its contractor, what it is about, its chapters done and next, and what it gives at the end.
-/// </summary>
+/// <summary>The stories as a grid of cards with banner, chapters and reward.</summary>
 public sealed class WGContractStoryList : BoxContainer
 {
     private readonly int _columns;
@@ -446,10 +436,7 @@ public sealed class WGContractStoryList : BoxContainer
     }
 }
 
-/// <summary>
-/// A story card's banner: its world or Kyphrus over the starfield, or over the Coda's static, fading down into the card,
-/// with a bar in its colour and its name.
-/// </summary>
+/// <summary>A story card's banner: its world or Kyphrus over the starfield or the Coda's static, with the story's name.</summary>
 public sealed class WGContractStoryBanner : Control
 {
     private const string MapArt = "/Textures/_WG/Contracts/Map/";

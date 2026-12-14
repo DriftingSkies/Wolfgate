@@ -2,10 +2,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Contracts;
 
-/// <summary>
-/// A career: a line of work a player can follow, such as hauling or salvage. It groups the contract categories it covers,
-/// so the board can show one career's work at a time.
-/// </summary>
+/// <summary>A career: contract categories grouped as one line of work for the board's filter.</summary>
 [Prototype("wgContractCareer")]
 public sealed partial class WGContractCareerPrototype : IPrototype
 {

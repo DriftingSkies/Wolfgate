@@ -12,10 +12,7 @@ using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>
-/// The stations given a second pickup pad for errands: each has at least two, on clear floor, and one far enough from
-/// its board for an errand to be carried to it.
-/// </summary>
+/// <summary>Stations with errand pads have two on clear floor, one far enough from the board.</summary>
 [TestFixture]
 [TestOf(typeof(WGContractSystem))]
 public sealed class ContractPadsTest

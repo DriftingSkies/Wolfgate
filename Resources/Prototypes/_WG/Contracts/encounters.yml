@@ -1,6 +1,5 @@
-# Escort wings a faction's board sends for a favour: two navy ships that fly with the caller's ship for twenty minutes,
-# then jump out. They fight only the sector's hostile NPCs, the ADS and the Reavers: never a ship with a player aboard,
-# whoever fires first, and never another faction's NPCs. They welcome anyone aboard.
+# Favour escort wings: two navy ships that fly with the caller for twenty minutes. They fight only ADS and Reaver
+# NPC ships, never a ship with a player aboard.
 
 - type: wgEncounter
   id: WGFavourEscortTsf

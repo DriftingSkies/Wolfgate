@@ -15,13 +15,7 @@ using Robust.Shared.Network;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>
-/// Standing belongs to the character, however they come into the round and whatever body they wear: it loads when a
-/// player is put in a body anywhere, a crew ship included; survives a new body, a ghost and a round restart; is kept
-/// apart for each character and each player; merges changes made before it loads; follows a rename in the character
-/// editor and is set aside when the character is deleted; pays one retainer once and only in the round; and holds what
-/// admins set.
-/// </summary>
+/// <summary>Standing is per character: loads on any body, survives restarts, follows renames and deletes, and pays retainers once.</summary>
 [TestFixture]
 [TestOf(typeof(WGContractSystem))]
 public sealed class ContractReputationTest
@@ -340,10 +334,7 @@ public sealed class ContractReputationTest
 
     private static HumanoidCharacterProfile Profile(string name) => HumanoidCharacterProfile.DefaultWithSpecies().WithName(name);
 
-    /// <summary>
-    /// Reading a character who is away, as an admin's look-up does, leaves their record as stored: bad standing recovers
-    /// once they come into the round, not because someone looked.
-    /// </summary>
+    /// <summary>An admin look-up of an away character doesn't drift their standing.</summary>
     [Test]
     public async Task LookUpsLeaveTheRecord()
     {
@@ -379,11 +370,7 @@ public sealed class ContractReputationTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// Renaming a character in the editor moves its standing and stories to the new name, in the database and for the
-    /// body still in the round under the old one; a rename onto another slot's name leaves that slot's record as it was
-    /// and sets the renamed one's aside, so neither is merged nor left for a new character of the old name.
-    /// </summary>
+    /// <summary>A rename moves the record; a rename onto another slot's name sets the renamed record aside.</summary>
     [Test]
     public async Task RenamesCarryTheRecord()
     {
@@ -444,8 +431,7 @@ public sealed class ContractReputationTest
         Assert.That((await db.GetContractStandingAsync(user.UserId, other)).Single().Points, Is.EqualTo(500),
             "A rename onto another slot's name took over that slot's record.");
 
-        // The character in the round renamed onto another slot's name: its own record is set aside, but the body goes on
-        // as that name, so what it earns lands in the record its slot now shares. A failed profile save undoes it all.
+        // Renamed onto another slot's name: the old record is set aside and the body earns into the new one. A failed save undoes it.
         var joined = Unique("Joined Name");
         var joinedHolder = new WGContractHolder(user, joined);
         await db.SetContractStandingAsync(user.UserId, joined, Contractor, 400, -1, 0, 400);
@@ -471,10 +457,7 @@ public sealed class ContractReputationTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// A rename made while the old name is still being read lands too: the read is dropped and made again under the new
-    /// name once the rows have moved.
-    /// </summary>
+    /// <summary>A rename during a read drops the read and redoes it under the new name.</summary>
     [Test]
     public async Task RenamesDuringLoadingLand()
     {
@@ -501,10 +484,7 @@ public sealed class ContractReputationTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// Deleting a character sets its record aside under a marked name, so a new character given the old name starts
-    /// afresh; a deletion while another slot keeps the name leaves the record with that slot.
-    /// </summary>
+    /// <summary>Deleting sets the record aside unless another slot still has the name.</summary>
     [Test]
     public async Task DeletionsSetTheRecordAside()
     {

@@ -399,8 +399,7 @@ public sealed partial class WGContractSystem : EntitySystem
         var artifact = ArtifactBonus(contract);
         var site = (contract.PlanetGround, contract.PlanetWorld, contract.PlanetSite ?? SweepEndSite(contract));
         var depth = SettleDepth(contract, proto);
-        // Bonuses and a complication add their share of the whole reward, and an artifact its whole worth, even when only
-        // a staged contract's last stage is left to pay.
+        // Bonuses and twists add their share of the whole reward, even on a staged contract's last stage.
         var amount = (int) Math.Round((contract.Reward * (FinalShare(contract) + depth) + artifact * (1f + depth)) * contract.PayFactor);
         contract.Reward += artifact;
         End(contract, WGContractStatus.Completed);
@@ -424,11 +423,7 @@ public sealed partial class WGContractSystem : EntitySystem
             $"Contract #{contract.Id} {contract.Prototype} completed by {holder.Character} ({user}): {pool} split {shares} ways among {crewCount}, deposit {contract.Deposit} returned");
     }
 
-    /// <summary>
-    /// Splits pay, grown by any crew bonus, among the crew less each member's company cut; each member's rank with the
-    /// contractor adds to their share. At the end of the contract it also returns the deposit to the holder and moves
-    /// standing; a staged contract's earlier stages pay only their share.
-    /// </summary>
+    /// <summary>Splits pay among the crew less company cuts, plus rank bonuses; on completion also returns the deposit and moves standing.</summary>
     private (int Pool, int Shares, int Crew) PayOut(WGContract contract, WGContractHolder holder, WGContractPrototype proto, int amount, bool final)
     {
         var crew = PaidCrew(holder);
@@ -635,8 +630,7 @@ public sealed partial class WGContractSystem : EntitySystem
             if (!homes.ContainsKey(contractor.ID) || now < _nextOffer.GetValueOrDefault(contractor.ID))
                 continue;
 
-            // A story's chapters, a sector event's included, and an admin's event offers never take a contractor's own
-            // places on the board.
+            // Stories, sector events and admin offers don't count against a contractor's offers.
             var posted = _contracts.Values.Count(c => c.Status == WGContractStatus.Offered && c.ReservedFor == null && c.Story == null
                                                       && !c.AdminPosted && _proto.Index(c.Prototype).Contractor == contractor.ID);
             if (posted >= contractor.Offers)
@@ -664,11 +658,7 @@ public sealed partial class WGContractSystem : EntitySystem
         _dirty = true;
     }
 
-    /// <summary>
-    /// Rolls one offer for a contractor from its templates that fit the round, or null if none do; never
-    /// <paramref name="except"/> while it has another, and none above <paramref name="maxTier"/>, as for a favour asked
-    /// by someone who must be able to take it.
-    /// </summary>
+    /// <summary>Rolls one offer for a contractor, avoiding <paramref name="except"/> where possible and staying under <paramref name="maxTier"/>.</summary>
     private WGContract? RollOffer(WGContractorPrototype contractor, Dictionary<string, EntityUid> homes, EntityUid board, int players,
         TimeSpan now, ProtoId<WGContractPrototype>? except = null, int? maxTier = null)
     {

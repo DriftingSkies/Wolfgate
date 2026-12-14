@@ -44,11 +44,7 @@ public sealed partial class ContractsUi : UIFragment
     }
 }
 
-/// <summary>
-/// The board's look in a PDA's room. A header with the character and the Lattice, flat tabs with the chart or list
-/// switch, career chips over the offers, then the list, the chart, the stories or standing. A picked contract opens its
-/// page, as the board's, under a bar back to the list.
-/// </summary>
+/// <summary>The contract board in a PDA: header, tabs, career chips, then list, chart, stories or standing, and a picked contract's page.</summary>
 public sealed partial class ContractsUiFragment : BoxContainer
 {
     [Dependency] private IGameTiming _timing = default!;

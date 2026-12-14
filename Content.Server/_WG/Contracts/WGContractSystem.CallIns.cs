@@ -18,10 +18,7 @@ using Robust.Shared.Spawners;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// The Favours tab: what each contractor will do for a character, paid for with the favours it owes, with standing, or
-/// both, a few times a shift at most. Gear it hands over, lent or kept, resells for nothing.
-/// </summary>
+/// <summary>Call-ins: what a contractor does for favours, standing or both, limited per shift. Handed gear resells for nothing.</summary>
 public sealed partial class WGContractSystem
 {
     [Dependency] private WGShipServiceSystem _shipServices = default!;
@@ -199,10 +196,7 @@ public sealed partial class WGContractSystem
         return null;
     }
 
-    /// <summary>
-    /// Hands the caller what a call-in gives, lent where it says so, named and bound where it says so, each piece marked
-    /// to resell for nothing.
-    /// </summary>
+    /// <summary>Hands over a call-in's items, lent, named or bound as set, each marked to resell for nothing.</summary>
     private string? GiveCallIn(WGContractHolder holder, EntityUid mob, string contractor, WGContractCallInGive give)
     {
         var at = Transform(mob).Coordinates;
@@ -324,8 +318,7 @@ public sealed partial class WGContractSystem
         loan.Until = _timing.CurTime + TimeSpan.FromMinutes(loaner.Minutes);
         loan.Holder = holder;
         loan.Station = station;
-        // Lent, not given: nothing aboard resells, so it can't be stripped and sold before it goes back, and whatever is
-        // carried off goes back with it.
+        // A loaner's contents don't resell, and whatever is carried off goes back with it.
         var aboard = Transform(shuttle.Value).ChildEnumerator;
         while (aboard.MoveNext(out var fitting))
         {
@@ -344,10 +337,7 @@ public sealed partial class WGContractSystem
     /// <summary>How long past its time a loaner waits for its people to leave before it is taken back regardless.</summary>
     private static readonly TimeSpan LoanerGrace = TimeSpan.FromMinutes(15);
 
-    /// <summary>
-    /// Takes back loaners whose time is up, once nobody is aboard; their borrowers are told when they are due. Past the
-    /// grace, anyone still aboard (disconnected players too) is set down at the station it was lent at, and it goes.
-    /// </summary>
+    /// <summary>Returns overdue loaners once empty; past the grace, anyone aboard is set down at the lending station.</summary>
     private void UpdateLoaners(TimeSpan now)
     {
         var loaners = EntityQueryEnumerator<WGContractLoanerComponent>();
@@ -373,8 +363,7 @@ public sealed partial class WGContractSystem
                 continue;
             }
 
-            // Everyone's body goes ashore, those whose players have left it included, and out of any pod or locker
-            // first, so nothing alive or dead is deleted with the ship.
+            // Every body goes ashore, out of containers first, so none is deleted with the ship.
             var mobs = EntityQueryEnumerator<Content.Shared.Mobs.Components.MobStateComponent, TransformComponent>();
             while (mobs.MoveNext(out var body, out _, out var xform))
             {
@@ -490,10 +479,7 @@ public sealed partial class WGContractSystem
         LeaveBehind(ent.Owner, ent.Comp.Parts, _transform.GetMoverCoordinates(ent.Owner));
     }
 
-    /// <summary>
-    /// A lent thing gone, by its time running out or by being taken apart or sold, takes its parts with it wherever they
-    /// were moved, so a cell taken out or a board left in a machine frame doesn't stay behind.
-    /// </summary>
+    /// <summary>A lent item that goes takes its parts with it, wherever they were moved.</summary>
     private void OnLoanGone(Entity<WGContractLoanComponent> ent, ref ComponentShutdown args)
     {
         foreach (var part in ent.Comp.Parts)

@@ -5,17 +5,16 @@ using Content.Server.Database;
 using Content.Shared._Mono.Company;
 using Content.Shared._WG.Contracts;
 using Content.Shared.Database;
+using Robust.Shared.Configuration;
 using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Stories: each character's next chapter of every story open to them, held on the board for that character alone, and
-/// how far each character is through each story, saved between rounds.
-/// </summary>
+/// <summary>Stories: per-character chapters reserved on the board, with progress saved between rounds.</summary>
 public sealed partial class WGContractSystem
 {
     [Dependency] private WGNewbieTagSystem _newbie = default!;
+    [Dependency] private INetConfigurationManager _netConfig = default!;
 
     /// <summary>How long a chapter waits on the board before it is posted afresh.</summary>
     private static readonly TimeSpan ChapterLifetime = TimeSpan.FromHours(4);
@@ -45,6 +44,18 @@ public sealed partial class WGContractSystem
     public int StoryChapters(WGContractHolder holder, string story)
     {
         return _stories.TryGetValue(holder, out var stories) ? stories.GetValueOrDefault(story) : 0;
+    }
+
+    /// <summary>Whether a player has left the new players' stories turned on in their options; true while they are away.</summary>
+    public bool WantsNewcomerStories(WGContractHolder holder)
+    {
+        return SessionOf(holder) is not { } session || _netConfig.GetClientCVar(session.Channel, WGContractCVars.NewcomerStories);
+    }
+
+    /// <summary>Whether a story is one for new players that this player has turned off.</summary>
+    private bool NewcomerStoryOff(WGContractHolder holder, WGContractStoryPrototype story)
+    {
+        return story.NewcomerHours > 0 && !WantsNewcomerStories(holder);
     }
 
     /// <summary>Whether a character's stored stories have been read this round.</summary>
@@ -130,10 +141,7 @@ public sealed partial class WGContractSystem
         }
     }
 
-    /// <summary>
-    /// Whether a story is open to a character: started and unfinished, or theirs to start. A faction's story is open
-    /// only to its members, by its contractor's companies; one who leaves keeps their place for if they return.
-    /// </summary>
+    /// <summary>Whether a story is open to a character: started and unfinished, or theirs to start. Faction stories need membership.</summary>
     public bool StoryOpen(WGContractHolder holder, WGContractStoryPrototype story)
     {
         // A sector event is the whole board's, never one character's.
@@ -141,7 +149,7 @@ public sealed partial class WGContractSystem
             return false;
 
         var done = StoryChapters(holder, story.ID);
-        if (done >= story.Chapters.Count)
+        if (done >= story.Chapters.Count || NewcomerStoryOff(holder, story))
             return false;
 
         // An admin's story opens only once granted: its row is there, at no chapters done.
@@ -186,10 +194,7 @@ public sealed partial class WGContractSystem
         return _proto.TryIndex<WGContractStoryPrototype>(story, out var proto) && StoryChapters(holder, story) >= proto.Chapters.Count;
     }
 
-    /// <summary>
-    /// Gives a story's or chapter's rewards to a character: thalers, standing, favours its contractor owes and things in
-    /// hand, each told.
-    /// </summary>
+    /// <summary>Gives a story's or chapter's rewards and tells the character.</summary>
     private void GiveStoryRewards(WGContractHolder holder, WGContractStoryPrototype story, WGContractStoryRewards rewards)
     {
         if (rewards.Empty)
@@ -235,6 +240,17 @@ public sealed partial class WGContractSystem
     {
         if (!_storiesLoaded.Contains(holder) || MobOf(holder) is null || BoardStation() is not { } board)
             return;
+
+        // A chapter of a new players' story the player has turned off leaves the board; one already signed runs on.
+        foreach (var offer in _contracts.Values.Where(c => c.Status == WGContractStatus.Offered && c.Story is { } id
+                                                           && c.ReservedFor == holder.User && c.ReservedCharacter == holder.Character
+                                                           && _proto.TryIndex<WGContractStoryPrototype>(id, out var story)
+                                                           && NewcomerStoryOff(holder, story)).ToList())
+        {
+            ReleaseHeld(offer);
+            _contracts.Remove(offer.Id);
+            _dirty = true;
+        }
 
         var now = _timing.CurTime;
         Dictionary<string, EntityUid>? homes = null;
@@ -362,7 +378,7 @@ public sealed partial class WGContractSystem
             }
 
             var done = StoryChapters(holder, story.ID);
-            if (done == 0 && !StoryOpen(holder, story))
+            if (done == 0 && !StoryOpen(holder, story) || NewcomerStoryOff(holder, story))
                 continue;
 
             var contractor = _proto.Index(story.Contractor);

@@ -1,13 +1,5 @@
-# Contract stories: chapters taken one at a time and saved to the character. Each chapter is a wgContract template
-# with weight 0 in Contracts/stories.yml, so the board never rolls it on its own.
-#
-# A story pays reward at the end and gives rewards (standing, favours, items, thalers); a chapter can give rewards of
-# its own. requires (from: standing, after: stories) holds a story back; admin: true opens it only when an admin grants
-# it (contractstory <id> 0 <player> <character>); sector: true makes it a sector event, run with contractsector, its
-# chapters posted for anyone in copies (copies, needed) and announced (announce, done). A sector chapter is open to
-# anyone its contractor deals with whatever its tier, so pick a public contractor's work for an event meant for all;
-# members-only boards, crew sizes and needed items still apply. For one-off work an admin writes in game, use the
-# admin Contracts window or contractcustom instead. See the module README.
+# Contract stories: chapters are wgContract templates with weight 0, saved per character. requires, admin and sector
+# gate or broadcast a story (sector events run with contractsector). See the module README.
 
 # A new player's first hours: a job on foot, a purchase, a ship, a run, a salvage and a landing.
 - type: wgContractStory

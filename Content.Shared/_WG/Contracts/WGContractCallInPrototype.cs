@@ -4,10 +4,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Contracts;
 
-/// <summary>
-/// Something a contractor does for a character on the Favours tab, paid for with favours it owes, with standing, or
-/// both, a few times a shift at most.
-/// </summary>
+/// <summary>A Favours-tab call-in, paid in favours, standing or both, limited per shift.</summary>
 [Prototype("wgContractCallIn")]
 public sealed partial class WGContractCallInPrototype : IPrototype
 {
@@ -170,10 +167,7 @@ public sealed partial class WGContractCallInImportLicence : WGContractCallInEffe
     public float Minutes;
 }
 
-/// <summary>
-/// Lends the caller a shuttle, docked at the station they stand on, for a while; it goes back once its time is up and
-/// nobody is aboard.
-/// </summary>
+/// <summary>Lends a shuttle docked at the caller's station; it goes back once its time is up and it is empty.</summary>
 public sealed partial class WGContractCallInLoaner : WGContractCallInEffect
 {
     /// <summary>The vessel lent, by its shipyard id.</summary>

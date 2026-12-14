@@ -438,6 +438,7 @@ each paying its share as it is done; everything that runs an objective reads `Ob
 - [`Content.Shared/_WG/Contracts/WGContractAdminMessages.cs`](../../../Content.Shared/_WG/Contracts/WGContractAdminMessages.cs)
 - [`Content.Shared/_WG/Contracts/WGContractCallInPrototype.cs`](../../../Content.Shared/_WG/Contracts/WGContractCallInPrototype.cs)
 - [`Content.Shared/_WG/Contracts/WGContractCareerPrototype.cs`](../../../Content.Shared/_WG/Contracts/WGContractCareerPrototype.cs)
+- [`Content.Shared/_WG/Contracts/WGContractCVars.cs`](../../../Content.Shared/_WG/Contracts/WGContractCVars.cs)
 - [`Content.Shared/_WG/Contracts/WGContractDepth.cs`](../../../Content.Shared/_WG/Contracts/WGContractDepth.cs)
 - [`Content.Shared/_WG/Contracts/WGContractObjectives.cs`](../../../Content.Shared/_WG/Contracts/WGContractObjectives.cs)
 - [`Content.Shared/_WG/Contracts/WGContractPlanet.cs`](../../../Content.Shared/_WG/Contracts/WGContractPlanet.cs)

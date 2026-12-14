@@ -6,11 +6,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// What admins can change by hand, from the contracts window and the console: standing, favours, stories and offers.
-/// Every change is logged. Setting a value needs the character's stored standing read first, so it lands on the real
-/// figure; moving it by an amount does not, as the change merges with the stored row when it arrives.
-/// </summary>
+/// <summary>Admin edits to standing, favours, stories and offers, all logged. Setting a value needs the stored row read first.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>Every character in the round with a player.</summary>
@@ -87,10 +83,7 @@ public sealed partial class WGContractSystem
         return null;
     }
 
-    /// <summary>
-    /// Sets how many chapters of a story a character has finished; 0 grants an admin's story. Returns why not, or null
-    /// once set.
-    /// </summary>
+    /// <summary>Sets a character's finished chapters; 0 grants an admin story. Returns why not, or null.</summary>
     public string? AdminSetStory(WGContractHolder holder, string story, int chapters, string admin)
     {
         if (!_proto.TryIndex<WGContractStoryPrototype>(story, out var proto) || proto.Sector)
@@ -123,10 +116,7 @@ public sealed partial class WGContractSystem
         return offer;
     }
 
-    /// <summary>
-    /// Posts offers from a template with an admin's own title, briefing, pay and time, for an event run live; blanks and
-    /// zeros keep the template's. Kept for one character if given. Returns those it could post.
-    /// </summary>
+    /// <summary>Posts offers from a template with admin-set title, briefing, pay and time; blanks keep the template's. Returns those posted.</summary>
     public List<WGContract> PostCustom(ProtoId<WGContractPrototype> id, WGContractCustomOffer custom, WGContractHolder? reserved = null)
     {
         var posted = new List<WGContract>();

@@ -183,10 +183,7 @@ public sealed class WGContractMapContext
     public List<Vector2> AnchorPoints = new();
     public List<bool> AnchorAlive = new();
 
-    /// <summary>
-    /// The field the bands are drawn from, as the radar reads it: every anchor standing with its strength, the field
-    /// strength at each edge past the first, and the anchors' reach. A lost anchor pulls the edges in on its side.
-    /// </summary>
+    /// <summary>The field the bands are traced from: anchors and strengths, edge thresholds and reach.</summary>
     public List<Vector2> FieldAnchors = new();
     public List<float> FieldStrengths = new();
     public List<float> Thresholds = new();
@@ -269,10 +266,7 @@ public sealed record WGContractStandingView(string Contractor, string Descriptio
     public List<string> Words = new();
 }
 
-/// <summary>
-/// Something a contractor will do on the Favours tab: what it costs in favours and standing, the rank it needs, how often
-/// it may be asked for, and why the viewer can't ask now, if they can't.
-/// </summary>
+/// <summary>A call-in on the Favours tab: costs, rank, limit and why it's locked.</summary>
 [Serializable, NetSerializable]
 public sealed record WGContractCallInView(string Id, string Contractor, string Name, string Description, int Favours, int Standing,
     string? Locked, int Used, int PerShift)
@@ -378,10 +372,7 @@ public enum WGContractFavour : byte
     Word,
 }
 
-/// <summary>
-/// Spends a favour: on a contract by <c>Id</c>, or for <see cref="WGContractFavour.Word"/> from <c>Contractor</c> to
-/// <c>Target</c>, both prototype ids.
-/// </summary>
+/// <summary>Spends a favour on a contract by <c>Id</c>, or a <see cref="WGContractFavour.Word"/> from <c>Contractor</c> to <c>Target</c>.</summary>
 [Serializable, NetSerializable]
 public sealed class WGContractFavourMessage(WGContractFavour favour, int id, string? contractor = null, string? target = null) : BoundUserInterfaceMessage
 {

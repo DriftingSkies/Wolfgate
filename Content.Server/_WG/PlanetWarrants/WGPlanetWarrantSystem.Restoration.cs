@@ -58,10 +58,7 @@ public sealed partial class WGPlanetWarrantSystem
         PayRestoration(args.Ground, crew, bounty, world.RestorationStanding);
     }
 
-    /// <summary>
-    /// Marks every open warrant on a world on its radars, for others such as a contractor's favour; each target's name and
-    /// where it stands, by name.
-    /// </summary>
+    /// <summary>Marks every open warrant on a world on its radars.</summary>
     public List<(string Name, int X, int Y)> RevealOn(EntityUid ground)
     {
         return Reveal(ground).Select(target =>

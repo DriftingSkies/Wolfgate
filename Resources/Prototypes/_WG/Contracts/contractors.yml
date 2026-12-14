@@ -1,7 +1,6 @@
 # Contractors and their stations. Helios and the Underground post no station work.
-# homeServices: what its ranks pay less (or more, or are refused) for at its home station. tradeServices: what its ranks
-# pay less for anywhere. A members-only contractor prices nothing for anyone outside its companies. hulls: vessels its
-# faction's shipyards sell only to those with that much standing with it.
+# homeServices: services its ranks get rank prices for at its home station; tradeServices: anywhere.
+# Members-only contractors price nothing for outsiders. hulls: vessels sold only at that standing.
 
 - type: wgContractor
   id: WGContractorCaelPort

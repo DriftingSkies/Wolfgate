@@ -10,10 +10,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Saves standing per character, with the favours owed and the most each has held, and lets bad standing recover toward
-/// neutral once per round played.
-/// </summary>
+/// <summary>Saves standing, favours and peak per character, and drifts bad standing toward neutral once a round.</summary>
 public sealed partial class WGContractSystem
 {
     [Dependency] private IServerDbManager _db = default!;
@@ -50,10 +47,7 @@ public sealed partial class WGContractSystem
     /// <summary>Characters paid their retainers this round.</summary>
     private readonly HashSet<WGContractHolder> _retainersPaid = new();
 
-    /// <summary>
-    /// Characters read while away, as by an admin's look-up, with the contractors whose bad standing they are yet to
-    /// recover this round; it recovers once they come in.
-    /// </summary>
+    /// <summary>Characters read while away, with the contractors whose drift they still owe.</summary>
     private readonly Dictionary<WGContractHolder, List<string>> _unmended = new();
 
     private void InitializePersistence()
@@ -68,12 +62,7 @@ public sealed partial class WGContractSystem
         EnsureLoaded(new WGContractHolder(ev.Player.UserId, ev.Profile.Name));
     }
 
-    /// <summary>
-    /// Standing belongs to the character, however they came into the round: a station spawn, a crew ship, a ghost role,
-    /// a clone or an admin's transfer all put a mind in a body, and that body's character is loaded then. The session
-    /// is attached before the mind is set, so attaching alone finds no character in a new body; it covers a return to
-    /// one, as from a ghost.
-    /// </summary>
+    /// <summary>Loads standing when a mind enters a body; attach alone covers returning to one, since the session attaches before the mind is set.</summary>
     private void OnMindAdded(EntityUid uid, MindContainerComponent component, MindAddedMessage args)
     {
         if (HolderOf(uid) is { } holder)
@@ -146,8 +135,7 @@ public sealed partial class WGContractSystem
         var changed = standing.Where(pair => pair.Value != 0).Select(pair => pair.Key).ToHashSet();
         changed.UnionWith(favours.Where(pair => pair.Value != 0).Select(pair => pair.Key));
 
-        // Only a character in the round recovers and is counted as having played it; one read while away, as by an
-        // admin's look-up, is left as stored until they come in.
+        // Only characters in the round drift.
         var present = MobOf(holder) is not null;
         foreach (var row in stored)
         {
@@ -171,8 +159,7 @@ public sealed partial class WGContractSystem
             peaks[row.Contractor] = Math.Max(row.Peak, peaks.GetValueOrDefault(row.Contractor));
         }
 
-        // Change from before the load was only this round's, so a rank it reached is counted now, and a fall that loses
-        // favours too.
+        // Pre-load changes are this round's, so ranks reached or favours lost are counted now.
         foreach (var (contractor, points) in standing.ToList())
         {
             if (favours.GetValueOrDefault(contractor) > 0 && points < table.FavoursFrom || points > peaks.GetValueOrDefault(contractor))

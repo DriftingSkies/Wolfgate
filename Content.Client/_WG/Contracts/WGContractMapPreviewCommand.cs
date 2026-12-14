@@ -15,13 +15,7 @@ using Color = Robust.Shared.Maths.Color;
 #if DEBUG
 namespace Content.Client._WG.Contracts;
 
-/// <summary>
-/// Debug builds only. Opens the contract board with the mockup's sample sector, for a new player and a veteran, and
-/// steps through its states: each zoom, each kind of offer picked, a taken one, a locked one, the list and the stories.
-/// With <c>shots</c> it saves a frame of each to the user data folder's WGPreview directory; with <c>quit</c> it closes
-/// the client afterwards; <c>small</c> opens the board at its smallest size, <c>pda</c> shows the app instead and
-/// <c>admin</c> the admin contracts window, filled by the server. The rest is client-side only.
-/// </summary>
+/// <summary>Debug only. Opens the board on sample data and steps through its states; args: shots, quit, small, pda, admin.</summary>
 public sealed class WGContractMapPreviewCommand : LocalizedCommands
 {
     [Dependency] private IClyde _clyde = default!;
@@ -229,10 +223,10 @@ public sealed class WGContractMapPreviewCommand : LocalizedCommands
         image.SaveAsPng(file);
     }
 
-    /// <summary>A point given as the mockup gives it, in km east and south of Kyphrus.</summary>
+    /// <summary>A point in km east and south of Kyphrus.</summary>
     private static Vector2 Km(float x, float y) => new(x * 1000f, -y * 1000f);
 
-    /// <summary>The mockup's sample sector: its stations, worlds and offers, for a new player or a veteran.</summary>
+    /// <summary>A sample sector for a new player or a veteran.</summary>
     private static WGContractBoardState SampleState(bool veteran, bool taken, int? lost = null)
     {
         var map = new WGContractMapContext();
@@ -563,7 +557,7 @@ public sealed class WGContractMapPreviewCommand : LocalizedCommands
         };
     }
 
-    /// <summary>A banner picture from the chart's art, placed as the mockup places it.</summary>
+    /// <summary>A banner picture from the chart's art.</summary>
     private static WGContractStoryArt Art(string name, float x, float y, float width, bool coda = false, float brightness = 1f)
     {
         return new WGContractStoryArt

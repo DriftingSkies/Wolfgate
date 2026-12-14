@@ -3,10 +3,7 @@ using Content.Shared._WG.Contracts;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>
-/// Staged contracts: several objectives in turn, each with its own site, waypoint and share of the pay. Every part of
-/// the system that runs an objective reads <see cref="Objective"/>, so each stage runs as that objective would alone.
-/// </summary>
+/// <summary>Staged contracts: objectives in turn, each with its own site and share; everything reads <see cref="Objective"/>.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>The objective a contract works on now: its own, or for a staged contract, its current stage's.</summary>
@@ -44,11 +41,7 @@ public sealed partial class WGContractSystem
         return _proto.Index(contract.Prototype).Objective is WGContractStages stages ? StageShare(stages, contract.Stage) : 1f;
     }
 
-    /// <summary>
-    /// Moves a staged contract on once its current stage is done: pays the stage's share, clears what it put in the
-    /// world and starts the next where the work leads. Called after the checks, never from inside one, as starting a
-    /// stage replaces the items and points a check may still be going through.
-    /// </summary>
+    /// <summary>Advances a finished stage: pays its share, clears its entities and starts the next. Never called from inside a check.</summary>
     private void NextStage(WGContract contract)
     {
         contract.StageDone = false;

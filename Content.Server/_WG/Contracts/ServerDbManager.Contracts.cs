@@ -26,10 +26,7 @@ public partial interface IServerDbManager
     /// <summary>Stores how many chapters of one story a character has finished.</summary>
     Task SetContractStoryAsync(Guid userId, string character, string story, int chapters, CancellationToken cancel = default);
 
-    /// <summary>
-    /// Moves a character's standing and stories to a new name, in place of any left under it by a character no longer
-    /// there. Returns how many rows moved.
-    /// </summary>
+    /// <summary>Moves a character's standing and stories to a new name, replacing any stale rows there. Returns the rows moved.</summary>
     Task<int> RenameContractCharacterAsync(Guid userId, string from, string to, bool retry = false, CancellationToken cancel = default);
 }
 
@@ -125,10 +122,7 @@ public abstract partial class ServerDbBase
         await db.DbContext.SaveChangesAsync(cancel);
     }
 
-    /// <summary>
-    /// Moves a character's rows to a new name in place of any left there, as one transaction. A retry moves nothing once
-    /// no row is left under the old name, so a first try that landed unanswered isn't undone.
-    /// </summary>
+    /// <summary>Moves a character's rows to a new name in one transaction; a retry moves nothing once the old name is empty.</summary>
     public async Task<int> RenameContractCharacterAsync(Guid userId, string from, string to, bool retry = false, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);

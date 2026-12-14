@@ -5,16 +5,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared._WG.Contracts;
 
-/// <summary>
-/// A storyline: chapters taken one at a time, each a contract template, with the character's place in it saved between
-/// rounds. The next chapter waits on the board for that character alone until it is done.
-/// <para>
-/// A story can ask for a rank or earlier stories (<see cref="Requires"/>), be kept for those an admin grants it to
-/// (<see cref="Admin"/>), and give more than thalers at its end (<see cref="Rewards"/>), including call-ins that open
-/// only once it is done. A <see cref="Sector"/> story is an event an admin runs for everyone: each chapter is posted
-/// to the whole board, and the story moves on for the sector once enough of its copies are done.
-/// </para>
-/// </summary>
+/// <summary>A storyline of contract chapters saved per character; see <see cref="Requires"/>, <see cref="Admin"/>, <see cref="Rewards"/> and <see cref="Sector"/>.</summary>
 [Prototype("wgContractStory")]
 public sealed partial class WGContractStoryPrototype : IPrototype
 {
@@ -43,10 +34,7 @@ public sealed partial class WGContractStoryPrototype : IPrototype
     [DataField(required: true)]
     public List<WGContractStoryChapter> Chapters = new();
 
-    /// <summary>
-    /// Hours of playtime under which a player is offered the story before starting it; 0 offers it to everyone. A
-    /// character who has started it keeps it whatever their playtime.
-    /// </summary>
+    /// <summary>Offered only to players under this many hours until started; 0 offers it to everyone.</summary>
     [DataField]
     public float NewcomerHours;
 
@@ -66,10 +54,7 @@ public sealed partial class WGContractStoryPrototype : IPrototype
     [DataField]
     public bool Admin;
 
-    /// <summary>
-    /// Whether it is a sector event, run by an admin for everyone in the round: each chapter goes up on the board for
-    /// anyone, and the story moves on for the whole sector once enough of it is done. Its progress is the round's.
-    /// </summary>
+    /// <summary>Whether it is an admin-run sector event, posted for anyone and advanced for the whole sector. Per round.</summary>
     [DataField]
     public bool Sector;
 
@@ -89,10 +74,7 @@ public sealed partial class WGContractStoryChapter
     [DataField(required: true)]
     public LocId Title;
 
-    /// <summary>
-    /// A short passage of lore sent to the holder when the chapter is done, and kept under it on the Stories tab once
-    /// it is. Never shown before, so it can say what the chapter turned up.
-    /// </summary>
+    /// <summary>Lore sent when the chapter is done and shown under it after.</summary>
     [DataField]
     public LocId? Debrief;
 
@@ -151,10 +133,7 @@ public sealed partial class WGContractStoryRewards
     public bool Empty => Standing.Count == 0 && Favours == 0 && Items.Count == 0 && Thalers == 0;
 }
 
-/// <summary>
-/// A picture on a story's banner, placed as a CSS background is: <see cref="At"/> lines up the same share of the picture
-/// with that share of the banner, so (1, 0) sits it in the top right corner.
-/// </summary>
+/// <summary>A banner picture; <see cref="At"/> aligns the same share of picture and banner, so (1, 0) is the top right.</summary>
 [DataDefinition, Serializable, NetSerializable]
 public sealed partial class WGContractStoryArt
 {

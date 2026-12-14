@@ -6,6 +6,7 @@ wg-contract-story-line = {$story}, chapter {$chapter} of {$count}
 wg-contract-stories-help = Stories are runs of short contracts. Your place in each is kept with your character from shift to shift, and the next chapter waits on the board for you alone.
 wg-contract-stories-finished = Finished
 wg-contract-stories-progress = {$done} of {$count} done
+wg-contract-option-newcomer-stories = Offer me the contract stories for new players
 wg-contract-story-debrief = {$story}, "{$title}": {$debrief}
 wg-contract-story-next = Chapter {$chapter} of {$story}, "{$title}", is waiting for you on the board.
 wg-contract-story-finished = You have finished {$story}.{$reward ->
@@ -89,7 +90,7 @@ cmd-contractstory-hint-chapters = <chapters finished>
 
 wg-contract-stories-none = No stories are open to you yet.
 wg-story-first-steps = First steps
-wg-story-first-steps-desc = The Port Authority starts every new arrival the same way. First comes a job on the plaza, then tools, a ship, a delivery run, a salvage job and a landing.
+wg-story-first-steps-desc = The Port Authority starts every new arrival the same way. First comes a job on the plaza, then tools, a ship, a delivery run, a salvage job and a landing. If you don't need it, turn it off in the Interface tab of the Wolfgate options.
 wg-story-first-steps-ending = 30,000 thalers from the Port Authority towards a hull of your own, and a favour owed.
 wg-story-first-steps-1 = A parcel across the plaza
 wg-story-first-steps-2 = Tools from the vendors

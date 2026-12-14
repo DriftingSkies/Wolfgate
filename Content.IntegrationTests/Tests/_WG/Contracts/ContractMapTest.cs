@@ -11,10 +11,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>
-/// The board's map: a space offer posts the circle its site will be in and is placed inside it when taken, a run
-/// carries the stations it goes through, and the board's state carries the stations to pin and the Lattice's bands.
-/// </summary>
+/// <summary>Offer areas and routes, and the map context's stations and bands.</summary>
 [TestFixture]
 [TestOf(typeof(WGContractSystem))]
 public sealed class ContractMapTest
