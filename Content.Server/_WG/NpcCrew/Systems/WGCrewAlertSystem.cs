@@ -103,17 +103,38 @@ public sealed partial class WGCrewAlertSystem : EntitySystem
             && IsFoe(grid, ship);
     }
 
+    /// <summary>How long a foe-limited crew's answer about a ship holds before it is checked again.</summary>
+    private static readonly TimeSpan FoeCheckLifetime = TimeSpan.FromSeconds(1);
+
+    /// <summary>Recent answers to <see cref="IsFoe"/>, by crew grid and ship.</summary>
+    private readonly Dictionary<(EntityUid Grid, EntityUid Ship), (TimeSpan Until, bool Foe)> _foeChecks = new();
+
     /// <summary>Whether a foe-limited crew may fight a ship: no players aboard and one of its foes is.</summary>
     public bool IsFoe(EntityUid grid, EntityUid ship)
     {
         if (!TryComp<WGCrewFoesComponent>(grid, out var foes))
             return true;
 
-        // Players first: there are few of them, and the crew scan can then stop at the first foe it finds.
+        // Every gunner asks on every scan, and each answer walks the game's players and NPCs: answers are kept briefly.
+        var now = _timing.CurTime;
+        if (_foeChecks.TryGetValue((grid, ship), out var known) && now < known.Until)
+            return known.Foe;
+
+        if (_foeChecks.Count > 512)
+            _foeChecks.Clear();
+
+        var foe = FindFoe(ship, foes);
+        _foeChecks[(grid, ship)] = (now + FoeCheckLifetime, foe);
+        return foe;
+    }
+
+    private bool FindFoe(EntityUid ship, WGCrewFoesComponent foes)
+    {
+        // Players first, ghosts aside: there are few of them, and the crew scan can then stop at the first foe it finds.
         var players = EntityQueryEnumerator<ActorComponent, TransformComponent>();
-        while (players.MoveNext(out _, out var xform))
+        while (players.MoveNext(out var player, out _, out var xform))
         {
-            if (xform.GridUid == ship)
+            if (xform.GridUid == ship && !HasComp<Content.Shared.Ghost.GhostComponent>(player))
                 return false;
         }
 

@@ -120,6 +120,7 @@ public sealed partial class WGContractSystem : EntitySystem
         _shortHandedPicked = false;
         _newcomersPaid.Clear();
         _homes = null;
+        _viewReads.Clear();
         _sectorStories.Clear();
         _sectorFinished.Clear();
         _shortHandedHelped.Clear();

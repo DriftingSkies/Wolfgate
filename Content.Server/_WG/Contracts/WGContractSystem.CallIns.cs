@@ -89,6 +89,18 @@ public sealed partial class WGContractSystem
                 continue;
             }
 
+            // Out of any locker, bag or seat first, so no container is left holding someone who has gone.
+            for (var depth = 0; depth < 4 && _containers.IsEntityInContainer(user); depth++)
+            {
+                _containers.TryRemoveFromContainer(user, force: true);
+            }
+
+            if (_containers.IsEntityInContainer(user))
+            {
+                _popup.PopupEntity(Loc.GetString("wg-contract-recall-contained"), user, user);
+                continue;
+            }
+
             _transform.SetCoordinates(user, at);
             _transform.AttachToGridOrMap(user);
             _popup.PopupEntity(Loc.GetString("wg-contract-recall-done", ("station", StationName(home))), user, user);

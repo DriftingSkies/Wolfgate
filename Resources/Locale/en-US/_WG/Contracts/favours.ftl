@@ -199,6 +199,7 @@ wg-contract-callin-warrants-line = {$name}, near {$x}, {$y}.
 wg-contract-recall-armed = The beacon is counting down: {$seconds} seconds. Hold on to it.
 wg-contract-recall-cancelled = You call the beacon off.
 wg-contract-recall-nowhere = The beacon finds no station to bring you to.
+wg-contract-recall-contained = The beacon can't reach you in there.
 wg-contract-recall-done = The beacon brings you to {$station}.
 wg-contract-hull-locked = This hull is sold only to those ranked {$rank} or higher with {$contractor}.
 

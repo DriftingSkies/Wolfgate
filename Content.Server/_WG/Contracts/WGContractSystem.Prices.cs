@@ -130,6 +130,13 @@ public sealed partial class WGContractSystem
             if (!contractor.Hulls.TryGetValue(vessel, out var needed))
                 continue;
 
+            // Until the stored record is read, standing is only this round's change.
+            if (HolderOf(buyer) is { } reading && !_loaded.Contains(reading))
+            {
+                EnsureLoaded(reading);
+                return Loc.GetString("wg-contract-record-loading");
+            }
+
             if (HolderOf(buyer) is not { } holder || Standing(holder, contractor.ID) < needed)
                 return Loc.GetString("wg-contract-hull-locked", ("rank", Loc.GetString(RankName(RankOf(needed)))),
                     ("contractor", Loc.GetString(contractor.Name)));

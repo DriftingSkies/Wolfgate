@@ -50,6 +50,12 @@ public sealed partial class WGContractSystem
     /// <summary>When each viewer last asked a board to refresh.</summary>
     private readonly Dictionary<EntityUid, TimeSpan> _lastRefresh = new();
 
+    /// <summary>The least time between reads a board view starts for one character, so a failing database isn't asked on every push.</summary>
+    private static readonly TimeSpan ViewReadCooldown = TimeSpan.FromSeconds(10);
+
+    /// <summary>When a board view may next start reading each character's record.</summary>
+    private readonly Dictionary<WGContractHolder, TimeSpan> _viewReads = new();
+
     private void OnRefresh(Entity<WGContractBoardComponent> ent, ref WGContractRefreshMessage args)
     {
         // Board refresh asks are answered at most four times a second.
@@ -226,8 +232,13 @@ public sealed partial class WGContractSystem
         var company = CompOrNull<CompanyComponent>(viewer)?.CompanyName.Id;
         var holder = HolderOf(viewer);
         // Whoever reads a board is loaded, if no spawn or attach did it.
-        if (holder is { } reader)
+        if (holder is { } reader && _timing.CurTime >= _viewReads.GetValueOrDefault(reader))
+        {
+            if (_viewReads.Count > 512)
+                _viewReads.Clear();
+            _viewReads[reader] = _timing.CurTime + ViewReadCooldown;
             EnsureLoaded(reader);
+        }
         var state = new WGContractBoardState { CanHold = holder != null };
         homes ??= ContractorHomes();
         state.Map = MapContext(homes);

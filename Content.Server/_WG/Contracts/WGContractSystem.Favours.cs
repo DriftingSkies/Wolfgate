@@ -249,7 +249,7 @@ public sealed partial class WGContractSystem
         if (!_loaded.Contains(holder))
         {
             EnsureLoaded(holder);
-            return Loc.GetString("wg-contract-favour-loading");
+            return Loc.GetString("wg-contract-record-loading");
         }
 
         if (Favours(holder, from) <= 0)

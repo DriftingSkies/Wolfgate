@@ -283,11 +283,12 @@ namespace Content.Server.Preferences.Managers
                 }
                 catch
                 {
-                    // The cached slot comes back too, or a namesake made before reconnecting would inherit the record.
-                    if (wgUndoDelete != null && prefsData.Prefs is { } wgPrefs && !wgPrefs.Characters.ContainsKey(slot))
+                    // The cache goes back to what is still stored, slot and selection, or a namesake made before
+                    // reconnecting would inherit the record and the player would spawn as the next slot.
+                    if (prefsData.Prefs is { } wgPrefs && !wgPrefs.Characters.ContainsKey(slot))
                     {
                         var wgSlots = new Dictionary<int, ICharacterProfile>(wgPrefs.Characters) { [slot] = curPrefs.Characters[slot] };
-                        prefsData.Prefs = new PlayerPreferences(wgSlots, wgPrefs.SelectedCharacterIndex, wgPrefs.AdminOOCColor);
+                        prefsData.Prefs = new PlayerPreferences(wgSlots, curPrefs.SelectedCharacterIndex, wgPrefs.AdminOOCColor);
                     }
 
                     wgUndoDelete?.Invoke();
