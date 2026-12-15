@@ -192,11 +192,20 @@ namespace Content.Server.Preferences.Managers
                 _entityManager.System<BodyRigSystem>().Preload(wgBodied, session);
             // WOLFGATE END
 
-            // WOLFGATE(Contracts) START: a failed save moves the contract record back to the name the slot keeps
-            // if (ShouldStorePrefs(session.Channel.AuthType))
-            //     await _db.SaveCharacterSlotAsync(userId, profile, slot);
             if (ShouldStorePrefs(session.Channel.AuthType))
             {
+                // WOLFGATE(BioAugments) START: serialize a concurrent save behind the pending goo credit
+                if (_gooWrites.TryGetValue((userId, slot), out var deposit))
+                {
+                    await deposit.Task;
+                    if (prefsData.Prefs?.Characters.GetValueOrDefault(slot) is not { } latest)
+                        return;
+
+                    profile = latest;
+                }
+                // WOLFGATE END
+                // WOLFGATE(Contracts) START: a failed save moves the contract record back to the name the slot keeps
+                // await _db.SaveCharacterSlotAsync(userId, profile, slot);
                 try
                 {
                     await _db.SaveCharacterSlotAsync(userId, profile, slot);
@@ -204,16 +213,23 @@ namespace Content.Server.Preferences.Managers
                 catch
                 {
                     // The cached slot goes back too, or a later save of it would store the new name away from its record.
-                    if (wgUndoRename != null && prefsData.Prefs is { } wgPrefs && wgPrefs.Characters.GetValueOrDefault(slot) == profile)
+                    if (wgUndoRename != null && profile.Name == profiles[slot].Name
+                        && prefsData.Prefs is { } wgPrefs && wgPrefs.Characters.GetValueOrDefault(slot) == profile)
                     {
-                        var wgSlots = new Dictionary<int, ICharacterProfile>(wgPrefs.Characters) { [slot] = curPrefs.Characters[slot] };
+                        var previous = curPrefs.Characters[slot];
+                        // The deposit already committed independently of the rename.
+                        if (deposit != null && previous is HumanoidCharacterProfile oldSlot
+                            && profile is HumanoidCharacterProfile credited && credited.BankedGoo > oldSlot.BankedGoo)
+                            previous = oldSlot.WithBioAugments(oldSlot.BioAugments, credited.BankedGoo);
+
+                        var wgSlots = new Dictionary<int, ICharacterProfile>(wgPrefs.Characters) { [slot] = previous };
                         prefsData.Prefs = new PlayerPreferences(wgSlots, wgPrefs.SelectedCharacterIndex, wgPrefs.AdminOOCColor);
                         wgUndoRename();
                     }
                     throw;
                 }
+                // WOLFGATE END
             }
-            // WOLFGATE END
 
             // WOLFGATE(Augments): the creator shows the balance, unlocks and dropped augments the save left
             if (wgAugmentsSettled)
