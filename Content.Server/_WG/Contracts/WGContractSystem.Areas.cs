@@ -4,6 +4,7 @@ using Content.Server._WG.Planets;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._WG.Contracts;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Shuttles.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Random;
 
@@ -35,6 +36,21 @@ public sealed partial class WGContractSystem
 
     /// <summary>The board's station the kept map was read round; another station's board reads its own.</summary>
     private EntityUid? _mapContextBoard;
+
+    /// <summary>The kept map's contractor stations, each with where it is and who calls it home, in order.</summary>
+    private readonly List<(EntityUid Station, Vector2 At, List<WGContractorPrototype> Contractors)> _mapPins = new();
+
+    /// <summary>The station each of the kept map's field anchors stands on, by index, and whether its grid hides from radar.</summary>
+    private readonly List<(EntityUid? Station, bool Secret)> _mapAnchorStations = new();
+
+    /// <summary>The kept map as each company's members see it, by company ("" for none); dropped when the map is read again.</summary>
+    private readonly Dictionary<string, WGContractMapContext> _mapContextsFor = new();
+
+    /// <summary>The kept map <see cref="_mapContextsFor"/> was filtered from.</summary>
+    private WGContractMapContext? _mapContextsOf;
+
+    /// <summary>How far a field anchor may lie from the anchor entity it was copied from and still be matched to it, in metres.</summary>
+    private const float AnchorMatchRange = 16f;
 
     /// <summary>The band round its contractor an objective's site is picked in; null for station or world work.</summary>
     private (float Min, float Max, float Clearance, int Points)? SpaceBand(WGContract contract, WGContractObjective objective)
@@ -228,6 +244,63 @@ public sealed partial class WGContractSystem
         return _lattice.BandOf(point, out _) is { } band ? Loc.GetString(band.Name) : null;
     }
 
+    /// <summary>
+    /// The map as one viewer may see it: only stations a contractor open to them calls home, and no well of a base that
+    /// hides from radar unless its pin is shown, so a members-only or unlisted base gives away neither.
+    /// </summary>
+    private WGContractMapContext MapContextFor(Dictionary<string, EntityUid> homes, string? company)
+    {
+        var shared = MapContext(homes);
+        if (_mapContextsOf != shared)
+        {
+            _mapContextsFor.Clear();
+            _mapContextsOf = shared;
+        }
+
+        var key = company ?? string.Empty;
+        if (_mapContextsFor.TryGetValue(key, out var kept))
+            return kept;
+
+        var context = new WGContractMapContext
+        {
+            Bands = shared.Bands,
+            Worlds = shared.Worlds,
+            Anchors = shared.Anchors,
+            AnchorsStanding = shared.AnchorsStanding,
+            AnchorPoints = shared.AnchorPoints,
+            AnchorAlive = shared.AnchorAlive,
+            Thresholds = shared.Thresholds,
+            Reach = shared.Reach,
+            Sector = shared.Sector,
+        };
+
+        var shown = new HashSet<EntityUid>();
+        var board = _mapContextBoard;
+        foreach (var (station, at, contractors) in _mapPins)
+        {
+            var open = contractors.FirstOrDefault(c => c.Companies.Count == 0 || company != null && c.Companies.Any(m => m.Id == company));
+            if (open == null)
+                continue;
+
+            shown.Add(station);
+            context.Stations.Add(new WGContractMapStation(StationName(station), open.Color, at, station == board));
+        }
+
+        // Primary anchors, rests, relays and open stations hold the bands everyone sees; a hidden base's well shows with its pin.
+        for (var i = 0; i < shared.FieldAnchors.Count && i < shared.FieldStrengths.Count; i++)
+        {
+            if (i < _mapAnchorStations.Count && _mapAnchorStations[i] is { Secret: true } secret
+                && (secret.Station is not { } owner || !shown.Contains(owner)))
+                continue;
+
+            context.FieldAnchors.Add(shared.FieldAnchors[i]);
+            context.FieldStrengths.Add(shared.FieldStrengths[i]);
+        }
+
+        _mapContextsFor[key] = context;
+        return context;
+    }
+
     /// <summary>The bands, worlds and contractor stations the map draws behind the offers, read again now and then.</summary>
     private WGContractMapContext MapContext(Dictionary<string, EntityUid> homes)
     {
@@ -237,6 +310,8 @@ public sealed partial class WGContractSystem
             return _mapContext;
 
         var context = new WGContractMapContext();
+        _mapPins.Clear();
+        _mapAnchorStations.Clear();
         // A station entity sits in nullspace; the sector is the map its largest grid is on.
         if (boardStation is { } board && _station.GetLargestGrid(board) is { } grid && Transform(grid).MapUid is { } sector)
         {
@@ -259,6 +334,7 @@ public sealed partial class WGContractSystem
                 {
                     context.FieldAnchors.Add(field.Anchors[i]);
                     context.FieldStrengths.Add(field.Strengths[i]);
+                    _mapAnchorStations.Add(field.Strengths[i] < 0f ? AnchorStation(sector, field.Anchors[i]) : (null, false));
                 }
             }
 
@@ -277,14 +353,47 @@ public sealed partial class WGContractSystem
 
         foreach (var group in homes.GroupBy(h => h.Value))
         {
-            var first = group.Select(h => _proto.Index<WGContractorPrototype>(h.Key)).OrderBy(c => c.Order).First();
+            var contractors = group.Select(h => _proto.Index<WGContractorPrototype>(h.Key)).OrderBy(c => c.Order).ToList();
             if (StationCentre(group.Key) is { } at)
-                context.Stations.Add(new WGContractMapStation(StationName(group.Key), first.Color, at, group.Key == boardStation));
+            {
+                _mapPins.Add((group.Key, at, contractors));
+                context.Stations.Add(new WGContractMapStation(StationName(group.Key), contractors[0].Color, at, group.Key == boardStation));
+            }
         }
 
         _mapContext = context;
         _mapContextAt = now;
         _mapContextBoard = boardStation;
         return context;
+    }
+
+    /// <summary>
+    /// The station the Lattice anchor nearest a field anchor's point stands on, if one lies close enough, and whether its
+    /// grid hides its label from radar. The field's copy is only refreshed now and then, so it may sit a little off.
+    /// </summary>
+    private (EntityUid? Station, bool Secret) AnchorStation(EntityUid sector, Vector2 position)
+    {
+        EntityUid? nearest = null;
+        var best = AnchorMatchRange * AnchorMatchRange;
+        var anchors = EntityQueryEnumerator<WGLatticeAnchorComponent, TransformComponent>();
+        while (anchors.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.MapUid != sector)
+                continue;
+
+            var distance = Vector2.DistanceSquared(_transform.GetWorldPosition(xform), position);
+            if (distance >= best)
+                continue;
+
+            best = distance;
+            nearest = uid;
+        }
+
+        if (nearest is not { } anchor)
+            return (null, false);
+
+        var secret = Transform(anchor).GridUid is { } grid && TryComp<IFFComponent>(grid, out var iff)
+                     && (iff.Flags & (IFFFlags.Hide | IFFFlags.HideLabel | IFFFlags.HideLabelAlways)) != 0;
+        return (_station.GetOwningStation(anchor), secret);
     }
 }

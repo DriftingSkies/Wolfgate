@@ -2,8 +2,11 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Contracts;
+using Content.Shared._Mono.Company;
 using Content.Shared._WG.Contracts;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Shuttles.Components;
+using Content.Shared.Shuttles.Systems;
 using Content.Shared.Mind;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -11,7 +14,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>Offer areas and routes, and the map context's stations and bands.</summary>
+/// <summary>Offer areas and routes, and the map context's stations and bands, as each viewer may see them.</summary>
 [TestFixture]
 [TestOf(typeof(WGContractSystem))]
 public sealed class ContractMapTest
@@ -67,18 +70,37 @@ public sealed class ContractMapTest
         var contracts = entMan.System<WGContractSystem>();
         var xforms = entMan.System<SharedTransformSystem>();
 
-        EntityUid central = default, sevastopol = default, board = default, mob = default;
+        EntityUid central = default, sevastopol = default, helios = default, board = default, mob = default;
+        Vector2 heliosAnchor = default, hiddenAnchor = default;
+        // A well on no station, as a rest's is: everyone sees it.
+        var openAnchor = new Vector2(0f, -6000f);
         var pickets = new System.Collections.Generic.List<int>();
         await server.WaitAssertion(() =>
         {
             central = ContractFlowTest.Station(server, map, Vector2.Zero, "Frontier");
             sevastopol = ContractFlowTest.Station(server, map, new Vector2(4000f, 0f), "Sevastopol");
+            // The PDV's members-only base and an unlisted one, both hidden from radar as in the round, each with its own anchor.
+            var shuttles = entMan.System<SharedShuttleSystem>();
+            helios = ContractFlowTest.Station(server, map, new Vector2(-4000f, 0f), "HeliosFortress");
+            shuttles.AddIFFFlag(ContractFlowTest.Largest(server, helios), IFFFlags.HideLabelAlways);
+            var relay = entMan.SpawnEntity("WGLatticeAnchorRelayMarker", new EntityCoordinates(ContractFlowTest.Largest(server, helios), 1.5f, 1.5f));
+            heliosAnchor = xforms.GetWorldPosition(relay);
+            var underground = ContractFlowTest.Station(server, map, new Vector2(0f, 8000f), "Underground");
+            shuttles.AddIFFFlag(ContractFlowTest.Largest(server, underground), IFFFlags.HideLabelAlways);
+            var hidden = entMan.SpawnEntity("WGLatticeAnchorRelayMarker", new EntityCoordinates(ContractFlowTest.Largest(server, underground), 1.5f, 1.5f));
+            hiddenAnchor = xforms.GetWorldPosition(hidden);
             board = entMan.SpawnEntity("WGContractBoard", new EntityCoordinates(ContractFlowTest.Largest(server, central), 4.5f, 4.5f));
             mob = entMan.SpawnEntity("MobHuman", new EntityCoordinates(ContractFlowTest.Largest(server, central), 2.5f, 2.5f));
             // The sector's field, on the map the stations stand on, as the round's sector has it: one anchor and its threshold.
             var field = entMan.EnsureComponent<WGLatticeFieldComponent>(map.MapUid);
             field.Anchors.Add(new Vector2(3000f, 0f));
             field.Strengths.Add(1f);
+            field.Anchors.Add(heliosAnchor);
+            field.Strengths.Add(-0.4f);
+            field.Anchors.Add(hiddenAnchor);
+            field.Strengths.Add(-0.3f);
+            field.Anchors.Add(openAnchor);
+            field.Strengths.Add(-0.3f);
             field.Thresholds.Add(0.05f);
             var minds = entMan.System<SharedMindSystem>();
             var mind = minds.CreateMind(pair.Player!.UserId, "Test Mapper");
@@ -136,15 +158,23 @@ public sealed class ContractMapTest
             // Read from the map the board's station stands on, not the station entity, which has none.
             var profile = server.ResolveDependency<IPrototypeManager>().Index<WGLatticeProfilePrototype>("WGDefault");
             Assert.That(state.Map.Bands, Has.Count.EqualTo(profile.Bands.Count), "The board's state has no Lattice bands.");
-            // The field the client traces the edges from, and the Coda's garbling.
-            Assert.That(state.Map.FieldAnchors, Is.EqualTo(new[] { new Vector2(3000f, 0f) }));
-            Assert.That(state.Map.FieldStrengths, Is.EqualTo(new[] { 1f }));
+            // The field the client traces the edges from, and the Coda's garbling. An outsider sees no hidden base's well.
+            Assert.That(state.Map.FieldAnchors, Is.EqualTo(new[] { new Vector2(3000f, 0f), openAnchor }));
+            Assert.That(state.Map.FieldStrengths, Is.EqualTo(new[] { 1f, -0.3f }));
+            var heliosAt = xforms.GetWorldPosition(ContractFlowTest.Largest(server, helios));
+            Assert.That(state.Map.Stations.Any(s => (s.Position - heliosAt).Length() < 20f), Is.False, "Helios was pinned for an outsider.");
             Assert.That(state.Map.Thresholds, Is.EqualTo(new[] { 0.05f }));
             Assert.That(state.Map.Reach, Is.EqualTo(profile.Reach));
             Assert.That(state.Map.Bands.Select(b => b.Garbled), Is.EqualTo(profile.Bands.Select(b => b.Garbled)));
             var shown = state.Offers.Where(o => pickets.Contains(o.Id)).ToList();
             Assert.That(shown, Has.Count.EqualTo(pickets.Count), "The posted pickets are not all on the board.");
             Assert.That(shown.All(o => o.Map?.Centre != null), Is.True, "An offered picket reached the board with no area.");
+
+            // A PDV member sees their own base and its well, but still not the unlisted one's.
+            entMan.EnsureComponent<CompanyComponent>(mob).CompanyName = "PDV";
+            var member = contracts.State(mob).Map!;
+            Assert.That(member.Stations.Any(s => (s.Position - heliosAt).Length() < 20f), Is.True, "Helios was not pinned for a PDV member.");
+            Assert.That(member.FieldAnchors, Is.EqualTo(new[] { new Vector2(3000f, 0f), heliosAnchor, openAnchor }));
         });
 
         await pair.CleanReturnAsync();

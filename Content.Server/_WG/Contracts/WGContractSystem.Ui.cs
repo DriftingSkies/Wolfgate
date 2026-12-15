@@ -241,7 +241,7 @@ public sealed partial class WGContractSystem
         }
         var state = new WGContractBoardState { CanHold = holder != null };
         homes ??= ContractorHomes();
-        state.Map = MapContext(homes);
+        state.Map = MapContextFor(homes, company);
         state.ShortHanded = ShortHandedNote(homes);
         state.SaleDay = SaleDayNote(homes);
         if (at is { } read && _station.GetOwningStation(read) is { } stationOf)
