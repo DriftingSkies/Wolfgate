@@ -79,19 +79,15 @@ public sealed partial class ContractsUiFragment : BoxContainer
     private readonly WGContractDetails _details;
     private readonly List<WGContractPdaRow> _rows = new();
     private readonly WGContractMapControl _map;
-    private readonly HashSet<string> _hiddenCareers = new();
     private List<WGContractCareerPrototype> _careers = new();
 
     private WGContractBoardState? _state;
     private WGContractBoardWindow.Tab _tab = WGContractBoardWindow.Tab.Offers;
     private int? _open;
     private int? _confirm;
-
-    /// <summary>Whether only work that needs no ship is shown.</summary>
-    private bool _onFoot;
     private int? _accepting;
     private TimeSpan _nextTick;
-    private bool _mapView;
+    private bool _mapView = WGContractFilters.PdaChart;
 
     /// <summary>The chart, for the preview command to point.</summary>
     public WGContractMapControl Map => _map;
@@ -156,7 +152,11 @@ public sealed partial class ContractsUiFragment : BoxContainer
         {
             VerticalAlignment = VAlignment.Center,
         };
-        _view.OnPicked += index => SetView(index == 0);
+        _view.OnPicked += index =>
+        {
+            WGContractFilters.PdaChart = index == 0;
+            SetView(index == 0);
+        };
         _view.Pick(_mapView ? 0 : 1);
         tabRow.AddChild(_view);
         tabBar.AddChild(tabRow);
@@ -329,10 +329,10 @@ public sealed partial class ContractsUiFragment : BoxContainer
         {
             ToolTip = Loc.GetString("wg-contract-rail-no-ship-tip"),
         };
-        onFoot.SetOn(_onFoot);
+        onFoot.SetOn(WGContractFilters.OnFoot);
         onFoot.OnPressed += _ =>
         {
-            _onFoot = !_onFoot;
+            WGContractFilters.OnFoot = !WGContractFilters.OnFoot;
             BuildCareers();
             Rebuild();
         };
@@ -340,12 +340,12 @@ public sealed partial class ContractsUiFragment : BoxContainer
         foreach (var career in _careers)
         {
             var chip = new WGContractChipToggle(Loc.GetString(career.Name), career.Color, 11);
-            chip.SetOn(!_hiddenCareers.Contains(career.ID));
+            chip.SetOn(!WGContractFilters.HiddenCareers.Contains(career.ID));
             var id = career.ID;
             chip.OnPressed += _ =>
             {
-                if (!_hiddenCareers.Remove(id))
-                    _hiddenCareers.Add(id);
+                if (!WGContractFilters.HiddenCareers.Remove(id))
+                    WGContractFilters.HiddenCareers.Add(id);
                 BuildCareers();
                 Rebuild();
             };
@@ -369,8 +369,8 @@ public sealed partial class ContractsUiFragment : BoxContainer
         return _tab switch
         {
             WGContractBoardWindow.Tab.Offers => _state.Offers
-                .Where(c => CareerOf(c) is not { } career || !_hiddenCareers.Contains(career.ID))
-                .Where(c => !_onFoot || c.OnFoot)
+                .Where(c => CareerOf(c) is not { } career || !WGContractFilters.HiddenCareers.Contains(career.ID))
+                .Where(c => !WGContractFilters.OnFoot || c.OnFoot)
                 .OrderBy(c => c.Locked != null)
                 .ThenBy(c => c.Tier)
                 .ThenByDescending(c => c.Reward)

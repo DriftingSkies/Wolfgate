@@ -28,16 +28,6 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         Favours,
     }
 
-    /// <summary>The groups the rail shows or hides.</summary>
-    private enum Group
-    {
-        Station,
-        Space,
-        Planet,
-        Story,
-        Goal,
-    }
-
     public event Action<int>? OnAccept;
     public event Action<int>? OnAbandon;
 
@@ -68,14 +58,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
     private readonly WGContractFavourList _favours;
     private readonly List<WGContractTableRow> _rows = new();
     private readonly WGContractMapControl _map;
-    private readonly HashSet<Group> _hiddenGroups = new();
-    private readonly HashSet<string> _hiddenBands = new();
-    private readonly HashSet<string> _hiddenCareers = new();
-    private readonly HashSet<int> _hiddenTiers = new();
     private List<WGContractCareerPrototype> _careers = new();
-
-    /// <summary>The one contractor whose work is shown, or null for every one.</summary>
-    private string? _contractor;
 
     /// <summary>What the rail was last built from, so a state that changes none of it leaves the rail alone.</summary>
     private string? _railShown;
@@ -85,9 +68,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
     private int? _selected;
     private int? _confirm;
     private TimeSpan _nextTick;
-    private bool _mapView = true;
-    private bool _canTake;
-    private bool _onFoot;
+    private bool _mapView = WGContractFilters.BoardChart;
 
     public WGContractBoardWindow()
     {
@@ -142,7 +123,12 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         {
             Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VAlignment.Center,
         };
-        _view.OnPicked += index => SetView(index == 0);
+        _view.OnPicked += index =>
+        {
+            WGContractFilters.BoardChart = index == 0;
+            SetView(index == 0);
+        };
+        _view.Pick(_mapView ? 0 : 1);
         tabs.AddChild(_view);
         // The name and chips drop out, name first, rather than widen the window.
         _character = WGContractTheme.Text(string.Empty, WGContractTheme.White, WGContractTheme.Sans(12, true));
@@ -312,17 +298,17 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         _listColumn.Visible = _tab == Tab.History || mappable && !_mapView;
     }
 
-    private static Group GroupOf(WGContractView contract)
+    private static WGContractGroup GroupOf(WGContractView contract)
     {
         if (contract.Goal != null)
-            return Group.Goal;
+            return WGContractGroup.Goal;
         if (contract.Story != null)
-            return Group.Story;
+            return WGContractGroup.Story;
         if (contract.Map?.World != null || contract.Site == WGContractSite.Planet)
-            return Group.Planet;
+            return WGContractGroup.Planet;
         if (contract.Map is { Centre: not null })
-            return Group.Space;
-        return Group.Station;
+            return WGContractGroup.Space;
+        return WGContractGroup.Station;
     }
 
     private List<WGContractView> Shown()
@@ -333,13 +319,13 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         return _tab switch
         {
             Tab.Offers => _state.Offers
-                .Where(c => !_hiddenGroups.Contains(GroupOf(c)))
-                .Where(c => c.Map?.Band is not { } band || !_hiddenBands.Contains(band))
-                .Where(c => CareerOf(c) is not { } career || !_hiddenCareers.Contains(career.ID))
-                .Where(c => !_hiddenTiers.Contains(TierOf(c)))
-                .Where(c => _contractor == null || c.Contractor == _contractor)
-                .Where(c => !_canTake || c.Locked == null)
-                .Where(c => !_onFoot || c.OnFoot)
+                .Where(c => !WGContractFilters.HiddenGroups.Contains(GroupOf(c)))
+                .Where(c => c.Map?.Band is not { } band || !WGContractFilters.HiddenBands.Contains(band))
+                .Where(c => CareerOf(c) is not { } career || !WGContractFilters.HiddenCareers.Contains(career.ID))
+                .Where(c => !WGContractFilters.HiddenTiers.Contains(TierOf(c)))
+                .Where(c => WGContractFilters.Contractor == null || c.Contractor == WGContractFilters.Contractor)
+                .Where(c => !WGContractFilters.CanTake || c.Locked == null)
+                .Where(c => !WGContractFilters.OnFoot || c.OnFoot)
                 .OrderBy(c => BandIndex(c))
                 .ThenBy(c => c.Locked != null)
                 .ThenBy(c => c.Tier)
@@ -435,8 +421,9 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         var signature = string.Join("|", _state.Offers.Select(c => $"{GroupOf(c)}:{CareerOf(c)?.ID}:{c.Map?.Band}:{c.Contractor}"))
                         + "#" + string.Join("|", _careers.Select(c => c.ID))
                         + "#" + string.Join("|", _state.Map?.Bands.Select(b => $"{b.Name}:{b.Inner}:{b.Cleared}") ?? Enumerable.Empty<string>())
-                        + "#" + string.Join(",", _hiddenGroups) + "#" + string.Join(",", _hiddenCareers) + "#" + string.Join(",", _hiddenBands)
-                        + "#" + string.Join(",", _hiddenTiers) + $"#{_contractor}#{_canTake}#{_onFoot}";
+                        + "#" + string.Join(",", WGContractFilters.HiddenGroups) + "#" + string.Join(",", WGContractFilters.HiddenCareers)
+                        + "#" + string.Join(",", WGContractFilters.HiddenBands) + "#" + string.Join(",", WGContractFilters.HiddenTiers)
+                        + $"#{WGContractFilters.Contractor}#{WGContractFilters.CanTake}#{WGContractFilters.OnFoot}";
         if (signature == _railShown)
             return;
 
@@ -445,20 +432,20 @@ public sealed partial class WGContractBoardWindow : FancyWindow
 
         _rail.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-rail-show"), size: 11));
         _rail.AddChild(new Control { MinHeight = 8 });
-        foreach (var group in Enum.GetValues<Group>())
+        foreach (var group in Enum.GetValues<WGContractGroup>())
         {
             var count = _state.Offers.Count(c => GroupOf(c) == group);
             // Sector goals are not posted yet; their row shows only when one is on the board.
-            if (group == Group.Goal && count == 0)
+            if (group == WGContractGroup.Goal && count == 0)
                 continue;
 
             var row = new WGContractToggleRow(Loc.GetString($"wg-contract-group-{group.ToString().ToLowerInvariant()}"), null,
                 count.ToString(CultureInfo.InvariantCulture), null, null);
-            row.SetOn(!_hiddenGroups.Contains(group));
+            row.SetOn(!WGContractFilters.HiddenGroups.Contains(group));
             row.OnPressed += _ =>
             {
-                if (!_hiddenGroups.Remove(group))
-                    _hiddenGroups.Add(group);
+                if (!WGContractFilters.HiddenGroups.Remove(group))
+                    WGContractFilters.HiddenGroups.Add(group);
                 Rebuild();
             };
             _rail.AddChild(row);
@@ -474,12 +461,12 @@ public sealed partial class WGContractBoardWindow : FancyWindow
                 var count = _state.Offers.Count(c => CareerOf(c) == career);
                 var row = new WGContractToggleRow(Loc.GetString(career.Name), null, count.ToString(CultureInfo.InvariantCulture),
                     WGContractTheme.Muted, career.Color);
-                row.SetOn(!_hiddenCareers.Contains(career.ID));
+                row.SetOn(!WGContractFilters.HiddenCareers.Contains(career.ID));
                 var id = career.ID;
                 row.OnPressed += _ =>
                 {
-                    if (!_hiddenCareers.Remove(id))
-                        _hiddenCareers.Add(id);
+                    if (!WGContractFilters.HiddenCareers.Remove(id))
+                        WGContractFilters.HiddenCareers.Add(id);
                     Rebuild();
                 };
                 _rail.AddChild(row);
@@ -506,12 +493,12 @@ public sealed partial class WGContractBoardWindow : FancyWindow
                     _ => (_state.Offers.Count(c => c.Map?.Band == band.Name).ToString(CultureInfo.InvariantCulture), WGContractTheme.Muted),
                 };
                 var row = new WGContractToggleRow(band.Name, reach, state, color, WGContractTheme.BandColor(i));
-                row.SetOn(!_hiddenBands.Contains(band.Name));
+                row.SetOn(!WGContractFilters.HiddenBands.Contains(band.Name));
                 var name = band.Name;
                 row.OnPressed += _ =>
                 {
-                    if (!_hiddenBands.Remove(name))
-                        _hiddenBands.Add(name);
+                    if (!WGContractFilters.HiddenBands.Remove(name))
+                        WGContractFilters.HiddenBands.Add(name);
                     Rebuild();
                 };
                 _rail.AddChild(row);
@@ -524,7 +511,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         var tiers = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
         for (var tier = 0; tier <= 5; tier++)
         {
-            var shown = !_hiddenTiers.Contains(tier);
+            var shown = !WGContractFilters.HiddenTiers.Contains(tier);
             var button = new ContainerButton { HorizontalExpand = true, MinHeight = 30 };
             var panel = new PanelContainer
             {
@@ -540,8 +527,8 @@ public sealed partial class WGContractBoardWindow : FancyWindow
             var which = tier;
             button.OnPressed += _ =>
             {
-                if (!_hiddenTiers.Remove(which))
-                    _hiddenTiers.Add(which);
+                if (!WGContractFilters.HiddenTiers.Remove(which))
+                    WGContractFilters.HiddenTiers.Add(which);
                 Rebuild();
             };
             tiers.AddChild(button);
@@ -550,8 +537,8 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         _rail.AddChild(tiers);
 
         var contractors = _state.Offers.Select(c => c.Contractor).Distinct().OrderBy(c => c).ToList();
-        if (_contractor != null && !contractors.Contains(_contractor))
-            contractors.Add(_contractor);
+        if (WGContractFilters.Contractor != null && !contractors.Contains(WGContractFilters.Contractor))
+            contractors.Add(WGContractFilters.Contractor);
 
         _rail.AddChild(new Control { MinHeight = 14 });
         _rail.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-rail-contractor"), size: 11));
@@ -563,28 +550,28 @@ public sealed partial class WGContractBoardWindow : FancyWindow
             picker.AddItem(contractors[i], i + 1);
         }
 
-        picker.SelectId(_contractor == null ? 0 : contractors.IndexOf(_contractor) + 1);
+        picker.SelectId(WGContractFilters.Contractor == null ? 0 : contractors.IndexOf(WGContractFilters.Contractor) + 1);
         picker.OnItemSelected += args =>
         {
-            _contractor = args.Id == 0 ? null : contractors[args.Id - 1];
+            WGContractFilters.Contractor = args.Id == 0 ? null : contractors[args.Id - 1];
             Rebuild();
         };
         _rail.AddChild(picker);
 
         _rail.AddChild(new Control { MinHeight = 14 });
-        var canTake = new WGContractSwitchRow(Loc.GetString("wg-contract-rail-can-take")) { On = _canTake };
+        var canTake = new WGContractSwitchRow(Loc.GetString("wg-contract-rail-can-take")) { On = WGContractFilters.CanTake };
         canTake.OnPressed += _ =>
         {
-            _canTake = !_canTake;
+            WGContractFilters.CanTake = !WGContractFilters.CanTake;
             Rebuild();
         };
         _rail.AddChild(canTake);
 
         _rail.AddChild(new Control { MinHeight = 6 });
-        var onFoot = new WGContractSwitchRow(Loc.GetString("wg-contract-rail-no-ship")) { On = _onFoot, ToolTip = Loc.GetString("wg-contract-rail-no-ship-tip") };
+        var onFoot = new WGContractSwitchRow(Loc.GetString("wg-contract-rail-no-ship")) { On = WGContractFilters.OnFoot, ToolTip = Loc.GetString("wg-contract-rail-no-ship-tip") };
         onFoot.OnPressed += _ =>
         {
-            _onFoot = !_onFoot;
+            WGContractFilters.OnFoot = !WGContractFilters.OnFoot;
             Rebuild();
         };
         _rail.AddChild(onFoot);

@@ -103,6 +103,8 @@ public sealed class WGContractMapPreviewCommand : LocalizedCommands
     private void OpenPda(bool shots, bool quit)
     {
         var window = new Robust.Client.UserInterface.CustomControls.DefaultWindow { Title = Loc.GetString("wg-contract-pda-title"), Resizable = false };
+        // The shots show every offer, whatever the session's filters were.
+        WGContractFilters.Reset();
         var fragment = new ContractsUiFragment();
         window.Contents.AddChild(new Robust.Client.UserInterface.Control { SetSize = PdaProgramSize, Children = { fragment } });
         window.OpenCentered();
@@ -175,6 +177,7 @@ public sealed class WGContractMapPreviewCommand : LocalizedCommands
 
     private void Open(bool shots, bool quit)
     {
+        WGContractFilters.Reset();
         var window = new WGContractBoardWindow();
         if (_small)
             window.SetSize = window.MinSize;
