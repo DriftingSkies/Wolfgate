@@ -220,10 +220,17 @@ namespace Content.Server.Preferences.Managers
                         && prefsData.Prefs is { } wgPrefs && wgPrefs.Characters.GetValueOrDefault(slot) == profile)
                     {
                         var previous = curPrefs.Characters[slot];
-                        // The deposit already committed independently of the rename.
-                        if (deposit != null && previous is HumanoidCharacterProfile oldSlot
-                            && profile is HumanoidCharacterProfile credited && credited.BankedGoo > oldSlot.BankedGoo)
-                            previous = oldSlot.WithBioAugments(oldSlot.BioAugments, credited.BankedGoo);
+                        // A chemical transfer, in or out, already committed independently of the rename: keep its balances.
+                        if (transfer != null && previous is HumanoidCharacterProfile oldSlot && profile is HumanoidCharacterProfile saved)
+                        {
+                            foreach (var chemical in Content.Shared._WG.BioAugments.WGBankedChemical.All)
+                            {
+                                if (chemical.Balance(saved) != chemical.Balance(oldSlot))
+                                    oldSlot = chemical.WithBalance(oldSlot, chemical.Balance(saved));
+                            }
+
+                            previous = oldSlot;
+                        }
 
                         var wgSlots = new Dictionary<int, ICharacterProfile>(wgPrefs.Characters) { [slot] = previous };
                         prefsData.Prefs = new PlayerPreferences(wgSlots, wgPrefs.SelectedCharacterIndex, wgPrefs.AdminOOCColor);
