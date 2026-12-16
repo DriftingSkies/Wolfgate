@@ -781,6 +781,7 @@ wg-contract-asf-planet-field-data-brief = Wildlife has moved into an abandoned A
 
 wg-contract-outpost-claim = Outpost I: stake the claim
 wg-contract-outpost-claim-brief = Collect two beacon kits at the board and set them down at the site. They deploy automatically. This six-stage build takes about two hours and needs at least two people. Each stage pays separately and unlocks the next job for your crew.
+wg-contract-ussp-outpost-claim-brief = { wg-contract-outpost-claim-brief } USSP citizens only.
 wg-contract-outpost-clearance = Outpost II: clear the ground
 wg-contract-outpost-clearance-brief = Clear the outpost site. Collapse every den and deal with the animals guarding them.
 wg-contract-outpost-power = Outpost III: power
