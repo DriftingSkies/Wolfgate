@@ -831,9 +831,14 @@ public sealed partial class WGContractSystem
                 args.PushMarkup(Loc.GetString("wg-contract-item-examine-site", ("id", contract.Id), ("title", Title(contract)),
                     ("site", site), ("world", world), ("holder", ShownName(contract.Character))));
             }
+            else if (Objective(contract) is WGContractErrand && contract.Pad is { } pad && contract.Destination is { } padStation)
+                args.PushMarkup(Loc.GetString("wg-contract-item-examine-errand", ("id", contract.Id), ("title", Title(contract)),
+                    ("place", PadPlace(pad, padStation)), ("holder", ShownName(contract.Character))));
             else
                 args.PushMarkup(Loc.GetString("wg-contract-item-examine", ("id", contract.Id), ("title", Title(contract)),
                     ("destination", StationName(contract.Destination)), ("holder", ShownName(contract.Character))));
+            if (FootBearing(contract, args.Examiner) is { } bearing)
+                args.PushMarkup(bearing);
             if (Objective(contract) is not WGContractSupply supply)
                 return;
 
@@ -903,7 +908,6 @@ public sealed partial class WGContractSystem
         switch (args.Resolution)
         {
             case WGEncounterResolution.Destroyed:
-                ClaimantsInterfered(contract, encounter);
                 Complete(contract);
                 break;
             case WGEncounterResolution.Expired:

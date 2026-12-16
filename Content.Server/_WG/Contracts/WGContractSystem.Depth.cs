@@ -7,6 +7,7 @@ using Content.Shared.Database;
 using Content.Shared.Mobs;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Network;
 using Robust.Shared.Random;
 
 namespace Content.Server._WG.Contracts;
@@ -20,11 +21,25 @@ public sealed partial class WGContractSystem
     /// <summary>Metres from the target at which the crew has found it, whatever the search circle says.</summary>
     private const float ClueFoundRange = 1500f;
 
+    /// <summary>Contracts a player signs after a complication fired on one of theirs before another can roll.</summary>
+    private const int TwistRest = 2;
+
+    /// <summary>How many more contracts each player signs before a complication can roll again.</summary>
+    private readonly Dictionary<NetUserId, int> _twistRest = new();
+
     /// <summary>Sets up what a contract carries once taken: rolls its complication, finds its rival's station and starts its search.</summary>
     private void StartDepth(WGContract contract)
     {
         var proto = _proto.Index(contract.Prototype);
-        for (var i = 0; i < proto.Twists.Count; i++)
+        // No complications back to back: a player who just had one gets a rest.
+        var resting = contract.User is { } signer && _twistRest.TryGetValue(signer, out var rest) && rest > 0;
+        if (resting && contract.User is { } rested)
+        {
+            if (--_twistRest[rested] <= 0)
+                _twistRest.Remove(rested);
+        }
+
+        for (var i = 0; i < proto.Twists.Count && !resting; i++)
         {
             if (!_random.Prob(Math.Clamp(proto.Twists[i].Chance, 0f, 1f)))
                 continue;
@@ -296,6 +311,8 @@ public sealed partial class WGContractSystem
         _dirty = true;
         if (contract.User is not { } user)
             return;
+
+        _twistRest[user] = TwistRest;
 
         Tell(new WGContractHolder(user, contract.Character), Loc.GetString(twist.Message, ("title", Title(contract)), ("percent", Percent(twist.Pay))));
         _adminLog.Add(LogType.Action, LogImpact.Low, $"Contract #{contract.Id} {contract.Prototype}: its complication {twist.GetType().Name} fired");

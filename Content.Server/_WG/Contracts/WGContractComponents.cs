@@ -23,6 +23,10 @@ public sealed partial class WGContractItemComponent : Component
     /// <summary>Set once it has counted towards its contract, so its removal does not fail it.</summary>
     [ViewVariables]
     public bool Delivered;
+
+    /// <summary>Set once its carrier was told to set it down on its errand's pad.</summary>
+    [ViewVariables]
+    public bool PadHinted;
 }
 
 /// <summary>An extraction beacon handed out with a planetside recovery: lifts its finds off their world for less pay.</summary>

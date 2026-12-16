@@ -540,7 +540,7 @@
   parent: WGContractFlightRecorder
   id: WGContractCavernRelicCore
   name: deep-vein relic core
-  description: A fist-sized core of something that grew in the rock. It is faintly warm and hums at a pitch you feel in your teeth.
+  description: A fist-sized core of something that grew in the rock. It's warm to the touch and hums faintly.
   components:
   - type: Sprite
     sprite: Objects/Specific/Xenoarchaeology/artifact_fragments.rsi
@@ -581,11 +581,48 @@
     layers:
     - state: icon_cargo
 
+# Practice targets for the range jobs: a few good hits bring one down, and it leaves no steel behind.
+- type: entity
+  parent: TargetSyndicate
+  id: WGContractRangeTargetSyndicate
+  name: practice target
+  description: A shooting target set up for a range qualification. A few good hits bring it down.
+  components:
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: entity
+  parent: TargetHuman
+  id: WGContractRangeTargetHuman
+  name: practice target
+  description: A shooting target set up for a gunnery drill. A few good hits bring it down.
+  components:
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
 # Where the boards nearby leave contract cargo; map one beside each board.
 - type: entity
   id: WGContractCargoPad
-  name: contract pickup pad
-  description: Cargo for contracts signed at nearby boards is left here.
+  name: contract pad
+  description: Cargo for contracts signed at the nearby board is left here, and errands on foot are set down on pads like it. Examine it to see which pad it is.
   placement:
     mode: SnapgridCenter
   components:
@@ -745,7 +782,7 @@
 - type: entity
   id: WGContractDataTerminal
   name: derelict data terminal
-  description: A terminal still holding data worth having. Stay close while it downloads, because something else wants it too.
+  description: A terminal still holding data worth having. Stay close while it downloads, and expect to be attacked.
   placement:
     mode: SnapgridCenter
   components:

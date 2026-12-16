@@ -5,17 +5,17 @@ wg-contract-bonus-no-deaths = No crew deaths: +{$percent}%
 wg-contract-bonus-intact = Every parcel arrives undamaged: +{$percent}%
 wg-contract-bonuses-met = "{$title}": bonuses met. {$list}.
 
-wg-contract-twist-fired = Something changed once you were under way. It pays {$percent}% more.
-wg-contract-twist-ambush-dropoff = "{$title}": ships were waiting at the drop-off. It is an ambush. Get the cargo aboard, and it pays {$percent}% more.
-wg-contract-twist-rival-crew = "{$title}": another crew has come for the same salvage, and they are armed. It pays {$percent}% more.
-wg-contract-twist-target-friends = "{$title}": the target was not alone, and its friends are coming in. It pays {$percent}% more.
-wg-contract-twist-trapped = "{$title}": someone rigged the wreck before you came aboard. Watch where you step. It pays {$percent}% more.
+wg-contract-twist-fired = There's been a complication. The job now pays {$percent}% more.
+wg-contract-twist-ambush-dropoff = "{$title}": ships were waiting at the drop-off. It's an ambush. Get the cargo aboard and the job pays {$percent}% more.
+wg-contract-twist-rival-crew = "{$title}": another crew has come for the same salvage, and they're armed. The job now pays {$percent}% more.
+wg-contract-twist-target-friends = "{$title}": the target has friends, and they're on their way. The job now pays {$percent}% more.
+wg-contract-twist-trapped = "{$title}": the wreck is booby-trapped. Watch your step. The job now pays {$percent}% more.
 
-wg-contract-rival-offer = {$buyer} at {$station} would pay {$percent}% more for it. Take it there instead, and the client loses {$cost} standing with you.
+wg-contract-rival-offer = {$buyer} at {$station} would pay {$percent}% more for it. Sell it there instead and you lose {$cost} standing with the client.
 wg-contract-rival-sold = Sold to {$buyer} at {$station} instead, for {$percent}% more.
 
-wg-contract-clues-offer = No waypoint at first. Sightings narrow the search as the clock runs.
-wg-contract-clues-active = Somewhere within {$km} km of the marked point. Sightings narrow it as the clock runs.
+wg-contract-clues-offer = No waypoint at first. New sightings narrow the search area as time passes.
+wg-contract-clues-active = Somewhere within {$km} km of the marked point. New sightings narrow it down as time passes.
 wg-contract-clue-sighting = "{$title}": a new sighting. The target is within {$km} km of the marked point.
 wg-contract-clue-pinned = "{$title}": the target is pinned down. Its waypoint is on your radar.
 

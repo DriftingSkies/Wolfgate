@@ -12,7 +12,7 @@ using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
-/// <summary>Stations with errand pads have two on clear floor, one far enough from the board.</summary>
+/// <summary>Stations with faction boards have two pads on clear floor, one far enough from each board for an errand. Central is a whole map, not a grid.</summary>
 [TestFixture]
 [TestOf(typeof(WGContractSystem))]
 public sealed class ContractPadsTest
@@ -22,6 +22,9 @@ public sealed class ContractPadsTest
         "/Maps/_Mono/POI/hokkaido.yml",
         "/Maps/_Mono/POI/tsfmc_industry.yml",
         "/Maps/_WG/Asf/lantern.yml",
+        "/Maps/_Mono/POI/tsfmchalcyon.yml",
+        "/Maps/_Mono/POI/pdvhelios.yml",
+        "/Maps/_Mono/POI/camelot.yml",
     };
 
     /// <summary>An errand's pad must be at least this far from the board it is taken at, as the errands themselves set.</summary>

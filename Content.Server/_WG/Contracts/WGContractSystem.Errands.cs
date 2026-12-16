@@ -1,11 +1,15 @@
 using System.Linq;
+using System.Numerics;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Shuttles.Components;
 using Content.Shared.Access.Components;
 using Content.Shared.Doors.Components;
+using Content.Shared.Examine;
 using Content.Shared.Physics;
+using Content.Shared.Popups;
 using Content.Shared._WG.Contracts;
 using Content.Shared.Shuttles.Components;
+using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
 
@@ -20,6 +24,34 @@ public sealed partial class WGContractSystem
         "wg-contract-direction-n", "wg-contract-direction-ne", "wg-contract-direction-e", "wg-contract-direction-se",
         "wg-contract-direction-s", "wg-contract-direction-sw", "wg-contract-direction-w", "wg-contract-direction-nw",
     ];
+
+    private void InitializeErrands()
+    {
+        SubscribeLocalEvent<WGContractDropComponent, ExaminedEvent>(OnPadExamined);
+    }
+
+    /// <summary>A pad names itself, and tells someone carrying an errand's cargo for it that this is the place.</summary>
+    private void OnPadExamined(Entity<WGContractDropComponent> ent, ref ExaminedEvent args)
+    {
+        if (_station.GetOwningStation(ent) is not { } station)
+            return;
+
+        using (args.PushGroup(nameof(WGContractDropComponent)))
+        {
+            args.PushMarkup(Loc.GetString("wg-contract-pad-examine", ("place", PadPlace(ent, station)), ("station", StationName(station))));
+            if (HolderOf(args.Examiner) is not { } holder)
+                return;
+
+            foreach (var contract in ActiveForCrew(holder.User))
+            {
+                if (contract.Pad != ent.Owner || Objective(contract) is not WGContractErrand)
+                    continue;
+
+                args.PushMarkup(Loc.GetString("wg-contract-pad-examine-yours", ("title", Title(contract))));
+                break;
+            }
+        }
+    }
 
     /// <summary>Rolls an errand, first flight or first landing; null if the objective is none of them.</summary>
     private bool? TryRollErrand(WGContract contract, WGContractPrototype template, EntityUid board)
@@ -71,6 +103,7 @@ public sealed partial class WGContractSystem
                 var pad = _random.Pick(pads);
                 contract.Pad = pad;
                 contract.Destination = station;
+                NamePads(station);
                 var place = PadPlace(pad, station);
                 for (var i = 0; i < contract.Count; i++)
                 {
@@ -107,14 +140,24 @@ public sealed partial class WGContractSystem
                 var at = _transform.GetMapCoordinates(pad);
                 foreach (var item in contract.Items)
                 {
-                    // Set down, not carried: a package in a hand or a bag is still on its way.
-                    if (TerminatingOrDeleted(item) || !TryComp<WGContractItemComponent>(item, out var comp) || comp.Delivered
-                        || _containers.IsEntityOrParentInContainer(item))
+                    if (TerminatingOrDeleted(item) || !TryComp<WGContractItemComponent>(item, out var comp) || comp.Delivered)
                         continue;
 
                     var spot = _transform.GetMapCoordinates(item);
                     if (spot.MapId != at.MapId || (spot.Position - at.Position).Length() > errand.Range)
                         continue;
+
+                    // Set down, not carried: a package in a hand or a bag is still on its way, so its carrier is told once.
+                    if (_containers.IsEntityOrParentInContainer(item))
+                    {
+                        if (!comp.PadHinted && _containers.TryGetOuterContainer(item, Transform(item), out var outer))
+                        {
+                            comp.PadHinted = true;
+                            _popup.PopupEntity(Loc.GetString("wg-contract-pad-set-down"), outer.Owner, outer.Owner, PopupType.Medium);
+                        }
+
+                        continue;
+                    }
 
                     comp.Delivered = true;
                     contract.Delivered++;
@@ -338,18 +381,128 @@ public sealed partial class WGContractSystem
         return pads;
     }
 
-    /// <summary>Where a pad stands, as a compass point from the middle of its station: "north-east".</summary>
+    /// <summary>
+    /// Where a pad stands, as a compass point from the middle of its grid on the grid's own axes, so it matches the map as
+    /// drawn: "north-east". Pads sharing a point are told apart as inner and outer, or numbered from the middle out.
+    /// </summary>
     private string PadPlace(EntityUid pad, EntityUid station)
     {
-        if (StationCentre(station) is not { } centre)
+        if (PadOffset(pad) is not { } offset)
             return Loc.GetString("wg-contract-direction-unknown");
 
-        var offset = _transform.GetWorldPosition(pad) - centre;
-        if (offset.LengthSquared() < 25f)
-            return Loc.GetString("wg-contract-direction-middle");
+        var point = CompassIndex(offset, out var middle);
+        var place = middle ? Loc.GetString("wg-contract-direction-middle") : Loc.GetString(Directions[point]);
+        var grid = Transform(pad).GridUid;
+        var twins = Pads(station)
+            .Where(other => Transform(other).GridUid == grid && PadOffset(other) is { } o && CompassIndex(o, out var m) == point && m == middle)
+            .OrderBy(other => PadOffset(other)!.Value.LengthSquared())
+            .ThenBy(other => other.Id)
+            .ToList();
+        if (twins.Count < 2)
+            return place;
 
+        var rank = twins.IndexOf(pad);
+        return twins.Count == 2
+            ? Loc.GetString(rank == 0 ? "wg-contract-pad-inner" : "wg-contract-pad-outer", ("place", place))
+            : Loc.GetString("wg-contract-pad-numbered", ("place", place), ("number", rank + 1));
+    }
+
+    /// <summary>A pad's offset from the middle of its grid, on the grid's own axes; null off a grid.</summary>
+    private Vector2? PadOffset(EntityUid pad)
+    {
+        var xform = Transform(pad);
+        if (xform.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var gridComp))
+            return null;
+
+        return Vector2.Transform(_transform.GetWorldPosition(xform), _transform.GetInvWorldMatrix(grid)) - gridComp.LocalAABB.Center;
+    }
+
+    /// <summary>Which of the eight compass points an offset points to, north being +Y; within 5 m it is the middle.</summary>
+    private static int CompassIndex(Vector2 offset, out bool middle)
+    {
+        middle = offset.LengthSquared() < 25f;
         var bearing = (Math.Atan2(offset.X, offset.Y) * 180 / Math.PI + 360) % 360;
-        return Loc.GetString(Directions[(int) Math.Round(bearing / 45) % 8]);
+        return (int) Math.Round(bearing / 45) % 8;
+    }
+
+    /// <summary>Names a station's pads by where they stand, so hovering over one says which it is.</summary>
+    private void NamePads(EntityUid station)
+    {
+        foreach (var pad in Pads(station))
+        {
+            var name = Loc.GetString("wg-contract-pad-name", ("place", PadPlace(pad, station)));
+            if (Name(pad) != name)
+                _meta.SetEntityName(pad, name);
+        }
+    }
+
+    /// <summary>
+    /// Which way a point lies from a body, "about 30 m north-east", on the axes of the grid the body stands on; null on
+    /// another map.
+    /// </summary>
+    private string? BearingFrom(EntityUid body, MapCoordinates target, bool fromBoard = false)
+    {
+        var xform = Transform(body);
+        var at = _transform.GetMapCoordinates(xform);
+        if (at.MapId != target.MapId)
+            return null;
+
+        var offset = target.Position - at.Position;
+        if (xform.GridUid is { } grid)
+        {
+            var inverse = _transform.GetInvWorldMatrix(grid);
+            offset = Vector2.Transform(target.Position, inverse) - Vector2.Transform(at.Position, inverse);
+        }
+
+        var metres = offset.Length();
+        var from = fromBoard ? "board" : "you";
+        if (metres < 2f)
+            return Loc.GetString("wg-contract-bearing-here", ("from", from));
+
+        return Loc.GetString("wg-contract-bearing", ("metres", (int) MathF.Round(metres)),
+            ("direction", Loc.GetString(Directions[CompassIndex(offset, out _)])), ("from", from));
+    }
+
+    /// <summary>For an errand or pest job under way: which way its pad, or its nearest pest, lies from a viewer.</summary>
+    private string? FootBearing(WGContract contract, EntityUid viewer)
+    {
+        if (contract.Status != WGContractStatus.Active)
+            return null;
+
+        switch (Objective(contract))
+        {
+            case WGContractErrand when contract.Pad is { } pad && !TerminatingOrDeleted(pad):
+                return BearingFrom(viewer, _transform.GetMapCoordinates(pad)) is { } toPad
+                    ? Loc.GetString("wg-contract-bearing-pad", ("bearing", toPad))
+                    : null;
+            case WGContractPests:
+            {
+                var at = _transform.GetMapCoordinates(viewer);
+                var nearest = PestsLeft(contract)
+                    .Select(pest => _transform.GetMapCoordinates(pest))
+                    .Where(spot => spot.MapId == at.MapId)
+                    .OrderBy(spot => (spot.Position - at.Position).LengthSquared())
+                    .FirstOrDefault();
+                return nearest.MapId == at.MapId && BearingFrom(viewer, nearest) is { } toPest
+                    ? Loc.GetString("wg-contract-bearing-pest", ("bearing", toPest))
+                    : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>What an errand's holder is told on signing: where the cargo is and which way the pad lies from it.</summary>
+    private string? ErrandStarted(WGContract contract)
+    {
+        if (Objective(contract) is not WGContractErrand || contract.Pad is not { } pad || contract.Destination is not { } station
+            || contract.Items.FirstOrDefault(item => !TerminatingOrDeleted(item)) is not { Valid: true } cargo)
+            return null;
+
+        var place = PadPlace(pad, station);
+        return BearingFrom(cargo, _transform.GetMapCoordinates(pad), fromBoard: true) is { } bearing
+            ? Loc.GetString("wg-contract-errand-started", ("place", place), ("bearing", bearing))
+            : null;
     }
 
     /// <summary>

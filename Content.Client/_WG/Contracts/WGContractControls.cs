@@ -143,10 +143,19 @@ public sealed class WGContractStandingList : BoxContainer
     }
 }
 
-/// <summary>The Favours tab: each contractor's call-ins, their costs and locks, and the word picker. Calling in takes a second press.</summary>
+/// <summary>
+/// The Favours tab: each contractor's call-ins, their costs and locks, and the word picker. Calling in takes a second press.
+/// Cards fold to their header; contractors with something usable come first, and the rest start folded.
+/// </summary>
 public sealed class WGContractFavourList : BoxContainer
 {
     private readonly int _columns;
+
+    /// <summary>Cards folded or opened by hand, by contractor id; kept for the session, across the board and the PDA.</summary>
+    private static readonly Dictionary<string, bool> Folded = new();
+
+    /// <summary>Whether locked call-ins are hidden; kept for the session.</summary>
+    private static bool _usableOnly;
 
     /// <summary>Who each card's picker names for a word, kept while the cards are rebuilt with each state.</summary>
     private readonly Dictionary<string, string> _picked = new();
@@ -185,7 +194,7 @@ public sealed class WGContractFavourList : BoxContainer
                             $"{s.Id}:{s.Contractor}:{s.Rank}:{s.Points}:{s.Favours}:{s.MaxFavours}:{s.Present}:{s.Color}:{string.Join(",", s.Words)}"))
                         + "#" + string.Join("|", state.CallIns.Select(c =>
                             $"{c.Id}:{c.Contractor}:{c.Name}:{c.Description}:{c.Favours}:{c.Standing}:{c.Locked}:{c.Used}:{c.PerShift}:{c.Rank}:{c.Thalers}"))
-                        + $"#{_armed}";
+                        + $"#{_armed}#{_usableOnly}#" + string.Join(",", Folded.Select(f => $"{f.Key}={f.Value}"));
         if (signature == _shown)
             return;
 
@@ -197,21 +206,69 @@ public sealed class WGContractFavourList : BoxContainer
             _names[entry.Id] = entry.Contractor;
         }
 
-        AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-contract-favours-help"), WGContractTheme.Soft, 13, margin: new Thickness(0, 0, 0, 16)));
-        var cards = state.Standing.Where(s => state.CallIns.Any(c => c.Contractor == s.Id) || s.Favours > 0 && s.Words.Count > 0).ToList();
+        AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-contract-favours-help"), WGContractTheme.Soft, 13, margin: new Thickness(0, 0, 0, 12)));
+        // Usable first, in the contractors' own order otherwise.
+        var cards = state.Standing.Where(s => state.CallIns.Any(c => c.Contractor == s.Id) || s.Favours > 0 && s.Words.Count > 0)
+            .OrderByDescending(s => Usable(s, state))
+            .ToList();
         if (cards.Count == 0)
         {
             AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-contract-favours-empty"), WGContractTheme.Faint, 13));
             return;
         }
 
+        var controls = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8, Margin = new Thickness(0, 0, 0, 12) };
+        var usable = new WGContractSwitchRow(Loc.GetString("wg-contract-favours-usable-only")) { On = _usableOnly, HorizontalExpand = true };
+        usable.OnPressed += _ =>
+        {
+            _usableOnly = !_usableOnly;
+            Rebuild();
+        };
+        controls.AddChild(usable);
+        var allFolded = cards.All(entry => IsFolded(entry, state));
+        var foldAll = new WGContractBigButton(false)
+        {
+            Title = Loc.GetString(allFolded ? "wg-contract-favours-open-all" : "wg-contract-favours-fold-all"),
+            MinWidth = 120,
+        };
+        foldAll.OnPressed += _ =>
+        {
+            foreach (var entry in cards)
+            {
+                Folded[entry.Id] = !allFolded;
+            }
+
+            Rebuild();
+        };
+        controls.AddChild(foldAll);
+        AddChild(controls);
+
         var grid = new WGContractColumns { Columns = _columns, Gap = 12, HorizontalExpand = true };
         foreach (var entry in cards)
         {
-            grid.AddChild(Card(entry, state.CallIns.Where(c => c.Contractor == entry.Id).ToList()));
+            grid.AddChild(Card(entry, state.CallIns.Where(c => c.Contractor == entry.Id).ToList(), IsFolded(entry, state)));
         }
 
         AddChild(grid);
+    }
+
+    /// <summary>Builds the cards again from the last state.</summary>
+    private void Rebuild()
+    {
+        if (_state != null)
+            Update(_state);
+    }
+
+    /// <summary>Whether a contractor offers anything that can be used now: an unlocked call-in, or a word to put in.</summary>
+    private static bool Usable(WGContractStandingView entry, WGContractBoardState state)
+    {
+        return state.CallIns.Any(c => c.Contractor == entry.Id && c.Locked == null) || entry.Favours > 0 && entry.Words.Count > 0;
+    }
+
+    /// <summary>Folded by hand, else folded only when nothing on it can be used now.</summary>
+    private static bool IsFolded(WGContractStandingView entry, WGContractBoardState state)
+    {
+        return Folded.TryGetValue(entry.Id, out var folded) ? folded : !Usable(entry, state);
     }
 
     /// <summary>A contractor's favours owed, as filled and empty pips under a heading.</summary>
@@ -227,11 +284,24 @@ public sealed class WGContractFavourList : BoxContainer
         return top;
     }
 
-    private Control Card(WGContractStandingView entry, List<WGContractCallInView> callIns)
+    private Control Card(WGContractStandingView entry, List<WGContractCallInView> callIns, bool folded)
     {
         var card = new WGContractCard(Color.FromHex("#14161c"), Color.FromHex("#0e1014"), WGContractTheme.Line);
         var body = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(14, 12) };
+        // The header folds and opens the card.
+        var header = new ContainerButton();
+        header.OnPressed += _ =>
+        {
+            Folded[entry.Id] = !folded;
+            Rebuild();
+        };
+        var headerBox = new BoxContainer { Orientation = LayoutOrientation.Vertical };
+        header.AddChild(headerBox);
         var top = new BoxContainer { Orientation = LayoutOrientation.Horizontal };
+        top.AddChild(new WGContractKeyIcon(WGContractKeyIcon.Kind.Chevron, WGContractTheme.Muted)
+        {
+            Ticked = !folded, MinSize = new Vector2(12, 12), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VAlignment.Center,
+        });
         top.AddChild(new WGContractKeyIcon(WGContractKeyIcon.Kind.Glow, entry.Color)
         {
             MinSize = new Vector2(8, 8), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VAlignment.Center,
@@ -240,19 +310,40 @@ public sealed class WGContractFavourList : BoxContainer
         name.HorizontalExpand = true;
         name.VerticalAlignment = VAlignment.Center;
         top.AddChild(name);
-        body.AddChild(top);
-        body.AddChild(new Label
+        var open = callIns.Count(c => c.Locked == null);
+        if (callIns.Count > 0)
+            top.AddChild(WGContractTheme.Text(Loc.GetString("wg-contract-favours-ready", ("open", open), ("count", callIns.Count)).ToUpperInvariant(),
+            open > 0 ? WGContractTheme.Teal : WGContractTheme.Faint, WGContractTheme.Mono(10)));
+        headerBox.AddChild(top);
+        headerBox.AddChild(new Label
         {
             Text = Loc.GetString("wg-contract-favours-standing", ("rank", entry.Rank), ("points", WGContractTheme.Number(entry.Points))).ToUpperInvariant(),
             FontOverride = WGContractTheme.Mono(10), FontColorOverride = entry.Points < 0 ? WGContractTheme.Bad : WGContractTheme.Muted,
             Margin = new Thickness(16, 4, 0, 0),
         });
+        body.AddChild(header);
         body.AddChild(Pips(entry, new Thickness(0, 10, 0, 4)));
+        if (folded)
+        {
+            card.AddChild(body);
+            return card;
+        }
 
+        var hidden = 0;
         foreach (var callIn in callIns)
         {
+            if (_usableOnly && callIn.Locked != null)
+            {
+                hidden++;
+                continue;
+            }
+
             body.AddChild(Row(callIn));
         }
+
+        if (hidden > 0)
+            body.AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-contract-favours-hidden", ("count", hidden)), WGContractTheme.Faint, 11,
+                margin: new Thickness(0, 10, 0, 0)));
 
         var targets = entry.Words.Where(_names.ContainsKey).ToList();
         if (entry.Favours > 0 && targets.Count > 0)
@@ -299,8 +390,7 @@ public sealed class WGContractFavourList : BoxContainer
             if (_armed != callIn.Id)
             {
                 _armed = callIn.Id;
-                if (_state != null)
-                    Update(_state);
+                Rebuild();
                 return;
             }
 
@@ -491,7 +581,7 @@ public sealed class WGContractStoryBanner : Control
         handle.DrawRect(new UIBox2(0, 0, box.Width, 3f * UIScale), _color);
         var font = WGContractTheme.Display(19);
         var at = new Vector2(16f * UIScale, box.Height - 12f * UIScale - font.GetLineHeight(UIScale));
-        WGContractTheme.DrawSpaced(handle, font, at + new Vector2(0f, 2f) * UIScale, _name, Color.Black.WithAlpha(0.85f), UIScale, 0.06f);
+        WGContractTheme.DrawSpaced(handle, font, at + new Vector2(0f, 2f) * UIScale, _name, Color.Black.WithAlpha(0.85f), UIScale, 0.06f, split: false);
         WGContractTheme.DrawSpaced(handle, font, at, _name, WGContractTheme.White, UIScale, 0.06f);
     }
 }

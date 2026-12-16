@@ -92,6 +92,7 @@ public sealed partial class WGContractSystem : EntitySystem
         InitializeCallIns();
         InitializeShops();
         InitializeSectorStories();
+        InitializeErrands();
         SubscribeLocalEvent<MobStateChangedEvent>(OnCrewDied);
     }
 
@@ -370,7 +371,9 @@ public sealed partial class WGContractSystem : EntitySystem
             $"{ToPrettyString(mob):player} accepted contract #{contract.Id} {contract.Prototype} for {contract.Reward}, deposit {contract.Deposit}, "
             + $"cargo at {(contract.Pickup is { } pickup ? ToPrettyString(pickup) : "none")}");
         Tell(holder, Loc.GetString("wg-contract-accepted", ("title", Title(contract)), ("deadline", (int) contract.Duration.TotalMinutes)));
-        if (contract.Pickup is { } cargo && contract.Items.Any(item => !HasComp<WGContractParcelComponent>(item)))
+        if (ErrandStarted(contract) is { } errand)
+            Tell(holder, errand);
+        else if (contract.Pickup is { } cargo && contract.Items.Any(item => !HasComp<WGContractParcelComponent>(item)))
             Tell(holder, Loc.GetString("wg-contract-accepted-cargo", ("station", StationName(cargo))));
         _dirty = true;
         return null;

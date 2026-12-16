@@ -853,10 +853,10 @@ public sealed partial class WGContractSystem
                 view.Objectives.Add(new WGContractObjectiveView(Loc.GetString("wg-contract-objective-construct",
                     ("count", contract.Count), ("done", contract.Delivered)), active && contract.Delivered >= contract.Count));
                 break;
-            case WGContractClear:
+            case WGContractClear clear:
                 view.Site = WGContractSite.Space;
                 view.Location = Loc.GetString("wg-contract-location-derelict", ("home", home), ("km", km), ("active", active));
-                view.Objectives.Add(new WGContractObjectiveView(Loc.GetString("wg-contract-objective-clear",
+                view.Objectives.Add(new WGContractObjectiveView(Loc.GetString(clear.Objective ?? "wg-contract-objective-clear",
                     ("done", contract.Targets.Count(Cleared)), ("count", contract.Count),
                     ("planet", Objective(contract).Planet != null)), false));
                 break;

@@ -197,6 +197,9 @@ public static class WGContractTheme
     /// <summary>A label in the board's lettering. <paramref name="clip"/> cuts it short to fit, for a label that expands to fill a row.</summary>
     public static Label Text(string text, Color color, Font font, bool clip = false)
     {
+        if (WGContractCoda.In(text))
+            return new WGContractCodaLabel(text) { FontColorOverride = color, FontOverride = font, ClipText = clip };
+
         return new Label { Text = text, FontColorOverride = color, FontOverride = font, ClipText = clip };
     }
 
@@ -212,6 +215,14 @@ public static class WGContractTheme
     /// <summary>Text that wraps to its container, in a font prototype at a size in pixels.</summary>
     public static RichTextLabel Wrapped(string text, Color color, int size = 12, string font = "Default", Thickness? margin = null)
     {
+        if (WGContractCoda.In(text))
+        {
+            return new WGContractCodaText($"[font=\"{font}\" size={Pt(size)}]", Robust.Shared.Utility.FormattedMessage.EscapeText(text), "[/font]", color)
+            {
+                Margin = margin ?? new Thickness(0),
+            };
+        }
+
         var label = new RichTextLabel { Margin = margin ?? new Thickness(0) };
         label.SetMessage(Robust.Shared.Utility.FormattedMessage.FromMarkupPermissive(
             $"[font=\"{font}\" size={Pt(size)}]{Robust.Shared.Utility.FormattedMessage.EscapeText(text)}[/font]"), Tags, color);
@@ -386,8 +397,20 @@ public static class WGContractTheme
         }
     }
 
-    /// <summary>Text with letter spacing as a share of the font size.</summary>
-    public static float DrawSpaced(DrawingHandleScreen handle, Font font, Vector2 topLeft, string text, Color color, float scale, float spacing)
+    /// <summary>
+    /// Text with letter spacing as a share of the font size, any mention of the Coda garbled. <paramref name="split"/> gives
+    /// those mentions their red and cyan copies; shadow and glow passes leave it off.
+    /// </summary>
+    public static float DrawSpaced(DrawingHandleScreen handle, Font font, Vector2 topLeft, string text, Color color, float scale, float spacing,
+        bool split = true)
+    {
+        return WGContractCoda.In(text)
+            ? WGContractCoda.DrawSpaced(handle, font, topLeft, text, color, scale, spacing, split)
+            : DrawSpacedRaw(handle, font, topLeft, text, color, scale, spacing);
+    }
+
+    /// <summary>Text with letter spacing as a share of the font size, exactly as given.</summary>
+    public static float DrawSpacedRaw(DrawingHandleScreen handle, Font font, Vector2 topLeft, string text, Color color, float scale, float spacing)
     {
         var extra = font.GetHeight(scale) * spacing;
         var baseline = new Vector2(topLeft.X, topLeft.Y + font.GetAscent(scale));
@@ -455,7 +478,7 @@ public sealed class WGContractLetters : Control
         {
             foreach (var offset in new[] { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(0, -1), new Vector2(0, 1) })
             {
-                WGContractTheme.DrawSpaced(handle, _font, offset * UIScale, _text, glow, UIScale, _spacing);
+                WGContractTheme.DrawSpaced(handle, _font, offset * UIScale, _text, glow, UIScale, _spacing, split: false);
             }
         }
 
@@ -684,6 +707,7 @@ public sealed class WGContractKeyIcon : Control
         Hex,
         Lock,
         Step,
+        Chevron,
     }
 
     private readonly Kind _kind;
@@ -808,6 +832,17 @@ public sealed class WGContractKeyIcon : Control
                 if (Number != null)
                     Centred(handle, Number, WGContractTheme.Display(10), WGContractTheme.White, middle);
                 break;
+            case Kind.Chevron:
+            {
+                // Pointing down while open (ticked), right while folded.
+                var r = radius * 0.55f;
+                var (a, tip, b) = Ticked
+                    ? (middle + new Vector2(-r, -r * 0.5f), middle + new Vector2(0f, r * 0.5f), middle + new Vector2(r, -r * 0.5f))
+                    : (middle + new Vector2(-r * 0.5f, -r), middle + new Vector2(r * 0.5f, 0f), middle + new Vector2(-r * 0.5f, r));
+                Thick(handle, a, tip, _color, 1.5f * UIScale);
+                Thick(handle, tip, b, _color, 1.5f * UIScale);
+                break;
+            }
         }
     }
 

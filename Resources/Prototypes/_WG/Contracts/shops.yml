@@ -122,7 +122,7 @@
   parent: WGContractChitBase
   id: WGContractNoteDeposit
   name: deposit box voucher
-  description: Good for up to 1,000,000 thalers off one safety deposit box, at any station that rents them. Hold it when you rent.
+  description: Up to 1,000,000 thalers off one safety deposit box at any station that rents them. Hold it when you rent.
   components:
   - type: Sprite
     layers:
@@ -140,7 +140,7 @@
   parent: WGContractChitBase
   id: WGContractNoteDrydock
   name: drydock credit note
-  description: Good for up to 15,000 thalers of drift cleaning, repairs or refits at any drydock that takes credits. Hold it when you pay.
+  description: Covers up to 15,000 thalers of drift cleaning, repairs or refits at any drydock that takes credits. Hold it when you pay.
   components:
   - type: Sprite
     layers:
@@ -158,7 +158,7 @@
   parent: WGContractChitBase
   id: WGContractNoteCounter
   name: counter credit note
-  description: Good for up to 5,000 thalers at any trader's counter, refuelling included. Hold it when you pay.
+  description: Covers up to 5,000 thalers at any trader's counter, refuelling included. Hold it when you pay.
   components:
   - type: Sprite
     layers:
@@ -201,7 +201,7 @@
   parent: ClothingNeckBronzeheart
   id: WGContractCommendation
   name: commendation ribbon
-  description: Awarded for long and good service.
+  description: Awarded for long service.
   components:
   - type: StaticPrice
     price: 0
@@ -211,7 +211,7 @@
   parent: BaseItem
   id: WGContractRecallBeacon
   name: recall beacon
-  description: A contractor's recall beacon. Set it off in your hand and hold on to it. Fifteen seconds later, it brings you to their station. Use it again to call it off.
+  description: A contractor's recall beacon. Use it in your hand and keep hold of it. After 15 seconds it takes you to their station. Use it again to cancel.
   components:
   - type: Sprite
     sprite: Objects/Tools/thief_beacon.rsi

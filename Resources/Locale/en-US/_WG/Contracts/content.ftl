@@ -3,7 +3,7 @@
 wg-contractor-cael-port = Caelestinus Port Authority
 wg-contractor-cael-port-desc = Moves the sector's mail and freight out of Caelestinus Central and pays on time.
 wg-contractor-cael-marshals = Caelestinus Marshals
-wg-contractor-cael-marshals-desc = Keeps the lanes around Central clear of the people who make them dangerous.
+wg-contractor-cael-marshals-desc = Keeps the lanes around Central clear of raiders, smugglers and bail jumpers.
 wg-contractor-mmc = Mieyo Manufacturing Concern
 wg-contractor-mmc-desc = MMC Hokkaido buys ore by the crate and pays crews to keep claim jumpers away.
 wg-contractor-sevastopol = Sevastopol Data Storage
@@ -15,7 +15,7 @@ wg-contractor-halcyon-desc = Supplies the Marine Corps aboard the Halcyon and pa
 wg-contractor-camelot = Camelot Harbourmaster
 wg-contractor-camelot-desc = Keeps distant Freeport Camelot fed, fuelled and trading.
 wg-contractor-anomalous-lab = Anomalous Lab Directorate
-wg-contractor-anomalous-lab-desc = An independent research station that pays well for anything strange, intact and delivered.
+wg-contractor-anomalous-lab-desc = An independent research station that pays well for anything strange, as long as it arrives intact.
 
 ## Bounty targets
 
@@ -41,7 +41,7 @@ wg-contract-cael-parcel-run-brief = {$count ->
 }
 
 wg-contract-cael-priority-mail = Priority mail for {$destination}
-wg-contract-cael-priority-mail-brief = {$count} priority parcels for {$destination}, {$km} km out. The clock is short and the addressees are impatient. A quick shuttle is worth more than a big one here.
+wg-contract-cael-priority-mail-brief = {$count} priority parcels for {$destination}, {$km} km out. The deadline is tight, so a fast shuttle beats a big one.
 
 wg-contract-cael-fragile = Fragile goods to {$destination}
 wg-contract-cael-fragile-brief = {$count ->
@@ -53,10 +53,10 @@ wg-contract-cael-fragile-brief = {$count ->
 }
 
 wg-contract-cael-general-freight = General freight to {$destination}
-wg-contract-cael-general-freight-brief = {$count} crates of general stores for {$destination}, {$km} km out. Load them at the board, fly them over and drag them aboard. You will need a hold or a lot of patience.
+wg-contract-cael-general-freight-brief = {$count} crates of general stores for {$destination}, {$km} km out. Load them at the board, fly them over and drag them aboard. You'll need a hold or a lot of patience.
 
 wg-contract-cael-inbound-freight = Freight pickup at {$origin}
-wg-contract-cael-inbound-freight-brief = {$count} crates of machine parts are sitting at {$origin} with Central's name on them. Collect them there and bring them home to Caelestinus Central. You will need a hold.
+wg-contract-cael-inbound-freight-brief = {$count} crates of machine parts are waiting at {$origin} for Central. Collect them there and bring them back to Caelestinus Central. You'll need a hold.
 
 wg-contract-cael-bulk-freight = Bulk freight to {$destination}
 wg-contract-cael-bulk-freight-brief = {$count} crates of heavy equipment for {$destination}, {$km} km out. This is work for a real freighter. A light shuttle will crawl. A deposit is held against the cargo.
@@ -85,7 +85,7 @@ wg-contract-marshal-gunship = Raider gunship near {$home}
 wg-contract-marshal-gunship-brief = A Reaver gunship with a boarding crew is holding a lane about {$km} km out from {$home}. This needs an armed ship with a crew aboard. The Marshals take a deposit so they know you mean it.
 
 wg-contract-marshal-warlord = Warlord sighted near {$home}
-wg-contract-marshal-warlord-brief = {$target} is sitting about {$km} km out from {$home} in a heavy warship with a veteran crew. Only take this with a warship and a crew to match. Whatever is left of the hull is yours to claim.
+wg-contract-marshal-warlord-brief = {$target} is sitting about {$km} km out from {$home} in a heavy warship with a veteran crew. Only take this with a warship and a crew to match. Anything left of the hull is yours to claim.
 
 wg-contract-marshal-evidence = Evidence recovery
 wg-contract-marshal-evidence-brief = A smuggler's hulk has turned up about {$km} km out from {$home}. Its cargo manifest is evidence in a case the Marshals would like to close. Find it aboard the wreck and bring it to the board. The wreck may not be empty.
@@ -114,13 +114,13 @@ wg-contract-mmc-refined = Refined stock for Hokkaido
 wg-contract-mmc-refined-brief = MMC's fabricators want finished stock: {$goods}. Smelt it, buy it or print it. Fill the manifest parcel and carry it aboard Hokkaido.
 
 wg-contract-mmc-machine-parts = Machine parts for Hokkaido
-wg-contract-mmc-machine-parts-brief = {$count} crates of drill and conveyor parts are waiting at the board for Hokkaido, {$km} km out. You will need a hold.
+wg-contract-mmc-machine-parts-brief = {$count} crates of drill and conveyor parts are waiting at the board for Hokkaido, {$km} km out. You'll need a hold.
 
 wg-contract-mmc-claim-jumpers = Claim jumpers near Hokkaido
 wg-contract-mmc-claim-jumpers-brief = {$target} have parked a gun-fitted hull on an MMC claim about {$km} km from Hokkaido, and they warn off anyone who comes near. Remove them. A lightly armed civilian ship can manage it if it keeps moving.
 
 wg-contract-mmc-survey-recorder = Lost survey craft
-wg-contract-mmc-survey-recorder-brief = An MMC survey craft went quiet about {$km} km out from Hokkaido. Recover the flight recorder from its wreck and bring it to Hokkaido.
+wg-contract-mmc-survey-recorder-brief = MMC lost contact with a survey craft about {$km} km out from Hokkaido. Recover the flight recorder from its wreck and bring it to Hokkaido.
 
 ## Sevastopol Data Storage
 
@@ -140,7 +140,7 @@ wg-contract-sev-secure-transfer = Secure transfer to {$destination}
 wg-contract-sev-secure-transfer-brief = {$count} encrypted cases from Sevastopol to {$destination}, on a tight clock. The deposit covers what the data is worth to the wrong people. Don't stop for anything.
 
 wg-contract-sev-server-racks = Server racks for Sevastopol
-wg-contract-sev-server-racks-brief = {$count} crates of rack hardware are waiting at the board for Sevastopol, {$km} km out. You will need a hold.
+wg-contract-sev-server-racks-brief = {$count} crates of rack hardware are waiting at the board for Sevastopol, {$km} km out. You'll need a hold.
 
 wg-contract-sev-hardware = Hardware for Sevastopol
 wg-contract-sev-hardware-brief = Sevastopol's technicians need {$goods}. Fill the manifest parcel from the board and carry it aboard Sevastopol.
@@ -166,7 +166,7 @@ wg-contract-sb-settler-mail-brief = {$count ->
 } waiting aboard the Stellar Blessing for {$destination}. The post travels by hand, so any shuttle will do.
 
 wg-contract-sb-inbound-supplies = Supplies for the colony
-wg-contract-sb-inbound-supplies-brief = {$count} crates of colony stores are waiting at the board. Haul them over to the Stellar Blessing. It is close, but the crates need a hold or a long drag.
+wg-contract-sb-inbound-supplies-brief = {$count} crates of colony stores are waiting at the board. Haul them over to the Stellar Blessing. It's close, but the crates need a hold or a long drag.
 
 wg-contract-sb-medical-relief = Medical relief from {$origin}
 wg-contract-sb-medical-relief-brief = {$origin} has set aside {$count} crates of medical supplies for the colony. Collect them there and bring them to the Stellar Blessing.
@@ -180,7 +180,7 @@ wg-contract-sb-lost-shuttle-brief = A colonists' shuttle went missing about {$km
 ## TSFMC Logistics Command
 
 wg-contract-tsf-munitions = Munitions run to the Halcyon
-wg-contract-tsf-munitions-brief = {$count} crates of munitions for the Halcyon, {$km} km out. They are heavy and make you a target. A deposit is held against the load.
+wg-contract-tsf-munitions-brief = {$count} crates of munitions for the Halcyon, {$km} km out. They're heavy, and they make you a target. A deposit is held against the load.
 
 wg-contract-tsf-reactor-parts = Reactor parts for the Halcyon
 wg-contract-tsf-reactor-parts-brief = {$count} crates of reactor components for the Halcyon's engineers. Each crate is bulk cargo, so bring a freighter with a strong drive and a crew to load it.
@@ -189,7 +189,7 @@ wg-contract-tsf-dispatches = Sealed dispatches to {$destination}
 wg-contract-tsf-dispatches-brief = {$count ->
     [one] A sealed dispatch
    *[other] {$count} sealed dispatches
-} from the Halcyon for {$destination}. The clock is short. Collect {$count ->
+} from the Halcyon for {$destination}. The deadline is tight. Collect {$count ->
     [one] it
    *[other] them
 } aboard the Halcyon and carry {$count ->
@@ -204,7 +204,7 @@ wg-contract-tsf-armour-stock = Armour stock for the Halcyon
 wg-contract-tsf-armour-stock-brief = The Halcyon's fabricators want {$goods} for plating and munitions. Fill the manifest parcel and carry it aboard the Halcyon.
 
 wg-contract-tsf-raiders = Pirate sweep
-wg-contract-tsf-raiders-brief = Two raiders are preying on traffic about {$km} km from the Halcyon. The Corps would rather pay a contractor than divert a patrol. Destroy both.
+wg-contract-tsf-raiders-brief = Two raiders are attacking traffic about {$km} km from the Halcyon. The Corps would rather pay a contractor than divert a patrol. Destroy both.
 
 wg-contract-tsf-gunship = Gunship interdiction
 wg-contract-tsf-gunship-brief = A Reaver gunship with a boarding crew is about {$km} km out from the Halcyon. Take this only in an armed ship with a crew aboard. Destroy it.
@@ -250,10 +250,10 @@ wg-contract-lab-samples-brief = {$count ->
 } from the Anomalous Lab for {$destination}. Collect the cargo at the Lab and carry it by hand. {$count ->
     [one] It hums.
    *[other] They hum.
-} That is normal.
+} That's normal.
 
 wg-contract-lab-instruments = Instruments for the Lab
-wg-contract-lab-instruments-brief = {$count} crates of instruments and reagents are waiting at the board for the Anomalous Lab, {$km} km out. You will need a hold.
+wg-contract-lab-instruments-brief = {$count} crates of instruments and reagents are waiting at the board for the Anomalous Lab, {$km} km out. You'll need a hold.
 
 wg-contract-lab-cores = Anomaly cores wanted
 wg-contract-lab-cores-brief = The Lab wants {$goods}, of any kind, as long as they are intact. Fill the manifest parcel from the board and carry it aboard the Anomalous Lab.
@@ -268,7 +268,7 @@ wg-contract-lab-exotic-ore = Exotic ore for the Lab
 wg-contract-lab-exotic-ore-brief = The Lab is paying for {$goods}. The far belts are the place to look. Fill the manifest parcel and carry it aboard the Anomalous Lab.
 
 wg-contract-lab-anomaly-sample = Anomalous wreck
-wg-contract-lab-anomaly-sample-brief = Something in a wreck about {$km} km from the Lab is giving off readings it should not. Recover the sample canister and bring it to the Lab. Handle it with care.
+wg-contract-lab-anomaly-sample-brief = A wreck about {$km} km from the Lab is giving off readings the Lab can't explain. Recover the sample canister aboard and bring it to the Lab. Handle it with care.
 
 ## Escort runs
 
@@ -280,7 +280,7 @@ wg-contract-cael-escort-trader = Shepherd a trader to {$destination}
 wg-contract-cael-escort-trader-brief = A nervous independent trader won't fly to {$destination} ({$km} km) alone. Meet {$target} at the rendezvous near {$home} and stay with it until it docks. Nobody is known to be after it, so any ship will do.
 
 wg-contract-cael-escort-freighter = Freighter escort to {$destination}
-wg-contract-cael-escort-freighter-brief = {$target} is carrying Port Authority freight to {$destination}, {$km} km out, and a raider has been seen on that lane. Meet it at the rendezvous and see it safely there. It will wait for you. A light gunboat can handle this.
+wg-contract-cael-escort-freighter-brief = {$target} is carrying Port Authority freight to {$destination}, {$km} km out, and a raider has been seen on that lane. Meet it at the rendezvous and escort it there. It will wait for you. A light gunboat can handle this.
 
 wg-contract-cael-escort-convoy = Convoy escort to {$destination}
 wg-contract-cael-escort-convoy-brief = A heavy freighter bound for {$destination} has drawn a two-ship raid: one raider early and a gunship later. Bring a crew and something with real guns. The freighter must arrive.
@@ -292,7 +292,7 @@ wg-contract-camelot-escort-trader = Freeport trader escort to {$destination}
 wg-contract-camelot-escort-trader-brief = A Camelot trader is making the long run to {$destination} ({$km} km) with a raider on its tail. Meet it near the freeport and bring it in.
 
 wg-contract-tsf-escort-supply = Corps supply convoy to {$destination}
-wg-contract-tsf-escort-supply-brief = A Marine Corps supply freighter is bound for {$destination}, and two raiders are after it. The Corps would rather pay you than pull a patrol. Bring a crewed gunship.
+wg-contract-tsf-escort-supply-brief = A Marine Corps supply freighter is bound for {$destination}, and two raiders are after it. Bring a crewed gunship.
 
 ## Faction boards
 
@@ -316,7 +316,7 @@ wg-contract-tsf-faction-colony-run = Navy stores to the colony
 wg-contract-tsf-faction-colony-run-brief = {$count} crates of Navy stores are waiting aboard the Halcyon for the Stellar Blessing colony. Collect them there and haul them over. UN personnel and civilians only. Paid in thalers and UN military credits.
 
 wg-contract-tsf-faction-convoy = UN convoy escort
-wg-contract-tsf-faction-convoy-brief = A UN freighter is bound for {$destination}, and a raider is waiting for it. Meet it near the Halcyon and see it safely there. UN personnel and civilians only. Paid in thalers and UN military credits.
+wg-contract-tsf-faction-convoy-brief = A UN freighter is bound for {$destination}, and a raider is waiting for it. Meet it near the Halcyon and escort it there. UN personnel and civilians only. Paid in thalers and UN military credits.
 
 wg-contract-tsf-faction-recorder = Lost patrol recorder
 wg-contract-tsf-faction-recorder-brief = A UN patrol craft went down about {$km} km from the Halcyon. Bring its flight recorder back before the Dynasty finds it. UN personnel and civilians only. Paid in thalers and UN military credits.
@@ -328,7 +328,7 @@ wg-contract-ussp-faction-reactor = Reactor fuel for the freeport
 wg-contract-ussp-faction-reactor-brief = Camelot's reactors run on what its citizens bring, and they need {$goods}. Fill the manifest parcel and carry it aboard Camelot. For USSP citizens only. The UN won't like it.
 
 wg-contract-ussp-faction-defence = Defend the freeport lanes
-wg-contract-ussp-faction-defence-brief = Two raiders are preying on ships making for Camelot, about {$km} km out. Destroy both. The Commissariat pays its own well. For USSP citizens only.
+wg-contract-ussp-faction-defence-brief = Two raiders are attacking ships bound for Camelot, about {$km} km out. Destroy both. The Commissariat pays its own well. For USSP citizens only.
 
 wg-contract-ussp-faction-smugglers = Smuggler undercutting the freeport
 wg-contract-ussp-faction-smugglers-brief = {$target} is undercutting the freeport's traders. Destroy the ship. For USSP citizens only.
@@ -381,7 +381,7 @@ wg-contract-lab-survey-brief = Survey drones picked up {$count ->
 wg-contract-lab-infested-hulk = Infested hulk survey
 wg-contract-lab-infested-hulk-brief = A hulk about {$km} km from the Lab has gone over to flesh, and {$count} anomalies are feeding whatever crawls around in there. Bring a crew, cut through the infestation and scan every anomaly aboard before one goes critical.
 wg-contract-lab-xeno-nest = Xeno nest survey
-wg-contract-lab-xeno-nest-brief = The Directorate has found a xeno nest grown around {$count} anomalies, about {$km} km from the Lab. It wants readings from every one of them, and the nest will not make that easy. Bring an armed crew of three or more.
+wg-contract-lab-xeno-nest-brief = The Directorate has found a xeno nest grown around {$count} anomalies, about {$km} km from the Lab. It wants readings from every one of them, and the nest won't make that easy. Bring an armed crew of three or more.
 wg-contract-lab-live-egg = Live xeno egg
 wg-contract-lab-live-egg-brief = The Directorate wants a live xenonid egg from Aerumna's hive. Print a stasis case at an autolathe and seal a dormant egg inside. Keep its cell charged all the way to the Lab, because if the power fails, the egg hatches.
 wg-contract-sev-signal-survey = Signal source survey
@@ -401,7 +401,7 @@ wg-contract-sb-scrap-hull-brief = The colony's recyclers can turn a wreck into h
 wg-contract-mmc-hauler-hull = Recover a lost ore hauler
 wg-contract-mmc-hauler-hull-brief = One of MMC's haulers lost power about {$km} km from Hokkaido, and its crew got out. MMC wants the hull back for a refit. Tow it to Hokkaido intact. You must carry a coil of rope and a tether installer to sign this contract.
 wg-contract-camelot-prize-hull = Prize hull for Camelot
-wg-contract-camelot-prize-hull-brief = The Harbourmaster has a buyer for a hull drifting about {$km} km from Camelot, if someone can bring it in. Something has taken root aboard. Bring a crew, clear out whatever is aboard and tow the hull into the harbour. You must carry a coil of rope and a tether installer to sign this contract.
+wg-contract-camelot-prize-hull-brief = The Harbourmaster has a buyer for a hull drifting about {$km} km from Camelot, if someone can bring it in. It's infested. Bring a crew, clear it out and tow the hull into the harbour. You must carry a coil of rope and a tether installer to sign this contract.
 
 ## Who each contractor works for, shown with every contract.
 
@@ -468,15 +468,15 @@ wg-contract-tsf-faction-hull-brief = Naval Requisitions has found a wrecked wars
 ## Contracts on the new objectives.
 
 wg-contract-cael-mail-sweep = Mail sweep
-wg-contract-cael-mail-sweep-brief = A sack of mail is bound for {$count} stations around the sector. Each parcel is addressed to its own station, so walk each one aboard where it belongs. The whole run is about {$km} km.
+wg-contract-cael-mail-sweep-brief = A sack of mail is bound for {$count} stations around the sector. Each parcel only counts at the station it's addressed to. The whole run is about {$km} km.
 wg-contract-cael-lane-survey = Lane survey
-wg-contract-cael-lane-survey-brief = The Port Authority is re-charting the approach lanes. Fly within range of {$count} survey points out from Central, and the readings log themselves. Any ship will do.
+wg-contract-cael-lane-survey-brief = The Port Authority is re-charting the approach lanes. Fly within range of {$count} survey points out from Central to log them. Any ship will do.
 wg-contract-cael-beacon = Relight a nav beacon
-wg-contract-cael-beacon-brief = A navigation beacon on a derelict about {$km} km from Central has gone dark. Weld it whole and fit a fresh power cell. Once it is broadcasting, the derelict jumps away on its own.
+wg-contract-cael-beacon-brief = A navigation beacon on a derelict about {$km} km from Central is down. Weld it back together and fit a fresh power cell. Once it is broadcasting, the derelict jumps away on its own.
 wg-contract-marshals-carp-nests = Carp nest clearing
 wg-contract-marshals-carp-nests-brief = Carp are nesting in a wreck about {$km} km from Central, and the nests keep spawning more. Destroy every nest aboard. Expect company.
 wg-contract-marshals-inspection = Customs inspection
-wg-contract-marshals-inspection-brief = A ship flagged for smuggling has stopped dead about {$km} km from Central. Board it, find the crate with the doctored manifest and inspect it. Its crew will not welcome you.
+wg-contract-marshals-inspection-brief = A ship flagged for smuggling has stopped dead about {$km} km from Central. Board it, find the crate with the doctored manifest and inspect it. Its crew won't welcome you.
 wg-contract-marshals-lieutenant = Reaver lieutenant
 wg-contract-marshals-lieutenant-brief = A Reaver lieutenant and their wingman are running raids about {$km} km from Central. Take them down. The Marshals expect the lieutenant's logs to point to whoever gives the orders.
 wg-contract-marshals-warlord-chain = The lieutenant's warlord
@@ -488,7 +488,7 @@ wg-contract-lab-gravity-readings-brief = The Directorate wants gravity readings 
 wg-contract-lab-twin-survey = Twin derelict survey
 wg-contract-lab-twin-survey-brief = Two derelicts drifting side by side about {$km} km from the Lab share {$count} anomalies between them. Scan every one before any of them collapse. Bring a crew.
 wg-contract-sev-archive-pull = Archive pull
-wg-contract-sev-archive-pull-brief = A derelict about {$km} km out still holds an intact archive. Stand by its terminal while it downloads, because the download only runs with someone beside it. Whatever lives aboard will come for you in waves.
+wg-contract-sev-archive-pull-brief = A derelict about {$km} km out still holds an intact archive. Stand by its terminal while it downloads, because the download only runs with someone beside it. Hostiles aboard will come at you in waves.
 wg-contract-sev-deep-archive = Deep archive recovery
 wg-contract-sev-deep-archive-brief = A derelict about {$km} km out holds a long download, and the xenos nesting aboard will attack while it runs. Hold the terminal as a crew until the archive is copied.
 wg-contract-sev-debris-charting = Debris charting
@@ -496,7 +496,7 @@ wg-contract-sev-debris-charting-brief = Sevastopol is charting debris fields for
 wg-contract-sb-carp-nests = Carp nests near the colony
 wg-contract-sb-carp-nests-brief = Carp keep coming at the colony's shuttles from a wreck about {$km} km out. Destroy every nest aboard it.
 wg-contract-halcyon-beacon = Restore a patrol beacon
-wg-contract-halcyon-beacon-brief = One of the Marine Corps' patrol beacons is down, on a derelict about {$km} km from the Halcyon. Weld it whole and fit a power cell. The derelict jumps away once the beacon is broadcasting.
+wg-contract-halcyon-beacon-brief = One of the Marine Corps' patrol beacons is down, on a derelict about {$km} km from the Halcyon. Weld it back together and fit a power cell. The derelict jumps away once the beacon is broadcasting.
 wg-contract-halcyon-fleet-salvage = Fleet salvage operation
 wg-contract-halcyon-fleet-salvage-brief = A battle wreck about {$km} km from the Halcyon needs a full salvage crew. Scan its {$count} anomalies, bring its flight recorder to the Halcyon and tow the hull home. You must carry a coil of rope and a tether installer to sign this contract.
 
@@ -507,9 +507,9 @@ wg-contract-ussp-faction-mail-brief = {$count} parcels for freeport citizens are
 wg-contract-ussp-faction-clinic = Clinic stock for the freeport
 wg-contract-ussp-faction-clinic-brief = The freeport clinic is short of {$goods}. Fill the manifest parcel and carry it aboard Camelot. For USSP citizens only.
 wg-contract-ussp-faction-approaches = Survey the freeport approaches
-wg-contract-ussp-faction-approaches-brief = The Commissariat wants the approaches to Camelot charted. Fly within range of {$count} points out from the freeport, and the readings log themselves. For USSP citizens only.
+wg-contract-ussp-faction-approaches-brief = The Commissariat wants the approaches to Camelot charted. Fly within range of {$count} points out from the freeport to log them. For USSP citizens only.
 wg-contract-ussp-faction-beacon = Freeport beacon repair
-wg-contract-ussp-faction-beacon-brief = A beacon that guides ships into Camelot sits dark on a derelict about {$km} km out. Weld it whole and fit a power cell. For USSP citizens only.
+wg-contract-ussp-faction-beacon-brief = A beacon that guides ships into Camelot sits dark on a derelict about {$km} km out. Weld it back together and fit a power cell. For USSP citizens only.
 wg-contract-ussp-faction-customs = Freeport customs inspection
 wg-contract-ussp-faction-customs-brief = A ship that has been cheating the freeport's tariffs has stopped dead about {$km} km from Camelot. Board it, find the crate with the doctored manifest and inspect it. Its crew will resist. For USSP citizens only.
 wg-contract-ussp-faction-scrap-tow = Scrap for the freeport
@@ -517,11 +517,11 @@ wg-contract-ussp-faction-scrap-tow-brief = The freeport's yards will strip anyth
 wg-contract-ussp-faction-records = Recover Commissariat records
 wg-contract-ussp-faction-records-brief = A Commissariat courier was lost with its records about {$km} km out, and something has made a nest of the wreck. Hold its terminal until the records are copied. Crew work, for USSP citizens only.
 wg-contract-ussp-faction-gunship = Reaver gunship on the freeport run
-wg-contract-ussp-faction-gunship-brief = A Reaver gunship is preying on ships bound for Camelot, about {$km} km out. The Commissariat will pay a full crew to end it. Crew work, for USSP citizens only.
+wg-contract-ussp-faction-gunship-brief = A Reaver gunship is attacking ships bound for Camelot, about {$km} km out. The Commissariat will pay a full crew to destroy it. Crew work, for USSP citizens only.
 wg-contract-sev-backup-tapes = Backup tape run
-wg-contract-sev-backup-tapes-brief = Sevastopol keeps off-site backups at {$count} stations around the sector. Each data case is addressed to its own station, so walk each one aboard where it belongs. The whole run is about {$km} km.
+wg-contract-sev-backup-tapes-brief = Sevastopol keeps off-site backups at {$count} stations around the sector. Each data case only counts at the station it's addressed to. The whole run is about {$km} km.
 wg-contract-camelot-beacon = Harbour beacon repair
-wg-contract-camelot-beacon-brief = The beacon that guides traders into Camelot has failed, on a derelict about {$km} km out. Weld it whole and fit a power cell before someone misses the harbour.
+wg-contract-camelot-beacon-brief = The beacon that guides traders into Camelot has failed, on a derelict about {$km} km out. Weld it back together and fit a power cell before someone misses the harbour.
 wg-contract-camelot-harbour-clearance = Harbour clearance
 wg-contract-camelot-harbour-clearance-brief = A dead hull is drifting into the approach to Camelot, about {$km} km out. Tow it into the harbour for scrap. You must carry a coil of rope and a tether installer to sign this contract.
 wg-contract-mmc-heavy-convoy = Heavy ore convoy escort to {$destination}
@@ -529,16 +529,16 @@ wg-contract-mmc-heavy-convoy-brief = A heavy MMC freighter is hauling a season's
 wg-contract-mmc-outpost-core = Survey core from an abandoned outpost
 wg-contract-mmc-outpost-core-brief = An abandoned MMC outpost about {$km} km from Hokkaido still holds its survey core. Stand by its terminal while the core is copied. The carp living there will attack.
 wg-contract-sb-census-mail = Colony census mail
-wg-contract-sb-census-mail-brief = The Colony Board is sending census returns to {$count} stations around the sector. Each parcel is addressed to its own station, so walk each one aboard where it belongs. The whole run is about {$km} km.
+wg-contract-sb-census-mail-brief = The Colony Board is sending census returns to {$count} stations around the sector. Each parcel only counts at the station it's addressed to. The whole run is about {$km} km.
 wg-contract-halcyon-lane-survey = Marine lane survey
-wg-contract-halcyon-lane-survey-brief = The Marine Corps is re-charting its patrol lanes. Fly within range of {$count} points out from the Halcyon, and the readings log themselves. Any ship will do.
+wg-contract-halcyon-lane-survey-brief = The Marine Corps is re-charting its patrol lanes. Fly within range of {$count} points out from the Halcyon to log them. Any ship will do.
 
 ## PDV board: Dynasty raiding, plunder and smuggling.
 
 wg-contract-pdv-faction-convoy-raid = Raid a UN convoy
-wg-contract-pdv-faction-convoy-raid-brief = A UN transport and its escort are running cargo about {$km} km from Helios. Hit them both, and the lanes will know whose ground this is. Crew work, for Dynasty crews only. Paid in thalers and data chits. The UN will not forget it.
+wg-contract-pdv-faction-convoy-raid-brief = A UN transport and its escort are running cargo about {$km} km from Helios. Destroy them both. Crew work, for Dynasty crews only. Paid in thalers and data chits. The UN will not forget it.
 wg-contract-pdv-faction-patrol-hunt = Break a UN patrol
-wg-contract-pdv-faction-patrol-hunt-brief = A UN patrol pair has been prowling about {$km} km from Helios. Send them home in pieces. Dynasty crews only. Paid in thalers and data chits.
+wg-contract-pdv-faction-patrol-hunt-brief = A UN patrol pair is working the lanes about {$km} km from Helios. Send them home in pieces. Dynasty crews only. Paid in thalers and data chits.
 wg-contract-pdv-faction-warship-hunt = Sink a UN warship
 wg-contract-pdv-faction-warship-hunt-brief = A UN warship and two gunboats are holding station about {$km} km from Helios. The Quartermaster wants it gone, and will pay a full crew to see to it. Dynasty crews only. Paid in thalers and data chits.
 wg-contract-pdv-faction-hunter-killer = Hunt the hunter
@@ -558,9 +558,9 @@ wg-contract-pdv-faction-black-market-brief = The Helios market is running low. T
 wg-contract-pdv-faction-picket = Picket the approaches
 wg-contract-pdv-faction-picket-brief = Fly the picket: pass within range of {$count} points around Helios, so the Quartermaster knows the approaches are clear. Dynasty crews only. Paid in thalers and data chits.
 wg-contract-pdv-faction-wreck-strip = Strip a UN wreck
-wg-contract-pdv-faction-wreck-strip-brief = A UN wreck about {$km} km from Helios still holds its nav data. Stand by its terminal while you copy it. Something aboard will attack. Dynasty crews only. Paid in thalers and data chits.
+wg-contract-pdv-faction-wreck-strip-brief = A UN wreck about {$km} km from Helios still holds its nav data. Stand by its terminal while you copy it. Expect hostiles aboard. Dynasty crews only. Paid in thalers and data chits.
 wg-contract-pdv-faction-fleet-plunder = Fleet plunder
-wg-contract-pdv-faction-fleet-plunder-brief = A battle wreck about {$km} km from Helios is ripe for picking. Scan its {$count} anomalies for the Quartermaster's buyers, bring its cargo manifest to Helios and tow the hull home. You must carry a coil of rope and a tether installer to sign this contract. A full crew's work. Dynasty crews only. Paid in thalers and data chits.
+wg-contract-pdv-faction-fleet-plunder-brief = A battle wreck about {$km} km from Helios hasn't been stripped yet. Scan its {$count} anomalies for the Quartermaster's buyers, bring its cargo manifest to Helios and tow the hull home. You must carry a coil of rope and a tether installer to sign this contract. A full crew's work. Dynasty crews only. Paid in thalers and data chits.
 wg-contract-pdv-faction-levy = Dynasty levy
 wg-contract-pdv-faction-levy-brief = The Helios forges are owed their levy of {$goods}. Fill the manifest parcel and carry it aboard Helios. Crew work, for Dynasty crews only. Paid in thalers and data chits.
 
@@ -569,7 +569,7 @@ wg-contract-pdv-faction-levy-brief = The Helios forges are owed their levy of {$
 wg-contract-tsf-faction-convoy-escort = UN convoy escort
 wg-contract-tsf-faction-convoy-escort-brief = A UN transport is leaving the Halcyon for {$destination}, {$km} km away, and Naval Intelligence says Dynasty gunboats are waiting for it. Meet it at the rendezvous and bring it through. Crew work, for UN personnel and civilians only. Paid in thalers and UN military credits.
 wg-contract-tsf-faction-dynasty-hunt = Hunt a Dynasty patrol
-wg-contract-tsf-faction-dynasty-hunt-brief = A Dynasty patrol pair is prowling the lanes about {$km} km from the Halcyon. Take them down. UN personnel and civilians only. Paid in thalers and UN military credits.
+wg-contract-tsf-faction-dynasty-hunt-brief = A Dynasty patrol pair is working the lanes about {$km} km from the Halcyon. Take them down. UN personnel and civilians only. Paid in thalers and UN military credits.
 wg-contract-tsf-faction-warship-hunt = Sink a Dynasty warship
 wg-contract-tsf-faction-warship-hunt-brief = A Dynasty warship and its two gunboats are holding station about {$km} km from the Halcyon. Naval Requisitions will pay a full crew to sink it. UN personnel and civilians only. Paid in thalers and UN military credits.
 wg-contract-tsf-faction-rescue = Rescue the captured crew
@@ -581,7 +581,7 @@ wg-contract-tsf-faction-confiscate-brief = A Dynasty prize hull has been abandon
 wg-contract-tsf-faction-blockade = Customs blockade
 wg-contract-tsf-faction-blockade-brief = A ship flagged for running contraband past UN customs to the freeport has stopped dead about {$km} km from the Halcyon. Board it and inspect the suspect crate. Its crew will resist. UN personnel and civilians only. Paid in thalers and UN military credits.
 wg-contract-tsf-faction-beacons = Lane beacon repair
-wg-contract-tsf-faction-beacons-brief = A UN lane beacon on a derelict about {$km} km from the Halcyon has gone dark. Weld it whole and fit a power cell. UN personnel and civilians only. Paid in thalers and UN military credits.
+wg-contract-tsf-faction-beacons-brief = A UN lane beacon on a derelict about {$km} km from the Halcyon is down. Weld it back together and fit a power cell. UN personnel and civilians only. Paid in thalers and UN military credits.
 wg-contract-tsf-faction-signal-sweep = Signal sweep
 wg-contract-tsf-faction-signal-sweep-brief = Someone has been jamming the patrol lanes. Fly within range of {$count} points out from the Halcyon and log what is broadcasting there. UN personnel and civilians only. Paid in thalers and UN military credits.
 wg-contract-tsf-faction-classified = Recover classified data
@@ -624,21 +624,21 @@ wg-contract-colony-medical-brief = The colony clinic is short of {$goods}. Fill 
 wg-contract-colony-greenhouse = Greenhouse build
 wg-contract-colony-greenhouse-brief = The council is raising a new greenhouse and needs {$goods}. Fill the manifest parcel and carry it aboard the Stellar Blessing. For UN civilians only.
 wg-contract-colony-prefabs = Prefab housing from Central
-wg-contract-colony-prefabs-brief = {$count} crates of prefab housing are waiting at {$origin} for the colony. Haul them {$km} km to the Stellar Blessing. You will need a hold. For UN civilians only.
+wg-contract-colony-prefabs-brief = {$count} crates of prefab housing are waiting at {$origin} for the colony. Haul them {$km} km to the Stellar Blessing. You'll need a hold. For UN civilians only.
 wg-contract-colony-letters = Letters home
-wg-contract-colony-letters-brief = The settlers have letters for {$count} stations around the sector, each addressed to its own. Walk each one aboard where it belongs. The whole run is about {$km} km. The council can't pay much, but it will owe you a favour. For UN civilians only.
+wg-contract-colony-letters-brief = The settlers have letters for {$count} stations around the sector. Each one only counts at the station it's addressed to. The whole run is about {$km} km. The council can't pay much, but it will owe you a favour. For UN civilians only.
 wg-contract-colony-settler-escort = Settler shuttle escort to {$destination}
-wg-contract-colony-settler-escort-brief = A shuttle of settlers is leaving for {$destination}, {$km} km away, and a raider has been seen on the lane. Meet {$target} near the colony and see it safely there. For UN civilians only.
+wg-contract-colony-settler-escort-brief = A shuttle of settlers is leaving for {$destination}, {$km} km away, and a raider has been seen on the lane. Meet {$target} near the colony and escort it there. For UN civilians only.
 wg-contract-colony-carp-nests = Clear the colony's approaches
 wg-contract-colony-carp-nests-brief = Carp keep coming at the colony's shuttles from a wreck about {$km} km out. Destroy every nest aboard it. For UN civilians only.
 wg-contract-colony-raiders = Raiders off the colony
-wg-contract-colony-raiders-brief = Two Reaver raiders are picking off colony traffic about {$km} km from the Stellar Blessing. The council has pooled what it can to see them gone. For UN civilians only.
+wg-contract-colony-raiders-brief = Two Reaver raiders are picking off colony traffic about {$km} km from the Stellar Blessing. The council has pooled what it can to have them destroyed. For UN civilians only.
 wg-contract-colony-scrap-tow = Scrap hull for the recyclers
 wg-contract-colony-scrap-tow-brief = The colony's recyclers want a hull to break down. Tow the derelict about {$km} km from the Stellar Blessing back to the colony. You must carry a coil of rope and a tether installer to sign this contract. For UN civilians only.
 wg-contract-colony-habitat-survey = Survey a new habitat site
-wg-contract-colony-habitat-survey-brief = The council is choosing where to anchor the next habitat module. Fly within range of {$count} candidate points out from the colony, and the readings log themselves. The council can't pay much, but it will owe you a favour. For UN civilians only.
+wg-contract-colony-habitat-survey-brief = The council is choosing where to anchor the next habitat module. Fly within range of {$count} candidate points out from the colony to log them. The council can't pay much, but it will owe you a favour. For UN civilians only.
 wg-contract-colony-beacon = Colony beacon repair
-wg-contract-colony-beacon-brief = The beacon that guides settler shuttles home has failed, on a derelict about {$km} km out. Weld it whole and fit a power cell. For UN civilians only.
+wg-contract-colony-beacon-brief = The beacon that guides settler shuttles home has failed, on a derelict about {$km} km out. Weld it back together and fit a power cell. For UN civilians only.
 
 ## ASF field research: the Lantern Post's board.
 
@@ -658,21 +658,21 @@ wg-contract-asf-anomaly-survey-brief = The Lantern Post's sensors flagged {$coun
        *[other] any of them collapse
     }. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-gravimetry = Gravimetric readings
-wg-contract-asf-gravimetry-brief = The Field Research Office is mapping the sector's gravity. Fly within range of {$count} points out from the Lantern Post, and the readings log themselves. For ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-gravimetry-brief = The Field Research Office is mapping the sector's gravity. Fly within range of {$count} points out from the Lantern Post to log them. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-lenses = Lens stock for the labs
 wg-contract-asf-lenses-brief = The Lantern's labs are grinding new laser optics and need {$goods}. Fill the manifest parcel and carry it aboard the Lantern Post. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-artifact = Live artifact for study
 wg-contract-asf-artifact-brief = A derelict about {$km} km from the Lantern Post holds a live xenoarchaeology artifact. Recover it and bring it aboard the Lantern. Every node you unlock on it first adds to the pay. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-infested-hulk = Infested hulk study
-wg-contract-asf-infested-hulk-brief = A hulk about {$km} km out has gone over to flesh around {$count} anomalies. The researchers want every one scanned before one goes critical. Crew work, for ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-infested-hulk-brief = A hulk about {$km} km out is overgrown with flesh around {$count} anomalies. The researchers want every one scanned before one goes critical. Crew work, for ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-probe-data = Recover a lost probe's data
-wg-contract-asf-probe-data-brief = An ASF survey probe went silent aboard a derelict about {$km} km out. Stand by its terminal while its data is copied. The carp aboard will attack. For ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-probe-data-brief = An ASF survey probe stopped reporting from a derelict about {$km} km out. Stand by its terminal while its data is copied. The carp aboard will attack. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-research-beacon = Research beacon repair
-wg-contract-asf-research-beacon-brief = A research beacon on a derelict about {$km} km from the Lantern Post has gone dark. Weld it whole and fit a power cell. For ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-research-beacon-brief = A research beacon on a derelict about {$km} km from the Lantern Post is down. Weld it back together and fit a power cell. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-exotic-samples = Exotic ore samples
 wg-contract-asf-exotic-samples-brief = The labs want {$goods} for materials research. Mine it, fill the manifest parcel and carry it aboard the Lantern Post. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-vessel-escort = Research vessel escort to {$destination}
-wg-contract-asf-vessel-escort-brief = An ASF research vessel is carrying samples to {$destination}, {$km} km away, and a raider is on the lane. Meet {$target} near the Lantern Post and see it safely there. For ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-vessel-escort-brief = An ASF research vessel is carrying samples to {$destination}, {$km} km away, and a raider is on the lane. Meet {$target} near the Lantern Post and escort it there. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-cores = Anomaly cores for study
 wg-contract-asf-cores-brief = The Field Research Office wants {$goods}, of any kind, as long as they are intact. Fill the manifest parcel and carry it aboard the Lantern Post. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-twin-survey = Twin derelict study
@@ -680,18 +680,18 @@ wg-contract-asf-twin-survey-brief = Two derelicts drifting side by side about {$
 wg-contract-asf-field-station = Recover a lost field station
 wg-contract-asf-field-station-brief = An ASF field station was lost about {$km} km from the Lantern Post. Scan its {$count} anomalies, bring its data core to the Lantern Post and tow the hull home. You must carry a coil of rope and a tether installer to sign this contract. Crew work, for ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-xeno-study = Xeno nest study
-wg-contract-asf-xeno-study-brief = A xeno nest has grown around {$count} anomalies about {$km} km out. The researchers want readings from every one, and the nest will not make that easy. Bring an armed crew of three or more. For ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-xeno-study-brief = A xeno nest has grown around {$count} anomalies about {$km} km out. The researchers want readings from every one, so expect the nest to fight back. Bring an armed crew of three or more. For ASF members only. Paid in thalers and reward grants.
 
 ## Batch 6: buoy runs and pickets.
 
 wg-contract-cael-nav-buoys = Navigation buoys
 wg-contract-cael-nav-buoys-brief = The Port Authority is re-marking the approach lanes. Collect {$count} relay buoys at the board and set each adrift at its marked point, up to {$km} km out from {$home}. Throw each one out of an airlock or carry it out on a spacewalk. A buoy left aboard a ship doesn't count.
 wg-contract-marshals-picket = Lane picket
-wg-contract-marshals-picket-brief = Claim jumpers have been working a lane about {$km} km from {$home}. Sit on the marked point for six minutes, or drive off whoever comes for you.
+wg-contract-marshals-picket-brief = Claim jumpers have been working a lane about {$km} km from {$home}. Sit on the marked point for six minutes, or drive off anyone who attacks.
 wg-contract-marshals-hold-line = Hold the line
 wg-contract-marshals-hold-line-brief = A Reaver raiding party is expected through a choke point about {$km} km from {$home}. Hold the marked point for eight minutes, or destroy the raiders. Bring a crew of two or more.
 wg-contract-mmc-claim-guard = Claim guard
-wg-contract-mmc-claim-guard-brief = MMC surveyors staked a rich field about {$km} km from {$home}, and claim jumpers are circling. Hold the marked point for six minutes while the survey ship finishes, or see the jumpers off.
+wg-contract-mmc-claim-guard-brief = MMC surveyors staked a rich field about {$km} km from {$home}, and claim jumpers are circling. Hold the marked point for six minutes while the survey ship finishes, or drive the jumpers off.
 wg-contract-sev-relay-chain = Relay chain
 wg-contract-sev-relay-chain-brief = Sevastopol's comms keep dropping out past the station's horizon. Collect {$count} relay buoys at the board and set each adrift at its marked point, up to {$km} km out. A buoy left aboard a ship doesn't count.
 wg-contract-halcyon-sensor-line = Sensor line
@@ -699,7 +699,7 @@ wg-contract-halcyon-sensor-line-brief = Halcyon traffic control wants more eyes 
 wg-contract-lab-probe-line = Gravimetric probes
 wg-contract-lab-probe-line-brief = The Lab is mapping the gravity field around its anomalies. Collect {$count} gravimetric probes at the board and set each adrift at its marked point, up to {$km} km out. A probe left aboard a ship doesn't count.
 wg-contract-camelot-picket = Freeport picket
-wg-contract-camelot-picket-brief = The freeport's harbour watch wants a lane covered about {$km} km from {$home} while a convoy forms up. Hold the marked point for six minutes, or drive off whoever comes for you.
+wg-contract-camelot-picket-brief = The freeport's harbour watch wants a lane covered about {$km} km from {$home} while a convoy forms up. Hold the marked point for six minutes, or drive off anyone who attacks.
 wg-contract-sb-comm-relays = Colony comm relays
 wg-contract-sb-comm-relays-brief = Settlers out on the far claims can't reach the Stellar Blessing. Collect {$count} relay buoys at the board and set each adrift at its marked point, up to {$km} km out. A buoy left aboard a ship doesn't count.
 wg-contract-colony-watch = Colony watch
@@ -711,16 +711,16 @@ wg-contract-tsf-faction-screen-brief = Naval Requisitions needs a picket on a la
 wg-contract-tsf-faction-sensor-net = Sensor net
 wg-contract-tsf-faction-sensor-net-brief = Naval Requisitions is seeding the Helios approaches with passive sensors. Collect {$count} sensor buoys at the board and set each adrift at its marked point, up to {$km} km out. A buoy left aboard a ship doesn't count. UN personnel and civilians only. Paid in thalers and UN military credits.
 wg-contract-pdv-faction-holdout = Holdout
-wg-contract-pdv-faction-holdout-brief = The Quartermaster wants a lane held about {$km} km from Helios while a run gets through, and a UN patrol will come looking. Hold the marked point for seven minutes, or destroy the patrol. Dynasty crews only. Paid in thalers and data chits. The UN will remember it.
+wg-contract-pdv-faction-holdout-brief = The Quartermaster wants a lane held about {$km} km from Helios while a run gets through, and a UN patrol will come looking. Hold the marked point for seven minutes, or destroy the patrol. Dynasty crews only. Paid in thalers and data chits. Expect the UN to hold it against you.
 wg-contract-ussp-faction-screen = Freeport screen
-wg-contract-ussp-faction-screen-brief = The Commissariat wants a lane screened about {$km} km from {$home} while a Guard convoy moves. Hold the marked point for seven minutes, or drive off whoever comes for you. For USSP citizens only.
+wg-contract-ussp-faction-screen-brief = The Commissariat wants a lane screened about {$km} km from {$home} while a Guard convoy moves. Hold the marked point for seven minutes, or drive off anyone who attacks. For USSP citizens only.
 
 ## Batch 6: rescues.
 
 wg-contract-marshals-rescue = Survivor rescue
 wg-contract-marshals-rescue-brief = A crippled hull about {$km} km from {$home} still has survivors aboard, sealed in stasis bags. Carry every one of them back to {$destination}, because losing one fails the job. Carp found the wreck first. Bring a crew of two or more.
 wg-contract-colony-lost-settlers = Lost settlers
-wg-contract-colony-lost-settlers-brief = A settler transport went dark about {$km} km out, and its passengers lie aboard in stasis bags. Bring every one of them home to {$destination}. Bring a crew of two or more. For UN civilians only.
+wg-contract-colony-lost-settlers-brief = A settler transport lost power about {$km} km out, and its passengers are aboard in stasis bags. Bring every one of them home to {$destination}. Bring a crew of two or more. For UN civilians only.
 
 ## Batch 7: planetside work and the outpost chain.
 
@@ -729,7 +729,7 @@ wg-contractor-colonial-development-desc = The office at Central that licenses ne
 wg-contractor-colonial-development-employer = Caelestinus Colonial Development Office
 
 wg-contract-cael-planet-relay = Ground relay repair
-wg-contract-cael-planet-relay-brief = A Port Authority relay at a site on one of the worlds has gone silent. Land, weld it whole and fit a fresh power cell. Expect the local wildlife. Bring a crew of two or more.
+wg-contract-cael-planet-relay-brief = A Port Authority relay at a site on one of the worlds has stopped responding. Land, weld it back together and fit a fresh power cell. Expect the local wildlife. Bring a crew of two or more.
 wg-contract-cael-planet-produce = Off-world produce
 wg-contract-cael-planet-produce-brief = Central's kitchens and chemists want what only the worlds grow: {$goods}. Harvest it planetside, fill the manifest parcel and carry it aboard {$destination}.
 wg-contract-marshals-planet-dens = Den clearance
@@ -743,7 +743,7 @@ wg-contract-marshals-hive-bounty = Infestation bounty
 wg-contract-objective-hive-bounty = Destroy the infested hive's core (threat {$worth})
 wg-contract-marshals-hive-bounty-brief = A xenonid hive has grown clever. The Marshals count several thinking xenos in it, and perhaps a queen. They pay by what is living in it now, and the price is fixed when you sign. Destroy its core. Bring at least four people, armour and fire, and expect them to come for you first.
 wg-contract-mmc-planet-rig = Survey rig repair
-wg-contract-mmc-planet-rig-brief = An MMC prospecting rig at a site on one of the worlds was knocked out by the wildlife. Weld it whole and fit a power cell, so the survey can go on.
+wg-contract-mmc-planet-rig-brief = An MMC prospecting rig at a site on one of the worlds was knocked out by the wildlife. Weld it back together and fit a power cell, so the survey can go on.
 wg-contract-mmc-planet-claim = Claim clearance
 wg-contract-mmc-planet-claim-brief = MMC wants to stake a ground claim, but the site is a nest. Collapse every den there, and the miners will do the rest.
 wg-contract-sev-planet-archive = Ground archive pull
@@ -783,7 +783,7 @@ wg-contract-outpost-claim = Outpost I: stake the claim
 wg-contract-outpost-claim-brief = The first of six stages in building an outpost on one of the worlds. The whole build takes about two hours, and each stage is paid. Collect two beacon kits at the board and set them down on the site, where they unfold by themselves. Each finished stage puts the next on the board for your crew. Bring a crew of two or more.
 wg-contract-ussp-outpost-claim-brief = The first of six stages in building an outpost on one of the worlds. The whole build takes about two hours, and each stage is paid. Collect two beacon kits at the board and set them down on the site, where they unfold by themselves. Each finished stage puts the next on the board for your crew. Bring a crew of two or more. For USSP citizens only.
 wg-contract-outpost-clearance = Outpost II: clear the ground
-wg-contract-outpost-clearance-brief = The claim is staked. Now for the ground: collapse every den on the outpost site and clear out what guards them.
+wg-contract-outpost-clearance-brief = The claim is staked. Next, collapse every den on the outpost site and clear out what guards them.
 wg-contract-outpost-power = Outpost III: power
 wg-contract-outpost-power-brief = The site is clear. Collect {$count} kits at the board, a generator and solar panels, and set each down on the outpost site.
 wg-contract-outpost-fab = Outpost IV: fabrication
@@ -791,7 +791,7 @@ wg-contract-outpost-fab-brief = The outpost has power. Collect {$count} kits at 
 wg-contract-outpost-hold = Outpost V: hold the outpost
 wg-contract-outpost-hold-brief = The fab core is printing the outpost's first parts, and the noise is drawing in everything for kilometres around. Stay by the core until it finishes.
 wg-contract-outpost-commission = Outpost VI: commission
-wg-contract-outpost-commission-brief = The outpost stands. Commission it with its first stock of materials: {$goods}. Fill the manifest parcel and set it down beside the outpost's beacon or fab core, or on a cargo depot on the same world. It is the biggest payout of the build.
+wg-contract-outpost-commission-brief = The outpost is built. Commission it with its first stock of materials: {$goods}. Fill the manifest parcel and set it down beside the outpost's beacon or fab core, or on a cargo depot on the same world. It's the biggest payout of the build.
 
 ## The Viper Group's board.
 
@@ -808,7 +808,7 @@ wg-contract-vg-rival-cull-brief = {$target} has been taking contracts that shoul
 wg-contract-vg-fangs = Show your fangs
 wg-contract-vg-fangs-brief = Command wants proof that the Vipers' fangs are still sharp. Destroy {$target}, about {$km} km from {$home}. Bring a crew of three or more. Vipers only. Paid in thalers and ship component crates.
 wg-contract-vg-protection = Protection money
-wg-contract-vg-protection-brief = A trader paid for a quiet lane. Hold it about {$km} km from {$home} for six minutes, or drive off whoever tests it. Vipers only. Paid in thalers and a ship component crate.
+wg-contract-vg-protection-brief = A trader paid for a safe lane. Hold it about {$km} km from {$home} for six minutes, or drive off anyone who tests it. Vipers only. Paid in thalers and a ship component crate.
 wg-contract-vg-prize-hull = Prize hull
 wg-contract-vg-prize-hull-brief = A hull worth taking is drifting about {$km} km out. Clear what is aboard and tow it to {$destination} for the yards. Bring a crew of two or more. You must carry a coil of rope and a tether installer to sign this contract. Vipers only. Paid in thalers and ship component crates.
 wg-contract-vg-relic-hunt = Relic hunt
@@ -837,7 +837,7 @@ wg-contract-ussp-faction-sensor-net-brief = The Commissariat wants sensor buoys 
 wg-contract-ussp-faction-planet-records = Lost records
 wg-contract-ussp-faction-planet-records-brief = A data core from a failed colony survey lies at a site on one of the worlds. Recover it and bring it to {$destination}. Expect wildlife. For USSP citizens only.
 wg-contract-ussp-faction-mail-run = Commissariat post
-wg-contract-ussp-faction-mail-run-brief = The Commissariat has letters for {$count} stations around the sector, each addressed to its own. Walk each one aboard where it belongs. The whole run is about {$km} km. For USSP citizens only.
+wg-contract-ussp-faction-mail-run-brief = The Commissariat has letters for {$count} stations around the sector. Each one only counts at the station it's addressed to. The whole run is about {$km} km. For USSP citizens only.
 wg-contract-pdv-faction-listening-posts = Ears on the lanes
 wg-contract-pdv-faction-listening-posts-brief = The Quartermaster wants listening buoys seeded where the convoys run. Take them from the board and set each one adrift at its mark. Dynasty crews only. Paid in thalers and data chits.
 wg-contract-pdv-faction-planet-stash = Buried stash
@@ -845,7 +845,7 @@ wg-contract-pdv-faction-planet-stash-brief = Someone hid a data core at a site o
 wg-contract-pdv-faction-scrap-tow = Scrap haul
 wg-contract-pdv-faction-scrap-tow-brief = A drifting hull is worth more in the Helios yards than out there. Tow it in to {$destination}. You must carry a coil of rope and a tether installer to sign this contract. Dynasty crews only. Paid in thalers and data chits.
 wg-contract-pdv-faction-beacon = Dark beacon
-wg-contract-pdv-faction-beacon-brief = A Dynasty nav beacon on a wreck has gone dark. Weld it whole and give it a power cell. Carp have moved in. Dynasty crews only. Paid in thalers and data chits.
+wg-contract-pdv-faction-beacon-brief = A Dynasty nav beacon on a wreck is down. Weld it back together and give it a power cell. Carp have moved in. Dynasty crews only. Paid in thalers and data chits.
 wg-contract-colony-sensor-buoys = Weather buoys
 wg-contract-colony-sensor-buoys-brief = The council wants weather buoys set out to warn of storms on the shipping lanes. Take them from the board and set each one adrift at its mark. For UN civilians only.
 wg-contract-colony-planet-recorder = Lost lander
@@ -857,10 +857,10 @@ wg-contract-colony-route-survey-brief = The council is charting safer routes for
 wg-contract-asf-field-sweep = Field sweep
 wg-contract-asf-field-sweep-brief = The Lantern Post wants readings from points around its station. Fly past each mark to log it. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-relay-repair = Relay repair
-wg-contract-asf-relay-repair-brief = An ASF relay beacon on a wreck has failed. Weld it whole and give it a power cell. Carp have moved in. For ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-relay-repair-brief = An ASF relay beacon on a wreck has failed. Weld it back together and give it a power cell. Carp have moved in. For ASF members only. Paid in thalers and reward grants.
 wg-contract-asf-planet-recorder = Probe recovery
 wg-contract-asf-planet-recorder-brief = An ASF probe's data core came down at a site on one of the worlds. Recover it and bring it to {$destination}. Expect wildlife. For ASF members only. Paid in thalers and reward grants.
-wg-contract-vg-listening-posts = Quiet ears
+wg-contract-vg-listening-posts = Listening buoys
 wg-contract-vg-listening-posts-brief = A client wants to hear who passes where. Take the buoys from the board and set each one adrift at its mark. Vipers only. Paid in thalers and a ship component crate.
 wg-contract-vg-scrap-tow = Hull lift
 wg-contract-vg-scrap-tow-brief = A drifting hull has an owner who won't miss it. Tow it in to {$destination}. You must carry a coil of rope and a tether installer to sign this contract. Vipers only. Paid in thalers and a ship component crate.
@@ -879,12 +879,12 @@ wg-contract-ecology-aerumna = Luminous flora from Aerumna
 wg-contract-ecology-aerumna-brief = The Lab wants fresh samples of Aerumna's glowing plants: {$goods}. Pick them wild on Aerumna and pack them into the manifest parcel. A cargo depot or outpost there will take it, or bring it to {$destination}. Don't breathe near the mind-fog caps.
 
 wg-contract-recon-road = Frontier recon: the road
-wg-contract-recon-road-brief = Colonial Development wants a quick look down a stretch of road before it sends settlers. Reach each point in turn, on foot or at the wheel. It is short, and the next leg picks up where you finish.
+wg-contract-recon-road-brief = Colonial Development wants a quick look down a stretch of road before it sends settlers. Reach each point in turn, on foot or at the wheel. It's short, and the next leg picks up where you finish.
 wg-contract-recon-den = Frontier recon: the den
-wg-contract-recon-den-brief = Something was nesting near where your sweep ended. Clear its dens off the site before the settlers come through.
+wg-contract-recon-den-brief = Your sweep ended near a nest. Clear its dens off the site before the settlers come through.
 wg-contract-recon-black-box = Frontier recon: the black box
 wg-contract-recon-black-box-brief = With the den cleared, a survey drone's flight recorder has turned up on the same site. Recover it and bring it to {$destination}, or to a cargo depot on the world.
 wg-contract-deep-survey = Deep survey
-wg-contract-deep-survey-brief = The Lab's instruments picked up anomalies on a world's surface, and something underneath it. Survey the surface first. The second leg goes down into the cavern below.
+wg-contract-deep-survey-brief = The Lab's instruments picked up anomalies on a world's surface and another reading below it. Survey the surface first. The second leg goes down into the cavern below.
 wg-contract-deep-survey-core = Deep survey: the core
 wg-contract-deep-survey-core-brief = The surface readings point beneath the world. Go down through its cavern gate, recover the core from the chamber and bring it to {$destination}, or to a cargo depot on the world.

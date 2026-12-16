@@ -177,7 +177,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetDataThief ]
     minDistance: 3500

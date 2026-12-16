@@ -62,7 +62,6 @@
   beneathTiers: 2
   beneathShare: 0.25
   loss: 100
-  interference: 200
   min: -2000
   max: 10000
   firstLookSeconds: 120

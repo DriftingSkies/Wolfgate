@@ -299,6 +299,7 @@ public sealed partial class WGContractSystem
             view.Perk = OfferPerk(who, contract);
             view.Mine = contract.User == who.User && contract.Character == who.Character;
             view.OnFoot = OnFoot(contract, viewer);
+            view.Bearing = FootBearing(contract, viewer);
             view.Extended = contract.Extended;
             if (view.Mine)
                 view.Favours = Favours(who, _proto.Index(contract.Prototype).Contractor);

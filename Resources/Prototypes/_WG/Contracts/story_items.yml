@@ -73,7 +73,7 @@
   parent: WGContractFlightRecorder
   id: WGContractFleetRecorder
   name: UN fleet flight recorder
-  description: A recorder from a UN fleet ship that went quiet at the sector's edge. Its beacon has started answering again.
+  description: A recorder from a UN fleet ship that went quiet at the sector's edge. Its beacon has started transmitting again.
   components:
   - type: Sprite
     sprite: Objects/Devices/station_beacon.rsi
@@ -85,7 +85,7 @@
   parent: WGContractFlightRecorder
   id: WGContractSquadronBeacon
   name: Vanguard squadron beacon
-  description: The beacon of a Vanguard squadron, lost at the edge with the UN fleet it was shadowing. It has started answering again.
+  description: The beacon of a Vanguard squadron, lost at the edge with the UN fleet it was shadowing. It has started transmitting again.
   components:
   - type: Sprite
     sprite: Objects/Devices/station_beacon.rsi

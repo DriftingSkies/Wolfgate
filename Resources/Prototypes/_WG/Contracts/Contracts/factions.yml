@@ -21,7 +21,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler, WGContractTargetClaimJumper ]
     minDistance: 3500
@@ -46,7 +46,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
     minDistance: 4000
@@ -237,7 +237,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
     minDistance: 4000
@@ -260,7 +260,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler ]
     minDistance: 3500
@@ -305,7 +305,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler, WGContractTargetClaimJumper ]
     minDistance: 3500
@@ -330,7 +330,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
     minDistance: 4000
@@ -800,7 +800,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetGunship ]
@@ -833,7 +833,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfConvoy ]
     minDistance: 4000
@@ -861,7 +861,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfPatrol ]
     minDistance: 4000
@@ -891,7 +891,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfHeavy ]
@@ -920,7 +920,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetMercHunter ]
     minDistance: 4000
@@ -949,7 +949,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfPatrol ]
     minDistance: 4000
@@ -1282,7 +1282,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPdvPatrol ]
     minDistance: 4000
@@ -1311,7 +1311,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPdvHeavy ]
@@ -1341,7 +1341,7 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
-    chance: 0.2
+    chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPdvPatrol ]
     minDistance: 4000

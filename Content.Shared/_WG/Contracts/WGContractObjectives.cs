@@ -79,6 +79,10 @@ public sealed partial class WGContractClear : WGContractObjective
     [DataField(required: true)]
     public WGContractSpawn Targets = default!;
 
+    /// <summary>The objective line, given <c>done</c> and <c>count</c>; the nest or den line when unset.</summary>
+    [DataField]
+    public LocId? Objective;
+
     /// <summary>Hostile mobs placed aboard besides the targets.</summary>
     [DataField]
     public List<WGContractSpawn> Infestation = new();

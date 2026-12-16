@@ -27,7 +27,7 @@ each offer drawn where its work is (a circle posted with it, a route, or a world
 career (`wgContractCareer` in `careers.yml`, a line of work grouping contract categories), band, tier and contractor.
 
 Depth inside a contract (`WGContractSystem.Depth.cs`, `WGContractSystem.Stages.cs`): a template may list `bonuses`
-(graded extras paid at hand-in), `twists` (one complication rolled in secret on accepting, paying extra if it fires),
+(graded extras paid at hand-in), `twists` (one complication rolled in secret on accepting, paying extra if it fires; after one fires, the signer's next two contracts roll none),
 a `rival` buyer who pays more for its single delivery, set down at the rival's station, at a cost in the client's
 standing, and `clues` (a search circle that narrows with each sighting instead of a waypoint; the offer shows one as
 wide as the first). A drop-off ambush waits for crew coming in, not crew already aboard a station, and comes in
@@ -104,7 +104,7 @@ each paying its share as it is done; everything that runs an objective reads `Ob
     (6,000). Ranks pay 4%, 8%, 12%, 16% and 20% more from Junior to Partner; Contractor and up waive deposits; Senior and Partner see a refilled
     offer two minutes before anyone else (`firstLookSeconds`; the opening board and follow-ups are open to all).
   - A finished job gains 50, 100, 200, 350 or 500 by tier, a tenth more per bonus met, and a quarter of that for work
-    two tiers or more beneath what the rank opens. Failing or abandoning loses 100, firing on a claimed target 200 and a
+    two tiers or more beneath what the rank opens. Failing or abandoning loses 100 and a
     rival sale the client's `cost` (200). Standing stays between -2,000 and 10,000.
   - Each contractor's card on the Standing tab shows the rank and what it opens, progress to the next rank and what
     that adds, and the last five changes this round with their reasons. Other modules pass a reason to
@@ -203,10 +203,8 @@ each paying its share as it is done; everything that runs an objective reads `Ob
   on any layer of the target's world at the target's position (layers share x and y), and out on the sector map at
   the world's sector body, so a crew in open space sees where its planetside work is. `SiteShips(ground, site)` gives
   the crew ships with a waypoint for the live contract holding a site; PlanetSignals marks the site for those ships
-  only. When a claimed bounty ends, every player outside the holder's crew whose ship
-  hit it loses the table's `interference` standing with the contractor, unless they share a side with the holder or the contractor: a
-  `wgContractFaction` (TSF, PDV or USSP and their civilians) or the same company. Contracts and pay owed last the
-  round.
+  only. Firing on another crew's claimed target costs no standing: contract ships fire on passers-by, who must be free
+  to shoot back. Contracts and pay owed last the round.
 - **Stories** (`wgContractStory`, `stories.yml`) are runs of chapters, each a `wgContract` template with weight 0 in
   `Contracts/stories.yml`. A character's next chapter of every story open to them waits on the board for that character
   alone (`ReservedCharacter`, not their crew), with no 15-minute window. A failed, abandoned or expired chapter is
@@ -456,6 +454,7 @@ each paying its share as it is done; everything that runs an objective reads `Ob
 - [`Content.Client/_WG/Contracts/ContractsUi.cs`](../../../Content.Client/_WG/Contracts/ContractsUi.cs)
 - [`Content.Client/_WG/Contracts/WGContractBoardBoundUserInterface.cs`](../../../Content.Client/_WG/Contracts/WGContractBoardBoundUserInterface.cs)
 - [`Content.Client/_WG/Contracts/WGContractBoardWindow.cs`](../../../Content.Client/_WG/Contracts/WGContractBoardWindow.cs)
+- [`Content.Client/_WG/Contracts/WGContractCoda.cs`](../../../Content.Client/_WG/Contracts/WGContractCoda.cs)
 - [`Content.Client/_WG/Contracts/WGContractControls.cs`](../../../Content.Client/_WG/Contracts/WGContractControls.cs)
 - [`Content.Client/_WG/Contracts/WGContractLayout.cs`](../../../Content.Client/_WG/Contracts/WGContractLayout.cs)
 - [`Content.Client/_WG/Contracts/WGContractMapControl.cs`](../../../Content.Client/_WG/Contracts/WGContractMapControl.cs)

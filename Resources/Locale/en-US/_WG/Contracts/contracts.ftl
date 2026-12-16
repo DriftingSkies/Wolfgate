@@ -42,14 +42,14 @@ wg-contract-time-left = {$time} left
 
 wg-contract-tab-history = History
 wg-contract-tab-standing = Standing
-wg-contract-board-no-character = Contracts are signed in a character's name. Ghosts may read the board, but not sign.
+wg-contract-board-no-character = Contracts are signed in a character's name. Ghosts can read the board but can't sign.
 wg-contract-board-owed = You are owed {$pay} {$pay ->
         [one] thaler
        *[other] thalers
     }. The money will be paid as soon as your account can take it.
 
 wg-contract-empty-offers = Nothing on the board matches your filters. New work goes up every few minutes.
-wg-contract-empty-accepted = You hold no contracts. Any contract board will have work.
+wg-contract-empty-accepted = You have no contracts. Any contract board will have work.
 wg-contract-empty-history = Nothing finished yet this shift.
 
 wg-contract-details-none = Pick a contract to read its terms.
@@ -58,7 +58,7 @@ wg-contract-details-coordinates = Coordinates: {$x}, {$y}. Enter them on your he
 wg-contract-details-terms = TERMS
 wg-contract-details-deposit = Deposit
 
-wg-contract-standing-help = Your standing with each contractor carries over from shift to shift. Finished work raises it, and higher tiers, bonuses met and jobs done back to back raise it more. Work well beneath your rank earns little. Failing a job, walking away from one or working against a contractor lowers it. Bad standing mends a little each shift. Each rank brings more tiers, better pay, waived deposits, lower prices at the contractor's station and an early look at new work. Each new rank also leaves the contractor owing you a favour.
+wg-contract-standing-help = Standing with each contractor carries over between shifts. Finishing jobs raises it, and higher tiers, bonuses and jobs done back to back raise it more. Jobs well below your rank earn little. Failing or abandoning a job, or working against the contractor, lowers it. Bad standing recovers a little each shift. Higher ranks open more tiers and bring better pay, no deposits, lower prices at the contractor's station and an early look at new work. Each new rank also earns you a favour.
 wg-contract-standing-absent = {$description} (not in the sector this shift)
 wg-contract-standing-progress = {$points} / {$next} to the next rank
 wg-contract-standing-max = {$points}: the highest rank
@@ -71,7 +71,7 @@ wg-contract-standing-streak = {$count} in a row · +{$percent}% standing{$regula
 }
 wg-contract-standing-favours = Favours owed
 wg-contract-standing-word = Put in a word
-wg-contract-standing-word-tip = Spend a favour: this contractor vouches for you with another, for a little standing there.
+wg-contract-standing-word-tip = Costs 1 favour. They vouch for you with the contractor you pick, for some standing there.
 wg-contract-standing-surcharge = Charged {$percent}% more at {$station}
 wg-contract-standing-refused = Refused service at {$station}
 
@@ -108,12 +108,11 @@ wg-contract-details-standing = Your rank
 wg-contract-ledger-finished = {$title}: finished
 wg-contract-ledger-beneath = {$title}: finished, beneath your rank
 wg-contract-ledger-failed = {$title}: failed
-wg-contract-ledger-abandoned = {$title}: walked away
+wg-contract-ledger-abandoned = {$title}: abandoned
 wg-contract-ledger-bought = {$title}: cargo sold to them
 wg-contract-ledger-sold = {$title}: cargo sold to {$buyer}
 wg-contract-ledger-harmed = {$title}: worked against them
-wg-contract-ledger-interfered = Fired on a target {$claimant} had claimed
-wg-contract-ledger-mended = Mended a little since your last shift
+wg-contract-ledger-mended = Recovered a little since your last shift
 wg-contract-ledger-other = Other work for them
 wg-contract-ledger-streak = {$title}: finished, {$count} in a row{$beneath ->
     [true] , beneath your rank
@@ -127,32 +126,32 @@ wg-contract-ledger-admin = An adjustment from the board's office
 ## Favours a contractor owes
 
 wg-contract-favour-earned = {$contractor} owes you a favour: {$why}. {$count ->
-    [one] That makes one favour owed.
-   *[other] That makes {$count} favours owed.
+    [one] It now owes you 1.
+   *[other] It now owes you {$count}.
 }
-wg-contract-favour-full = {$contractor} would owe you a favour for this ({$why}), but it already owes you {$max}, the most it will owe at once. Call one in first.
-wg-contract-favour-lost = {$contractor} no longer owes you anything. {$count ->
-    [one] The favour it owed is gone.
-   *[other] The {$count} favours it owed are gone.
+wg-contract-favour-full = {$contractor} would owe you a favour ({$why}), but it already owes you the maximum of {$max}. Call one in first.
+wg-contract-favour-lost = Your standing with {$contractor} fell below neutral. {$count ->
+    [one] The favour it owed you is gone.
+   *[other] The {$count} favours it owed you are gone.
 }
 wg-contract-favour-why-rank = you reached {$rank}
 wg-contract-favour-why-streak = {$count} jobs in a row this shift
 wg-contract-favour-why-owed = you took "{$title}" for little pay
 wg-contract-favour-why-story = your part in {$story}
 wg-contract-favour-none = {$contractor} owes you no favours.
-wg-contract-favour-not-open = That offer is already promised to someone. A favour won't change that.
+wg-contract-favour-not-open = That offer is already held for someone else. A favour won't change that.
 wg-contract-favour-no-reroll = The contractor has nothing else to post right now.
 wg-contract-favour-held-already = That offer is already held for you.
-wg-contract-favour-hold-rank = A favour can only hold work you could take yourself. It won't change your rank or who will hire you.
-wg-contract-favour-reroll-rank = A favour can only swap work you could take yourself.
-wg-contract-record-loading = Your record is still being read. Try again in a moment.
-wg-contract-favour-extended-already = A favour has already bought this contract more time.
-wg-contract-favour-no-word = Pick a contractor for them to speak to.
-wg-contract-favour-rival = {$contractor} won't speak for you to {$rival}.
+wg-contract-favour-hold-rank = A favour can only hold a job you could sign yourself.
+wg-contract-favour-reroll-rank = A favour can only swap a job you could sign yourself.
+wg-contract-record-loading = Your record is still loading. Try again in a moment.
+wg-contract-favour-extended-already = This contract has already been extended with a favour.
+wg-contract-favour-no-word = Pick the contractor they should put in a word with.
+wg-contract-favour-rival = {$contractor} won't put in a word with {$rival}.
 wg-contract-favour-spent-reroll = You called in a favour. "{$old}" came off the board, and "{$title}" went up in its place.
 wg-contract-favour-spent-hold = You called in a favour. "{$title}" is held for you alone for {$minutes} minutes.
 wg-contract-favour-spent-extend = You called in a favour. "{$title}" has {$minutes} more minutes.
-wg-contract-favour-spent-letoff = Your standing with them is untouched.
+wg-contract-favour-spent-letoff = Your standing with them is unchanged.
 wg-contract-favour-spent-word = You called in a favour. {$contractor} put in a word with {$target}: {$points} standing.
 wg-contract-reason-let-off = you called in a favour.
 
@@ -160,7 +159,7 @@ wg-contract-reason-let-off = you called in a favour.
 
 wg-contract-price-rule = {$rank} rate with {$contractor}
 wg-contract-price-surcharge = {$rank} with {$contractor}
-wg-contract-price-refused = {$contractor} won't serve you here until you mend your standing with it.
+wg-contract-price-refused = {$contractor} won't serve you here until your standing with it improves.
 
 wg-contract-pda-title = Contracts
 wg-contract-pda-back = ‹ Back to the list
@@ -174,17 +173,17 @@ wg-contract-pda-hint = {$offers ->
 
 ## Why an offer cannot be taken
 
-wg-contract-locked-no-character = You must be playing a character to sign contracts.
-wg-contract-locked-rank = Open to those ranked {$rank} or higher with this contractor.
+wg-contract-locked-no-character = You need to be playing a character to sign contracts.
+wg-contract-locked-rank = You need to be {$rank} or higher with this contractor.
 wg-contract-locked-full = Your crew already holds {$max ->
     [one] its one contract. A bigger crew can hold more.
    *[other] all {$max} of its contracts. A bigger crew can hold more.
 }
-wg-contract-locked-requires = You must be carrying {$items}.
+wg-contract-locked-requires = You need to be carrying {$items}.
 wg-contract-locked-crew = Needs a crew of {$needed} in the sector, and yours has {$size}. Form a crew in Crew Setup.
 wg-contract-locked-company = {$contractor} only hires its own people.
 wg-contract-locked-hostile = {$contractor} won't deal with you while your standing with it is Hostile.
-wg-contract-locked-first-look = {$contractor} shows new work to those ranked {$rank} or higher first. It opens to everyone shortly.
+wg-contract-locked-first-look = {$rank} and above see new work from {$contractor} first. It opens to everyone else shortly.
 wg-contract-locked-held = A favour holds this offer for {$name} for a few minutes more.
 wg-contract-locked-no-site = Every site this job could use is taken right now. The offer stays up until one comes free.
 wg-contract-error-gone = Someone else signed that contract first.
@@ -193,7 +192,7 @@ wg-contract-error-deposit = Your account can't cover the deposit of {$deposit} {
         [one] thaler
        *[other] thalers
     }.
-wg-contract-error-start = The contract fell through before it began. Your deposit was returned.
+wg-contract-error-start = The contract couldn't be started. Your deposit was returned.
 wg-contract-error-no-site = No site could be readied for this job right now. Your deposit was returned, and the offer stays on the board.
 
 ## Messages to the holder
@@ -201,7 +200,7 @@ wg-contract-error-no-site = No site could be readied for this job right now. You
 wg-contract-message-wrap = [color=#9fd3e0][bold]Contracts:[/bold] {$message}[/color]
 wg-contract-accepted = You signed the contract "{$title}". You have {$deadline} minutes. Track it in the Contracts app on your PDA.
 wg-contract-accepted-cargo = The cargo is waiting for you at {$station}.
-wg-contract-abandoned = You walked away from "{$title}". Any deposit is forfeit.
+wg-contract-abandoned = You abandoned "{$title}". Any deposit is forfeit.
 wg-contract-completed = "{$title}" is done. {$pay} {$pay ->
         [one] thaler has
        *[other] thalers have
@@ -228,20 +227,19 @@ wg-contract-owed-paid = {$pay} {$pay ->
         [one] thaler owed from finished contracts was
        *[other] thalers owed from finished contracts were
     } paid to your account.
-wg-contract-owed-items = What you earned while you were away has been handed to you.
+wg-contract-owed-items = The items you earned while you were away have been handed to you.
 wg-contract-package-delivered = "{$title}": {$done} of {$count} delivered.
 wg-contract-anomaly-surveyed = "{$title}": {$done} of {$count} anomalies surveyed.
 
 wg-contract-reason-expired = the deadline passed.
 wg-contract-reason-lost = the cargo was lost or destroyed.
-wg-contract-reason-escaped = the target slipped away.
-wg-contract-reason-target-gone = the target is no longer out there.
+wg-contract-reason-escaped = the target got away.
+wg-contract-reason-target-gone = the target is gone.
 wg-contract-reason-escort-lost = the ship you were escorting was lost.
 wg-contract-reason-escort-surrendered = the ship you were escorting surrendered.
 wg-contract-reason-anomaly-collapsed = an anomaly collapsed before it was surveyed.
 wg-contract-reason-hull-lost = the hull was destroyed.
 
-wg-contract-interfered = You fired on a target that {$claimant} holds under a {$contractor} contract. Your standing with {$contractor} fell by {$points}.
 
 ## Contract cargo
 
@@ -261,7 +259,7 @@ wg-contract-parcel-took = Took {$count}. Still needed: {$missing}.
 wg-contract-parcel-full = Took {$count}. The manifest is complete. Carry the parcel aboard the contractor's station.
 wg-contract-parcel-nothing = Nothing here is on the manifest. Still needed: {$missing}.
 wg-contract-parcel-hands-full = Your hands are full, so the contract parcel was set at your feet.
-wg-contract-parcel-on-pad = Your contract parcel is waiting on the pickup pad by the contract board.
+wg-contract-parcel-on-pad = Your contract parcel is waiting on the contract pad beside the board.
 
 ## Where to go, and what to do
 
@@ -312,7 +310,7 @@ wg-contract-objective-survey = Scan every anomaly {$planet ->
    *[false] aboard
 } with an anomaly scanner ({$done}/{$count})
 wg-contract-objective-escort-meet = Meet {$target} at the rendezvous
-wg-contract-objective-escort = See {$target} safely to {$destination}
+wg-contract-objective-escort = Escort {$target} to {$destination}
 wg-contract-location-escort = {$active ->
     [true] Rendezvous about 1–2 km out from {$home}, then escort to {$destination} ({$km} km). The ship waits for you there.
    *[false] Rendezvous near {$home}, then escort to {$destination} ({$km} km). Exact position once you sign.
@@ -387,16 +385,16 @@ wg-contract-objective-clear = Destroy every {$planet ->
     [true] den at the site
    *[false] nest aboard
 } ({$done}/{$count})
-wg-contract-objective-repair-weld = Weld the beacon whole
+wg-contract-objective-repair-weld = Weld the beacon back together
 wg-contract-objective-repair-cell = Fit a power cell
 wg-contract-objective-download = Stay by the terminal until the download completes ({$percent}%, {$minutes} min in all)
-wg-contract-objective-inspect = Find the suspect cargo crate and inspect it
+wg-contract-objective-inspect = Find the suspect cargo crate and examine it up close
 
 wg-contract-point-logged = "{$title}": {$done} of {$count} points logged.
 wg-contract-buoy-set = "{$title}": {$done} of {$count} buoys set.
-wg-contract-picket-started = "{$title}": you are on station. Hold the point for {$minutes} minutes. Raiders are inbound.
+wg-contract-picket-started = "{$title}": you're in position. Hold the point for {$minutes} minutes. Raiders are inbound.
 wg-contract-recovered-one = "{$title}": {$done} of {$count} brought in.
-wg-contract-download-started = "{$title}": the download has started. Stay by the terminal. It stops when no one is near.
+wg-contract-download-started = "{$title}": the download has started. Stay by the terminal. It stops if nobody is near.
 wg-contract-follow-up = A new lead: "{$title}" is on the board for your crew alone for the next {$minutes} minutes.
 wg-contract-inspect-verb = Inspect cargo
 wg-contract-inspect-done = You check the crate against its manifest and log what is really inside.

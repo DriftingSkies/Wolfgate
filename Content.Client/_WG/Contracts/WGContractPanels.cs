@@ -419,10 +419,18 @@ public sealed class WGContractDetails : BoxContainer
         _body.AddChild(top);
         Gap(12);
 
-        var title = new RichTextLabel();
-        title.SetMessage(FormattedMessage.FromMarkupPermissive($"[font=\"WGIceberg\" size={WGContractTheme.Pt(21)}]{FormattedMessage.EscapeText(WGContractTheme.Title(contract, Context))}[/font]"), WGContractTheme.Tags,
-            defaultColor: WGContractTheme.White);
-        _body.AddChild(title);
+        var titleText = WGContractTheme.Title(contract, Context);
+        var titleFont = $"[font=\"WGIceberg\" size={WGContractTheme.Pt(21)}]";
+        // A title already garbled by its band keeps that; otherwise its mentions of the Coda garble.
+        if (titleText == contract.Title && WGContractCoda.In(titleText))
+            _body.AddChild(new WGContractCodaText(titleFont, FormattedMessage.EscapeText(titleText), "[/font]", WGContractTheme.White));
+        else
+        {
+            var title = new RichTextLabel();
+            title.SetMessage(FormattedMessage.FromMarkupPermissive($"{titleFont}{FormattedMessage.EscapeText(titleText)}[/font]"), WGContractTheme.Tags,
+                defaultColor: WGContractTheme.White);
+            _body.AddChild(title);
+        }
         Gap(14);
 
         var world = contract.Map?.World is { } worldName ? Context?.Worlds.FirstOrDefault(w => w.Name == worldName) : null;
@@ -498,7 +506,13 @@ public sealed class WGContractDetails : BoxContainer
                 : "wg-contract-card-where-area"), WGContractTheme.Teal, 12));
         }
 
-        if (contract.Coordinates is { } coords)
+        // On foot, which way to walk; helm coordinates mean nothing for an errand.
+        if (contract.Bearing is { } bearing)
+        {
+            Gap(4);
+            _body.AddChild(WGContractTheme.Wrapped(bearing, WGContractTheme.Teal, 12));
+        }
+        else if (contract.Coordinates is { } coords && contract.Category != WGContractCategory.Errand)
         {
             Gap(2);
             _body.AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-contract-details-coordinates", ("x", (int) coords.X), ("y", (int) coords.Y)),
@@ -572,12 +586,18 @@ public sealed class WGContractDetails : BoxContainer
         Gap(14);
         _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-card-brief")));
         Gap(5);
-        var briefing = new RichTextLabel();
         // Briefings keep their markup but not font tags, so text can't resize or close the wrapper.
         var brief = contract.Briefing.Replace("[font", "\\[font", StringComparison.OrdinalIgnoreCase)
             .Replace("[/font", "\\[/font", StringComparison.OrdinalIgnoreCase);
-        briefing.SetMessage(FormattedMessage.FromMarkupPermissive($"[font size={WGContractTheme.Pt(13)}]{brief}[/font]"), WGContractTheme.Tags, WGContractTheme.Soft);
-        _body.AddChild(briefing);
+        var briefFont = $"[font size={WGContractTheme.Pt(13)}]";
+        if (WGContractCoda.In(brief))
+            _body.AddChild(new WGContractCodaText(briefFont, brief, "[/font]", WGContractTheme.Soft));
+        else
+        {
+            var briefing = new RichTextLabel();
+            briefing.SetMessage(FormattedMessage.FromMarkupPermissive($"{briefFont}{brief}[/font]"), WGContractTheme.Tags, WGContractTheme.Soft);
+            _body.AddChild(briefing);
+        }
 
         if (contract.Objectives.Count > 0)
         {

@@ -878,9 +878,9 @@ public sealed class WGContractMapControl : Control
         var text = Loc.GetString("wg-contract-map-coda");
         var font = WGContractTheme.Display(16);
         var at = point + new Vector2(-30f, -24f) * UIScale;
-        WGContractTheme.DrawSpaced(handle, font, at + new Vector2(2f * UIScale, 0f), text, Color.FromHex("#ff3c5a").WithAlpha(0.75f), UIScale, 0.4f);
-        WGContractTheme.DrawSpaced(handle, font, at - new Vector2(2f * UIScale, 0f), text, Color.FromHex("#5ac8ff").WithAlpha(0.55f), UIScale, 0.4f);
-        WGContractTheme.DrawSpaced(handle, font, at, text, WGContractTheme.Coda, UIScale, 0.4f);
+        WGContractTheme.DrawSpacedRaw(handle, font, at + new Vector2(2f * UIScale, 0f), text, Color.FromHex("#ff3c5a").WithAlpha(0.75f), UIScale, 0.4f);
+        WGContractTheme.DrawSpacedRaw(handle, font, at - new Vector2(2f * UIScale, 0f), text, Color.FromHex("#5ac8ff").WithAlpha(0.55f), UIScale, 0.4f);
+        WGContractTheme.DrawSpacedRaw(handle, font, at, text, WGContractTheme.Coda, UIScale, 0.4f);
 
         // Two of its letters lost to static, as names garble out there.
         if (_static != null)
@@ -1399,7 +1399,7 @@ public sealed class WGContractMapControl : Control
 
     private void Shadowed(DrawingHandleScreen handle, Font font, Vector2 at, string text, Color color, float spacing)
     {
-        WGContractTheme.DrawSpaced(handle, font, at + new Vector2(0f, 1f) * UIScale, text, Color.Black.WithAlpha(0.85f), UIScale, spacing);
+        WGContractTheme.DrawSpaced(handle, font, at + new Vector2(0f, 1f) * UIScale, text, Color.Black.WithAlpha(0.85f), UIScale, spacing, split: false);
         WGContractTheme.DrawSpaced(handle, font, at, text, color, UIScale, spacing);
     }
 
@@ -1409,10 +1409,10 @@ public sealed class WGContractMapControl : Control
         var haze = glow ?? color.WithAlpha(0.53f);
         foreach (var offset in new[] { new Vector2(-1.5f, 0f), new Vector2(1.5f, 0f), new Vector2(0f, -1.5f), new Vector2(0f, 1.5f) })
         {
-            WGContractTheme.DrawSpaced(handle, font, at + offset * UIScale, text, haze.WithAlpha(haze.A * 0.4f), UIScale, spacing);
+            WGContractTheme.DrawSpaced(handle, font, at + offset * UIScale, text, haze.WithAlpha(haze.A * 0.4f), UIScale, spacing, split: false);
         }
 
-        WGContractTheme.DrawSpaced(handle, font, at + new Vector2(0f, 1f) * UIScale, text, Color.Black.WithAlpha(0.8f), UIScale, spacing);
+        WGContractTheme.DrawSpaced(handle, font, at + new Vector2(0f, 1f) * UIScale, text, Color.Black.WithAlpha(0.8f), UIScale, spacing, split: false);
         WGContractTheme.DrawSpaced(handle, font, at, text, color, UIScale, spacing);
     }
 

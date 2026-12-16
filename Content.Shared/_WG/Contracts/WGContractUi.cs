@@ -52,6 +52,9 @@ public sealed class WGContractView
     /// <summary>World coordinates of the target, for a contract in open space.</summary>
     public Vector2? Coordinates;
 
+    /// <summary>For work on foot: which way the target lies from the viewer, in words.</summary>
+    public string? Bearing;
+
     public List<WGContractObjectiveView> Objectives = new();
 
     /// <summary>Why it cannot be accepted, if it cannot.</summary>

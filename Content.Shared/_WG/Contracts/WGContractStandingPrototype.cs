@@ -32,10 +32,6 @@ public sealed partial class WGContractStandingPrototype : IPrototype
     [DataField]
     public int Loss = 100;
 
-    /// <summary>Standing lost for firing on a target another crew holds.</summary>
-    [DataField]
-    public int Interference = 200;
-
     /// <summary>Standing never goes past these.</summary>
     [DataField]
     public int Min = -2000;

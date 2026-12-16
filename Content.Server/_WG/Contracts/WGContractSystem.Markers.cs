@@ -12,7 +12,7 @@ using Robust.Shared.Map;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>Claim labels, crew waypoints and the interference penalty.</summary>
+/// <summary>Claim labels and crew waypoints.</summary>
 public sealed partial class WGContractSystem
 {
     [Dependency] private WGWaypointSystem _waypoints = default!;
@@ -217,38 +217,5 @@ public sealed partial class WGContractSystem
         }
 
         contract.Markers.Clear();
-    }
-
-    /// <summary>On a destroyed claimed target, everyone outside the crew and its sides who fought it loses standing.</summary>
-    private void ClaimantsInterfered(WGContract contract, EntityUid encounter)
-    {
-        if (contract.User is not { } user || !TryComp<WGEncounterComponent>(encounter, out var comp))
-            return;
-
-        var crew = _crews.CrewMembers(user).ToHashSet();
-        var contractor = _proto.Index(contract.Prototype).Contractor;
-        var friends = new HashSet<string>();
-        if (SideOf(contract.Company) is { } holderSide)
-            friends.Add(holderSide);
-        foreach (var company in _proto.Index(contractor).Companies)
-        {
-            if (SideOf(company.Id) is { } side)
-                friends.Add(side);
-        }
-
-        foreach (var (attacker, hits) in comp.Hits)
-        {
-            // The hit count encounter rewards use; a stray shot is not interference.
-            if (crew.Contains(attacker) || hits.Values.Sum() < WGEncounterRewardSystem.MinimumHits
-                || !_mind.TryGetMind(attacker, out var mind) || mind.Value.Comp.OwnedEntity is not { } body
-                || HolderOf(body) is not { } meddler
-                || SideOf(CompOrNull<CompanyComponent>(body)?.CompanyName.Id) is { } side && friends.Contains(side))
-                continue;
-
-            var penalty = Table.Interference;
-            AddStanding(meddler, contractor, -penalty, Loc.GetString("wg-contract-ledger-interfered", ("claimant", Claimant(contract))));
-            Tell(meddler, Loc.GetString("wg-contract-interfered", ("contractor", Loc.GetString(_proto.Index(contractor).Name)),
-                ("claimant", Claimant(contract)), ("points", penalty)));
-        }
     }
 }

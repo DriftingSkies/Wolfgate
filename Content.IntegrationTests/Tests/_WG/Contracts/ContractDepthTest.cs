@@ -205,6 +205,15 @@ public sealed class ContractDepthTest
             Assert.That(contracts.TryAbandon(holder, ambush.Id), Is.True);
             Assert.That(ambush.TwistEncounter, Is.Null, "The ambush was not withdrawn when the contract ended.");
             xforms.SetCoordinates(mob, new EntityCoordinates(ContractFlowTest.Largest(server, central), 2.5f, 2.5f));
+
+            // No complications back to back: after one fires, the signer's next two contracts roll none, however sure.
+            for (var i = 0; i < 3; i++)
+            {
+                var next = contracts.PostOffer(Ambush)!;
+                Assert.That(contracts.ForceAccept(mob, next.Id, board), Is.True);
+                Assert.That(next.Twist, i < 2 ? Is.Null : Is.EqualTo(0), $"Contract {i + 1} after a complication rolled the wrong way.");
+                Assert.That(contracts.TryAbandon(holder, next.Id), Is.True);
+            }
         });
 
         // Clues: a search circle instead of a waypoint, narrowed by each sighting until the target is pinned down.

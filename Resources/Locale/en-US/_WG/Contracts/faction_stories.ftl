@@ -12,15 +12,15 @@ wg-story-tsf-4 = Keep the Lattice standing
 wg-story-tsf-5 = The names of the ships
 
 wg-contract-tsf-story-report = Report aboard the Halcyon
-wg-contract-tsf-story-report-brief = Your draft's orders came aboard under a UN Command seal. Carry them to the contract pad named on them, and set them down there. Learn the ship before you learn anything else. Tell someone where you are going, even when you go alone.
+wg-contract-tsf-story-report-brief = Your draft's orders came aboard under a UN Command seal. Carry them to the contract pad named on them and set them down there. Use the walk to learn your way around the ship.
 wg-contract-tsf-story-armoury = Stores for the armoury
 wg-contract-tsf-story-armoury-brief = The detachment fights a long way from any supply line. Pack {$goods} into the manifest parcel and bring it aboard the Halcyon. Keeping the marines supplied is an Engineer's work, as much as keeping their ships flying.
 wg-contract-tsf-story-lanes = The lanes
 wg-contract-tsf-story-lanes-brief = {$target} is working a lane about {$km} km from the Halcyon. Find it and stop it. The orders say to bring pirates, smugglers and Reavers to justice, and out here that usually means a fight.
 wg-contract-tsf-story-relay = Keep the Lattice standing
-wg-contract-tsf-story-relay-brief = A navigation beacon on a relay lane has gone dark, and ships are flying the lane blind. Weld it whole and fit a fresh power cell. Without the Lattice, the sector comes apart.
+wg-contract-tsf-story-relay-brief = A navigation beacon on a relay lane is down, and ships are flying the lane blind. Weld it back together and fit a fresh power cell. Without the Lattice, the sector comes apart.
 wg-contract-tsf-story-names = The names of the ships
-wg-contract-tsf-story-names-brief = The Mandate was the first ship to go quiet when the Unmooring came in, and others followed her one by one. A flight recorder from one of them has begun to answer again, far out from the Halcyon. Bring it aboard the Halcyon.
+wg-contract-tsf-story-names-brief = The Mandate was the first ship to go quiet when the Unmooring came in, and others followed. A flight recorder from one of them has started transmitting again, far out from the Halcyon. Bring it aboard the Halcyon.
 
 wg-story-tsf-debrief-1 = Every envelope from UN Command holds the same three orders. Hold the Halcyon, because while she flies, Earth still has hope. Keep the Lattice standing. Uphold the law of the Colonel and the United Nations, protect loyal civilians, and bring pirates, smugglers and Reavers to justice.
 wg-story-tsf-debrief-2 = The detachment is a long way from home, short of ships, and surrounded by drones the sector's emissions have corrupted. It makes do with local resources, and with strategies its training never covered. Every magazine in the armoury was made or found here.
@@ -48,7 +48,7 @@ wg-contract-pdv-story-hold-brief = Raiders have been testing the lanes near Heli
 wg-contract-pdv-story-heretics = Heretics
 wg-contract-pdv-story-heretics-brief = Raiders have been stripping relays for parts, and every relay they take is a hole in the line. The Sultan counts those who break the anchors among the heretics. Find {$target}, about {$km} km out, and finish it.
 wg-contract-pdv-story-missing = The missing
-wg-contract-pdv-story-missing-brief = The Vanguard squadrons that shadowed the UN fleet at the edge were lost with it. A beacon from one of them has started to answer again, far out from Helios. Bring it home to Helios.
+wg-contract-pdv-story-missing-brief = The Vanguard squadrons that shadowed the UN fleet at the edge were lost with it. A beacon from one of them has started transmitting again, far out from Helios. Bring it home to Helios.
 
 wg-story-pdv-debrief-1 = The Grand Vizier has the final say in every operation, and refusing a Vizier is no different from treason. The Asvaran hand out the Vanguard's work. The Denasvar lead its small detachments. The Rahkshan are its backbone, because without foot soldiers there is no army.
 wg-story-pdv-debrief-2 = The Jarrah are the Vanguard's field surgeons. They keep their brothers and sisters in arms on their feet, and they are not afraid to fight. Like nearly everything the Vanguard fields, their kit began as a Syndicate blueprint, rebuilt cruder and tougher in Dynasty foundries.
@@ -72,7 +72,7 @@ wg-contract-ussp-story-bread-brief = The hall at Camelot feeds anyone who comes 
 wg-contract-ussp-story-convoy = Convoy to {$destination}
 wg-contract-ussp-story-convoy-brief = The Union came to Colossus to trade, and it still does. A freighter is waiting near Camelot for an escort to {$destination}. Stay with it until it docks there.
 wg-contract-ussp-story-aid = A call for aid
-wg-contract-ussp-story-aid-brief = A civilian craft sent out a call for aid and then went quiet. Its wreck lies a few kilometres from Camelot, and {$count ->
+wg-contract-ussp-story-aid-brief = A civilian craft sent out a call for aid and then stopped transmitting. Its wreck lies a few kilometres from Camelot, and {$count ->
     [one] one of its crew is
    *[other] {$count} of its crew are
 } still alive in stasis. Bring them aboard Camelot.
@@ -141,12 +141,12 @@ wg-story-colony-debrief-1 = In the years after the Day of Ash, the United Nation
 wg-story-colony-debrief-2 = The United Nations calls you a loyal civilian. Its first act in Colossus was to declare every human ship and worker its own. Nobody can draft you, though some will try.
 wg-story-colony-debrief-3 = The UN fleet sailed under one mandate: to secure a habitable world by any means. When it arrived, every habitable world was already spoken for. The Collapse opened others to landing for the first time, and the settlers mean to farm one of them.
 wg-story-colony-debrief-4 = A settlement needs the Bench's leave as well as cleared ground. The Overseer opens and closes worlds to landing, and posts the standing ordinances that everyone on them lives under.
-wg-story-colony-debrief-5 = The council has filed the site with the Colonial Development Office as a homestead claim. What stands there is small. It is still the first thing the settlers have built that is not aboard a ship.
+wg-story-colony-debrief-5 = The council has filed the site with the Colonial Development Office as a homestead claim. It isn't much yet, but it's the first thing the settlers have built that isn't aboard a ship.
 
 ## The Viper Group: To the letter.
 
 wg-story-vg = To the letter
-wg-story-vg-desc = The Viper Group answers to no flag, only to its contracts and to whoever holds its fangs. A new Viper learns its three rules, and what the Group wants back.
+wg-story-vg-desc = The Viper Group flies no flag. It answers to its contracts and to whoever holds its fangs. A new Viper learns its three rules, and what the Group wants back.
 wg-story-vg-ending = 50,000 thalers from the Group's office and a favour owed, on top of each chapter's pay and ship component crates.
 wg-story-vg-1 = Any contract that pays
 wg-story-vg-2 = No more, no less
@@ -174,7 +174,7 @@ wg-story-vg-debrief-5 = The Vipers fought for the Union in the Requisition. When
 ## The Mieyo Manufacturing Concern: Good for business.
 
 wg-story-mmc = Good for business
-wg-story-mmc-desc = Mieyo's induction, as the Hokkaido office runs it. A new hand learns what the company makes, whom it sells to and what it never forgives.
+wg-story-mmc-desc = Mieyo's induction, as the Hokkaido office runs it. A new hand learns what the company makes, who it sells to and how it deals with a debt.
 wg-story-mmc-ending = 50,000 thalers from the Hokkaido office and a favour owed, on top of each chapter's pay and industrial credits.
 wg-story-mmc-1 = Induction
 wg-story-mmc-2 = The quota
@@ -189,7 +189,7 @@ wg-contract-mmc-story-quota-brief = Every Mieyo hand owes the line a quota. Make
 wg-contract-mmc-story-customer = An order for {$destination}
 wg-contract-mmc-story-customer-brief = A customer has paid for a crate of Mieyo equipment. Deliver it to {$destination}, {$km} km away. Mieyo sells to anyone who pays, and asks only that the goods arrive whole.
 wg-contract-mmc-story-warranty = The warranty
-wg-contract-mmc-story-warranty-brief = The Halcyon's reactors carry the Mieyo name, and the marines have asked for spares again. Carry {$count} crates of reactor parts to the Halcyon. The warranty ran out long ago. Mieyo honours it anyway, because the name is worth more than the parts.
+wg-contract-mmc-story-warranty-brief = The Halcyon's reactors carry the Mieyo name, and the marines have asked for spares again. Carry {$count} crates of reactor parts to the Halcyon. The warranty ran out long ago, but Mieyo still honours it to protect its name.
 wg-contract-mmc-story-debt = Settling the account
 wg-contract-mmc-story-debt-brief = A customer took a full order on credit and left without paying. They were last seen about {$km} km out. Disable or destroy {$target}. Mieyo will wait for a late payment, but it does not write off a debt.
 

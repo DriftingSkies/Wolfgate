@@ -496,8 +496,9 @@
     minDistance: 1200
     maxDistance: 2500
     targets:
-      entity: TargetSyndicate
+      entity: WGContractRangeTargetSyndicate
       count: 4, 6
+    objective: wg-contract-objective-range
     wrecks:
     - /Maps/Salvage/small-3.yml
     - /Maps/Salvage/small-tesla.yml
@@ -519,8 +520,9 @@
     minDistance: 1200
     maxDistance: 2500
     targets:
-      entity: TargetHuman
+      entity: WGContractRangeTargetHuman
       count: 4, 6
+    objective: wg-contract-objective-range
     wrecks:
     - /Maps/Salvage/small-3.yml
     - /Maps/Salvage/small-tesla.yml

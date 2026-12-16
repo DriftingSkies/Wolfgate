@@ -208,13 +208,13 @@ public sealed class ContractCallInTest
             Assert.That(card.Used, Is.EqualTo(1));
             Assert.That(card.Locked, Is.Null);
             Assert.That(contracts.TryCallIn(mob, "WGTestCallInGive"), Is.Null);
-            Assert.That(contracts.TryCallIn(mob, "WGTestCallInGive"), Does.Contain("Already asked"), "A call-in was asked for past its limit.");
+            Assert.That(contracts.TryCallIn(mob, "WGTestCallInGive"), Does.Contain("Already used"), "A call-in was asked for past its limit.");
 
             // Standing is never spent below neutral, and nothing is paid for a call-in that fails.
             Assert.That(contracts.Standing(holder, Contractor), Is.EqualTo(400));
             Assert.That(contracts.TryCallIn(mob, "WGTestCallInPay"), Does.Contain("no account"));
             Assert.That(contracts.Standing(holder, Contractor), Is.EqualTo(400), "A failed advance still cost standing.");
-            Assert.That(contracts.TryCallIn(mob, "WGTestCallInPod"), Does.Contain("world's ground"));
+            Assert.That(contracts.TryCallIn(mob, "WGTestCallInPod"), Does.Contain("only land on a world"));
             Assert.That(contracts.Favours(holder, Contractor), Is.EqualTo(1), "A supply drop that couldn't land still cost a favour.");
 
             // Danger money needs a live job of theirs and raises it once.

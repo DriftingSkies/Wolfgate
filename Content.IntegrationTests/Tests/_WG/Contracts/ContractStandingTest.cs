@@ -468,7 +468,7 @@ public sealed class ContractStandingTest
             var rival = harm.Harms.Keys.First().Id;
             contracts.GrantStanding(holder, giver, 300);
             Assert.That(contracts.Favours(holder, giver), Is.EqualTo(1));
-            Assert.That(contracts.TryFavour(mob, WGContractFavour.Word, 0, giver, rival), Does.Contain("won't speak"));
+            Assert.That(contracts.TryFavour(mob, WGContractFavour.Word, 0, giver, rival), Does.Contain("won't put in a word"));
             Assert.That(contracts.Favours(holder, giver), Is.EqualTo(1), "A refused word still cost a favour.");
             contracts.GrantStanding(holder, giver, -400);
             Assert.That(contracts.Favours(holder, giver), Is.Zero, "Favours survived standing falling below neutral.");

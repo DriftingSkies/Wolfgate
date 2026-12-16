@@ -263,6 +263,13 @@ public sealed class ContractStoryTest
             Assert.That(errand.Pad, Is.EqualTo(farPad), "The errand was bound for the board's own pad.");
             Assert.That(errand.Items, Has.Count.EqualTo(errand.Count));
 
+            // The pads are named by where they stand, and the PDA says which way the far one is.
+            var padName = entMan.GetComponent<MetaDataComponent>(farPad).EntityName;
+            Assert.That(padName, Does.EndWith("contract pad").And.Not.EqualTo("contract pad"), "The far pad was not named by its place.");
+            xforms.SetCoordinates(mob, new EntityCoordinates(grid, 5.5f, 2.5f));
+            var bearing = contracts.State(mob).Active.Single(v => v.Id == errand.Id).Bearing;
+            Assert.That(bearing, Does.Contain("23 m east"), "The errand did not say which way its pad lies.");
+
             // Carried onto the pad: still on its way.
             Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(mob, errand.Items[0]), Is.True);
             xforms.SetCoordinates(mob, new EntityCoordinates(grid, 28.5f, 2.5f));
@@ -271,6 +278,8 @@ public sealed class ContractStoryTest
         await server.WaitAssertion(() =>
         {
             Assert.That(errand!.Status, Is.EqualTo(WGContractStatus.Active), "A parcel still in hand counted as set down.");
+            Assert.That(entMan.GetComponent<WGContractItemComponent>(errand.Items[0]).PadHinted, Is.True,
+                "Its carrier was not told to set the parcel down on the pad.");
             foreach (var parcel in errand.Items.ToList())
             {
                 entMan.System<SharedHandsSystem>().TryDrop(mob, parcel);
