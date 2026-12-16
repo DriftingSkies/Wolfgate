@@ -5,7 +5,7 @@ meta:
   forkId: wolfgate-mapping
   forkVersion: 20261124-142757-5bcd597-tm740-b8438d08
   time: 12/02/2026 10:34:17
-  entityCount: 6274
+  entityCount: 6275
 maps: []
 grids:
 - 1
@@ -41033,7 +41033,7 @@ entities:
       pos: -1.5,-2.5
 - proto: WGContractCargoPad
   entities:
-  - uid: 6274
+  - uid: 6275
     components:
     - type: Transform
       parent: 1
