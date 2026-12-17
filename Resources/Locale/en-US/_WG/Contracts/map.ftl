@@ -31,6 +31,7 @@ wg-contract-header-pda = Contracts app
 wg-contract-tab-offers-plain = Offers
 wg-contract-tab-accepted-plain = Signed {$count}/{$max}
 wg-contract-tab-stories-plain = Stories
+wg-contract-page-accepted = Signed
 wg-contract-chip-solo = Solo
 wg-contract-chip-crew = Crew of {$crew}
 wg-contract-chip-owed = Owed {$pay}

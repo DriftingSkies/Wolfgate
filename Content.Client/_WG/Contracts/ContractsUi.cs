@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.PdaUi;
 using Content.Client.UserInterface.Fragments;
 using Content.Shared._WG.Contracts;
 using Content.Shared.CartridgeLoader;
@@ -45,7 +46,7 @@ public sealed partial class ContractsUi : UIFragment
 }
 
 /// <summary>The contract board in a PDA: header, tabs, career chips, then list, chart, stories or standing, and a picked contract's page.</summary>
-public sealed partial class ContractsUiFragment : BoxContainer
+public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -74,7 +75,9 @@ public sealed partial class ContractsUiFragment : BoxContainer
     private readonly WGContractStoryList _stories;
     private readonly ScrollContainer _favoursScroll;
     private readonly WGContractFavourList _favours;
+    private readonly BoxContainer _top;
     private readonly BoxContainer _detailPage;
+    private readonly PanelContainer _divide;
     private readonly WGContractLetters _back;
     private readonly WGContractDetails _details;
     private readonly List<WGContractPdaRow> _rows = new();
@@ -88,6 +91,18 @@ public sealed partial class ContractsUiFragment : BoxContainer
     private int? _accepting;
     private TimeSpan _nextTick;
     private bool _mapView = WGContractFilters.PdaChart;
+
+    /// <summary>The app's width from which an open contract's page sits beside the list rather than over it.</summary>
+    private const float WideAt = 780f;
+
+    /// <summary>The open contract's page's width beside the list.</summary>
+    private const float PageWidth = 344f;
+
+    /// <summary>Whether the page was last laid out beside the list.</summary>
+    private bool _wide;
+
+    /// <summary>The PDA's default window is too small to read the board in, so the app asks for more.</summary>
+    public Vector2 WindowSize => new(900f, 660f);
 
     /// <summary>The chart, for the preview command to point.</summary>
     public WGContractMapControl Map => _map;
@@ -122,8 +137,18 @@ public sealed partial class ContractsUiFragment : BoxContainer
         header.AddChild(headerRow);
         AddChild(header);
 
-        _listPage = new BoxContainer { Orientation = LayoutOrientation.Vertical, VerticalExpand = true };
-        AddChild(_listPage);
+        // The tabs and career chips run the app's whole width, over the page too on a wide app, so the list's narrower column never
+        // crowds them; a page over the list on a narrow app hides them.
+        _top = new BoxContainer { Orientation = LayoutOrientation.Vertical };
+        AddChild(_top);
+
+        // The list and, beside it on a wide app or over it on a narrow one, the open contract's page.
+        var split = new BoxContainer { Orientation = LayoutOrientation.Horizontal, VerticalExpand = true };
+        AddChild(split);
+        _listPage = new BoxContainer { Orientation = LayoutOrientation.Vertical, VerticalExpand = true, HorizontalExpand = true };
+        split.AddChild(_listPage);
+        _divide = new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Line), MinWidth = 1, Visible = false };
+        split.AddChild(_divide);
 
         // Flat tabs, and the chart or list switch where there is something to chart.
         var tabBar = new PanelContainer
@@ -160,10 +185,10 @@ public sealed partial class ContractsUiFragment : BoxContainer
         _view.Pick(_mapView ? 0 : 1);
         tabRow.AddChild(_view);
         tabBar.AddChild(tabRow);
-        _listPage.AddChild(tabBar);
+        _top.AddChild(tabBar);
 
         _careerBar = new BoxContainer { Orientation = LayoutOrientation.Horizontal, Margin = new Thickness(10, 8, 10, 8) };
-        _listPage.AddChild(_careerBar);
+        _top.AddChild(_careerBar);
 
         _listScroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
         _list = new BoxContainer { Orientation = LayoutOrientation.Vertical, HorizontalExpand = true };
@@ -204,7 +229,7 @@ public sealed partial class ContractsUiFragment : BoxContainer
         _listPage.AddChild(footer);
 
         // A contract's page, as the board's, under a bar back to the list.
-        _detailPage = new BoxContainer { Orientation = LayoutOrientation.Vertical, VerticalExpand = true, Visible = false };
+        _detailPage = new BoxContainer { Orientation = LayoutOrientation.Vertical, VerticalExpand = true, HorizontalExpand = true, Visible = false };
         var backButton = new ContainerButton();
         var backBar = new PanelContainer
         {
@@ -226,7 +251,7 @@ public sealed partial class ContractsUiFragment : BoxContainer
         _details.OnFavour += (contract, favour) => OnFavour?.Invoke(favour, contract.Id, null, null);
         _details.OnClose += Close;
         _detailPage.AddChild(_details);
-        AddChild(_detailPage);
+        split.AddChild(_detailPage);
 
         SetTab(WGContractBoardWindow.Tab.Offers);
     }
@@ -442,8 +467,9 @@ public sealed partial class ContractsUiFragment : BoxContainer
     private void ShowPage()
     {
         var contract = _open is { } id ? Shown().FirstOrDefault(c => c.Id == id) : null;
-        _detailPage.Visible = contract != null;
-        _listPage.Visible = contract == null;
+        SetOut(contract != null);
+        // Beside the chart on a wide app, so the chart picks what the page shows.
+        _map.SetSelected(contract?.Id);
         if (contract == null)
         {
             _details.Clear();
@@ -489,9 +515,25 @@ public sealed partial class ContractsUiFragment : BoxContainer
         OnAbandon?.Invoke(contract.Id);
     }
 
+    /// <summary>Sets the list and an open contract's page out: side by side on a wide app, the page alone on a narrow one.</summary>
+    private void SetOut(bool open)
+    {
+        _wide = Width >= WideAt;
+        _detailPage.Visible = open;
+        _listPage.Visible = !open || _wide;
+        _top.Visible = !open || _wide;
+        _divide.Visible = open && _wide;
+        _detailPage.HorizontalExpand = !_wide;
+        _detailPage.SetWidth = _wide ? PageWidth : float.NaN;
+    }
+
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        // The page moves beside the list, or back over it, when the app is resized across the width that decides it.
+        if (Width >= WideAt != _wide)
+            SetOut(_detailPage.Visible);
+
         if (_timing.RealTime < _nextTick)
             return;
 

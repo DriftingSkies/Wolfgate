@@ -24,9 +24,9 @@ public sealed class WGContractMapControl : Control
     [Dependency] private IConfigurationManager _cfg = default!;
 
     /// <summary>The reach the zoom buttons step through, in metres from the middle to the chart's ring of bearings.</summary>
-    private static readonly float[] Stops = { 12000f, 24000f, 60000f, 140000f };
+    private static readonly float[] Stops = { 3000f, 6000f, 12000f, 24000f, 60000f, 140000f };
 
-    private const float MinReach = 8000f;
+    private const float MinReach = 2000f;
     private const float MaxReach = 140000f;
     private const float ZoomStep = 1.2f;
 
@@ -167,7 +167,7 @@ public sealed class WGContractMapControl : Control
 
         _selected = selected;
         if (selected is { } id && Find(id) is { } contract && Gathered(contract))
-            Look(Vector2.Zero, Stops[1]);
+            Look(Vector2.Zero, 24000f);
     }
 
     /// <summary>A contract the chart shows, by id.</summary>
@@ -237,12 +237,12 @@ public sealed class WGContractMapControl : Control
         _centre = Vector2.Clamp(centre, new Vector2(-MaxReach), new Vector2(MaxReach));
     }
 
-    /// <summary>The next zoom stop in or out from the current reach.</summary>
+    /// <summary>The next zoom stop in or out from the current reach, or the current reach past the last stop that way.</summary>
     private float Step(bool zoomIn)
     {
         return zoomIn
-            ? Stops.Where(s => s < _reach * 0.99f).DefaultIfEmpty(Stops[0]).Max()
-            : Stops.Where(s => s > _reach * 1.01f).DefaultIfEmpty(Stops[^1]).Min();
+            ? Stops.Where(s => s < _reach * 0.99f).DefaultIfEmpty(_reach).Max()
+            : Stops.Where(s => s > _reach * 1.01f).DefaultIfEmpty(_reach).Min();
     }
 
     #endregion
@@ -771,7 +771,8 @@ public sealed class WGContractMapControl : Control
 
     private float KyphrusWidth()
     {
-        return 520f / 808f * MathF.Min(PixelSize.X, PixelSize.Y) * MathF.Pow(Growth, 0.45f);
+        // Closer in than 8 km it grows no more, or it would cover the stations round Central.
+        return 520f / 808f * MathF.Min(PixelSize.X, PixelSize.Y) * MathF.Pow(MathF.Min(Growth, 3f), 0.45f);
     }
 
     private void DrawKyphrus(DrawingHandleScreen handle)
@@ -939,10 +940,14 @@ public sealed class WGContractMapControl : Control
             return;
 
         var radius = MathF.Max(10f * UIScale, map.Radius * Scale);
+        var at = ToView(centre);
+        // Close in, most circles lie wholly off the chart, and each costs a dozen strips.
+        if (at.X + radius < 0f || at.Y + radius < 0f || at.X - radius > PixelSize.X || at.Y - radius > PixelSize.Y)
+            return;
+
         var selected = contract.Id == _selected;
         var color = contract.ContractorColor;
         var alpha = Locked(contract) ? 0.45f : 1f;
-        var at = ToView(centre);
         Fan(handle, at, radius * 0.7f, radius * 0.7f, color.WithAlpha((selected ? 0.33f : 0.16f) * alpha), color.WithAlpha(0.03f * alpha));
         Annulus(handle, at, radius * 0.7f, radius * 0.72f, color.WithAlpha(0.03f * alpha), color.WithAlpha(0f));
         var phase = selected ? time / SpinSeconds * MathF.Tau : 0f;
@@ -1160,16 +1165,32 @@ public sealed class WGContractMapControl : Control
         WGContractTheme.DrawSpaced(handle, font, corner + new Vector2(4f, 1f) * UIScale, text, WGContractTheme.Amber, UIScale, 0.14f);
     }
 
-    /// <summary>A marker: tier ring, story diamond, goal hexagon or the central gathering; dashed when locked, amber when taken, pulsing when picked.</summary>
+    private static readonly Vector2[] Cardinals = { new(0f, -1f), new(1f, 0f), new(0f, 1f), new(-1f, 0f) };
+
+    /// <summary>A marker: ticked tier ring, story diamond, goal hexagon or the central gathering; dashed when locked, bracketed when picked.</summary>
     private void DrawMarker(DrawingHandleScreen handle, Marker marker, float time)
     {
         var at = marker.At;
+        // Past the chart's edge by more than its ring, glow and brackets, nothing of it would show.
+        var reach = marker.Radius + 40f * UIScale;
+        if (at.X < -reach || at.Y < -reach || at.X > PixelSize.X + reach || at.Y > PixelSize.Y + reach)
+            return;
+
         if (marker.Contract is not { } contract)
         {
             var r = 20f * UIScale;
             Fan(handle, at, r + 16f * UIScale, r + 16f * UIScale, WGContractTheme.Amber.WithAlpha(0.45f), WGContractTheme.Amber.WithAlpha(0f));
             handle.DrawCircle(at, r, WGContractTheme.Shape(WGContractTheme.Sky.WithAlpha(0.9f)));
             Circle(handle, at, r - 1f * UIScale, WGContractTheme.Amber, 2f * UIScale);
+            // A dial's ticks all round, every third one longer.
+            for (var i = 0; i < 12; i++)
+            {
+                var angle = MathF.Tau * i / 12f;
+                var spoke = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+                WGContractKeyIcon.Thick(handle, at + spoke * (r + 3f * UIScale), at + spoke * (r + (i % 3 == 0 ? 8f : 5.5f) * UIScale),
+                    WGContractTheme.Amber, 1.5f * UIScale);
+            }
+
             Centred(handle, WGContractTheme.Display(14), at, _central.ToString(CultureInfo.InvariantCulture), WGContractTheme.White);
             return;
         }
@@ -1183,6 +1204,11 @@ public sealed class WGContractMapControl : Control
         {
             var pulse = time % PulseSeconds / PulseSeconds;
             Circle(handle, at, (marker.Radius + 5f * UIScale) * (0.85f + 1.15f * pulse), WGContractTheme.Amber.WithAlpha(0.95f * (1f - pulse)), 2f * UIScale);
+            // Brackets round the picked marker, breathing with the pulse unless motion is reduced.
+            var breath = _cfg.GetCVar(CCVars.ReducedMotion) ? 0f : 2f * MathF.Sin(pulse * MathF.Tau);
+            var hold = marker.Radius + (9f + breath) * UIScale;
+            WGContractOrnament.Brackets(handle, new UIBox2(at - new Vector2(hold), at + new Vector2(hold)), WGContractTheme.Amber, 6f * UIScale,
+                MathF.Max(1f, MathF.Round(2f * UIScale)));
         }
 
         if (contract.Goal is { } goal)
@@ -1232,6 +1258,16 @@ public sealed class WGContractMapControl : Control
                 DashedCircle(handle, at, marker.Radius - 1f * UIScale, color.WithAlpha(fade), 2f * UIScale, 3f, 3f, 0f);
             else
                 Circle(handle, at, marker.Radius - 1f * UIScale, color, 2f * UIScale);
+
+            // Drawn as rectangles, which the engine batches, since each tick lies along an axis.
+            var tick = WGContractTheme.Lit(color.WithAlpha(fade));
+            foreach (var spoke in Cardinals)
+            {
+                var inner = at + spoke * (marker.Radius + 2f * UIScale);
+                var outer = at + spoke * (marker.Radius + 5.5f * UIScale);
+                var side = new Vector2(MathF.Abs(spoke.Y), MathF.Abs(spoke.X)) * UIScale;
+                handle.DrawRect(new UIBox2(Vector2.Min(inner, outer) - side, Vector2.Max(inner, outer) + side), tick);
+            }
         }
 
         var number = contract.Category == WGContractCategory.Errand ? "0" : contract.Tier.ToString(CultureInfo.InvariantCulture);
@@ -1277,8 +1313,11 @@ public sealed class WGContractMapControl : Control
         var corner = new Vector2(left, marker.At.Y - 14f * UIScale);
         var box = new UIBox2(corner, corner + size);
         WGContractTheme.Glow(handle, new UIBox2(box.Left, box.Top + 4f * UIScale, box.Right, box.Bottom + 4f * UIScale), Color.Black.WithAlpha(0.45f), 10f * UIScale);
-        handle.DrawRect(box, WGContractTheme.Lit(PillBack));
-        Box(handle, box, WGContractTheme.LineStrong);
+        // A tag as the board's chips are, its top right corner cut, with its contractor's colour down its left.
+        var cut = 6f * UIScale;
+        WGContractOrnament.CutFill(handle, box, cut, WGContractCorner.TopRight, WGContractTheme.Lit(PillBack));
+        WGContractOrnament.CutLine(handle, box, cut, WGContractCorner.TopRight, WGContractTheme.LineStrong, MathF.Max(1f, MathF.Round(UIScale)));
+        handle.DrawRect(new UIBox2(box.Left, box.Top, box.Left + 3f * UIScale, box.Bottom), marker.Contract?.ContractorColor ?? WGContractTheme.Amber);
         if (garbled)
         {
             // Split in red and cyan, as the Coda's name is.
@@ -1335,11 +1374,12 @@ public sealed class WGContractMapControl : Control
 
         Shadowed(handle, WGContractTheme.Display(13), new Vector2(26f, 24f) * UIScale, Loc.GetString("wg-contract-map-title"), WGContractTheme.White, 0.3f);
         Shadowed(handle, WGContractTheme.Mono(10), new Vector2(26f, 44f) * UIScale,
-            Loc.GetString("wg-contract-map-reach", ("km", (int) MathF.Round(_reach / 1000f))), WGContractTheme.Soft, 0.08f);
+            Loc.GetString("wg-contract-map-reach", ("km", Math.Round(_reach / 1000.0, _reach < 10000f ? 1 : 0))), WGContractTheme.Soft, 0.08f);
 
         var (zoomIn, zoomOut) = ZoomButtons();
-        ZoomButton(handle, zoomIn, "+", _reach > Stops[0] * 1.01f);
-        ZoomButton(handle, zoomOut, "−", _reach < Stops[^1] * 0.99f);
+        ZoomButton(handle, zoomIn, true, _reach > Stops[0] * 1.01f);
+        ZoomButton(handle, zoomOut, false, _reach < Stops[^1] * 0.99f);
+        DrawZoomDial(handle, new UIBox2(zoomIn.Left, zoomOut.Bottom + 7f * UIScale, zoomOut.Right, zoomOut.Bottom + 14f * UIScale));
 
         DrawScaleBar(handle, size);
 
@@ -1360,13 +1400,31 @@ public sealed class WGContractMapControl : Control
         }
     }
 
-    private void ZoomButton(DrawingHandleScreen handle, UIBox2 box, string glyph, bool enabled)
+    /// <summary>A zoom button, cut as the chart and list switch is: the first at its top left, the second at its bottom right.</summary>
+    private void ZoomButton(DrawingHandleScreen handle, UIBox2 box, bool zoomIn, bool enabled)
     {
-        var hovered = _hover is { } hover && box.Contains(hover);
+        var hovered = enabled && _hover is { } hover && box.Contains(hover);
         var fade = enabled ? 1f : 0.4f;
-        handle.DrawRect(box, WGContractTheme.Lit((hovered && enabled ? Color.FromHex("#1c212a") : Color.FromHex("#0c0e12")).WithAlpha(0.88f)));
-        Box(handle, box, WGContractTheme.LineStrong.WithAlpha(fade));
-        Centred(handle, WGContractTheme.Mono(18), box.Center, glyph, WGContractTheme.Lit(WGContractTheme.White.WithAlpha(fade)));
+        var corner = zoomIn ? WGContractCorner.TopLeft : WGContractCorner.BottomRight;
+        var cut = 8f * UIScale;
+        var pixel = MathF.Max(1f, MathF.Round(UIScale));
+        WGContractOrnament.CutFill(handle, box, cut, corner, WGContractTheme.Lit((hovered ? Color.FromHex("#1c212a") : Color.FromHex("#0c0e12")).WithAlpha(0.9f)));
+        WGContractOrnament.CutLine(handle, box, cut, corner, (hovered ? WGContractTheme.Amber : WGContractTheme.LineStrong).WithAlpha(fade), pixel);
+        var ink = WGContractTheme.Lit((hovered ? WGContractTheme.Amber : WGContractTheme.White).WithAlpha(fade));
+        var arm = MathF.Round(6f * UIScale);
+        var middle = new Vector2(MathF.Round(box.Center.X), MathF.Round(box.Center.Y));
+        handle.DrawRect(new UIBox2(middle.X - arm, middle.Y - pixel, middle.X + arm, middle.Y + pixel), ink);
+        if (zoomIn)
+            handle.DrawRect(new UIBox2(middle.X - pixel, middle.Y - arm, middle.X + pixel, middle.Y + arm), ink);
+    }
+
+    /// <summary>A dial under the zoom buttons: ticks from close in at its left to far out at its right, with a pointer at the reach shown.</summary>
+    private void DrawZoomDial(DrawingHandleScreen handle, UIBox2 box)
+    {
+        WGContractOrnament.Dial(handle, box, WGContractTheme.Lit(WGContractTheme.Soft.WithAlpha(0.55f)), UIScale);
+        var share = Math.Clamp(MathF.Log(_reach / MinReach) / MathF.Log(MaxReach / MinReach), 0f, 1f);
+        var x = MathF.Round(box.Left + (box.Width - UIScale) * share);
+        WGContractOrnament.Pointer(handle, new Vector2(x, box.Top + 2f * UIScale), 4f * UIScale, WGContractTheme.Amber);
     }
 
     /// <summary>A bar a round number of kilometres long, about a seventh of the chart's width, open at the top.</summary>
@@ -1476,12 +1534,43 @@ public sealed class WGContractMapControl : Control
         if (length < 1f)
             return;
 
+        // Only the stretch over the chart is dashed, starting on a whole step so the dashes keep their places as it pans.
+        if (!OnChart(from, line, width, out var enter, out var leave))
+            return;
+
         var step = (dash + gap) * UIScale;
         var direction = line / length;
-        for (var at = 0f; at < length; at += step)
+        for (var at = MathF.Floor(enter * length / step) * step; at < leave * length; at += step)
         {
             Thick(handle, from + direction * at, from + direction * Math.Min(at + dash * UIScale, length), color, width);
         }
+    }
+
+    /// <summary>The shares of a line, from its start, where it enters and leaves the chart widened by a margin; false if it misses.</summary>
+    private bool OnChart(Vector2 from, Vector2 line, float margin, out float enter, out float leave)
+    {
+        enter = 0f;
+        leave = 1f;
+        for (var axis = 0; axis < 2; axis++)
+        {
+            var start = axis == 0 ? from.X : from.Y;
+            var delta = axis == 0 ? line.X : line.Y;
+            var high = (axis == 0 ? PixelSize.X : PixelSize.Y) + margin;
+            if (MathF.Abs(delta) < 0.0001f)
+            {
+                if (start < -margin || start > high)
+                    return false;
+
+                continue;
+            }
+
+            var a = (-margin - start) / delta;
+            var b = (high - start) / delta;
+            enter = MathF.Max(enter, MathF.Min(a, b));
+            leave = MathF.Min(leave, MathF.Max(a, b));
+        }
+
+        return enter < leave;
     }
 
     /// <summary>An ellipse shading from one colour at its middle to another at its rim.</summary>

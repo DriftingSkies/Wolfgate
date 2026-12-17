@@ -357,7 +357,7 @@ public sealed class WGContractFavourList : BoxContainer
     private Control Row(WGContractCallInView callIn)
     {
         var column = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(0, 12, 0, 0) };
-        column.AddChild(new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Line), MinHeight = 1, Margin = new Thickness(0, 0, 0, 10) });
+        column.AddChild(new WGContractDivider { Margin = new Thickness(0, 0, 0, 5) });
         column.AddChild(WGContractTheme.Wrapped(callIn.Name, WGContractTheme.White, 13, "DefaultBold"));
         var terms = new List<string>();
         if (callIn.Thalers > 0)
@@ -405,7 +405,7 @@ public sealed class WGContractFavourList : BoxContainer
     private Control Word(WGContractStandingView entry, List<string> targets)
     {
         var column = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(0, 12, 0, 0) };
-        column.AddChild(new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Line), MinHeight = 1, Margin = new Thickness(0, 0, 0, 10) });
+        column.AddChild(new WGContractDivider { Margin = new Thickness(0, 0, 0, 5) });
         column.AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-contract-standing-word"), WGContractTheme.White, 13, "DefaultBold"));
         column.AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-contract-standing-word-tip"), WGContractTheme.Soft, 12, margin: new Thickness(0, 4, 0, 6)));
         var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 6 };
@@ -470,7 +470,7 @@ public sealed class WGContractStoryList : BoxContainer
 
     private static Control Card(WGContractStoryView story)
     {
-        var card = new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Panel, WGContractTheme.Line), HorizontalExpand = true };
+        var card = new PanelContainer { PanelOverride = WGContractTheme.Plate(WGContractTheme.Panel, WGContractTheme.Line), HorizontalExpand = true };
         var column = new BoxContainer { Orientation = LayoutOrientation.Vertical };
         column.AddChild(new WGContractStoryBanner(story.Name, story.Color, story.Art));
         var body = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(16, 14, 16, 16) };
@@ -517,7 +517,7 @@ public sealed class WGContractStoryList : BoxContainer
                 body.AddChild(WGContractTheme.Wrapped(debrief, WGContractTheme.Faint, 11, margin: new Thickness(30, 2, 0, 0)));
         }
 
-        body.AddChild(new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Line), MinHeight = 1, Margin = new Thickness(0, 12, 0, 10) });
+        body.AddChild(new WGContractDivider { Margin = new Thickness(0, 8, 0, 6) });
         body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-card-at-the-end")));
         body.AddChild(WGContractTheme.Wrapped(story.Ending, WGContractTheme.Soft, 12));
         column.AddChild(body);

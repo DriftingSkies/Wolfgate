@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.FontAwesome;
 using Content.Shared._WG.Contracts;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
@@ -12,13 +13,16 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Contracts;
 
-/// <summary>A box drawn as a vertical gradient with a border, holding its children in a column.</summary>
+/// <summary>A box drawn as a vertical gradient with a border and bracket corners, holding its children in a column.</summary>
 public sealed class WGContractCard : BoxContainer
 {
     private readonly Color _top;
     private readonly Color _bottom;
     private readonly Color _border;
     private readonly bool _dashed;
+
+    /// <summary>A gutter of rungs down the card's left, for a notice.</summary>
+    public bool Gutter;
 
     public WGContractCard(Color top, Color bottom, Color border, bool dashed = false)
     {
@@ -36,10 +40,16 @@ public sealed class WGContractCard : BoxContainer
         WGContractTheme.Gradient(handle, box, _top, _bottom, WGContractTheme.Panel);
         if (!_dashed)
         {
-            handle.DrawLine(box.TopLeft, box.TopRight, _border);
-            handle.DrawLine(box.TopRight, box.BottomRight, _border);
-            handle.DrawLine(box.BottomRight, box.BottomLeft, _border);
-            handle.DrawLine(box.BottomLeft, box.TopLeft, _border);
+            var pixel = MathF.Max(1f, MathF.Round(UIScale));
+            if (Gutter)
+            {
+                WGContractOrnament.Rungs(handle, new UIBox2(pixel * 2f, pixel * 3f, 5f * UIScale, box.Bottom - pixel * 2f), _border, UIScale);
+                handle.DrawRect(new UIBox2(7f * UIScale, 0f, 7f * UIScale + pixel, box.Bottom), _border);
+            }
+
+            WGContractOrnament.CutLine(handle, box, 0f, WGContractCorner.None, _border, pixel);
+            WGContractOrnament.Brackets(handle, box, WGContractTheme.Mix(_border, WGContractTheme.White, 0.4f), 7f * UIScale,
+                MathF.Max(1f, MathF.Round(2f * UIScale)));
             return;
         }
 
@@ -58,7 +68,7 @@ public sealed class WGContractCard : BoxContainer
     }
 }
 
-/// <summary>The large amber button, shading down and glowing, or a plain outlined one; dimmed while it cannot be pressed.</summary>
+/// <summary>The large amber button, cut at two corners with a meter's rungs at its ends, or a bracketed outline; dimmed while it cannot be pressed.</summary>
 public sealed class WGContractBigButton : ContainerButton
 {
     private readonly WGContractLetters _label;
@@ -70,7 +80,7 @@ public sealed class WGContractBigButton : ContainerButton
         MinHeight = solid ? 46 : 40;
         _label = new WGContractLetters(string.Empty, WGContractTheme.Display(solid ? 14 : 12), solid ? WGContractTheme.AmberInk : WGContractTheme.Light, 0.2f)
         {
-            HorizontalAlignment = HAlignment.Center, VerticalAlignment = VAlignment.Center,
+            HorizontalAlignment = HAlignment.Center, VerticalAlignment = VAlignment.Center, Margin = new Thickness(14, 0),
         };
         AddChild(_label);
     }
@@ -90,23 +100,35 @@ public sealed class WGContractBigButton : ContainerButton
                 WGContractTheme.Glow(handle, box, WGContractTheme.Amber.WithAlpha(0.3f), 14f * UIScale, WGContractTheme.Panel);
 
             var hovered = DrawMode == DrawModeEnum.Hover;
-            WGContractTheme.Gradient(handle, box, Disabled ? WGContractTheme.Line : hovered ? Color.FromHex("#ffd08a") : WGContractTheme.AmberTop,
-                Disabled ? WGContractTheme.Line : WGContractTheme.AmberBottom);
+            var cut = 10f * UIScale;
+            const WGContractCorner corners = WGContractCorner.TopLeft | WGContractCorner.BottomRight;
+            var face = Disabled ? WGContractTheme.Line : hovered ? Color.FromHex("#ffd08a") : WGContractTheme.Amber;
+            WGContractOrnament.CutFill(handle, box, cut, corners, face);
+            if (!Disabled)
+            {
+                var ink = WGContractTheme.Mix(face, WGContractTheme.AmberInk, 0.4f);
+                var band = 12f * UIScale;
+                var inset = 8f * UIScale;
+                WGContractOrnament.Rungs(handle, new UIBox2(cut + 2f * UIScale, inset, cut + 2f * UIScale + band, box.Bottom - inset), ink, UIScale, 4f);
+                WGContractOrnament.Rungs(handle, new UIBox2(box.Right - cut - 2f * UIScale - band, inset, box.Right - cut - 2f * UIScale, box.Bottom - inset),
+                    ink, UIScale, 4f);
+            }
+
             _label.Color = Disabled ? WGContractTheme.Faint : WGContractTheme.AmberInk;
             return;
         }
 
-        if (DrawMode == DrawModeEnum.Hover)
+        var over = DrawMode == DrawModeEnum.Hover && !Disabled;
+        var pixel = MathF.Max(1f, MathF.Round(UIScale));
+        if (over)
             handle.DrawRect(box, WGContractTheme.Raised);
 
-        handle.DrawLine(box.TopLeft, box.TopRight, WGContractTheme.LineStrong);
-        handle.DrawLine(box.TopRight, box.BottomRight, WGContractTheme.LineStrong);
-        handle.DrawLine(box.BottomRight, box.BottomLeft, WGContractTheme.LineStrong);
-        handle.DrawLine(box.BottomLeft, box.TopLeft, WGContractTheme.LineStrong);
+        WGContractOrnament.CutLine(handle, box, 0f, WGContractCorner.None, WGContractTheme.LineStrong, pixel);
+        WGContractOrnament.Brackets(handle, box, over ? WGContractTheme.Amber : WGContractTheme.Muted, 7f * UIScale, MathF.Max(1f, MathF.Round(2f * UIScale)));
     }
 }
 
-/// <summary>A thin bar in a colour across the panel's top, glowing beneath.</summary>
+/// <summary>A thin bar in a colour across the panel's top, glowing beneath and broken into ticks at its right.</summary>
 public sealed class WGContractAccent : Control
 {
     public Color Color = WGContractTheme.Line;
@@ -122,6 +144,11 @@ public sealed class WGContractAccent : Control
         var box = new UIBox2(Vector2.Zero, PixelSize);
         WGContractTheme.Glow(handle, box, Color.WithAlpha(0.5f), 14f * UIScale, WGContractTheme.Panel);
         handle.DrawRect(box, Color);
+        for (var i = 0; i < 9; i++)
+        {
+            var x = box.Right - (14f + i * 7f) * UIScale;
+            handle.DrawRect(new UIBox2(x, 0f, x + 3f * UIScale, box.Bottom), WGContractTheme.Panel);
+        }
     }
 }
 
@@ -163,10 +190,9 @@ public sealed class WGContractWorldCard : BoxContainer
         else
             handle.DrawRect(box, WGContractTheme.Sky);
 
-        handle.DrawLine(box.TopLeft, box.TopRight, WGContractTheme.Line);
-        handle.DrawLine(box.TopRight, box.BottomRight, WGContractTheme.Line);
-        handle.DrawLine(box.BottomRight, box.BottomLeft, WGContractTheme.Line);
-        handle.DrawLine(box.BottomLeft, box.TopLeft, WGContractTheme.Line);
+        WGContractOrnament.CutLine(handle, box, 0f, WGContractCorner.None, WGContractTheme.Line, MathF.Max(1f, MathF.Round(UIScale)));
+        WGContractOrnament.Brackets(handle, box, WGContractTheme.Mix(WGContractTheme.Line, WGContractTheme.White, 0.4f), 7f * UIScale,
+            MathF.Max(1f, MathF.Round(2f * UIScale)));
         if (_world == null)
             return;
 
@@ -226,7 +252,10 @@ public sealed class WGContractDetails : BoxContainer
         HorizontalExpand = true;
         VerticalExpand = true;
 
-        var panel = new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Panel), VerticalExpand = true };
+        var panel = new PanelContainer
+        {
+            PanelOverride = WGContractTheme.Box(WGContractTheme.Panel), VerticalExpand = true,
+        };
         var column = new BoxContainer { Orientation = LayoutOrientation.Vertical };
         _accent = new WGContractAccent { Visible = false };
         column.AddChild(_accent);
@@ -260,7 +289,7 @@ public sealed class WGContractDetails : BoxContainer
         Clear();
         _body.RemoveAllChildren();
 
-        _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-summary-character")));
+        _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-summary-character")));
         Gap(10);
         _body.AddChild(WGContractTheme.Text(state.Character ?? Loc.GetString("wg-contract-chip-no-character"), WGContractTheme.White, WGContractTheme.Display(19)));
         Gap(10);
@@ -279,8 +308,11 @@ public sealed class WGContractDetails : BoxContainer
 
         if (state.SaleDay is { } saleDay)
         {
-            var sale = new WGContractCard(WGContractTheme.Teal.WithAlpha(0.08f), WGContractTheme.Teal.WithAlpha(0.02f), WGContractTheme.TealLine);
-            var saleInner = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(14, 12) };
+            var sale = new WGContractCard(WGContractTheme.Teal.WithAlpha(0.08f), WGContractTheme.Teal.WithAlpha(0.02f), WGContractTheme.TealLine)
+            {
+                Gutter = true,
+            };
+            var saleInner = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(18, 12, 14, 12) };
             saleInner.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-chip-sale-day"), WGContractTheme.Teal, 11));
             saleInner.AddChild(WGContractTheme.Wrapped(saleDay, WGContractTheme.Soft, 12, margin: new Thickness(0, 6, 0, 0)));
             sale.AddChild(saleInner);
@@ -291,8 +323,11 @@ public sealed class WGContractDetails : BoxContainer
         if (state.ShortHanded is { } shortHanded)
         {
             var notice = new WGContractCard(WGContractTheme.Amber.WithAlpha(0.08f), WGContractTheme.Amber.WithAlpha(0.02f),
-                WGContractTheme.Mix(WGContractTheme.Panel, WGContractTheme.Amber, 0.5f));
-            var inner = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(14, 12) };
+                WGContractTheme.Mix(WGContractTheme.Panel, WGContractTheme.Amber, 0.5f))
+            {
+                Gutter = true,
+            };
+            var inner = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(18, 12, 14, 12) };
             inner.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-chip-short-handed"), WGContractTheme.Amber, 11));
             inner.AddChild(WGContractTheme.Wrapped(shortHanded, WGContractTheme.Soft, 12, margin: new Thickness(0, 6, 0, 0)));
             notice.AddChild(inner);
@@ -323,7 +358,10 @@ public sealed class WGContractDetails : BoxContainer
                 inner.AddChild(row);
             }
 
-            inner.AddChild(new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.TealLine), MinHeight = 1, Margin = new Thickness(0, 10, 0, 9) });
+            inner.AddChild(new WGContractDivider
+            {
+                Line = WGContractTheme.TealLine, Mark = WGContractTheme.Mix(WGContractTheme.Panel, WGContractTheme.Teal, 0.6f), Margin = new Thickness(0, 6, 0, 5),
+            });
             inner.AddChild(WGContractTheme.Wrapped(first.Ending, WGContractTheme.Soft, 11));
             box.AddChild(inner);
             _body.AddChild(box);
@@ -333,7 +371,7 @@ public sealed class WGContractDetails : BoxContainer
         var under = state.Stories.Where(s => !s.Newcomer && s.Done > 0 && s.Done < s.Chapters.Count).ToList();
         if (under.Count > 0)
         {
-            _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-summary-stories")));
+            _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-summary-stories")));
             foreach (var story in under)
             {
                 var top = new BoxContainer { Orientation = LayoutOrientation.Horizontal, Margin = new Thickness(0, 10, 0, 5) };
@@ -349,7 +387,7 @@ public sealed class WGContractDetails : BoxContainer
             Gap(20);
         }
 
-        _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-summary-yours")));
+        _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-summary-yours")));
         Gap(8);
         var mine = state.Active.Where(c => c.Mine).ToList();
         if (mine.Count == 0)
@@ -358,8 +396,15 @@ public sealed class WGContractDetails : BoxContainer
         foreach (var contract in mine)
         {
             var button = new ContainerButton { Margin = new Thickness(0, 0, 0, 6) };
-            var panel = new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Ink, WGContractTheme.LineStrong) };
-            var column = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(11, 9) };
+            var panel = new PanelContainer
+            {
+                PanelOverride = new WGContractFrameBox
+                {
+                    Fill = WGContractTheme.Ink, Line = WGContractTheme.LineStrong, Bar = WGContractTheme.Amber, Cut = 7f,
+                    CutCorners = WGContractCorner.BottomRight,
+                },
+            };
+            var column = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(13, 9, 11, 9) };
             column.AddChild(WGContractTheme.Text(contract.Title, WGContractTheme.White, WGContractTheme.Sans(12, true), clip: true));
             column.AddChild(WGContractTheme.Text(contract.Contractor, WGContractTheme.Muted, WGContractTheme.Sans(11), clip: true));
             panel.AddChild(column);
@@ -375,7 +420,7 @@ public sealed class WGContractDetails : BoxContainer
 
     private static Control Tile(string name, string value)
     {
-        var panel = new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Ink, WGContractTheme.Line), HorizontalExpand = true };
+        var panel = new PanelContainer { PanelOverride = WGContractTheme.Plate(WGContractTheme.Ink, WGContractTheme.Line), HorizontalExpand = true };
         var column = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(8) };
         column.AddChild(new WGContractLetters(name.ToUpperInvariant(), WGContractTheme.Display(9), WGContractTheme.Muted, 0.16f));
         // Wrapped, as a full rank's name is longer than a third of the column.
@@ -400,18 +445,22 @@ public sealed class WGContractDetails : BoxContainer
         _accent.Color = contract.ContractorColor;
 
         var top = new BoxContainer { Orientation = LayoutOrientation.Horizontal };
+        top.AddChild(new WGContractKeyIcon(WGContractKeyIcon.Kind.Diamond, contract.ContractorColor)
+        {
+            MinSize = new Vector2(16, 16), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VAlignment.Center,
+        });
         var contractor = new WGContractLetters(contract.Contractor.ToUpperInvariant(), WGContractTheme.Display(10), WGContractTheme.Soft, 0.16f)
         {
             HorizontalExpand = true, VerticalAlignment = VAlignment.Center,
         };
         top.AddChild(contractor);
         var close = new ContainerButton { MinSize = new Vector2(28, 28) };
-        var closePanel = new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Ink, WGContractTheme.Line) };
-        closePanel.AddChild(new Label
-        {
-            Text = "×", FontOverride = WGContractTheme.Sans(14), FontColorOverride = WGContractTheme.Muted,
-            HorizontalAlignment = HAlignment.Center, VerticalAlignment = VAlignment.Center,
-        });
+        var closePanel = new PanelContainer { PanelOverride = WGContractTheme.Tag(WGContractTheme.Ink, WGContractTheme.LineStrong) };
+        var cross = WGFontAwesome.Label("xmark", 11);
+        cross.FontColorOverride = WGContractTheme.Muted;
+        cross.HorizontalAlignment = HAlignment.Center;
+        cross.VerticalAlignment = VAlignment.Center;
+        closePanel.AddChild(cross);
         close.AddChild(closePanel);
         close.OnPressed += _ => OnClose?.Invoke();
         close.Visible = Closable;
@@ -489,7 +538,7 @@ public sealed class WGContractDetails : BoxContainer
         _body.AddChild(PayBox(contract, world));
         Gap(14);
 
-        _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-details-where")));
+        _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-details-where")));
         Gap(5);
         _body.AddChild(WGContractTheme.Wrapped(contract.Location, WGContractTheme.Light, 13));
         // Sightings, a search circle or any board for a sector goal.
@@ -520,7 +569,7 @@ public sealed class WGContractDetails : BoxContainer
         }
 
         Gap(14);
-        var grid = new GridContainer { Columns = 2, HSeparationOverride = 10 };
+        var grid = new WGContractTheme.EvenRow { Separation = 8f };
         grid.AddChild(Fact(Loc.GetString("wg-contract-card-from-you"), FromYou(contract, onFoot)));
         var time = Fact(Loc.GetString("wg-contract-card-time"), TimeText(contract), out var clock);
         if (contract.Status == WGContractStatus.Active)
@@ -535,7 +584,7 @@ public sealed class WGContractDetails : BoxContainer
         if (needs.Count > 0)
         {
             Gap(14);
-            _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-details-need")));
+            _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-details-need")));
             foreach (var need in needs)
             {
                 Gap(5);
@@ -546,7 +595,7 @@ public sealed class WGContractDetails : BoxContainer
         if (contract.Bonuses.Count > 0)
         {
             Gap(14);
-            _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-card-bonuses")));
+            _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-card-bonuses")));
             foreach (var bonus in contract.Bonuses)
             {
                 Gap(5);
@@ -564,7 +613,7 @@ public sealed class WGContractDetails : BoxContainer
         if (contract.Rival is { } rival)
         {
             Gap(14);
-            _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-card-rival")));
+            _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-card-rival")));
             Gap(5);
             _body.AddChild(WGContractTheme.Wrapped(rival, WGContractTheme.Light, 12));
         }
@@ -584,7 +633,7 @@ public sealed class WGContractDetails : BoxContainer
         }
 
         Gap(14);
-        _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-card-brief")));
+        _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-card-brief")));
         Gap(5);
         // Briefings keep their markup but not font tags, so text can't resize or close the wrapper.
         var brief = contract.Briefing.Replace("[font", "\\[font", StringComparison.OrdinalIgnoreCase)
@@ -602,7 +651,7 @@ public sealed class WGContractDetails : BoxContainer
         if (contract.Objectives.Count > 0)
         {
             Gap(14);
-            _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-details-objectives")));
+            _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-details-objectives")));
             foreach (var objective in contract.Objectives)
             {
                 Gap(5);
@@ -627,7 +676,7 @@ public sealed class WGContractDetails : BoxContainer
         if (terms.Count > 0)
         {
             Gap(14);
-            _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-details-terms")));
+            _body.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-details-terms")));
             foreach (var (name, value, color) in terms)
             {
                 Gap(5);
@@ -647,8 +696,14 @@ public sealed class WGContractDetails : BoxContainer
         Gap(16);
         if (blocked != null)
         {
-            var lockBox = new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.LockBack, WGContractTheme.LockLine) };
-            var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, Margin = new Thickness(12, 11) };
+            var lockBox = new PanelContainer
+            {
+                PanelOverride = new WGContractFrameBox
+                {
+                    Fill = WGContractTheme.LockBack, Line = WGContractTheme.LockLine, Gutter = WGContractTheme.LockLine,
+                },
+            };
+            var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, Margin = new Thickness(19, 11, 12, 11) };
             row.AddChild(new WGContractKeyIcon(WGContractKeyIcon.Kind.Lock, WGContractTheme.LockText)
             {
                 MinSize = new Vector2(14, 16), Margin = new Thickness(0, 2, 10, 0), VerticalAlignment = VAlignment.Top,
@@ -719,7 +774,8 @@ public sealed class WGContractDetails : BoxContainer
             return;
 
         Gap(14);
-        _body.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-card-favours", ("count", contract.Favours)), WGContractTheme.Teal));
+        _body.AddChild(new WGContractSection(Loc.GetString("wg-contract-card-favours", ("count", contract.Favours)).ToUpperInvariant(),
+            WGContractTheme.Display(10), WGContractTheme.Teal, 0.2f) { Mark = WGContractTheme.Teal });
         Gap(6);
         var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 6 };
         foreach (var favour in options)
@@ -837,19 +893,24 @@ public sealed class WGContractDetails : BoxContainer
 
     private static Control Fact(string name, string value, out Label text)
     {
-        var column = new BoxContainer { Orientation = LayoutOrientation.Vertical, HorizontalExpand = true };
-        column.AddChild(WGContractTheme.Heading(name));
-        text = WGContractTheme.Text(value, WGContractTheme.Light, WGContractTheme.Mono(11));
-        text.Margin = new Thickness(0, 5, 0, 0);
+        // A tile: the figure large, what it is beneath.
+        var panel = new PanelContainer
+        {
+            PanelOverride = new WGContractFrameBox { Fill = WGContractTheme.Ink, Bar = WGContractTheme.LineStrong, BarWidth = 2f }, HorizontalExpand = true,
+        };
+        var column = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(11, 7, 8, 7) };
+        text = WGContractTheme.Text(value, WGContractTheme.White, value.Length > 14 ? WGContractTheme.Mono(11) : WGContractTheme.Display(14));
         column.AddChild(text);
-        return column;
+        column.AddChild(new WGContractLetters(name.ToUpperInvariant(), WGContractTheme.Display(9), WGContractTheme.Muted, 0.16f) { Margin = new Thickness(0, 3, 0, 0) });
+        panel.AddChild(column);
+        return panel;
     }
 
     /// <summary>A staged contract's stages, numbered: done ones ticked in teal, the one under way in amber, each with its share of the pay.</summary>
     private static Control Stages(WGContractView contract)
     {
         var column = new BoxContainer { Orientation = LayoutOrientation.Vertical };
-        column.AddChild(WGContractTheme.Heading(Loc.GetString("wg-contract-card-stages")));
+        column.AddChild(WGContractTheme.Section(Loc.GetString("wg-contract-card-stages")));
         var live = contract.Status == WGContractStatus.Active;
         var finished = contract.Status == WGContractStatus.Completed;
         for (var i = 0; i < contract.Stages.Count; i++)
@@ -912,6 +973,7 @@ public sealed class WGContractTableRow : ContainerButton
 {
     public readonly WGContractView Contract;
     private readonly PanelContainer _panel;
+    private bool _selected;
 
     /// <summary>The share of the row's width each column takes.</summary>
     public static readonly float[] Columns = { 0.40f, 0.15f, 0.09f, 0.13f, 0.10f, 0.13f };
@@ -948,8 +1010,24 @@ public sealed class WGContractTableRow : ContainerButton
         bandCell.AddChild(band);
         row.AddChild(bandCell);
 
-        row.AddChild(TextCell(2, onFoot ? Loc.GetString("wg-contract-list-foot") : contract.Tier.ToString(CultureInfo.InvariantCulture),
-            WGContractTheme.Soft, WGContractTheme.Display(12)));
+        var tierCell = Cell(2);
+        var tier = WGContractTheme.Text(onFoot ? Loc.GetString("wg-contract-list-foot") : contract.Tier.ToString(CultureInfo.InvariantCulture),
+            WGContractTheme.Light, WGContractTheme.Display(12));
+        tier.Margin = new Thickness(7, 2);
+        tier.HorizontalAlignment = HAlignment.Center;
+        // Held so it asks for no width, as the clipped cells beside it, or a wide badge would shift every column of its row.
+        tierCell.AddChild(new Unsized
+        {
+            Children =
+            {
+                new PanelContainer
+                {
+                    PanelOverride = new WGContractFrameBox { Fill = WGContractTheme.Ink, Line = WGContractTheme.LineStrong },
+                    MinWidth = 26, HorizontalAlignment = HAlignment.Left, Children = { tier },
+                },
+            },
+        });
+        row.AddChild(tierCell);
         row.AddChild(TextCell(3, WGContractTheme.Number(contract.PayEach > 0 ? contract.PayEach : contract.Reward), WGContractTheme.Amber,
             WGContractTheme.Display(13)));
         row.AddChild(TextCell(4, Loc.GetString("wg-contract-list-minutes", ("minutes", (int) contract.Duration.TotalMinutes)), WGContractTheme.Soft,
@@ -1002,9 +1080,50 @@ public sealed class WGContractTableRow : ContainerButton
         return cell;
     }
 
+    /// <summary>Holds what is in it at no width of its own, clipping what overflows, so a column keeps its share.</summary>
+    private sealed class Unsized : Control
+    {
+        public Unsized()
+        {
+            RectClipContent = true;
+        }
+
+        protected override Vector2 MeasureOverride(Vector2 availableSize)
+        {
+            return new Vector2(0f, base.MeasureOverride(availableSize).Y);
+        }
+    }
+
     public void SetSelected(bool selected)
     {
-        _panel.PanelOverride = WGContractTheme.Box(selected ? WGContractTheme.Raised : Color.Transparent);
+        _selected = selected;
+        Paint();
+    }
+
+    /// <summary>The picked row is washed in its contractor's colour from a bar down its left; a hovered one more faintly.</summary>
+    private void Paint()
+    {
+        var hovered = DrawMode is DrawModeEnum.Hover or DrawModeEnum.Pressed;
+        if (!_selected && !hovered)
+        {
+            _panel.PanelOverride = WGContractTheme.Box(Color.Transparent);
+            return;
+        }
+
+        var color = Contract.ContractorColor;
+        _panel.PanelOverride = new WGContractFrameBox
+        {
+            Fill = color.WithAlpha(_selected ? 0.3f : 0.12f), FillRight = color.WithAlpha(0f), Under = WGContractTheme.Ink,
+            Bar = _selected ? color : null,
+        };
+    }
+
+    protected override void DrawModeChanged()
+    {
+        base.DrawModeChanged();
+        // The button's own constructor sets its draw mode before the row is built.
+        if (_panel != null)
+            Paint();
     }
 
     protected override void Draw(DrawingHandleScreen handle)
@@ -1014,13 +1133,13 @@ public sealed class WGContractTableRow : ContainerButton
     }
 }
 
-/// <summary>The list view's header row, its column names in mono capitals.</summary>
+/// <summary>The list view's header row, its column names in mono capitals over a dial's ticks.</summary>
 public sealed class WGContractTableHeader : PanelContainer
 {
     public WGContractTableHeader()
     {
-        PanelOverride = WGContractTheme.Box(Color.FromHex("#12141a"));
-        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(12, 11) };
+        PanelOverride = new WGContractFrameBox { Fill = Color.FromHex("#12141a"), Foot = WGContractTheme.LineStrong };
+        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(12, 11, 12, 15) };
         var keys = new[] { "offer", "band", "tier", "pay", "time", "status" };
         for (var i = 0; i < keys.Length; i++)
         {
@@ -1113,11 +1232,12 @@ public sealed class WGContractPdaRow : ContainerButton
 
     private void Paint(bool hovered)
     {
-        _panel.PanelOverride = new StyleBoxFlat
+        // Washed in its contractor's colour from the left, more strongly under the pointer.
+        var color = Contract.ContractorColor;
+        _panel.PanelOverride = new WGContractFrameBox
         {
-            BackgroundColor = hovered ? WGContractTheme.Raised : WGContractTheme.Panel,
-            BorderColor = WGContractTheme.LineSoft,
-            BorderThickness = new Thickness(0, 0, 0, 1),
+            Fill = WGContractTheme.Mix(WGContractTheme.Panel, color, hovered ? 0.26f : 0.08f), FillRight = WGContractTheme.Panel,
+            Rule = WGContractTheme.LineSoft, Bar = hovered ? color : null,
         };
     }
 
@@ -1126,7 +1246,7 @@ public sealed class WGContractPdaRow : ContainerButton
         base.DrawModeChanged();
         // The button's own constructor sets its draw mode before the row is built.
         if (_panel != null)
-            Paint(DrawMode == DrawModeEnum.Hover);
+            Paint(DrawMode is DrawModeEnum.Hover or DrawModeEnum.Pressed);
     }
 
     /// <summary>The time left on a live contract; the time allowed for an offer.</summary>

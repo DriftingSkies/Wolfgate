@@ -100,6 +100,34 @@ public static class WGContractTheme
         return box;
     }
 
+    /// <summary>A framed panel: a fill and a line, with bracket marks in its corners.</summary>
+    public static WGContractFrameBox Plate(Color background, Color border, Color? corners = null)
+    {
+        return new WGContractFrameBox { Fill = background, Line = border, Corners = corners ?? Mix(border, White, 0.4f) };
+    }
+
+    /// <summary>A small tag: a line round a fill, its top right corner cut.</summary>
+    public static WGContractFrameBox Tag(Color background, Color border)
+    {
+        return new WGContractFrameBox { Fill = background, Line = border, Cut = 5f, CutCorners = WGContractCorner.TopRight };
+    }
+
+    /// <summary>A row that switches: lit from a bar down its left and fading across while on, an outline while off, its bottom right corner cut.</summary>
+    public static WGContractFrameBox Row(bool on, Color? bar = null)
+    {
+        return new WGContractFrameBox
+        {
+            Fill = on ? Color.FromHex("#232832") : Color.Transparent, FillRight = on ? Panel : null, Line = on ? Color.FromHex("#454d5c") : Line,
+            Bar = on ? bar ?? Amber : null, Cut = 7f, CutCorners = WGContractCorner.BottomRight,
+        };
+    }
+
+    /// <summary>A section's heading with its chevrons and rule: SHOW, BANDS, WHERE.</summary>
+    public static WGContractSection Section(string text, Color? color = null, int size = 10, float spacing = 0.2f)
+    {
+        return new WGContractSection(text.ToUpperInvariant(), Display(size), color ?? Muted, spacing);
+    }
+
     /// <summary>A row of equal columns; text wraps inside its column instead of widening the row.</summary>
     public sealed class EvenRow : Container
     {
@@ -238,7 +266,7 @@ public static class WGContractTheme
     /// <summary>A small bordered tag in spaced display capitals: TIER 2, BOUNTY, a band with its glowing dot.</summary>
     public static PanelContainer Chip(string text, Color? dot = null, Color? color = null, Color? border = null)
     {
-        var chip = new PanelContainer { PanelOverride = Box(Color.Transparent, border ?? LineStrong), Margin = new Thickness(0, 0, 6, 6) };
+        var chip = new PanelContainer { PanelOverride = Tag(Color.Transparent, border ?? LineStrong), Margin = new Thickness(0, 0, 6, 6) };
         var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(8, 4) };
         if (dot is { } spot)
         {
@@ -353,11 +381,15 @@ public static class WGContractTheme
     /// <summary>Steps a gradient is cut into, so each step's opacity can be remapped as <see cref="Lit"/> does.</summary>
     public const int GradientSteps = 6;
 
+    /// <summary>Vertices reused by every gradient and glow; the engine copies them as each is drawn.</summary>
+    private static readonly DrawVertexUV2DColor[] GradientStrip = new DrawVertexUV2DColor[(GradientSteps + 1) * 2];
+    private static readonly DrawVertexUV2DColor[] GlowStrip = new DrawVertexUV2DColor[10];
+
     /// <summary>A rectangle shading from one colour at its top to another at its bottom, over <paramref name="under"/>.</summary>
     public static void Gradient(DrawingHandleScreen handle, UIBox2 box, Color top, Color bottom, Color? under = null)
     {
         var steps = top == bottom ? 1 : GradientSteps;
-        var strip = new DrawVertexUV2DColor[(steps + 1) * 2];
+        var strip = GradientStrip.AsSpan(0, (steps + 1) * 2);
         for (var i = 0; i <= steps; i++)
         {
             var t = (float) i / steps;
@@ -374,7 +406,7 @@ public static class WGContractTheme
     public static void Glow(DrawingHandleScreen handle, UIBox2 box, Color color, float reach, Color? under = null)
     {
         var clear = color.WithAlpha(0f);
-        var strip = new DrawVertexUV2DColor[10];
+        var strip = GlowStrip;
         for (var step = 0; step < GradientSteps; step++)
         {
             var near = reach * step / GradientSteps;
@@ -519,18 +551,26 @@ public sealed class WGContractGradient : Control
     }
 }
 
-/// <summary>A flat tab: its name in spaced capitals, underlined in amber while it is the one shown.</summary>
+/// <summary>A tab: its name in spaced capitals; the one shown is lit, bracketed and underlined in amber under a dial's ticks.</summary>
 public sealed class WGContractTabButton : ContainerButton
 {
+    private const float DiamondRoom = 13f;
+
     private readonly WGContractLetters _label;
+    private readonly float _padding;
+
+    /// <summary>Whether the tab has a diamond before its name; the PDA's tabs have no room for one.</summary>
+    private readonly bool _diamond;
     private bool _active;
 
     /// <summary>A tab at the board's size by default; the PDA's are smaller.</summary>
-    public WGContractTabButton(int size = 12, float padding = 16f, float height = 50f)
+    public WGContractTabButton(int size = 12, float padding = 12f, float height = 50f)
     {
-        _label = new WGContractLetters(string.Empty, WGContractTheme.Display(size), WGContractTheme.Faint, 0.16f)
+        _padding = padding;
+        _diamond = padding >= 12f;
+        _label = new WGContractLetters(string.Empty, WGContractTheme.Display(size), WGContractTheme.Faint, _diamond ? 0.13f : 0.16f)
         {
-            Margin = new Thickness(padding, 0), VerticalAlignment = VAlignment.Center,
+            Margin = new Thickness(padding + (_diamond ? DiamondRoom : 0f), 0, padding, 0), VerticalAlignment = VAlignment.Center,
         };
         AddChild(_label);
         MinHeight = height;
@@ -550,8 +590,52 @@ public sealed class WGContractTabButton : ContainerButton
     protected override void Draw(DrawingHandleScreen handle)
     {
         base.Draw(handle);
-        if (_active)
-            handle.DrawRect(new UIBox2(0, PixelSize.Y - 2f * UIScale, PixelSize.X, PixelSize.Y), WGContractTheme.Amber);
+        var pixel = MathF.Max(1f, MathF.Round(UIScale));
+        handle.DrawRect(new UIBox2(PixelSize.X - pixel, PixelSize.Y * 0.34f, PixelSize.X, PixelSize.Y * 0.66f), WGContractTheme.Line);
+        var box = new UIBox2(0f, 0f, PixelSize.X - pixel, PixelSize.Y);
+        var gem = new Vector2((_padding + 5f) * UIScale, MathF.Round(PixelSize.Y / 2f));
+        var reach = 4.5f * UIScale;
+        if (!_active)
+        {
+            if (DrawMode == DrawModeEnum.Hover)
+                handle.DrawRect(new UIBox2(0f, PixelSize.Y - 2f * UIScale, box.Right, PixelSize.Y), WGContractTheme.LineStrong);
+            if (_diamond)
+                Diamond(handle, gem, reach, DrawMode == DrawModeEnum.Hover ? WGContractTheme.Soft : WGContractTheme.Dash, false);
+            return;
+        }
+
+        WGContractTheme.Gradient(handle, box, WGContractTheme.Amber.WithAlpha(0.14f), WGContractTheme.Amber.WithAlpha(0.03f), WGContractTheme.Panel);
+        WGContractOrnament.Dial(handle, new UIBox2(4f * UIScale, PixelSize.Y - 8f * UIScale, box.Right - 4f * UIScale, PixelSize.Y - 2f * UIScale),
+            WGContractTheme.Mix(WGContractTheme.Panel, WGContractTheme.Amber, 0.5f), UIScale);
+        handle.DrawRect(new UIBox2(0f, PixelSize.Y - 2f * UIScale, box.Right, PixelSize.Y), WGContractTheme.Amber);
+        WGContractOrnament.Brackets(handle, new UIBox2(box.Left, box.Top + 4f * UIScale, box.Right, box.Bottom), WGContractTheme.Amber, 6f * UIScale,
+            MathF.Max(1f, MathF.Round(2f * UIScale)), WGContractCorner.BottomLeft | WGContractCorner.BottomRight);
+        if (_diamond)
+        {
+            Diamond(handle, gem, reach + 3.5f * UIScale, WGContractTheme.Mix(WGContractTheme.Panel, WGContractTheme.Amber, 0.5f), false);
+            Diamond(handle, gem, reach, WGContractTheme.Amber, true);
+        }
+    }
+
+    /// <summary>A diamond on a point: filled, or its outline.</summary>
+    private void Diamond(DrawingHandleScreen handle, Vector2 at, float reach, Color color, bool filled)
+    {
+        var top = at + new Vector2(0f, -reach);
+        var right = at + new Vector2(reach, 0f);
+        var bottom = at + new Vector2(0f, reach);
+        var left = at + new Vector2(-reach, 0f);
+        if (filled)
+        {
+            WGContractOrnament.Fill(handle, top, right, left, color);
+            WGContractOrnament.Fill(handle, bottom, left, right, color);
+            return;
+        }
+
+        var width = 1.3f * UIScale;
+        WGContractKeyIcon.Thick(handle, top, right, color, width);
+        WGContractKeyIcon.Thick(handle, right, bottom, color, width);
+        WGContractKeyIcon.Thick(handle, bottom, left, color, width);
+        WGContractKeyIcon.Thick(handle, left, top, color, width);
     }
 }
 
@@ -569,7 +653,10 @@ public sealed class WGContractSwitch : PanelContainer
     /// <summary>A switch at a size: the board's by default, the PDA's smaller.</summary>
     public WGContractSwitch(int size, float padding, float height, params string[] names)
     {
-        PanelOverride = WGContractTheme.Box(Color.Transparent, WGContractTheme.Line);
+        PanelOverride = new WGContractFrameBox
+        {
+            Line = WGContractTheme.LineStrong, Cut = 6f, CutCorners = WGContractCorner.TopLeft | WGContractCorner.BottomRight,
+        };
         var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
         AddChild(row);
         for (var i = 0; i < names.Length; i++)
@@ -601,26 +688,35 @@ public sealed class WGContractSwitch : PanelContainer
         {
             var (panel, label) = _options[i];
             var picked = i == index;
-            panel.PanelOverride = WGContractTheme.Box(picked ? Color.FromHex("#262b35") : Color.Transparent);
+            // The frame's cut corners are the first choice's top left and the last one's bottom right.
+            var cut = (i == 0 ? WGContractCorner.TopLeft : WGContractCorner.None)
+                      | (i == _options.Count - 1 ? WGContractCorner.BottomRight : WGContractCorner.None);
+            panel.PanelOverride = new WGContractFrameBox
+            {
+                Fill = picked ? Color.FromHex("#262b35") : Color.Transparent, Cut = 6f, CutCorners = cut,
+            };
             label.Color = picked ? WGContractTheme.White : WGContractTheme.Faint;
         }
     }
 }
 
-/// <summary>A toggle on the rail: a box ticked in amber, or a band's glowing dot, a name, a note and a count or state.</summary>
+/// <summary>A toggle on the rail: a bracketed box filled in amber, or a band's glowing dot, a name, a note and a count or state.</summary>
 public sealed class WGContractToggleRow : ContainerButton
 {
     private readonly PanelContainer _panel;
     private readonly WGContractKeyIcon _box;
     private readonly Label _name;
+    private readonly Color _accent;
     private bool _on;
 
-    public WGContractToggleRow(string name, string? note, string? right, Color? rightColor, Color? dot)
+    /// <summary>A filter row; <paramref name="counted"/> sets <paramref name="right"/> in a small box, as a count rather than a state.</summary>
+    public WGContractToggleRow(string name, string? note, string? right, Color? rightColor, Color? dot, bool counted = false)
     {
+        _accent = dot ?? WGContractTheme.Amber;
         Margin = new Thickness(0, 0, 0, 6);
         MinHeight = 34;
         _panel = new PanelContainer();
-        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(10, 0) };
+        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(13, 0, 10, 0) };
         _box = dot is { } colour
             ? new WGContractKeyIcon(WGContractKeyIcon.Kind.Glow, colour) { MinSize = new Vector2(10, 10) }
             : new WGContractKeyIcon(WGContractKeyIcon.Kind.Check, WGContractTheme.Amber) { MinSize = new Vector2(12, 12) };
@@ -638,7 +734,20 @@ public sealed class WGContractToggleRow : ContainerButton
         {
             var count = WGContractTheme.Text(right, rightColor ?? WGContractTheme.Muted, WGContractTheme.Mono(10));
             count.VerticalAlignment = VAlignment.Center;
-            row.AddChild(count);
+            if (counted)
+            {
+                count.HorizontalAlignment = HAlignment.Center;
+                count.Margin = new Thickness(5, 1);
+                row.AddChild(new PanelContainer
+                {
+                    PanelOverride = new WGContractFrameBox { Fill = WGContractTheme.Ink, Line = WGContractTheme.LineStrong },
+                    MinWidth = 24, VerticalAlignment = VAlignment.Center, Children = { count },
+                });
+            }
+            else
+            {
+                row.AddChild(count);
+            }
         }
 
         _panel.AddChild(row);
@@ -652,14 +761,12 @@ public sealed class WGContractToggleRow : ContainerButton
     {
         _on = on;
         _box.Ticked = on;
-        _panel.PanelOverride = on
-            ? WGContractTheme.Box(WGContractTheme.Raised, Color.FromHex("#454d5c"))
-            : WGContractTheme.Box(Color.Transparent, WGContractTheme.Line);
+        _panel.PanelOverride = WGContractTheme.Row(on, _accent);
         _name.FontColorOverride = on ? WGContractTheme.White : WGContractTheme.Faint;
     }
 }
 
-/// <summary>A switch on the rail, its knob to the right and the track amber while on: Only what I can take now.</summary>
+/// <summary>A switch on the rail, its square knob to the right and amber while on: Only what I can take now.</summary>
 public sealed class WGContractSwitchRow : ContainerButton
 {
     private readonly WGContractKeyIcon _switch;
@@ -667,7 +774,13 @@ public sealed class WGContractSwitchRow : ContainerButton
     public WGContractSwitchRow(string text)
     {
         MinHeight = 40;
-        var panel = new PanelContainer { PanelOverride = WGContractTheme.Box(WGContractTheme.Ink, WGContractTheme.Line) };
+        var panel = new PanelContainer
+        {
+            PanelOverride = new WGContractFrameBox
+            {
+                Fill = WGContractTheme.Ink, Line = WGContractTheme.Line, Cut = 7f, CutCorners = WGContractCorner.BottomRight,
+            },
+        };
         var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(10, 0) };
         _switch = new WGContractKeyIcon(WGContractKeyIcon.Kind.Switch, WGContractTheme.Amber)
         {
@@ -708,6 +821,7 @@ public sealed class WGContractKeyIcon : Control
         Lock,
         Step,
         Chevron,
+        Diamond,
     }
 
     private readonly Kind _kind;
@@ -737,10 +851,14 @@ public sealed class WGContractKeyIcon : Control
         {
             case Kind.Check:
             {
-                var box = new UIBox2(middle - new Vector2(radius - 1f), middle + new Vector2(radius - 1f));
+                var box = new UIBox2(middle - new Vector2(radius), middle + new Vector2(radius));
+                WGContractOrnament.Brackets(handle, box, Ticked ? _color : WGContractTheme.Dash, radius * 0.75f, MathF.Max(1f, MathF.Round(1.5f * UIScale)));
                 if (Ticked)
-                    handle.DrawRect(box, _color);
-                Frame(handle, box, WGContractTheme.Dash, 1.5f * UIScale);
+                {
+                    var inset = MathF.Round(3f * UIScale);
+                    handle.DrawRect(new UIBox2(box.Left + inset, box.Top + inset, box.Right - inset, box.Bottom - inset), _color);
+                }
+
                 break;
             }
             case Kind.Glow:
@@ -788,12 +906,22 @@ public sealed class WGContractKeyIcon : Control
                 break;
             case Kind.Switch:
             {
-                var r = size.Y / 2f;
-                var track = Ticked ? WGContractTheme.Amber : WGContractTheme.LineStrong;
-                handle.DrawCircle(new Vector2(r, r), r, WGContractTheme.Shape(track));
-                handle.DrawCircle(new Vector2(size.X - r, r), r, WGContractTheme.Shape(track));
-                handle.DrawRect(new UIBox2(r, 0, size.X - r, size.Y), track);
-                handle.DrawCircle(Ticked ? new Vector2(size.X - r, r) : new Vector2(r, r), r - 2f * UIScale, WGContractTheme.Shape(WGContractTheme.White));
+                // A squared track with a block for a knob, ticked where the knob is not.
+                var track = Ticked ? _color : WGContractTheme.LineStrong;
+                var pixel = MathF.Max(1f, MathF.Round(UIScale));
+                var box = new UIBox2(Vector2.Zero, size);
+                handle.DrawRect(box, WGContractTheme.Ink);
+                var inset = pixel * 3f;
+                var half = MathF.Round(size.X / 2f);
+                var knob = Ticked
+                    ? new UIBox2(half, inset, size.X - inset, size.Y - inset)
+                    : new UIBox2(inset, inset, half, size.Y - inset);
+                var rest = Ticked
+                    ? new UIBox2(inset, inset, half - pixel, size.Y - inset)
+                    : new UIBox2(half + pixel, inset, size.X - inset, size.Y - inset);
+                WGContractOrnament.Dial(handle, rest, Ticked ? WGContractTheme.Mix(WGContractTheme.Ink, _color, 0.5f) : WGContractTheme.LineStrong, UIScale, 3f, 2);
+                handle.DrawRect(knob, Ticked ? _color : WGContractTheme.Dash);
+                WGContractOrnament.CutLine(handle, box, 0f, WGContractCorner.None, track, pixel);
                 break;
             }
             case Kind.Hex:
@@ -832,6 +960,22 @@ public sealed class WGContractKeyIcon : Control
                 if (Number != null)
                     Centred(handle, Number, WGContractTheme.Display(10), WGContractTheme.White, middle);
                 break;
+            case Kind.Diamond:
+            {
+                var r = radius - 1f;
+                var inner = r * 0.5f;
+                WGContractOrnament.Fill(handle, middle + new Vector2(0f, -inner), middle + new Vector2(inner, 0f), middle + new Vector2(-inner, 0f), _color);
+                WGContractOrnament.Fill(handle, middle + new Vector2(0f, inner), middle + new Vector2(-inner, 0f), middle + new Vector2(inner, 0f), _color);
+                var top = middle + new Vector2(0f, -r);
+                var right = middle + new Vector2(r, 0f);
+                var bottom = middle + new Vector2(0f, r);
+                var left = middle + new Vector2(-r, 0f);
+                Thick(handle, top, right, _color, 1.3f * UIScale);
+                Thick(handle, right, bottom, _color, 1.3f * UIScale);
+                Thick(handle, bottom, left, _color, 1.3f * UIScale);
+                Thick(handle, left, top, _color, 1.3f * UIScale);
+                break;
+            }
             case Kind.Chevron:
             {
                 // Pointing down while open (ticked), right while folded.
@@ -852,9 +996,13 @@ public sealed class WGContractKeyIcon : Control
         handle.DrawString(font, middle - dims / 2f, text, UIScale, color);
     }
 
+    private static readonly Vector2[] HexScratch = new Vector2[6];
+    private static readonly DrawVertexUV2DColor[] HexFan = new DrawVertexUV2DColor[8];
+
+    /// <summary>A hexagon's six corners, in one array every call reuses, so use them before asking again.</summary>
     public static Vector2[] HexPoints(Vector2 middle, float radius, float start)
     {
-        var points = new Vector2[6];
+        var points = HexScratch;
         for (var i = 0; i < 6; i++)
         {
             var angle = start + MathF.Tau * i / 6f;
@@ -868,7 +1016,7 @@ public sealed class WGContractKeyIcon : Control
     public static void Hexagon(DrawingHandleScreen handle, Vector2 middle, float radius, Color color)
     {
         var points = HexPoints(middle, radius, 0f);
-        var fan = new DrawVertexUV2DColor[8];
+        var fan = HexFan;
         var light = Color.FromHex("#f19a52");
         var dark = Color.FromHex("#c9621f");
         fan[0] = new DrawVertexUV2DColor(middle, Vector2.Zero, Color.InterpolateBetween(light, dark, 0.5f));
@@ -960,6 +1108,8 @@ public sealed class WGContractChapterBar : Control
 /// <summary>A thin progress bar, filled from the left in a gradient between two colours.</summary>
 public sealed class WGContractProgress : Control
 {
+    private static readonly DrawVertexUV2DColor[] Quad = new DrawVertexUV2DColor[4];
+
     private readonly float _share;
     private readonly Color _from;
     private readonly Color _to;
@@ -980,7 +1130,7 @@ public sealed class WGContractProgress : Control
             return;
 
         var box = new UIBox2(0, 0, PixelSize.X * _share, PixelSize.Y);
-        var quad = new DrawVertexUV2DColor[4];
+        var quad = Quad;
         quad[0] = new DrawVertexUV2DColor(box.TopLeft, Vector2.Zero, _from);
         quad[1] = new DrawVertexUV2DColor(box.BottomLeft, Vector2.Zero, _from);
         quad[2] = new DrawVertexUV2DColor(box.TopRight, Vector2.Zero, _to);
@@ -1092,7 +1242,7 @@ public sealed class WGContractChipToggle : ContainerButton
     public void SetOn(bool on)
     {
         _on = on;
-        _panel.PanelOverride = WGContractTheme.Box(on ? WGContractTheme.Raised : WGContractTheme.Ink, on ? WGContractTheme.LineStrong : WGContractTheme.Line);
+        _panel.PanelOverride = WGContractTheme.Tag(on ? WGContractTheme.Raised : WGContractTheme.Ink, on ? WGContractTheme.LineStrong : WGContractTheme.Line);
         _name.FontColorOverride = on ? WGContractTheme.Light : WGContractTheme.Dash;
         if (_dot != null)
             _dot.Modulate = on ? Color.White : Color.White.WithAlpha(0.35f);

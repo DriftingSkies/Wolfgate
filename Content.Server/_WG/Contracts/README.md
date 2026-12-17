@@ -457,6 +457,7 @@ each paying its share as it is done; everything that runs an objective reads `Ob
 - [`Content.Client/_WG/Contracts/WGContractCoda.cs`](../../../Content.Client/_WG/Contracts/WGContractCoda.cs)
 - [`Content.Client/_WG/Contracts/WGContractControls.cs`](../../../Content.Client/_WG/Contracts/WGContractControls.cs)
 - [`Content.Client/_WG/Contracts/WGContractFilters.cs`](../../../Content.Client/_WG/Contracts/WGContractFilters.cs)
+- [`Content.Client/_WG/Contracts/WGContractFrames.cs`](../../../Content.Client/_WG/Contracts/WGContractFrames.cs)
 - [`Content.Client/_WG/Contracts/WGContractLayout.cs`](../../../Content.Client/_WG/Contracts/WGContractLayout.cs)
 - [`Content.Client/_WG/Contracts/WGContractMapControl.cs`](../../../Content.Client/_WG/Contracts/WGContractMapControl.cs)
 - [`Content.Client/_WG/Contracts/WGContractMapPreviewCommand.cs`](../../../Content.Client/_WG/Contracts/WGContractMapPreviewCommand.cs)

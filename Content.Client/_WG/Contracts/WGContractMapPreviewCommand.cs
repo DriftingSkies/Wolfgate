@@ -33,6 +33,7 @@ public sealed class WGContractMapPreviewCommand : LocalizedCommands
 
     private static readonly Shot[] Shots =
     {
+        new("new_close", false, 3f, null),
         new("new_z0", false, 12f, null),
         new("new_z1", false, 24f, null),
         new("new_z2", false, 60f, null),
@@ -75,7 +76,7 @@ public sealed class WGContractMapPreviewCommand : LocalizedCommands
     };
 
     /// <summary>The room a PDA gives a program, inside its navigation bar and footer.</summary>
-    private static readonly Vector2 PdaProgramSize = new(568f, 385f);
+    private static readonly Vector2 PdaProgramSize = new(892f, 565f);
 
     public override void Execute(IConsoleShell shell, string argStr, string[] args)
     {
