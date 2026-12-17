@@ -469,6 +469,7 @@ each paying its share as it is done; everything that runs an objective reads `Ob
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractCallInTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractCallInTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractDepthTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractDepthTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractEscortTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractEscortTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Contracts/ContractFlatpackGoodsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractFlatpackGoodsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractFlowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractFlowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractMapTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractMapTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractOperationsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractOperationsTest.cs)
