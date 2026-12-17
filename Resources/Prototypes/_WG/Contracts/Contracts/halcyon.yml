@@ -109,10 +109,10 @@
     premium: 1.5
     goodsCap: 10500
     goods:
-    - entity: MedkitBruteFilled
+    - entity: MedkitBrute
       count: 1, 3
       value: 600
-    - entity: MedkitBurnFilled
+    - entity: MedkitBurn
       count: 1, 3
       value: 600
     - stack: Bloodpack

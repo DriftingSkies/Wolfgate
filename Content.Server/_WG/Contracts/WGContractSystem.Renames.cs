@@ -75,6 +75,8 @@ public sealed partial class WGContractSystem
                 _renamed[mind.Value.Owner] = old.Name;
             if (followed != null)
                 Unfollow(followed, new WGContractHolder(user, now.Name), new WGContractHolder(user, old.Name));
+            var back = new WGContractHolderRenamedEvent(new WGContractHolder(user, now.Name), new WGContractHolder(user, old.Name));
+            RaiseLocalEvent(ref back);
         };
     }
 
@@ -165,6 +167,8 @@ public sealed partial class WGContractSystem
 
         var reload = Rekey(from, target);
         var followed = follow != to ? Follow(target, new WGContractHolder(from.User, follow)) : null;
+        var renamed = new WGContractHolderRenamedEvent(from, new WGContractHolder(from.User, follow));
+        RaiseLocalEvent(ref renamed);
         var generation = _generation;
 
         // After any save already queued for the old name, so it lands before the rows move.
@@ -387,3 +391,7 @@ public sealed partial class WGContractSystem
         }
     }
 }
+
+/// <summary>Raised when a character's body goes on under another name, so work other systems keep by holder follows it.</summary>
+[ByRefEvent]
+public readonly record struct WGContractHolderRenamedEvent(WGContractHolder From, WGContractHolder To);

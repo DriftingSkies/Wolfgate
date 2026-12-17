@@ -8,6 +8,7 @@ using Content.Server.GameTicking.Presets;
 using Content.Shared.Anomaly.Components;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Repairable;
+using Content.Shared.Research.Prototypes;
 using Content.Shared.Stacks;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
@@ -18,7 +19,8 @@ using Robust.Shared.Utility;
 namespace Content.IntegrationTests.Tests._WG.Contracts;
 
 /// <summary>
-/// Every contract template can be posted as written: its strings exist, its goods resolve and have a name, its bounty
+/// Every contract template can be posted as written: its strings exist, its goods resolve, have a name and don't ask for a
+/// filled variant of something a lathe prints empty, its bounty
 /// targets are manual encounters with no warrant of their own, and its wrecks and cargo exist. Every contractor has work
 /// and every category but Planetary is offered somewhere.
 /// </summary>
@@ -47,6 +49,9 @@ public sealed class ContractPrototypeTest
 
             var contracts = protos.EnumeratePrototypes<WGContractPrototype>().ToList();
             Assert.That(contracts, Has.Count.GreaterThanOrEqualTo(40), "The board should have plenty of work.");
+
+            // What lathes print, for goods lines that name a filled variant of a printed item.
+            var printed = protos.EnumeratePrototypes<LatheRecipePrototype>().Select(r => r.Result?.Id).OfType<string>().ToHashSet();
 
             foreach (var contractor in protos.EnumeratePrototypes<WGContractorPrototype>())
             {
@@ -258,6 +263,10 @@ public sealed class ContractPrototypeTest
                             Check(goods.Count.X >= 1 && goods.Count.X <= goods.Count.Y, id, "bad goods count");
                             Check(goods.Stack == null || protos.HasIndex<StackPrototype>(goods.Stack.Value), id, $"unknown stack {goods.Stack}");
                             Check(goods.Entity == null || protos.HasIndex<EntityPrototype>(goods.Entity.Value), id, $"unknown entity {goods.Entity}");
+                            // A line takes the item it names and its children, so naming the printed parent takes both.
+                            if (goods.Entity is { } entity && !printed.Contains(entity.Id)
+                                && protos.EnumerateParents<EntityPrototype>(entity.Id).FirstOrDefault(p => printed.Contains(p.ID)) is { } blank)
+                                Check(false, id, $"asks for {entity.Id}, which no lathe prints; name {blank.ID}, which lathes print and which takes both");
                             Check(goods.Component == null || factory.TryGetRegistration(goods.Component, out _), id, $"unknown component {goods.Component}");
                             Check(goods.Stack != null || goods.Entity != null || goods.Name != null && goods.Value != null, id,
                                 "a tag, component or ammo line needs a name and a value");

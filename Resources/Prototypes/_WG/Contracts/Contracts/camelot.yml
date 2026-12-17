@@ -25,7 +25,7 @@
       count: 10, 20
     - entity: DrinkWaterBottleFull
       count: 10, 20
-    - entity: MedkitFilled
+    - entity: Medkit
       count: 1, 2
       value: 600
 

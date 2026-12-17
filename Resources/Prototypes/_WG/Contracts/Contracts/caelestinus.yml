@@ -236,7 +236,7 @@
       count: 8, 12
     - stack: Brutepack
       count: 8, 12
-    - entity: MedkitFilled
+    - entity: Medkit
       count: 1, 2
       value: 600
 

@@ -153,6 +153,15 @@ wg-ship-service-refuel = refuelling, {$count} {$count ->
 wg-ship-service-recall = recovery pad recall by {$who}
 wg-ship-service-nobody = nobody
 wg-ship-service-refused = You're barred from {$ship} and can't use its services.
+wg-ship-service-rate-cheaper = {$rule}: {$amount} {$amount ->
+        [one] thaler
+       *[other] thalers
+    } off.
+wg-ship-service-menu-notice = The prices below allow for: {$rule}.
+wg-ship-service-rate-dearer = {$rule}: {$amount} {$amount ->
+        [one] thaler
+       *[other] thalers
+    } more.
 
 # The Orders tab: the crew's standing orders.
 wg-ship-console-callsign-placeholder = A callsign, or blank for the ship's name

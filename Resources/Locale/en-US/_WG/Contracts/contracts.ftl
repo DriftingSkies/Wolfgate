@@ -47,8 +47,8 @@ wg-contract-board-slots = {$crew ->
     [1] Solo: {$slots} contract slot. A crew of {$next} can take more jobs.
    *[other] Your crew of {$crew} shares {$slots} contract slots. You get another slot at {$next} members.
 } Track them in the Contracts app on your PDA.
-wg-contract-board-no-character = Contracts are held by a character. Ghosts may only browse.
-wg-contract-board-owed = {$pay} {$pay ->
+wg-contract-board-no-character = Contracts are signed in a character's name. Ghosts can read the board but can't sign.
+wg-contract-board-owed = You are owed {$pay} {$pay ->
         [one] thaler
        *[other] thalers
     }. The money will be paid as soon as your account can take it.
@@ -63,7 +63,7 @@ wg-contract-details-coordinates = Coordinates: {$x}, {$y}. Enter them on your he
 wg-contract-details-terms = TERMS
 wg-contract-details-deposit = Deposit
 
-wg-contract-standing-help = Standing carries over and drifts toward neutral each shift. Finish jobs to earn it. Failed or abandoned jobs, working against a contractor and firing on someone else's target lower it. Hostile contractors won't hire you. Distrusted limits you to tier 1. Tier 2 requires Applicant, then each tier needs a higher rank.
+wg-contract-standing-help = Standing carries over, and bad standing drifts back toward neutral each shift. Finish jobs to earn it. Failed or abandoned jobs and working against a contractor lower it. Hostile contractors won't hire you. Distrusted limits you to tier 1. Tier 2 requires Applicant, then each tier needs a higher rank.
 wg-contract-standing-absent = {$description} (not in the sector this shift)
 wg-contract-standing-progress = {$points} / {$next} to the next rank
 wg-contract-standing-max = {$points}: the highest rank
@@ -184,18 +184,20 @@ wg-contract-locked-full = Your crew already holds {$max ->
     [one] its one contract. A bigger crew can hold more.
    *[other] all {$max} of its contracts. A bigger crew can hold more.
 }
-wg-contract-locked-requires = You need to be carrying: {$items}.
-wg-contract-locked-crew = Needs a crew of {$needed} in the sector; yours has {$size}. Form a crew in Crew Setup.
-wg-contract-locked-company = {$contractor} only deals with its own people.
-wg-contract-locked-hostile = {$contractor} won't deal with you. Your standing with them is Hostile.
+wg-contract-locked-requires = You need to be carrying {$items}.
+wg-contract-locked-crew = Needs a crew of {$needed} in the sector, and yours has {$size}. Form a crew in Crew Setup.
+wg-contract-locked-company = {$contractor} only hires its own people.
+wg-contract-locked-hostile = {$contractor} won't deal with you while your standing with it is Hostile.
+wg-contract-locked-first-look = {$rank} and above see new work from {$contractor} first. It opens to everyone else shortly.
+wg-contract-locked-held = A favour holds this offer for {$name} for a few minutes more.
 wg-contract-locked-no-site = All suitable sites are occupied. This offer will stay up until a site is free.
-wg-contract-error-gone = Someone else took that contract.
-wg-contract-error-no-board = No board that posts this contract stands in the sector to hand out its cargo.
-wg-contract-error-deposit = Your account can't cover the {$deposit} {$deposit ->
+wg-contract-error-gone = Someone else signed that contract first.
+wg-contract-error-no-board = No board that posts this contract is in the sector to hand out its cargo.
+wg-contract-error-deposit = Your account can't cover the deposit of {$deposit} {$deposit ->
         [one] thaler
        *[other] thalers
-    } deposit.
-wg-contract-error-start = The contract fell through before it started. Your deposit was returned.
+    }.
+wg-contract-error-start = The contract couldn't be started. Your deposit was returned.
 wg-contract-error-no-site = Couldn't reserve a site. Your deposit has been refunded and the job is still available.
 
 ## Messages to the holder
@@ -266,10 +268,10 @@ wg-contract-parcel-on-pad = Your contract parcel is waiting on the contract pad 
 
 ## Where to go, and what to do
 
-wg-contract-location-courier = Pick up at {$origin}, deliver to {$destination} ({$km} km).
-wg-contract-location-supply = Fill the manifest parcel by using goods on it; bring it to {$destination} ({$km} km).
+wg-contract-location-courier = Pick up at {$origin} and deliver to {$destination} ({$km} km).
+wg-contract-location-supply = Fill the manifest parcel by using goods on it, then bring it to {$destination} ({$km} km).
 wg-contract-location-supply-outpost = Use each item on the manifest parcel to pack it. Drop it at the outpost or a cargo depot on {$world}.
-wg-contract-location-supply-planet = What {$world} grows, gathered on {$world}. Fill the manifest parcel by using goods on it.
+wg-contract-location-supply-planet = Gather what grows on {$world}. Fill the manifest parcel by using goods on it.
 wg-contract-location-bounty = {$active ->
     [true] Target last seen about {$km} km out from {$home}. It shows on the sector radar.
    *[false] Target reported about {$km} km out from {$home}. Exact position once you sign.
