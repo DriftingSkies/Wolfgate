@@ -191,9 +191,13 @@ public sealed partial class WGImpaleAbility : WGAbility
         if (ctx.Now < _phaseEnd)
             return true;
 
-        // They got clear while it reared back: the stab finds nothing.
-        if (ctx.System.Distance(ctx.Owner, _target) > Reach || !ctx.System.CanSee(ctx.Owner, _target, Reach + 0.5f))
+        // They got clear while it reared back, or it lost what it holds with: the stab finds nothing.
+        if (ctx.System.Distance(ctx.Owner, _target) > Reach
+            || !ctx.System.CanSee(ctx.Owner, _target, Reach + 0.5f)
+            || HoldLimbs.Count > 0 && ctx.System.Roster.Remaining(ctx.Owner, HoldLimbs) == 0)
+        {
             return false;
+        }
 
         ctx.System.Roster.Strike(ctx.Owner, _target, Damage);
         ctx.System.Play(_target, HitSound);

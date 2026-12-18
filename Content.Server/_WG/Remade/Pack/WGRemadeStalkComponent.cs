@@ -43,6 +43,10 @@ public sealed partial class WGRemadeStalkComponent : Component
     [DataField]
     public float PinCall = 20f;
 
+    /// <summary>The prey the watched and unwatched clocks are counting for.</summary>
+    [ViewVariables]
+    public EntityUid? Prey;
+
     [ViewVariables]
     public TimeSpan? UnwatchedSince;
 

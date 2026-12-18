@@ -5,12 +5,10 @@ using Content.Server._WG.Remade.Conversion;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
 using Content.Server.Chat.Systems;
-using Content.Server.Fluids.EntitySystems;
 using Content.Shared._WG.Wolfmed.Compat;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Camera;
-using Content.Shared.Chemistry.Components;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.FixedPoint;
@@ -30,7 +28,6 @@ public sealed partial class WGRemadeHoldSystem
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
-    [Dependency] private PuddleSystem _puddle = default!;
     [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SharedCameraRecoilSystem _recoil = default!;
     [Dependency] private WolfmedBodySystem _wolfmedBody = default!;
@@ -209,9 +206,9 @@ public sealed partial class WGRemadeHoldSystem
         _damageable.TryChangeDamage(victim, new DamageSpecifier(comp.TearDamage), origin: feeder, canSever: false);
         Bleed(victim, comp.TearBleed, comp.TearBlood);
         _audio.PlayPvs(comp.TearSound, victim);
-        Flinch(victim, feeder, 1.2f);
+        // Every tear gets a scream, whenever the last one was.
         ent.Comp.NextScream = TimeSpan.Zero;
-        Scream(ent);
+        Flinch(victim, feeder, 1.2f);
 
         if (torn is { } piece && !TerminatingOrDeleted(piece))
         {
@@ -225,7 +222,7 @@ public sealed partial class WGRemadeHoldSystem
         }
     }
 
-    /// <summary>Adds bleeding and throws some of the victim's own blood on the floor under them.</summary>
+    /// <summary>Adds bleeding and takes some of the victim's blood, which the bloodstream spills under them.</summary>
     private void Bleed(EntityUid victim, float bleed, float units)
     {
         if (!TryComp<BloodstreamComponent>(victim, out var blood))
@@ -234,10 +231,8 @@ public sealed partial class WGRemadeHoldSystem
         if (bleed > 0f)
             _bloodstream.TryModifyBleedAmount(victim, bleed, blood);
 
-        if (units <= 0f || !_bloodstream.TryModifyBloodLevel(victim, -FixedPoint2.New(units), blood))
-            return;
-
-        _puddle.TrySpillAt(Transform(victim).Coordinates, new Solution(blood.BloodReagent, FixedPoint2.New(units)), out _, sound: false);
+        if (units > 0f)
+            _bloodstream.TryModifyBloodLevel(victim, -FixedPoint2.New(units), blood);
     }
 
     /// <summary>Kicks the victim's view away from what bit them and makes them cry out, not more than once in a while.</summary>

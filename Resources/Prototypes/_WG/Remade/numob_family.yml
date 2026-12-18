@@ -16,7 +16,7 @@
   - SeesInDark
 
 - type: mobFamily
-  id: RemadeElites
+  id: WGRemadeElites
   desc: The big and the reckless Remade. They go straight for what they see, as AnyMonster does, and wait for nobody.
   priority: 18
   parents:

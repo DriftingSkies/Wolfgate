@@ -75,6 +75,10 @@ public sealed partial class WGRemadeHeldComponent : Component
     [ViewVariables]
     public TimeSpan MercyUntil;
 
+    /// <summary>Seconds of mercy the pin they are in gives when it ends, kept here in case the holder is gone by then.</summary>
+    [ViewVariables]
+    public float PinMercy = 5f;
+
     /// <summary>They're down and being fed on until this.</summary>
     [ViewVariables]
     public TimeSpan HelplessUntil;
@@ -156,7 +160,7 @@ public sealed partial class WGRemadeFeederComponent : Component
     [DataField]
     public float TearBleed = 6f;
 
-    /// <summary>Units of the victim's blood each tear throws on the floor.</summary>
+    /// <summary>Units of the victim's blood each tear takes; the bloodstream spills it.</summary>
     [DataField]
     public float TearBlood = 12f;
 

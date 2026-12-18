@@ -51,9 +51,6 @@ public sealed partial class WGRemadeHoldSystem : EntitySystem
     /// <summary>However many ride someone, they keep this much of their speed.</summary>
     private const float RiderFloor = 0.35f;
 
-    /// <summary>Seconds a victim can't be pinned again when the Remade set no time of its own.</summary>
-    private const float DefaultMercy = 4f;
-
     private static readonly TimeSpan TugGap = TimeSpan.FromSeconds(0.18);
     private static readonly ProtoId<AlertPrototype> DefaultAlert = "WGRemadeHeld";
 
@@ -213,6 +210,7 @@ public sealed partial class WGRemadeHoldSystem : EntitySystem
         held.PinnedAt = now;
         held.Tugs = 0;
         held.TugsNeeded = Math.Max(1, tugs);
+        held.PinMercy = mercy;
         held.NextTear = now + TimeSpan.FromSeconds(feeder?.TearAfter ?? 3.5f);
 
         var holding = EnsureComp<WGRemadeHoldingComponent>(holder);
@@ -257,10 +255,9 @@ public sealed partial class WGRemadeHoldSystem : EntitySystem
         var now = _timing.CurTime;
         held.Pin = null;
         held.Tugs = 0;
-        var mercy = DefaultMercy;
+        var mercy = held.PinMercy;
         if (TryComp<WGRemadeHoldingComponent>(holder, out var holding))
         {
-            mercy = holding.Mercy;
             holding.Victim = null;
             holding.LastBreak = reason;
             var reel = reason switch

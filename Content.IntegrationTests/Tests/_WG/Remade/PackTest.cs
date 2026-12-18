@@ -87,7 +87,7 @@ public sealed class PackTest
                 var mob = NumobTestKit.Mob(entMan, proto, NumobTestKit.Tile(map, 1, 1));
                 Assert.Multiple(() =>
                 {
-                    Assert.That(entMan.GetComponent<NumobComponent>(mob).ActiveFamily?.Id, Is.EqualTo("RemadeElites"), $"{proto} isn't one of the elites.");
+                    Assert.That(entMan.GetComponent<NumobComponent>(mob).ActiveFamily?.Id, Is.EqualTo("WGRemadeElites"), $"{proto} isn't one of the elites.");
                     Assert.That(entMan.HasComponent<MobLurkComponent>(mob), Is.False, $"{proto} hides from its prey.");
                     Assert.That(entMan.HasComponent<MobPackComponent>(mob), Is.False, $"{proto} waits for a pack.");
                     Assert.That(entMan.System<WGRemadeStalkSystem>().HoldsBack(mob), Is.False);

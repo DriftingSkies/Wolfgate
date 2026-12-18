@@ -59,20 +59,31 @@ public sealed class ShuttleSoundPlacementTest : InteractionTest
     public async Task AGlobalSoundIsNeverPlaced()
     {
         var source = new RecordingSource { Global = true };
+        EntityUid? played = null;
 
-        await Client.WaitPost(() =>
+        try
         {
-            var stream = CEntMan.System<SharedAudioSystem>().PlayGlobal(Sound, Filter.Local(), false,
-                AudioParams.Default.WithLoop(true))!.Value;
+            await Client.WaitPost(() =>
+            {
+                var stream = CEntMan.System<SharedAudioSystem>().PlayGlobal(Sound, Filter.Local(), false,
+                    AudioParams.Default.WithLoop(true))!.Value;
 
-            typeof(AudioComponent).GetField("Source", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(stream.Component, source);
-            stream.Component.Started = false;
-        });
+                played = stream.Entity;
+                typeof(AudioComponent).GetField("Source", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(stream.Component, source);
+                stream.Component.Started = false;
+            });
 
-        await RunTicks(30);
-        Assert.That(source.Calls, Does.Contain(Up), "The audio pass never reached the sound.");
-        Assert.That(source.Calls, Does.Not.Contain(Placed));
+            await RunTicks(30);
+            Assert.That(source.Calls, Does.Contain(Up), "The audio pass never reached the sound.");
+            Assert.That(source.Calls, Does.Not.Contain(Placed));
+        }
+        finally
+        {
+            // The loop would otherwise play on into whatever test gets this pair next.
+            if (played is { } stream)
+                await Client.WaitPost(() => CEntMan.System<SharedAudioSystem>().Stop(stream));
+        }
     }
 
     /// <summary>Starts a looping sound at an offset from the eye and records what the audio pass does to its source.</summary>

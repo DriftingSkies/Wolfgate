@@ -46,8 +46,9 @@ and swing, and is bitten every second or two. The pin ends when its time is up, 
 presses (`struggle`), when the Remade takes `breakDamage`, loses a limb in `holdLimbs` or is shoved, or when the two are dragged
 apart. Thrown off, it reels, and nothing pins that victim again for `mercy` seconds; a Remade with a limb through someone can't
 strike. Hoppers and divider parts cling instead (`WGLatchAbility`) and slow their victim until it thrashes them off. Charges and
-leaps stagger (`staggerTime`, a slow) where they used to knock down, and every slow the Remade put on a victim goes through
-`WGRemadeHeldComponent`, so none of it stacks. With three Remade in reach of someone pinned for 3.5 s, or two round someone critical
+leaps stagger (`staggerTime`, a slow) where they used to knock down. Every slow the Remade put on a victim goes through
+`WGRemadeHeldComponent`: staggers don't stack (the harshest in force wins), while each rider's slow multiplies with the
+others' and the product is held at no less than `RiderFloor` (0.35). With three Remade in reach of someone pinned for 3.5 s, or two round someone critical
 that one of them has hit, the swarm tears a limb off every 4 s and throws it aside; `WGRemadeFeeder` on `WGRemadeBase` holds those
 numbers. The brute, the tripod, snares and maws still floor people. While it holds and bites, one with a limb to spare stabs
 with it between bites (`punctureInterval`, `punctureLimbs`), and any Remade whose blow lands on someone another has hold of
@@ -69,7 +70,7 @@ numob lacks: one that is hiding or circling goes in when the prey has had its ba
 with another Remade 9 to 30 tiles off cries out and runs for it (the `WGRemadeLure` key and the lure branch in the combat slot);
 a pin tells every Remade within 20 tiles and springs the ones holding back; and one that is hiding goes in the moment its
 prey is floored, stunned, in a maw or has another Remade on it. A Remade that is hiding or circling doesn't cry
-out, charge or grab (`WGAbilitySystem` asks first). The big and reckless ones (`RemadeElites`: brute, twitcher, hunter, divider and
+out, charge or grab (`WGAbilitySystem` asks first). The big and reckless ones (`WGRemadeElites`: brute, twitcher, hunter, divider and
 its parts, tripod, the Undying, exploder, puker) keep the `Predator` doctrine and wait for nobody. The spitter, lurker and infector
 aren't converted and fight from their own trees. The Director's modes (stalking, retreating, guarding, building) are untouched.
 
@@ -252,8 +253,8 @@ does on its own. `wg_remade outbreak [uid]` forces an outbreak.
 The blows, stabs, bites, fractures and dismemberment in `Resources/Audio/_WG/Remade/combat` are Roguetown sounds as carried
 by [Paragon Moon](https://github.com/Endless-Seas/Paragon-Moon), whose README licenses its sound under
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Paragon Moon doesn't record who first made them.
-`Tools/_WG/Remade/port_paragon_combat.py` downmixes them to mono and levels them, and writes each one's source path and
-commit into the folder's `attributions.yml`.
+`port_paragon_combat.py`, kept outside the repo, downmixes them to mono and levels them, and writes each one's source
+path and commit into the folder's `attributions.yml`.
 
 ## DS13 sprite credits
 
@@ -574,6 +575,7 @@ The [Fennec](https://github.com/DS-13-Dev-Team/DS13-1.0/pull/2247) came directly
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Remade/betrayal.yml`](../../../Resources/Prototypes/_WG/Remade/betrayal.yml)
+- [`Resources/Prototypes/_WG/Remade/combat_sounds.yml`](../../../Resources/Prototypes/_WG/Remade/combat_sounds.yml)
 - [`Resources/Prototypes/_WG/Remade/corruption.yml`](../../../Resources/Prototypes/_WG/Remade/corruption.yml)
 - [`Resources/Prototypes/_WG/Remade/counterplay.yml`](../../../Resources/Prototypes/_WG/Remade/counterplay.yml)
 - [`Resources/Prototypes/_WG/Remade/critters.yml`](../../../Resources/Prototypes/_WG/Remade/critters.yml)
@@ -1322,7 +1324,6 @@ The [Fennec](https://github.com/DS-13-Dev-Team/DS13-1.0/pull/2247) came directly
 - [`Tools/_WG/Remade/port_counterplay.py`](../../../Tools/_WG/Remade/port_counterplay.py)
 - [`Tools/_WG/Remade/port_dread.py`](../../../Tools/_WG/Remade/port_dread.py)
 - [`Tools/_WG/Remade/port_environment.py`](../../../Tools/_WG/Remade/port_environment.py)
-- [`Tools/_WG/Remade/port_paragon_combat.py`](../../../Tools/_WG/Remade/port_paragon_combat.py)
 - [`Tools/_WG/Remade/render_corruption.py`](../../../Tools/_WG/Remade/render_corruption.py)
 
 ### Docs

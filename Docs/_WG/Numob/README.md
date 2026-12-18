@@ -202,7 +202,7 @@ Each family in `mob_families.yml` has a short `desc`.
 | Neutrals | Animal | none | no | no |
 | AnyUndead | Undead | none | no | yes |
 | AnyConstruct | Construct | none | no | yes |
-| RemadeElites | Animal | Predator | no | yes |
+| WGRemadeElites | Animal | Predator | no | yes |
 | Remade | Animal | WGRemadeStalker | no | yes |
 | AnyMonster | Animal | Predator | no | yes |
 | AnyPrey | Animal | Prey | no | yes |
@@ -316,12 +316,13 @@ Notes on single families:
   traits plus `Medic`.
 - **MercenaryBosses, ExplorerBosses** - the mercenary captain and the explorer boss: their soldiers' traits plus
   `Leader`.
-- **Remade, RemadeElites** - in `Remade/numob_family.yml`. The common Remade take `WGRemadeStalker`, a doctrine of
+- **Remade, WGRemadeElites** - in `Remade/numob_family.yml`. The common Remade take `WGRemadeStalker`, a doctrine of
   that module: Lurks, HiveCall, a `MobPack` that rushes with one ally in place, FlanksInMelee, and the module's own
   `WGRemadeStalks` (goes for a turned back, and a watched one runs for the others through a branch in the combat
-  slot). RemadeElites lists the big ones by prototype and keeps Predator. Both carry `WGRemadeTakesPrey`: the job
-  `RemadePrey` (`WGRemadePreySystem`) drags someone who is down to the others and feeds on them, as numob itself
-  leaves the downed alone.
+  slot). WGRemadeElites lists the big ones by prototype and keeps Predator. Both carry `WGRemadeTakesPrey`, the job
+  `RemadePrey` (`WGRemadePreySystem`), as numob itself leaves the downed alone: a common Remade drags someone who is
+  down to the others and feeds on them there, while an elite (`WGRemadeOnlyFeeds`) never drags and feeds where the
+  body lies.
 - **AnyUndead, AnyConstruct, AnyMonster, AnyPrey, AnyHumanoid, AnyAnimal** - fallbacks for a mob no other family
   matches.
 

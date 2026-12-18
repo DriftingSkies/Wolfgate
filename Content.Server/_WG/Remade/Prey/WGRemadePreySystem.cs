@@ -50,6 +50,7 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
     private readonly HashSet<Entity<MobStateComponent>> _bodies = new();
     private readonly HashSet<Entity<WGRemadeFeederComponent>> _others = new();
     private readonly List<(EntityUid Uid, Vector2 At)> _candidates = new();
+    private readonly HashSet<Entity<WGRemadeTakesPreyComponent>> _draggers = new();
 
     string IMobJob.JobName => "RemadePrey";
     int IMobJob.Priority => 85;
@@ -91,6 +92,13 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
             case nameof(WGRemadePreyStage.Seek):
                 if (!_interaction.InRangeUnobstructed(mob, prey, comp.GrabRange + 0.3f))
                     break;
+
+                // Someone took hold of the body first, a friend pulling them clear: a pull here would take it from them.
+                if (CompOrNull<PullableComponent>(prey)?.Puller is { } other && other != mob)
+                {
+                    Clear(ent, true);
+                    break;
+                }
 
                 if (_pulling.TryStartPull(mob, prey))
                 {
@@ -307,6 +315,7 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
             && !_holds.IsPinned(prey)
             && CompOrNull<PullableComponent>(prey)?.Puller == null
             && _pulling.CanPull(ent, prey)
+            && !NearerDragger(ent, prey, bestDistance)
             && FindDen(ent, prey) is { } den
             && _errands.TryClaim(ent, prey, MobClaimPurpose.Host))
         {
@@ -315,6 +324,34 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
         }
 
         Turn(ent);
+    }
+
+    /// <summary>
+    /// Whether another Remade free to drag stands nearer the body. It gets the body, at its own next look; this one comes
+    /// to feed instead.
+    /// </summary>
+    private bool NearerDragger(Entity<WGRemadeTakesPreyComponent> ent, EntityUid prey, float distance)
+    {
+        var at = _transform.GetMapCoordinates(prey);
+        _draggers.Clear();
+        _lookup.GetEntitiesInRange(at, distance, _draggers);
+        foreach (var other in _draggers)
+        {
+            if (other.Owner == ent.Owner
+                || !other.Comp.Drags
+                || other.Comp.Prey != null && other.Comp.Prey != prey
+                || !_mobState.IsAlive(other)
+                || !HasComp<ActiveNPCComponent>(other)
+                || _errands.RejectedFor(other, prey, LeftKind)
+                || Vector2.Distance(_transform.GetMapCoordinates(other).Position, at.Position) >= distance)
+            {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>

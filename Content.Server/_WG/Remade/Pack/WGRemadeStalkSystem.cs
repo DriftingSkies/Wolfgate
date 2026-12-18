@@ -99,6 +99,14 @@ public sealed partial class WGRemadeStalkSystem : EntitySystem
             return;
         }
 
+        // A new prey starts both clocks afresh: the old one's back being turned says nothing about this one.
+        if (senses.Hostile != stalk.Prey)
+        {
+            stalk.Prey = senses.Hostile;
+            stalk.UnwatchedSince = null;
+            stalk.WatchedSince = null;
+        }
+
         if (senses.Hostile is not { } prey || !senses.HostileVisible || TerminatingOrDeleted(prey))
         {
             stalk.UnwatchedSince = null;
@@ -207,7 +215,7 @@ public sealed partial class WGRemadeStalkSystem : EntitySystem
         stalk.LureTo = ally;
         stalk.LureUntil = now + TimeSpan.FromSeconds(stalk.LureTime);
         stalk.NextLure = now + TimeSpan.FromSeconds(stalk.LureCooldown);
-        _npc.SetBlackboard(ent, LureKey, Transform(ally).Coordinates);
+        _npc.SetBlackboard(ent, LureKey, On(ally));
         Howl(ent);
     }
 
@@ -234,7 +242,13 @@ public sealed partial class WGRemadeStalkSystem : EntitySystem
             return;
         }
 
-        _npc.SetBlackboard(ent, LureKey, Transform(ally).Coordinates);
+        _npc.SetBlackboard(ent, LureKey, On(ally));
+    }
+
+    /// <summary>A place on the ally itself, so a walk there follows it as it moves.</summary>
+    private static EntityCoordinates On(EntityUid ally)
+    {
+        return new EntityCoordinates(ally, Vector2.Zero);
     }
 
     private void EndLure(Entity<WGRemadeStalkComponent> ent)
