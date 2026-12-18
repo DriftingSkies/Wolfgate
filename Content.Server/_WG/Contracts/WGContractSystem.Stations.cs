@@ -19,10 +19,11 @@ public sealed partial class WGContractSystem
     /// <summary>Each contractor in the round and its home station: the first of its maps that exists.</summary>
     public Dictionary<string, EntityUid> ContractorHomes()
     {
-        // Called many times a tick and scans every station, so cached briefly and dropped when a station goes.
+        // Called many times a tick and scans every station, so cached briefly and dropped when a station comes, goes or arrives.
         var now = _timing.CurTime;
         var stations = EntityManager.Count<StationDataComponent>();
-        if (_homes != null && stations == _homesStations && now >= _homesAt && now - _homesAt < HomesLifetime
+        var arriving = EntityManager.Count<WGPoiArrivalComponent>();
+        if (_homes != null && stations == _homesStations && arriving == _homesArriving && now >= _homesAt && now - _homesAt < HomesLifetime
             && _homes.Values.All(home => !TerminatingOrDeleted(home)))
             return new Dictionary<string, EntityUid>(_homes);
 
@@ -41,6 +42,7 @@ public sealed partial class WGContractSystem
 
         _homes = homes;
         _homesStations = stations;
+        _homesArriving = arriving;
         _homesAt = now;
         return new Dictionary<string, EntityUid>(homes);
     }
@@ -48,9 +50,10 @@ public sealed partial class WGContractSystem
     /// <summary>How long the contractors' stations are kept before they are looked up again.</summary>
     private static readonly TimeSpan HomesLifetime = TimeSpan.FromSeconds(2);
 
-    /// <summary>The contractors' stations last looked up, how many stations there were then, and when.</summary>
+    /// <summary>The contractors' stations last looked up, how many stations and grids still jumping in there were then, and when.</summary>
     private Dictionary<string, EntityUid>? _homes;
     private int _homesStations;
+    private int _homesArriving;
     private TimeSpan _homesAt;
 
     /// <summary>The round's station for a game map, matched by name.</summary>

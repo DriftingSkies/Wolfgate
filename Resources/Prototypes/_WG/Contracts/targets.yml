@@ -397,7 +397,7 @@
   ships:
   - key: freighter
     navigation: WGCrewNavigationFreight
-    vessels: [ WGBrute, Zhuangzi, Argent, Autumn, WGHercules, WGMayweather ]
+    vessels: [ WGBrute, Argent, Autumn, WGHercules, WGMayweather ]
     side: freight
     playerTargetsOnly: true
     profile: WGCrewProfileHauler
@@ -2184,7 +2184,7 @@
   ships:
   - key: freighter
     navigation: WGCrewNavigationFreight
-    vessels: [ WGBrute, Zhuangzi, Argent, Autumn, WGHercules, WGMayweather ]
+    vessels: [ WGBrute, Argent, Autumn, WGHercules, WGMayweather ]
     side: freight
     playerTargetsOnly: true
     profile: WGCrewProfileHauler
