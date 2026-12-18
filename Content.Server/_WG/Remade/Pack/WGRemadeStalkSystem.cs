@@ -4,6 +4,7 @@ using Content.Server._WG.Remade.Conversion;
 using Content.Server._WG.Remade.Holds;
 using Content.Server._WG.Remade.Structures;
 using Content.Server.NPC.HTN;
+using Content.Server.NPC.HTN.PrimitiveTasks.Operators;
 using Content.Server.NPC.Systems;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC;
@@ -22,6 +23,7 @@ namespace Content.Server._WG.Remade.Pack;
 public sealed partial class WGRemadeStalkSystem : EntitySystem
 {
     [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private HTNSystem _htn = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobLurkSystem _lurk = default!;
     [Dependency] private MobPackSystem _pack = default!;
@@ -258,8 +260,31 @@ public sealed partial class WGRemadeStalkSystem : EntitySystem
 
         ent.Comp.LureUntil = null;
         ent.Comp.LureTo = null;
-        if (TryComp<HTNComponent>(ent, out var htn))
-            htn.Blackboard.Remove<EntityCoordinates>(LureKey);
+        if (!TryComp<HTNComponent>(ent, out var htn))
+            return;
+
+        htn.Blackboard.Remove<EntityCoordinates>(LureKey);
+        // The walk took its destination when it started and would run on: a plan still on its way there is dropped.
+        // Any other plan is left alone.
+        if (htn.Plan is not { } plan || !RunsLure(plan))
+            return;
+
+        _htn.ShutdownTask(plan.CurrentOperator, htn.Blackboard, HTNOperatorStatus.Failed);
+        _htn.ShutdownPlan(htn);
+        htn.Plan = null;
+        _htn.Replan(htn);
+    }
+
+    /// <summary>Whether a plan has a walk to the lure's place still ahead of it or under way.</summary>
+    private static bool RunsLure(HTNPlan plan)
+    {
+        for (var i = plan.Index; i < plan.Tasks.Count; i++)
+        {
+            if (plan.Tasks[i].Operator is MoveToOperator { TargetKey: LureKey })
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Whether it is running for the others now.</summary>
@@ -282,7 +307,7 @@ public sealed partial class WGRemadeStalkSystem : EntitySystem
             if (other.Owner == args.Holder || _mobState.IsDead(other) || !HasComp<MobSensesComponent>(other))
                 continue;
 
-            _senses.Report(other, args.Victim, alert: true);
+            _senses.Report(other, args.Victim, at: Transform(args.Victim).Coordinates, alert: true);
             Spring(other);
         }
     }

@@ -62,14 +62,13 @@ public sealed partial class WGRemadeHeldComponent : Component
     [ViewVariables]
     public Dictionary<EntityUid, float> Riders = new();
 
+    /// <summary>Staggers in force, each with its own slow and end. The harshest one still running is the one felt.</summary>
     [ViewVariables]
-    public TimeSpan StaggerUntil;
+    public List<(float Slow, TimeSpan Until)> Staggers = new();
 
+    /// <summary>The slow the victim's speed was last refreshed with, to tell when the harshest stagger changes.</summary>
     [ViewVariables]
     public float StaggerSlow = 1f;
-
-    [ViewVariables]
-    public bool Staggered;
 
     /// <summary>Nothing pins them again before this.</summary>
     [ViewVariables]

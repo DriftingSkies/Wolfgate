@@ -93,6 +93,13 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
                 if (!_interaction.InRangeUnobstructed(mob, prey, comp.GrabRange + 0.3f))
                     break;
 
+                // Up again, or bagged, since it set off for them.
+                if (!Down(prey) || _container.IsEntityOrParentInContainer(prey))
+                {
+                    Clear(ent, false);
+                    break;
+                }
+
                 // Someone took hold of the body first, a friend pulling them clear: a pull here would take it from them.
                 if (CompOrNull<PullableComponent>(prey)?.Puller is { } other && other != mob)
                 {
@@ -342,6 +349,7 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
                 || other.Comp.Prey != null && other.Comp.Prey != prey
                 || !_mobState.IsAlive(other)
                 || !HasComp<ActiveNPCComponent>(other)
+                || !_pulling.CanPull(other, prey)
                 || _errands.RejectedFor(other, prey, LeftKind)
                 || Vector2.Distance(_transform.GetMapCoordinates(other).Position, at.Position) >= distance)
             {
@@ -430,10 +438,9 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
     /// <summary>Lets go of the body where it is and stays to eat: it has brought it to the others, or as far as it will get.</summary>
     private void Settle(Entity<WGRemadeTakesPreyComponent> ent)
     {
-        if (ent.Comp.Prey is not { } prey)
+        if (ent.Comp.Prey is not { } prey || !LetGo(ent, prey))
             return;
 
-        LetGo(ent, prey);
         _holds.MarkDelivered(prey, ent.Comp.LeaveTime);
         ent.Comp.Den = null;
         ent.Comp.Feeding = true;
@@ -461,12 +468,21 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
         return TryComp<DamageableComponent>(uid, out var damageable) ? damageable.TotalDamage.Float() : 0f;
     }
 
-    private void LetGo(EntityUid mob, EntityUid prey)
+    /// <summary>
+    /// Lets go of the body if it is the one holding it, and gives up its claim. Returns whether the body is free of it.
+    /// The release asks nothing of the Remade itself, so one that is dead or stunned still lets go.
+    /// </summary>
+    private bool LetGo(EntityUid mob, EntityUid prey)
     {
-        if (TryComp<PullableComponent>(prey, out var pullable) && pullable.Puller == mob)
-            _pulling.TryStopPull(prey, pullable, mob);
+        if (TryComp<PullableComponent>(prey, out var pullable)
+            && pullable.Puller == mob
+            && !_pulling.TryStopPull(prey, pullable))
+        {
+            return false;
+        }
 
         _errands.Release(mob, prey);
+        return true;
     }
 
     /// <summary>A new body or a new purpose: the plan made for the old one is dropped.</summary>
@@ -486,7 +502,10 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
             return;
 
         var towing = Tows(ent, prey);
-        LetGo(ent, prey);
+        // Still in its grip: it tries again at its next look, rather than forgetting a body it is dragging.
+        if (!LetGo(ent, prey))
+            return;
+
         if (leave)
         {
             _errands.Reject(ent, prey, TimeSpan.FromSeconds(ent.Comp.LeaveTime), LeftKind);

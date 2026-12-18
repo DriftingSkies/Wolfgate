@@ -91,10 +91,21 @@ public sealed partial class WGRemadeHoldSystem : EntitySystem
         if (held.Riders.Count > 0)
             factor = MathF.Max(factor, RiderFloor);
 
-        if (now < held.StaggerUntil)
-            factor = MathF.Min(factor, held.StaggerSlow);
-
+        factor = MathF.Min(factor, Harshest(held, now));
         return Math.Clamp(factor, 0f, 1f);
+    }
+
+    /// <summary>The slow of the harshest stagger still running, or 1 with none.</summary>
+    public static float Harshest(WGRemadeHeldComponent held, TimeSpan now)
+    {
+        var slow = 1f;
+        foreach (var stagger in held.Staggers)
+        {
+            if (now < stagger.Until)
+                slow = MathF.Min(slow, stagger.Slow);
+        }
+
+        return slow;
     }
 
     private void OnMoveInput(Entity<WGRemadeHeldComponent> ent, ref MoveInputEvent args)
@@ -387,13 +398,27 @@ public sealed partial class WGRemadeHoldSystem : EntitySystem
         var now = _timing.CurTime;
         var held = EnsureComp<WGRemadeHeldComponent>(victim);
         slow = Math.Clamp(slow, 0.1f, 1f);
-        held.StaggerSlow = now < held.StaggerUntil ? MathF.Min(held.StaggerSlow, slow) : slow;
         var until = now + TimeSpan.FromSeconds(seconds);
-        if (until > held.StaggerUntil)
-            held.StaggerUntil = until;
+        // The same stagger again only runs longer; it doesn't stack with itself.
+        var index = held.Staggers.FindIndex(stagger => MathF.Abs(stagger.Slow - slow) < 0.001f);
+        if (index < 0)
+            held.Staggers.Add((slow, until));
+        else if (until > held.Staggers[index].Until)
+            held.Staggers[index] = (slow, until);
 
-        held.Staggered = true;
-        _movement.RefreshMovementSpeedModifiers(victim);
+        RefreshStagger((victim, held), now);
+    }
+
+    /// <summary>Drops staggers that have run out, and refreshes the victim's speed when the harshest one changes.</summary>
+    private void RefreshStagger(Entity<WGRemadeHeldComponent> ent, TimeSpan now)
+    {
+        ent.Comp.Staggers.RemoveAll(stagger => now >= stagger.Until);
+        var harshest = Harshest(ent.Comp, now);
+        if (MathF.Abs(harshest - ent.Comp.StaggerSlow) < 0.001f)
+            return;
+
+        ent.Comp.StaggerSlow = harshest;
+        _movement.RefreshMovementSpeedModifiers(ent);
     }
 
     public override void Update(float frameTime)
@@ -430,17 +455,13 @@ public sealed partial class WGRemadeHoldSystem : EntitySystem
             }
 
             PruneRiders(ent);
-            if (held.Staggered && now >= held.StaggerUntil)
-            {
-                held.Staggered = false;
-                held.StaggerSlow = 1f;
-                _movement.RefreshMovementSpeedModifiers(ent);
-            }
+            if (held.Staggers.Count > 0)
+                RefreshStagger(ent, now);
 
             UpdateFeeding(ent, now);
             if (held.Pin == null
                 && held.Riders.Count == 0
-                && !held.Staggered
+                && held.Staggers.Count == 0
                 && now >= held.MercyUntil
                 && now >= held.HelplessUntil
                 && now >= held.NoDragUntil)
