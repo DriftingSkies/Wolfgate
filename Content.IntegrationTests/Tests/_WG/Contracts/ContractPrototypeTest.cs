@@ -159,11 +159,13 @@ public sealed class ContractPrototypeTest
                     switch (twist)
                     {
                         case WGContractTwistAmbush ambush:
-                            Check(ambush.Encounter is { } encounter ? protos.HasIndex(encounter) : contract.Objective is WGContractBounty, id,
-                                "an ambush with no ships: name an encounter, or use it on a bounty to bring the target's friends");
+                            Check(protos.HasIndex(ambush.Encounter), id, $"an ambush brings unknown encounter {ambush.Encounter}");
+                            // A copy of the target looks just like it, but only the original counts for the bounty.
+                            Check(contract.Objective is not WGContractBounty targeted || !targeted.Encounters.Contains(ambush.Encounter), id,
+                                "an ambush brings an encounter the bounty may roll as its target; name a different one");
                             // Friends join the target's formation side for side, so they need a bounty and a side in common with it.
-                            Check(ambush.Friends != true || ambush.Encounter is not { } named || contract.Objective is WGContractBounty friendly
-                                  && protos.TryIndex(named, out var friendsProto) && friendly.Encounters.All(t => protos.TryIndex(t, out var targetProto)
+                            Check(!ambush.Friends || contract.Objective is WGContractBounty friendly
+                                  && protos.TryIndex(ambush.Encounter, out var friendsProto) && friendly.Encounters.All(t => protos.TryIndex(t, out var targetProto)
                                       && targetProto.Ships.Select(ship => ship.Side).Intersect(friendsProto.Ships.Select(ship => ship.Side)).Any()), id,
                                 "the target's friends must come to a bounty and share a side with every target it may roll");
                             Check(ambush.At == WGContractTwistPlace.Site || contract.Objective is WGContractCourier, id,

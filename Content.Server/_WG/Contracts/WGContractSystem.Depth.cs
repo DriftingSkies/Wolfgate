@@ -245,12 +245,12 @@ public sealed partial class WGContractSystem
                     return;
 
                 // The ambush ignores crew already aboard a station.
-                if (CrewBodies(contract).FirstOrDefault(b => Near(b, place, ambush.Range) && !AboardStation(b, contract)) is not { Valid: true } near)
+                var crew = CrewBodies(contract);
+                if (crew.FirstOrDefault(b => Near(b, place, ambush.Range) && !AboardStation(b, contract)) is not { Valid: true } near)
                     return;
 
-                if ((ambush.Encounter ?? contract.Encounter) is not { } id || !_proto.TryIndex(id, out var encounterProto))
+                if (!_proto.TryIndex(ambush.Encounter, out var encounterProto))
                 {
-                    // Friends of a target that has none to bring: the complication is dropped.
                     contract.Twist = null;
                     return;
                 }
@@ -258,15 +258,16 @@ public sealed partial class WGContractSystem
                 for (var attempt = 0; attempt < 8; attempt++)
                 {
                     var from = place.Position + _random.NextAngle().ToVec() * ambush.Distance;
-                    // Clear of reality anchors too, as every other fight in open space is.
+                    // Clear of reality anchors too, as every other fight in open space is, and of players not in the crew.
+                    var at = new MapCoordinates(from, place.MapId);
                     if (!_scheduler.IsClearSpace(place.MapId, from, RaiderClearance, 0f) || _lattice.NearAnchor(place.MapId, from, AnchorClearance)
-                        || !_encounters.TrySpawn(encounterProto, new MapCoordinates(from, place.MapId), out var encounter, offBudget: true,
-                            tier: proto.Tier))
+                        || BystanderNear(at, crew)
+                        || !_encounters.TrySpawn(encounterProto, at, out var encounter, offBudget: true, tier: proto.Tier))
                         continue;
 
                     contract.TwistEncounter = encounter;
                     // The target's friends fly in its formation and share its fights; other ships the twist names are strangers to it.
-                    if ((ambush.Friends ?? ambush.Encounter == null) && contract.EncounterEntity is { } target && !TerminatingOrDeleted(target))
+                    if (ambush.Friends && contract.EncounterEntity is { } target && !TerminatingOrDeleted(target))
                         _encounters.Ally(encounter, target);
                     SendRaiders(encounter, place, near);
                     FireTwist(contract, twist);

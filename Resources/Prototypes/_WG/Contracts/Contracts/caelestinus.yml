@@ -259,6 +259,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetClaimJumper
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSkip ]
@@ -282,6 +284,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetClaimJumper
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler ]
@@ -306,6 +310,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetGunship
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
@@ -330,6 +336,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetRaiderPair
+    friends: true
     chance: 0.15
   clues: {}
   objective: !type:WGContractBounty
@@ -355,6 +363,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetGunship
+    friends: true
     chance: 0.15
   clues: {}
   objective: !type:WGContractBounty
@@ -506,6 +516,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetClaimJumper
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRepossession ]
@@ -529,6 +541,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetClaimJumper
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmugglerConvoy ]
@@ -552,6 +566,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetMercHunter
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetAce ]
@@ -749,6 +765,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetGunship
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
@@ -774,6 +792,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetGunship
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetWarlord ]

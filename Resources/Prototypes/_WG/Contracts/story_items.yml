@@ -62,11 +62,13 @@
   description: A new hand's hiring folder, with a contract, a safety card and a staff discount card, all stamped with the Mieyo name.
   components:
   - type: Sprite
-    sprite: Nyanotrasen/Objects/Specific/Mail/mail.rsi
+    sprite: Objects/Misc/bureaucracy.rsi
     layers:
-    - state: locked
-      color: "#d9d9d9"
+    - state: folder-white
+    - state: folder-base
+    - state: folder-overlay-paper
   - type: Item
+    sprite: Objects/Misc/bureaucracy.rsi
     size: Small
 
 - type: entity

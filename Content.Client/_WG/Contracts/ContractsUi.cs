@@ -205,6 +205,7 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         _listPage.AddChild(_standingScroll);
 
         _stories = new WGContractStoryList(2, 12f);
+        _stories.OnOpen += OpenStory;
         _storiesScroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Visible = false };
         _storiesScroll.AddChild(_stories);
         _listPage.AddChild(_storiesScroll);
@@ -285,7 +286,7 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
                     ("slots", state.MaxActive), ("next", state.NextSlotAt));
         _footer.FontColorOverride = state.Owed > 0 ? WGContractTheme.Amber : WGContractTheme.Muted;
         _standing.Update(state.Standing);
-        _stories.Update(state.Stories);
+        _stories.Update(state);
         _favours.Update(state);
 
         // An offer just taken from its page follows the player to the Accepted tab.
@@ -341,27 +342,14 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         _favoursScroll.Visible = favours;
         _listScroll.Visible = !standing && !stories && !favours && !(mappable && _mapView);
         _map.Visible = mappable && _mapView;
-        _careerBar.Visible = _tab == WGContractBoardWindow.Tab.Offers && _careers.Count > 0;
+        _careerBar.Visible = _tab == WGContractBoardWindow.Tab.Offers;
     }
 
-    /// <summary>A chip for each career, lit while its work is shown.</summary>
+    /// <summary>A chip for each career and one for work of none, lit while its work is shown; then the no-ship switch.</summary>
     private void BuildCareers()
     {
         _careers = _proto.EnumeratePrototypes<WGContractCareerPrototype>().OrderBy(c => c.Order).ToList();
         _careerBar.RemoveAllChildren();
-        // Lit, it shows only work that needs no ship.
-        var onFoot = new WGContractChipToggle(Loc.GetString("wg-contract-rail-no-ship-short"), WGContractTheme.Teal, 11)
-        {
-            ToolTip = Loc.GetString("wg-contract-rail-no-ship-tip"),
-        };
-        onFoot.SetOn(WGContractFilters.OnFoot);
-        onFoot.OnPressed += _ =>
-        {
-            WGContractFilters.OnFoot = !WGContractFilters.OnFoot;
-            BuildCareers();
-            Rebuild();
-        };
-        _careerBar.AddChild(onFoot);
         foreach (var career in _careers)
         {
             var chip = new WGContractChipToggle(Loc.GetString(career.Name), career.Color, 11);
@@ -376,6 +364,33 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
             };
             _careerBar.AddChild(chip);
         }
+
+        var other = new WGContractChipToggle(Loc.GetString("wg-contract-career-other"), WGContractTheme.Muted, 11)
+        {
+            ToolTip = Loc.GetString("wg-contract-career-other-tip"),
+        };
+        other.SetOn(!WGContractFilters.HideOther);
+        other.OnPressed += _ =>
+        {
+            WGContractFilters.HideOther = !WGContractFilters.HideOther;
+            BuildCareers();
+            Rebuild();
+        };
+        _careerBar.AddChild(other);
+
+        // A switch, not a chip: on, it hides work, where a lit chip shows it.
+        _careerBar.AddChild(new Control { HorizontalExpand = true });
+        var onFoot = new WGContractSwitchRow(Loc.GetString("wg-contract-rail-no-ship"), compact: true)
+        {
+            On = WGContractFilters.OnFoot, ToolTip = Loc.GetString("wg-contract-rail-no-ship-tip"),
+        };
+        onFoot.OnPressed += _ =>
+        {
+            WGContractFilters.OnFoot = !WGContractFilters.OnFoot;
+            BuildCareers();
+            Rebuild();
+        };
+        _careerBar.AddChild(onFoot);
 
         UpdateVisibility();
     }
@@ -394,7 +409,7 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         return _tab switch
         {
             WGContractBoardWindow.Tab.Offers => _state.Offers
-                .Where(c => CareerOf(c) is not { } career || !WGContractFilters.HiddenCareers.Contains(career.ID))
+                .Where(c => WGContractFilters.CareerShown(CareerOf(c)?.ID))
                 .Where(c => !WGContractFilters.OnFoot || c.OnFoot)
                 .OrderBy(c => c.Locked != null)
                 .ThenBy(c => c.Tier)
@@ -440,6 +455,27 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         _map.Update(shown, _tab == WGContractBoardWindow.Tab.Accepted ? Enumerable.Empty<WGContractView>() : _state.Active.Where(c => c.Mine),
             _state.Map, _open);
         ShowPage();
+    }
+
+    /// <summary>Opens a story's current chapter: the viewer's own if taken, else its offer, clearing the filters if they hide it.</summary>
+    private void OpenStory(string story)
+    {
+        if (_state == null)
+            return;
+
+        var taken = _state.Active.FirstOrDefault(c => c.Mine && c.Story == story);
+        if ((taken ?? _state.Offers.FirstOrDefault(c => c.Story == story)) is not { } contract)
+            return;
+
+        SetTab(taken != null ? WGContractBoardWindow.Tab.Accepted : WGContractBoardWindow.Tab.Offers);
+        if (Shown().All(c => c.Id != contract.Id))
+        {
+            WGContractFilters.ShowAll();
+            BuildCareers();
+            Rebuild();
+        }
+
+        Open(contract.Id);
     }
 
     /// <summary>Opens a contract's page.</summary>

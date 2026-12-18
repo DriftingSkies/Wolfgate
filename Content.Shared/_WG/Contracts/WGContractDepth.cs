@@ -56,9 +56,9 @@ public enum WGContractTwistPlace : byte
 /// <summary>Hostile ships waiting where the work leads, which come in once the crew is close.</summary>
 public sealed partial class WGContractTwistAmbush : WGContractTwist
 {
-    /// <summary>The ships that come in; none for more of the contract's own target, its friends.</summary>
-    [DataField]
-    public ProtoId<WGEncounterPrototype>? Encounter;
+    /// <summary>The ships that come in. Never the target's own encounter, or players can't tell the copy from the target.</summary>
+    [DataField(required: true)]
+    public ProtoId<WGEncounterPrototype> Encounter;
 
     [DataField]
     public WGContractTwistPlace At = WGContractTwistPlace.Site;
@@ -71,9 +71,9 @@ public sealed partial class WGContractTwistAmbush : WGContractTwist
     [DataField]
     public float Distance = 1500f;
 
-    /// <summary>Whether the ships that come fight beside the target; by default only when no encounter is named.</summary>
+    /// <summary>Whether the ships that come are the target's friends and fight beside it.</summary>
     [DataField]
-    public bool? Friends;
+    public bool Friends;
 }
 
 /// <summary>Traps aboard the wreck, set off when the crew first boards it.</summary>

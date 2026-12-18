@@ -24,7 +24,10 @@ the ladder) is in [the design](../../../Docs/_WG/Contracts/DESIGN.md).
 
 The board window opens on a sector chart: Kyphrus, its worlds, the Lattice bands and the contractors' stations, with
 each offer drawn where its work is (a circle posted with it, a route, or a world). Its rail filters offers by group,
-career (`wgContractCareer` in `careers.yml`, a line of work grouping contract categories), band, tier and contractor.
+career (`wgContractCareer` in `careers.yml`, a line of work grouping contract categories, plus Other for odd jobs and
+story chapters), band, tier and contractor, and its No ship needed switch shows only work done on foot. The Contracts
+app has the same career chips and switch (`WGContractFilters`, shared by both for the session). Each tier button's
+tooltip names the least standing rank that takes it, from the standing table.
 
 Depth inside a contract (`WGContractSystem.Depth.cs`, `WGContractSystem.Stages.cs`): a template may list `bonuses`
 (graded extras paid at hand-in), `twists` (one complication rolled in secret on accepting, paying extra if it fires; after one fires, the signer's next two contracts roll none),
@@ -214,7 +217,7 @@ claim is held where its buoys went); everything that runs an objective reads `Ob
   (`LoadStories`). A story with `newcomerHours` is offered only to players under that playtime until they start it, and
   one whose contractor serves only some companies only to their members; a character who leaves keeps their place. The
   Stories tab on the board and in the app lists each story's chapters and ending, and offers show their story and
-  chapter. A chapter's `debrief`, a short passage of lore, is sent to the holder when it is done and kept under the
+  chapter. A card whose current chapter is posted or taken opens it when clicked, clearing any filter that hides it. A chapter's `debrief`, a short passage of lore, is sent to the holder when it is done and kept under the
   chapter on the Stories tab, never before. The Stories tab says "Coming soon." while there are none.
 - **Building on stories** (`WGContractStoryPrototype`): the foundation for story-driven events.
   - `rewards` on a story (at the end) or a chapter (when done): `standing` by contractor, `favours` its contractor
@@ -289,8 +292,13 @@ claim is held where its buoys went); everything that runs an objective reads `Ob
   first tries only and given up before the band is widened, so a busy sector still gets its site, and in its band. Escort rendezvous and sweep and buoy points don't ask it.
 - **Contract ships and other NPCs**: every ship in `targets.yml` has `playerTargetsOnly`, so a contract's quarry and
   the ships of other encounters leave each other's zones alone and take none of each other's stray fire for an attack
-  (Encounters, NpcCrew); a favour's escort wing still fights the Reavers among them. A target's friends (the ambush complication on a bounty) are allied to it
-  (`WGEncounterSystem.Ally`) and fight as one formation with it.
+  (Encounters, NpcCrew); a favour's escort wing still fights the Reavers among them. A target's friends (an ambush with
+  `friends: true` on a bounty) are allied to it (`WGEncounterSystem.Ally`) and fight as one formation with it. Every
+  ambush names its own encounter, never one the bounty may roll as its target, so a copy of the target never turns up
+  beside it (`ContractPrototypeTest`).
+- **Bystanders**: an ambush or a picket's raiders come in at least `BystanderClearance` (1 km) from any living player
+  who isn't one of the crew or aboard a grid one of them stands on (`BystanderNear`). With no clear side, an ambush
+  tries again at the next check and a picket at its next retry.
 - **Group fights** (`Contracts/squadrons.yml`, text in `squadrons.ftl`): targets that come as a three-ship pack, a
   heavy ship with a screen of two, a blockade pair that holds its station (`platform`), wreckers, an armed freighter,
   Union deserters, a mercenary band, navy squadrons and a tier 5 warband, with a liner escort, a convoy escort through

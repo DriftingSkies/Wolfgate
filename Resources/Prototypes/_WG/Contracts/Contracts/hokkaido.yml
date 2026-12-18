@@ -220,6 +220,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetSmuggler
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetClaimJumper ]

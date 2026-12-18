@@ -21,6 +21,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetTsfGunboat
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfConvoy ]
@@ -48,6 +50,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetPdvGunboat
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPdvPatrol ]
@@ -73,6 +77,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetAce
+    friends: true
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetMercHunter ]
@@ -100,6 +106,8 @@
   twists:
   - !type:WGContractTwistAmbush
     message: wg-contract-twist-target-friends
+    encounter: WGContractTargetMercHunter
+    friends: true
     chance: 0.15
   clues: {}
   objective: !type:WGContractBounty

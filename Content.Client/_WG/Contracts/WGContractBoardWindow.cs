@@ -18,6 +18,8 @@ public sealed partial class WGContractBoardWindow : FancyWindow
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
 
+    private static readonly ProtoId<WGContractStandingPrototype> StandingTable = "WGContractStanding";
+
     public enum Tab
     {
         Offers,
@@ -179,6 +181,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         centre.AddChild(_standingScroll);
 
         _stories = new WGContractStoryList();
+        _stories.OnOpen += OpenStory;
         _storiesScroll = new ScrollContainer { VerticalExpand = true, HorizontalExpand = true, HScrollEnabled = false, Visible = false };
         _storiesScroll.AddChild(_stories);
         centre.AddChild(_storiesScroll);
@@ -225,7 +228,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         _lattice.Color = state.Map is { } field && field.AnchorsStanding < field.Anchors ? WGContractTheme.Coda : WGContractTheme.Lattice;
         BuildChips(state);
         _standing.Update(state.Standing);
-        _stories.Update(state.Stories);
+        _stories.Update(state);
         _favours.Update(state);
         Rebuild();
     }
@@ -334,7 +337,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
             Tab.Offers => _state.Offers
                 .Where(c => !WGContractFilters.HiddenGroups.Contains(GroupOf(c)))
                 .Where(c => c.Map?.Band is not { } band || !WGContractFilters.HiddenBands.Contains(band))
-                .Where(c => CareerOf(c) is not { } career || !WGContractFilters.HiddenCareers.Contains(career.ID))
+                .Where(c => WGContractFilters.CareerShown(CareerOf(c)?.ID))
                 .Where(c => !WGContractFilters.HiddenTiers.Contains(TierOf(c)))
                 .Where(c => WGContractFilters.Contractor == null || c.Contractor == WGContractFilters.Contractor)
                 .Where(c => !WGContractFilters.CanTake || c.Locked == null)
@@ -436,7 +439,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
                         + "#" + string.Join("|", _state.Map?.Bands.Select(b => $"{b.Name}:{b.Inner}:{b.Cleared}") ?? Enumerable.Empty<string>())
                         + "#" + string.Join(",", WGContractFilters.HiddenGroups) + "#" + string.Join(",", WGContractFilters.HiddenCareers)
                         + "#" + string.Join(",", WGContractFilters.HiddenBands) + "#" + string.Join(",", WGContractFilters.HiddenTiers)
-                        + $"#{WGContractFilters.Contractor}#{WGContractFilters.CanTake}#{WGContractFilters.OnFoot}";
+                        + $"#{WGContractFilters.Contractor}#{WGContractFilters.CanTake}#{WGContractFilters.OnFoot}#{WGContractFilters.HideOther}";
         if (signature == _railShown)
             return;
 
@@ -484,6 +487,20 @@ public sealed partial class WGContractBoardWindow : FancyWindow
                 };
                 _rail.AddChild(row);
             }
+
+            var others = _state.Offers.Count(c => CareerOf(c) == null);
+            var other = new WGContractToggleRow(Loc.GetString("wg-contract-career-other"), null, others.ToString(CultureInfo.InvariantCulture),
+                WGContractTheme.Muted, WGContractTheme.Muted, counted: true)
+            {
+                ToolTip = Loc.GetString("wg-contract-career-other-tip"),
+            };
+            other.SetOn(!WGContractFilters.HideOther);
+            other.OnPressed += _ =>
+            {
+                WGContractFilters.HideOther = !WGContractFilters.HideOther;
+                Rebuild();
+            };
+            _rail.AddChild(other);
         }
 
         if (_state.Map is { Bands.Count: > 0 } map)
@@ -540,7 +557,7 @@ public sealed partial class WGContractBoardWindow : FancyWindow
             label.VerticalAlignment = VAlignment.Center;
             panel.AddChild(label);
             button.AddChild(panel);
-            button.ToolTip = tier == 0 ? Loc.GetString("wg-contract-rail-tier-foot") : null;
+            button.ToolTip = TierTip(tier);
             var which = tier;
             button.OnPressed += _ =>
             {
@@ -608,6 +625,25 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         AddKey(WGContractKeyIcon.Kind.Accepted, "wg-contract-key-accepted");
     }
 
+    /// <summary>What a tier button's work is: odd jobs on foot for 0, else the least standing rank that takes it.</summary>
+    private string TierTip(int tier)
+    {
+        if (tier == 0)
+            return Loc.GetString("wg-contract-rail-tier-foot");
+
+        if (!_proto.TryIndex(StandingTable, out var standing))
+            return Loc.GetString("wg-contract-chip-tier", ("tier", tier));
+
+        var hireable = standing.Ranks.FirstOrDefault(r => r.Tier > 0);
+        var needed = standing.Ranks.FirstOrDefault(r => r.Tier >= tier);
+        if (needed == null)
+            return Loc.GetString("wg-contract-chip-tier", ("tier", tier));
+
+        return needed == hireable
+            ? Loc.GetString("wg-contract-rail-tier-open", ("tier", tier))
+            : Loc.GetString("wg-contract-rail-tier-rank", ("tier", tier), ("rank", Loc.GetString(needed.Name)));
+    }
+
     private void AddKey(WGContractKeyIcon.Kind kind, string key)
     {
         var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(0, 5, 0, 0) };
@@ -616,6 +652,26 @@ public sealed partial class WGContractBoardWindow : FancyWindow
         label.VerticalAlignment = VAlignment.Center;
         row.AddChild(label);
         _rail.AddChild(row);
+    }
+
+    /// <summary>Shows a story's current chapter: the viewer's own if taken, else its offer, clearing the filters if they hide it.</summary>
+    private void OpenStory(string story)
+    {
+        if (_state == null)
+            return;
+
+        var taken = _state.Active.FirstOrDefault(c => c.Mine && c.Story == story);
+        if ((taken ?? _state.Offers.FirstOrDefault(c => c.Story == story)) is not { } contract)
+            return;
+
+        SetTab(taken != null ? Tab.Accepted : Tab.Offers);
+        if (Shown().All(c => c.Id != contract.Id))
+        {
+            WGContractFilters.ShowAll();
+            Rebuild();
+        }
+
+        Select(contract.Id);
     }
 
     /// <summary>Picks a contract out on the chart or in the list, and shows its page; null shows the viewer's own.</summary>

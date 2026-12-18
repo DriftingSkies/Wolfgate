@@ -848,6 +848,41 @@
     - kind: Escort
       target: lead
 
+# T3: one UN gunboat, sent to back up a patrol.
+- type: wgEncounter
+  id: WGContractTargetTsfGunboat
+  name: wg-contract-target-tsf-gunboat
+  start: Manual
+  category: Threat
+  icon: Skull
+  cost: 0
+  weight: 0
+  duration: 4500
+  leash: 2500
+  ships:
+  - key: target
+    navigation: WGCrewNavigationWarship
+    vessels: [ QJ271, Paladin, Ocelot, Hoplite, Syringe ]
+    captain: false
+    roles: [ WGCrewPilot, WGCrewGunner ]
+    side: target
+    playerTargetsOnly: true
+    faction: TSFMC
+    company: TSF
+    profile: WGCrewProfileTsf
+    deckhands: 0
+    skill: Regular
+    distress: false
+    warnRange: 1000
+    attackRange: 600
+    disengage: Deter
+    disengageRange: 1400
+    wander: 6
+    wanderRadius: 1500
+    wanderPause: 30
+    objectives:
+    - kind: Hold
+
 # T3: a UN transport and its escort, for the PDV to raid.
 - type: wgEncounter
   id: WGContractTargetTsfConvoy
@@ -1038,6 +1073,42 @@
     objectives:
     - kind: Escort
       target: lead
+
+# T3: one Dynasty gunboat, sent to back up a patrol.
+- type: wgEncounter
+  id: WGContractTargetPdvGunboat
+  name: wg-contract-target-pdv-gunboat
+  start: Manual
+  category: Threat
+  icon: Skull
+  cost: 0
+  weight: 0
+  duration: 4500
+  leash: 2500
+  ships:
+  - key: target
+    navigation: WGCrewNavigationWarship
+    vessels: [ Kynda, Gadfly, Kresta, Ontos, Bazalt ]
+    captain: false
+    roles: [ WGCrewPilot, WGCrewGunner ]
+    side: target
+    playerTargetsOnly: true
+    zoneLines: wg-encounter-pdv-zone
+    faction: WGPdvNavy
+    company: PDV
+    profile: WGCrewProfilePdv
+    deckhands: 0
+    skill: Regular
+    distress: false
+    warnRange: 1000
+    attackRange: 600
+    disengage: Deter
+    disengageRange: 1400
+    wander: 6
+    wanderRadius: 1500
+    wanderPause: 30
+    objectives:
+    - kind: Hold
 
 # T4: a Dynasty warship with two gunboats, for the TSF.
 - type: wgEncounter

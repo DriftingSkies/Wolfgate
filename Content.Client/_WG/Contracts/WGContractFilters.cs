@@ -27,14 +27,23 @@ public static class WGContractFilters
     /// <summary>Whether only work that needs no ship is shown.</summary>
     public static bool OnFoot;
 
+    /// <summary>Whether work of no career, odd jobs and story chapters, is hidden.</summary>
+    public static bool HideOther;
+
     /// <summary>Whether the board shows its chart, as it does at first.</summary>
     public static bool BoardChart = true;
 
     /// <summary>Whether the PDA app shows its chart; it opens on the list.</summary>
     public static bool PdaChart;
 
-    /// <summary>Shows everything again, as a fresh client does.</summary>
-    public static void Reset()
+    /// <summary>Whether an offer of a career, or of none, is shown by the career filter.</summary>
+    public static bool CareerShown(string? career)
+    {
+        return career == null ? !HideOther : !HiddenCareers.Contains(career);
+    }
+
+    /// <summary>Clears every filter, keeping the chart or list choice.</summary>
+    public static void ShowAll()
     {
         HiddenGroups.Clear();
         HiddenBands.Clear();
@@ -43,6 +52,13 @@ public static class WGContractFilters
         Contractor = null;
         CanTake = false;
         OnFoot = false;
+        HideOther = false;
+    }
+
+    /// <summary>Shows everything again, as a fresh client does.</summary>
+    public static void Reset()
+    {
+        ShowAll();
         BoardChart = true;
         PdaChart = false;
     }

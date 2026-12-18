@@ -1,9 +1,11 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Content.Server._WG.Contracts;
 using Content.Shared._WG.Contracts;
+using Content.Shared.Mind;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -152,6 +154,46 @@ public sealed class ContractAnchorClearanceTest
             {
                 all.Remove(other.Id);
             }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Ambushes and picket raiders don't come in beside a player who isn't the contract's crew. The crew, and anyone
+    /// aboard a grid one of them stands on, don't count.
+    /// </summary>
+    [Test]
+    public async Task RaidersComeInClearOfBystanders()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entMan = server.EntMan;
+        var contracts = entMan.System<WGContractSystem>();
+        var xforms = entMan.System<SharedTransformSystem>();
+        var bystanderNear = typeof(WGContractSystem).GetMethod("BystanderNear", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        await server.WaitAssertion(() =>
+        {
+            var spot = new Vector2(20000f, 0f);
+            var player = entMan.SpawnEntity("MobHuman", new MapCoordinates(spot, map.MapId));
+            var minds = entMan.System<SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Bystander").Owner, player);
+
+            bool Near(MapCoordinates at, params EntityUid[] crew) => (bool) bystanderNear.Invoke(contracts, new object[] { at, crew.ToList() })!;
+            var near = new MapCoordinates(spot + new Vector2(WGContractSystem.BystanderClearance - 100f, 0f), map.MapId);
+            var far = new MapCoordinates(spot + new Vector2(WGContractSystem.BystanderClearance + 100f, 0f), map.MapId);
+            Assert.That(Near(near), Is.True, "Raiders could come in beside a player who isn't the crew.");
+            Assert.That(Near(far), Is.False, "A player past the clearance kept raiders away.");
+            Assert.That(Near(near, player), Is.False, "The crew kept their own raiders away.");
+
+            // Aboard a grid one of the crew stands on, a player rides with them.
+            var crewMate = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            xforms.SetCoordinates(player, map.GridCoords);
+            var aboard = xforms.GetMapCoordinates(map.Grid.Owner);
+            Assert.That(Near(aboard), Is.True, "A player aboard a ship with no crew on it was not a bystander.");
+            Assert.That(Near(aboard, crewMate), Is.False, "A passenger aboard the crew's ship kept their raiders away.");
         });
 
         await pair.CleanReturnAsync();

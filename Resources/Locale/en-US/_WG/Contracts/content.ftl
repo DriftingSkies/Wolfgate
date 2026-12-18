@@ -606,6 +606,8 @@ wg-contract-target-tsf-convoy = UN convoy {$designation}
 wg-contract-target-tsf-heavy = UN warship {$designation}
 wg-contract-target-pdv-patrol = Dynasty patrol {$designation}
 wg-contract-target-pdv-heavy = Dynasty warship {$designation}
+wg-contract-target-tsf-gunboat = UN gunboat {$designation}
+wg-contract-target-pdv-gunboat = Dynasty gunboat {$designation}
 wg-contract-target-merc-hunter = Bounty hunter {$designation}
 wg-contract-escort-federation = UN transport {$designation}
 

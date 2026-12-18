@@ -5,6 +5,7 @@ wg-contract-category-story = Stories
 wg-contract-story-line = {$story}, chapter {$chapter} of {$count}
 wg-contract-stories-help = Stories are chains of short contracts. Your progress is saved with your character between shifts, and the next chapter is held on the board for you.
 wg-contract-stories-finished = Finished
+wg-contract-stories-open = Open chapter {$chapter}
 wg-contract-stories-progress = {$done} of {$count} done
 wg-contract-option-newcomer-stories = Offer me the contract stories for new players
 wg-contract-story-debrief = {$story}, "{$title}": {$debrief}

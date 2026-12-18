@@ -766,28 +766,32 @@ public sealed class WGContractToggleRow : ContainerButton
     }
 }
 
-/// <summary>A switch on the rail, its square knob to the right and amber while on: Only what I can take now.</summary>
+/// <summary>A switch on the rail, its square knob to the right and amber while on: Only what I can take now. Compact, it sits in a row of chips.</summary>
 public sealed class WGContractSwitchRow : ContainerButton
 {
     private readonly WGContractKeyIcon _switch;
 
-    public WGContractSwitchRow(string text)
+    public WGContractSwitchRow(string text, bool compact = false)
     {
-        MinHeight = 40;
+        MinHeight = compact ? 0 : 40;
         var panel = new PanelContainer
         {
             PanelOverride = new WGContractFrameBox
             {
-                Fill = WGContractTheme.Ink, Line = WGContractTheme.Line, Cut = 7f, CutCorners = WGContractCorner.BottomRight,
+                Fill = WGContractTheme.Ink, Line = WGContractTheme.Line, Cut = compact ? 5f : 7f, CutCorners = WGContractCorner.BottomRight,
             },
         };
-        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(10, 0) };
+        var row = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = compact ? new Thickness(9, 5) : new Thickness(10, 0),
+        };
         _switch = new WGContractKeyIcon(WGContractKeyIcon.Kind.Switch, WGContractTheme.Amber)
         {
-            MinSize = new Vector2(30, 16), VerticalAlignment = VAlignment.Center, Margin = new Thickness(0, 0, 10, 0), Ticked = false,
+            MinSize = compact ? new Vector2(24, 13) : new Vector2(30, 16), VerticalAlignment = VAlignment.Center,
+            Margin = new Thickness(0, 0, compact ? 7 : 10, 0), Ticked = false,
         };
         row.AddChild(_switch);
-        var label = WGContractTheme.Text(text, WGContractTheme.Light, WGContractTheme.Sans(12, true));
+        var label = WGContractTheme.Text(text, WGContractTheme.Light, WGContractTheme.Sans(compact ? 11 : 12, true));
         label.VerticalAlignment = VAlignment.Center;
         row.AddChild(label);
         panel.AddChild(row);

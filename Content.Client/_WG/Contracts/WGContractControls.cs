@@ -437,6 +437,9 @@ public sealed class WGContractStoryList : BoxContainer
 {
     private readonly int _columns;
 
+    /// <summary>A card pressed, by its story's name: only one whose current chapter is posted or taken can be.</summary>
+    public event Action<string>? OnOpen;
+
     /// <summary>The cards in <paramref name="columns"/> columns: three on the board, two in the PDA.</summary>
     public WGContractStoryList(int columns = 3, float margin = 20f)
     {
@@ -446,7 +449,14 @@ public sealed class WGContractStoryList : BoxContainer
         Margin = new Thickness(margin);
     }
 
-    public void Update(List<WGContractStoryView> stories)
+    /// <summary>Shows the stories; those named in <paramref name="state"/>'s offers or the viewer's contracts open their chapter when pressed.</summary>
+    public void Update(WGContractBoardState state)
+    {
+        var posted = state.Offers.Concat(state.Active.Where(c => c.Mine)).Select(c => c.Story).OfType<string>().ToHashSet();
+        Update(state.Stories, posted);
+    }
+
+    public void Update(List<WGContractStoryView> stories, IReadOnlySet<string>? posted = null)
     {
         RemoveAllChildren();
         if (stories.Count == 0)
@@ -462,15 +472,29 @@ public sealed class WGContractStoryList : BoxContainer
         var grid = new WGContractColumns { Columns = _columns, Gap = 16, HorizontalExpand = true };
         foreach (var story in stories)
         {
-            grid.AddChild(Card(story));
+            var finished = story.Done >= story.Chapters.Count;
+            if (finished || posted == null || !posted.Contains(story.Name))
+            {
+                grid.AddChild(Card(story, false));
+                continue;
+            }
+
+            var button = new ContainerButton { HorizontalExpand = true };
+            button.AddChild(Card(story, true));
+            var name = story.Name;
+            button.OnPressed += _ => OnOpen?.Invoke(name);
+            grid.AddChild(button);
         }
 
         AddChild(grid);
     }
 
-    private static Control Card(WGContractStoryView story)
+    private static Control Card(WGContractStoryView story, bool opens)
     {
-        var card = new PanelContainer { PanelOverride = WGContractTheme.Plate(WGContractTheme.Panel, WGContractTheme.Line), HorizontalExpand = true };
+        var card = new PanelContainer
+        {
+            PanelOverride = WGContractTheme.Plate(WGContractTheme.Panel, opens ? WGContractTheme.LineStrong : WGContractTheme.Line), HorizontalExpand = true,
+        };
         var column = new BoxContainer { Orientation = LayoutOrientation.Vertical };
         column.AddChild(new WGContractStoryBanner(story.Name, story.Color, story.Art));
         var body = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(16, 14, 16, 16) };
@@ -515,6 +539,12 @@ public sealed class WGContractStoryList : BoxContainer
             body.AddChild(row);
             if (done && chapter.Debrief is { } debrief)
                 body.AddChild(WGContractTheme.Wrapped(debrief, WGContractTheme.Faint, 11, margin: new Thickness(30, 2, 0, 0)));
+        }
+
+        if (opens)
+        {
+            body.AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-contract-stories-open", ("chapter", story.Done + 1)), WGContractTheme.Amber, 12,
+                "DefaultBold", new Thickness(30, 8, 0, 0)));
         }
 
         body.AddChild(new WGContractDivider { Margin = new Thickness(0, 8, 0, 6) });

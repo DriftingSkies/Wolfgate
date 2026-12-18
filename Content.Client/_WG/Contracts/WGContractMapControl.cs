@@ -24,10 +24,11 @@ public sealed class WGContractMapControl : Control
     [Dependency] private IConfigurationManager _cfg = default!;
 
     /// <summary>The reach the zoom buttons step through, in metres from the middle to the chart's ring of bearings.</summary>
-    private static readonly float[] Stops = { 3000f, 6000f, 12000f, 24000f, 60000f, 140000f };
+    private static readonly float[] Stops = { 2000f, 3000f, 6000f, 12000f, 24000f, 60000f, 140000f };
 
-    private const float MinReach = 2000f;
-    private const float MaxReach = 140000f;
+    /// <summary>The wheel's limits, the buttons' first and last stops, so both reach as far.</summary>
+    private static readonly float MinReach = Stops[0];
+    private static readonly float MaxReach = Stops[^1];
     private const float ZoomStep = 1.2f;
 
     /// <summary>The share of the chart's shorter side, from its middle, that the reach spans.</summary>

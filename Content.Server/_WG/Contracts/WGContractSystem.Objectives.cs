@@ -63,6 +63,9 @@ public sealed partial class WGContractSystem
     /// <summary>How far a site must be from every player, past the range any bounty target warns or opens fire at.</summary>
     public const float PlayerClearance = 2000f;
 
+    /// <summary>How far ambushes and raiders come in from any player who isn't the contract's crew.</summary>
+    public const float BystanderClearance = 1000f;
+
     /// <summary>How far an escort's rendezvous must be from any station.</summary>
     private const float EscortClearance = 800f;
 
@@ -974,6 +977,30 @@ public sealed partial class WGContractSystem
                 continue;
 
             if (xform.MapID == at.MapId && (_transform.GetWorldPosition(xform) - at.Position).Length() <= range)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether a living player near a point is neither one of the crew nor aboard a grid any of them stands on.</summary>
+    private bool BystanderNear(MapCoordinates at, List<EntityUid> crew)
+    {
+        var crewGrids = new HashSet<EntityUid>();
+        foreach (var body in crew)
+        {
+            if (Transform(body).GridUid is { } grid)
+                crewGrids.Add(grid);
+        }
+
+        var players = EntityQueryEnumerator<ActorComponent, TransformComponent>();
+        while (players.MoveNext(out var player, out _, out var xform))
+        {
+            if (xform.MapID != at.MapId || crew.Contains(player) || xform.GridUid is { } grid && crewGrids.Contains(grid)
+                || HasComp<GhostComponent>(player) || _mobState.IsDead(player))
+                continue;
+
+            if ((_transform.GetWorldPosition(xform) - at.Position).Length() <= BystanderClearance)
                 return true;
         }
 

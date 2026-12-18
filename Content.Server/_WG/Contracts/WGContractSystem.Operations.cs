@@ -710,11 +710,12 @@ public sealed partial class WGContractSystem
             return false;
 
         var tier = _proto.Index(contract.Prototype).Tier;
+        var crew = CrewBodies(contract);
         for (var attempt = 0; attempt < 8; attempt++)
         {
-            var from = site.Position + _random.NextAngle().ToVec() * picket.RaiderDistance;
-            if (!_scheduler.IsClearSpace(site.MapId, from, RaiderClearance, 0f)
-                || !_encounters.TrySpawn(encounterProto, new MapCoordinates(from, site.MapId), out var encounter, offBudget: true, tier: tier))
+            var from = new MapCoordinates(site.Position + _random.NextAngle().ToVec() * picket.RaiderDistance, site.MapId);
+            if (!_scheduler.IsClearSpace(site.MapId, from.Position, RaiderClearance, 0f) || BystanderNear(from, crew)
+                || !_encounters.TrySpawn(encounterProto, from, out var encounter, offBudget: true, tier: tier))
                 continue;
 
             contract.EncounterEntity = encounter;
