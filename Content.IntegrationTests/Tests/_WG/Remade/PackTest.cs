@@ -107,9 +107,9 @@ public sealed class PackTest
         var timing = server.ResolveDependency<IGameTiming>();
         var map = await pair.CreateTestMap();
         var stalks = entMan.System<WGRemadeStalkSystem>();
-        (EntityUid Slasher, EntityUid Prey, MobLurkComponent Lurk, WGRemadeStalkComponent Stalk) watched = default;
-        (EntityUid Slasher, EntityUid Prey, MobLurkComponent Lurk, WGRemadeStalkComponent Stalk) unwatched = default;
-        (EntityUid Slasher, EntityUid Prey, MobLurkComponent Lurk, WGRemadeStalkComponent Stalk) floored = default;
+        (EntityUid Slasher, EntityUid Prey, MobLurkComponent Lurk, WGRemadeStalkComponent Stalk) watched = (default, default, null!, null!);
+        (EntityUid Slasher, EntityUid Prey, MobLurkComponent Lurk, WGRemadeStalkComponent Stalk) unwatched = (default, default, null!, null!);
+        (EntityUid Slasher, EntityUid Prey, MobLurkComponent Lurk, WGRemadeStalkComponent Stalk) floored = (default, default, null!, null!);
 
         await NumobTestKit.StayAwake(pair, async () =>
         {
@@ -168,7 +168,7 @@ public sealed class PackTest
         var map = await pair.CreateTestMap();
         var stalks = entMan.System<WGRemadeStalkSystem>();
         var transforms = entMan.System<SharedTransformSystem>();
-        (EntityUid Slasher, EntityUid Prey, MobLurkComponent Lurk, WGRemadeStalkComponent Stalk) bait = default;
+        (EntityUid Slasher, EntityUid Prey, MobLurkComponent Lurk, WGRemadeStalkComponent Stalk) bait = (default, default, null!, null!);
         EntityUid other = default;
 
         await NumobTestKit.StayAwake(pair, async () =>
