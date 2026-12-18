@@ -144,5 +144,5 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRepossession ]
-    minDistance: 3000
-    maxDistance: 5000
+    minDistance: 6000
+    maxDistance: 9500

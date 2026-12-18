@@ -369,14 +369,18 @@ public sealed partial class WGContractBounty : WGContractObjective
 
     /// <summary>Range from the contractor's station the target is placed at.</summary>
     [DataField]
-    public float MinDistance = 3000f;
+    public float MinDistance = 6000f;
 
     [DataField]
-    public float MaxDistance = 5000f;
+    public float MaxDistance = 10000f;
 
     /// <summary>How far the target must be from every station, the contractor's included.</summary>
     [DataField]
     public float StationClearance = 2500f;
+
+    /// <summary>How far outside the Lattice's ring of primary anchors the target is placed, so a fight never crowds it.</summary>
+    [DataField]
+    public float LatticeClearance = 3500f;
 }
 
 /// <summary>Find a wreck and bring back an item from it.</summary>

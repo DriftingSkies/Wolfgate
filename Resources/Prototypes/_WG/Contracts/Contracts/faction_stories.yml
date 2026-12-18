@@ -52,8 +52,8 @@
   creditEntity: FederationMilitaryCredit1
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 6000
+    maxDistance: 9500
 
 - type: wgContract
   id: WGContractTsfStoryRelay
@@ -167,8 +167,8 @@
   creditEntity: Doubloon1
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 6000
+    maxDistance: 9500
 
 - type: wgContract
   id: WGContractPdvStoryMissing
@@ -591,8 +591,8 @@
   creditEntity: TradeGoodShipComponents
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetMercHunter ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 7500
+    maxDistance: 12000
 
 # The Mieyo Manufacturing Concern: Good for business, from the operations office aboard Hokkaido. Paid in thalers and
 # MMC industrial credits.
@@ -686,5 +686,5 @@
   creditEntity: MMCIndustrialCredit1
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRepossession ]
-    minDistance: 3000
-    maxDistance: 5000
+    minDistance: 6000
+    maxDistance: 9500

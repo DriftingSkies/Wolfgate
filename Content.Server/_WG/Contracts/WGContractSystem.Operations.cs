@@ -100,7 +100,7 @@ public sealed partial class WGContractSystem
             case WGContractPicket picket:
             {
                 var options = picket.Encounters.Where(id => _proto.HasIndex(id)).ToList();
-                if (options.Count == 0 || !SiteAvailable(contract.Home, picket.MinDistance, picket.MaxDistance, picket.StationClearance))
+                if (options.Count == 0 || !SiteAvailable(contract.Home, picket.MinDistance, picket.MaxDistance, picket.StationClearance, picket.LatticeClearance))
                     return false;
 
                 contract.Encounter = _random.Pick(options);

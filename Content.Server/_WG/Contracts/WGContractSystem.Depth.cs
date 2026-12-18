@@ -265,6 +265,9 @@ public sealed partial class WGContractSystem
                         continue;
 
                     contract.TwistEncounter = encounter;
+                    // The target's friends fly in its formation and share its fights; other ships the twist names are strangers to it.
+                    if ((ambush.Friends ?? ambush.Encounter == null) && contract.EncounterEntity is { } target && !TerminatingOrDeleted(target))
+                        _encounters.Ally(encounter, target);
                     SendRaiders(encounter, place, near);
                     FireTwist(contract, twist);
                     return;

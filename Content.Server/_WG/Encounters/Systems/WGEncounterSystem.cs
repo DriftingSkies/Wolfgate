@@ -739,6 +739,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
             ZoneTargets = ship.ZoneTargets,
             KnownThreatsOnly = ship.KnownThreatsOnly,
             NpcTargetsOnly = ship.NpcTargetsOnly,
+            PlayerTargetsOnly = ship.PlayerTargetsOnly,
             Icon = ship.Icon,
             Hunt = ship.Hunt || ship.Extort != null || ship.Abduct != null,
             Extort = ship.Extort is { } extort ? NewExtort(extort) : null,
@@ -801,6 +802,65 @@ public sealed partial class WGEncounterSystem : EntitySystem
     private static string Capped(string text, int length)
     {
         return text.Length <= length ? text : text[..length];
+    }
+
+    /// <summary>The battlegroup a side's crews fly under: their own encounter's, or that of the one it is allied to.</summary>
+    private static string Battlegroup(Entity<WGEncounterComponent> encounter, string side)
+    {
+        return side.Length > 0
+            ? Capped($"enc{(encounter.Comp.AlliedTo ?? encounter.Owner).Id}-{side}", WGCrewLimits.MaxBattlegroup)
+            : string.Empty;
+    }
+
+    /// <summary>Has an encounter's ships fight beside another's: a side of one name in both is one battlegroup, so one formation.</summary>
+    public void Ally(Entity<WGEncounterComponent?> encounter, EntityUid with)
+    {
+        if (encounter.Owner == with || !Resolve(encounter, ref encounter.Comp, false) || !TryComp<WGEncounterComponent>(with, out var other))
+            return;
+
+        // Every alliance points at one encounter, so a chain of them stays one formation.
+        var root = other.AlliedTo ?? with;
+        if (root == encounter.Owner)
+            return;
+
+        encounter.Comp.AlliedTo = root;
+        // Crews already aboard change battlegroup where they stand, paused or not; a ship's crew still to come takes it
+        // as it is crewed. A side is the prototype's, as the crew's mission was planned: a ship written with none has no battlegroup.
+        var sides = new Dictionary<string, string>();
+        if (_prototypes.TryIndex(encounter.Comp.Prototype, out var prototype))
+        {
+            foreach (var ship in prototype.Ships)
+            {
+                if (encounter.Comp.Ships.TryGetValue(ship.Key, out var state))
+                    sides[state.Group] = Battlegroup((encounter.Owner, encounter.Comp), ship.Side);
+            }
+        }
+
+        var crews = AllEntityQuery<WGCrewComponent>();
+        while (crews.MoveNext(out var crew))
+        {
+            if (sides.TryGetValue(crew.Group, out var battlegroup))
+                crew.Battlegroup = battlegroup;
+        }
+
+        if (_building is { Mission: { } mission } building && building.Encounter.Owner == encounter.Owner)
+            mission.Battlegroup = Battlegroup(building.Encounter, building.Ship.Side);
+
+        // Encounters allied to this one follow it to its new ally.
+        var followers = new List<EntityUid>();
+        var allied = AllEntityQuery<WGEncounterComponent>();
+        while (allied.MoveNext(out var uid, out var comp))
+        {
+            if (comp.AlliedTo == encounter.Owner)
+                followers.Add(uid);
+        }
+
+        foreach (var follower in followers)
+        {
+            Ally(follower, root);
+        }
+
+        EntityManager.System<WGCrewEscortSystem>().Invalidate();
     }
 
     /// <summary>Marks an encounter as over. Its ships stay until players have left them, or jump out if it is transient.</summary>

@@ -161,6 +161,11 @@ public sealed class ContractPrototypeTest
                         case WGContractTwistAmbush ambush:
                             Check(ambush.Encounter is { } encounter ? protos.HasIndex(encounter) : contract.Objective is WGContractBounty, id,
                                 "an ambush with no ships: name an encounter, or use it on a bounty to bring the target's friends");
+                            // Friends join the target's formation side for side, so they need a bounty and a side in common with it.
+                            Check(ambush.Friends != true || ambush.Encounter is not { } named || contract.Objective is WGContractBounty friendly
+                                  && protos.TryIndex(named, out var friendsProto) && friendly.Encounters.All(t => protos.TryIndex(t, out var targetProto)
+                                      && targetProto.Ships.Select(ship => ship.Side).Intersect(friendsProto.Ships.Select(ship => ship.Side)).Any()), id,
+                                "the target's friends must come to a bounty and share a side with every target it may roll");
                             Check(ambush.At == WGContractTwistPlace.Site || contract.Objective is WGContractCourier, id,
                                 "an ambush at the destination on work with no destination");
                             Check(contract.Objective.Planet == null, id, "a ship ambush on planetside work");
@@ -187,6 +192,11 @@ public sealed class ContractPrototypeTest
                 {
                     Check(stages.Stages.Count >= 2, id, "a staged contract with fewer than two stages");
                     Check(stages.Stages.All(s => loc.HasString(s.Name)), id, "a stage with no name");
+                    Check(!stages.Stages[0].SameArea, id, "the first stage has no stage before it to share an area with");
+                    // A kept area was placed without the Lattice clearance, so a site asking for one may find no room in it.
+                    Check(stages.Stages.All(s => !s.SameArea
+                            || s.Objective is not (WGContractBounty { LatticeClearance: > 0f } or WGContractPicket { LatticeClearance: > 0f })), id,
+                        "a stage worked in the area before it that asks for room outside the Lattice's ring; set latticeClearance: 0");
                     Check(stages.Stages.All(s => s.Objective is WGContractCourier or WGContractSupply or WGContractBounty or WGContractRecovery
                         or WGContractSurvey or WGContractClear or WGContractRepair or WGContractDownload or WGContractInspect or WGContractSweep
                         or WGContractDeploy or WGContractPicket or WGContractTow && s.Objective.Planet == null), id,

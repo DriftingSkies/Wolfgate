@@ -182,8 +182,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 6000
+    maxDistance: 9500
 
 - type: wgContract
   id: WGContractCamelotManifest

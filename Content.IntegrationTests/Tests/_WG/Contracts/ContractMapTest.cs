@@ -41,6 +41,7 @@ public sealed class ContractMapTest
     minDistance: 3000
     maxDistance: 5000
     stationClearance: 500
+    latticeClearance: 0
 
 - type: wgContract
   id: {Courier}

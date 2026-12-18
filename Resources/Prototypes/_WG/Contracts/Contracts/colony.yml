@@ -216,8 +216,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractColonyScrapTow

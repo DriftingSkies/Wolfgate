@@ -12,7 +12,7 @@
   ships:
   - key: lead
     navigation: WGCrewNavigationWarship
-    vessels: [ QJ271, Paladin, Ocelot ]
+    vessels: [ QJ271, Paladin, Ocelot, Hoplite, Syringe ]
     captain: false
     roles: [ WGCrewPilot, WGCrewGunner ]
     side: escort
@@ -36,7 +36,7 @@
       duration: 1200
   - key: wing
     navigation: WGCrewNavigationWarship
-    vessels: [ QJ271, Paladin, Ocelot ]
+    vessels: [ QJ271, Paladin, Ocelot, Hoplite, Syringe ]
     offset: 120, 0
     captain: false
     roles: [ WGCrewPilot, WGCrewGunner ]
@@ -70,7 +70,7 @@
   ships:
   - key: lead
     navigation: WGCrewNavigationWarship
-    vessels: [ Kynda, Gadfly, Kresta ]
+    vessels: [ Kynda, Gadfly, Kresta, Ontos, Bazalt ]
     captain: false
     roles: [ WGCrewPilot, WGCrewGunner ]
     side: escort
@@ -94,7 +94,7 @@
       duration: 1200
   - key: wing
     navigation: WGCrewNavigationWarship
-    vessels: [ Kynda, Gadfly, Kresta ]
+    vessels: [ Kynda, Gadfly, Kresta, Ontos, Bazalt ]
     offset: 120, 0
     captain: false
     roles: [ WGCrewPilot, WGCrewGunner ]

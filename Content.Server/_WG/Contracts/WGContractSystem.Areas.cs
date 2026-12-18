@@ -52,27 +52,31 @@ public sealed partial class WGContractSystem
     /// <summary>How far a field anchor may lie from the anchor entity it was copied from and still be matched to it, in metres.</summary>
     private const float AnchorMatchRange = 16f;
 
+    /// <summary>Where a space site may go: its band, its clearances, how many points it spaces and whether it keeps apart from other work.</summary>
+    private readonly record struct SiteBand(float Min, float Max, float Clearance, int Points = 1, float Lattice = 0f, bool Spaced = true);
+
     /// <summary>The band round its contractor an objective's site is picked in; null for station or world work.</summary>
-    private (float Min, float Max, float Clearance, int Points)? SpaceBand(WGContract contract, WGContractObjective objective)
+    private SiteBand? SpaceBand(WGContract contract, WGContractObjective objective)
     {
         if (objective.Planet != null)
             return null;
 
         return objective switch
         {
-            WGContractBounty o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractRecovery o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractTow o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractSurvey o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractEscort o => (o.MinDistance, o.MaxDistance, EscortClearance, 1),
-            WGContractClear o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractRepair o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractDownload o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractInspect o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractOperation o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractPicket o => (o.MinDistance, o.MaxDistance, o.StationClearance, 1),
-            WGContractSweep o => (o.MinDistance, o.MaxDistance, PointClearance, Math.Max(1, contract.Count)),
-            WGContractDeploy o => (o.MinDistance, o.MaxDistance, PointClearance, Math.Max(1, contract.Count)),
+            WGContractBounty o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance, Lattice: o.LatticeClearance),
+            WGContractRecovery o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance),
+            WGContractTow o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance),
+            WGContractSurvey o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance),
+            // A rendezvous is beside its station, where patrols and traffic already are.
+            WGContractEscort o => new SiteBand(o.MinDistance, o.MaxDistance, EscortClearance, Spaced: false),
+            WGContractClear o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance),
+            WGContractRepair o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance),
+            WGContractDownload o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance),
+            WGContractInspect o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance),
+            WGContractOperation o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance),
+            WGContractPicket o => new SiteBand(o.MinDistance, o.MaxDistance, o.StationClearance, Lattice: o.LatticeClearance),
+            WGContractSweep o => new SiteBand(o.MinDistance, o.MaxDistance, PointClearance, Math.Max(1, contract.Count), Spaced: false),
+            WGContractDeploy o => new SiteBand(o.MinDistance, o.MaxDistance, PointClearance, Math.Max(1, contract.Count), Spaced: false),
             _ => null,
         };
     }
@@ -98,7 +102,9 @@ public sealed partial class WGContractSystem
         if (outer < inner)
             inner = outer = (band.Min + far) / 2f;
 
-        if (PickSite(contract.Home, inner, outer, band.Clearance, quiet: true) is not { } centre)
+        // Half the radius past the Lattice clearance, as at the band's edges: most of the circle is usable.
+        var lattice = band.Lattice > 0f ? band.Lattice + radius * 0.5f : 0f;
+        if (PickSite(contract.Home, inner, outer, band.Clearance, lattice, band.Spaced, quiet: true, apart: contract) is not { } centre)
             return false;
 
         contract.Area = centre;
@@ -109,27 +115,83 @@ public sealed partial class WGContractSystem
     /// <summary>A clear point in the posted area, falling back to the contractor's band.</summary>
     private MapCoordinates? PickSite(WGContract contract, float min, float max, float clearance, bool quiet = false)
     {
+        var band = SpaceBand(contract, Objective(contract));
+        var lattice = band?.Lattice ?? 0f;
+        var spaced = band?.Spaced ?? true;
         if (contract.Area is { } area)
         {
             for (var attempt = 0; attempt < AreaAttempts; attempt++)
             {
                 var point = area.Position + _random.NextAngle().ToVec() * contract.AreaRadius * MathF.Sqrt(_random.NextFloat());
-                if (ClearSite(area.MapId, point, clearance))
+                // Room apart from other work is asked for while there are tries to spare, then given up.
+                if (ClearSite(area.MapId, point, clearance, lattice, spaced && attempt < AreaAttempts * 3 / 4, contract))
                     return new MapCoordinates(point, area.MapId);
             }
 
             Log.Debug($"Contract {contract.Id}'s posted area has filled up; looking in its whole band.");
         }
 
-        return PickSite(contract.Home, min, max, clearance, quiet);
+        return PickSite(contract.Home, min, max, clearance, lattice, spaced, quiet, contract);
     }
 
-    /// <summary>Whether a point is open space a site may go at: clear of grids, reality anchors and players.</summary>
-    private bool ClearSite(MapId map, Vector2 point, float clearance)
+    /// <summary>How far a site keeps from another contract's site and from encounter ships, while there is room to.</summary>
+    public const float SiteSpacing = 3000f;
+
+    /// <summary>How far apart the middles of posted offers' areas are kept, while there is room to.</summary>
+    public const float AreaSpacing = 2000f;
+
+    /// <summary>Whether a site may go at a point: open space, past the Lattice's ring by a margin, and if spaced, apart from other work.</summary>
+    private bool ClearSite(MapId map, Vector2 point, float clearance, float lattice = 0f, bool spaced = false, WGContract? apart = null)
     {
-        return _scheduler.IsClearSpace(map, point, SiteClearance, clearance)
+        // The ring test is cheapest and rules out most of a band near the middle, so it goes first.
+        return (lattice <= 0f || !_lattice.NearRing(map, point, lattice))
+               && _scheduler.IsClearSpace(map, point, SiteClearance, clearance)
                && !_lattice.NearAnchor(map, point, AnchorClearance)
-               && !PlayerNear(new MapCoordinates(point, map), PlayerClearance);
+               && !PlayerNear(new MapCoordinates(point, map), PlayerClearance)
+               && (!spaced || !NearOtherWork(map, point, apart));
+    }
+
+    /// <summary>Whether a point is close to another contract's site or points, another offer's posted area, or an encounter's ships.</summary>
+    private bool NearOtherWork(MapId map, Vector2 point, WGContract? apart)
+    {
+        foreach (var other in _contracts.Values)
+        {
+            if (other == apart)
+                continue;
+
+            if (other.Status == WGContractStatus.Active
+                && (other.Site is { } site && Within(site, map, point, SiteSpacing)
+                    || other.Points.Any(spot => Within(spot, map, point, SiteSpacing))))
+                return true;
+
+            if (other.Status == WGContractStatus.Offered && other.Area is { } area && Within(area, map, point, AreaSpacing))
+                return true;
+        }
+
+        var encounters = EntityQueryEnumerator<Content.Server._WG.Encounters.Components.WGEncounterComponent>();
+        while (encounters.MoveNext(out var uid, out var encounter))
+        {
+            // Freight and round-long patrols are traffic, and the contract's own target is where the site is.
+            if (encounter.Resolution != null || encounter.Freight || encounter.Lifetime == Content.Shared._WG.Encounters.WGEncounterLifetime.Persistent
+                || apart != null && (apart.EncounterEntity == uid || apart.TwistEncounter == uid))
+                continue;
+
+            foreach (var ship in encounter.Ships.Values)
+            {
+                if (!TryComp(ship.Grid, out TransformComponent? xform) || xform.MapID != map)
+                    continue;
+
+                if (Vector2.DistanceSquared(_transform.GetWorldPosition(xform), point) < SiteSpacing * SiteSpacing)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Within(MapCoordinates at, MapId map, Vector2 point, float range)
+    {
+        return at.MapId == map && Vector2.DistanceSquared(at.Position, point) < range * range;
     }
 
     /// <summary>Where a contract's work lies, as the board's map draws it; null for work with no place to show.</summary>

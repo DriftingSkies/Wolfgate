@@ -18,7 +18,7 @@ persistence, markers and UI), `WGContractPrototype`, `WGContractorPrototype` and
 (`wgContract`, `wgContractor`, `wgContractFaction`), `WGContractBoardWindow` and `ContractsUi` on the client, and the
 admin tools (below). Content is in `Resources/Prototypes/_WG/Contracts`: `contractors.yml`,
 a file of contracts per contractor under `Contracts/` (faction boards in `factions.yml`), `targets.yml` (bounty and
-escort encounters), `world_fauna.yml` (each world's hostiles for planetside work), `factions.yml` (sides) and
+escort encounters, their hulls drawn from pools of a dozen or so by size and make), `world_fauna.yml` (each world's hostiles for planetside work), `factions.yml` (sides) and
 `entities.yml` (boards, cartridge, cargo, kits). The planned overhaul (map board, early game, storylines, the Lattice as
 the ladder) is in [the design](../../../Docs/_WG/Contracts/DESIGN.md).
 
@@ -32,7 +32,8 @@ a `rival` buyer who pays more for its single delivery, set down at the rival's s
 standing, and `clues` (a search circle that narrows with each sighting instead of a waypoint; the offer shows one as
 wide as the first). A drop-off ambush waits for crew coming in, not crew already aboard a station, and comes in
 clear of reality anchors; a crew member's death loses the no-deaths bonus as it happens. A `WGContractStages` objective runs several objectives in turn,
-each paying its share as it is done; everything that runs an objective reads `Objective(contract)`, the current stage's.
+each paying its share as it is done (a stage with `sameArea` is worked in the circle the stage before it was, so a
+claim is held where its buoys went); everything that runs an objective reads `Objective(contract)`, the current stage's.
 
 ## How it works
 
@@ -276,9 +277,26 @@ each paying its share as it is done; everything that runs an objective reads `Ob
 - `WGContractBounty` (Bounty): accepting starts one of `encounters` (Encounters module, `start: Manual`, no warrant)
   in open sector space `minDistance` to `maxDistance` from the contractor's station, at least `stationClearance`
   (2.5 km) from every station, 2 km from every Lattice reality anchor (`AnchorClearance`: primary cores, Central's and
-  relays) and clear of planet wells; a crowded band is tried again wider (to 1.6 times its far edge at most), never closer to a
+  relays), `latticeClearance` (3.5 km) outside the Lattice's ring of primary anchors (`WGLatticeSystem.NearRing`) and
+  clear of planet wells; a crowded band is tried again wider (to 1.6 times its far edge at most), never closer to a
   station, and a bounty or picket is only posted while such a site exists. It is done when the encounter resolves Destroyed; expired or
   flown off fails it. The target shows on the sector radar like any encounter and leaves a claimable deed.
+  Bounties are placed by tier: 5 to 8 km out at tier 1, 6 to 9.5, 7.5 to 12, 9 to 14, and 11 to 17 km at tier 5. A
+  posted circle's middle keeps the Lattice clearance plus half its radius, so most of the circle is usable.
+- **Room between sites** (`WGContractSystem.Areas.cs`): a bounty, picket or wreck site keeps `SiteSpacing` (3 km) from
+  every other live contract's site and sweep or buoy points and from every encounter's ships other than freight and round-long patrols, and
+  `AreaSpacing` (2 km) from the middle of every other posted offer's area (`NearOtherWork`). That is asked for on the
+  first tries only and given up before the band is widened, so a busy sector still gets its site, and in its band. Escort rendezvous and sweep and buoy points don't ask it.
+- **Contract ships and other NPCs**: every ship in `targets.yml` has `playerTargetsOnly`, so a contract's quarry and
+  the ships of other encounters leave each other's zones alone and take none of each other's stray fire for an attack
+  (Encounters, NpcCrew); a favour's escort wing still fights the Reavers among them. A target's friends (the ambush complication on a bounty) are allied to it
+  (`WGEncounterSystem.Ally`) and fight as one formation with it.
+- **Group fights** (`Contracts/squadrons.yml`, text in `squadrons.ftl`): targets that come as a three-ship pack, a
+  heavy ship with a screen of two, a blockade pair that holds its station (`platform`), wreckers, an armed freighter,
+  Union deserters, a mercenary band, navy squadrons and a tier 5 warband, with a liner escort, a convoy escort through
+  a pack, a pack picket, a prize tow and a boarding. The ShipTactics module has them fight together. Staged ones
+  (`staged.yml`): a nest raid (download, then the pack), a blockade broken and relief delivered, and an MMC claim
+  marked with buoys and held.
 - `WGContractRecovery` (Salvage): accepting loads a wreck from `wrecks` in open space, placed as bounties are, and puts
   `count` of `item` (one by default) on free tiles, with any `infestation` mobs; bringing every one aboard the
   destination station completes it, as for rescues of several stasis bags. The wreck
@@ -309,7 +327,8 @@ each paying its share as it is done; everything that runs an objective reads `Ob
   no contractor's station, at least `distance` from the board's station.
 - `WGContractLanding`: a first landing, done once the holder or a crewmate stands on the ground of a world contracts go
   to.
-- `WGContractPicket` (Bounty): one spot in open space; the first time the holder or a living crewmate comes within
+- `WGContractPicket` (Bounty): one spot in open space, 5 to 8.5 km out and `latticeClearance` outside the Lattice's
+  ring as a bounty is; the first time the holder or a living crewmate comes within
   `range`, one of `encounters` is sent in `raiderDistance` out. Done after `duration` spent in range (paused while no one
   is), or once the raiders are destroyed; whatever is left of them withdraws when the contract ends.
 - `WGContractClear` (Bounty): a wreck with `targets` (carp nests, which keep spawning carp) and `infestation`; done once
@@ -505,6 +524,7 @@ each paying its share as it is done; everything that runs an objective reads `Ob
 - [`Resources/Prototypes/_WG/Contracts/Contracts/mmc.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/mmc.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/roads.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/roads.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/sevastopol.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/sevastopol.yml)
+- [`Resources/Prototypes/_WG/Contracts/Contracts/squadrons.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/squadrons.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/staged.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/staged.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/stellar_blessing.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/stellar_blessing.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/stories.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/stories.yml)
@@ -536,6 +556,7 @@ each paying its share as it is done; everything that runs an objective reads `Ob
 - [`Resources/Locale/en-US/_WG/Contracts/map.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/map.ftl)
 - [`Resources/Locale/en-US/_WG/Contracts/mmc.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/mmc.ftl)
 - [`Resources/Locale/en-US/_WG/Contracts/roads.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/roads.ftl)
+- [`Resources/Locale/en-US/_WG/Contracts/squadrons.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/squadrons.ftl)
 - [`Resources/Locale/en-US/_WG/Contracts/staged.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/staged.ftl)
 - [`Resources/Locale/en-US/_WG/Contracts/stories.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/stories.ftl)
 

@@ -422,6 +422,84 @@ bodies, ghosts, other characters and players, changes before loading, a round re
 | Cold war work | faction boards only, by war level | ColdWar (see the open questions) |
 | Homestead orders | fish, pelts, prized cuts, crops | the homestead branch, once merged |
 
+### Group fights (built)
+
+Contract targets fight as groups now, and the ShipTactics module has them fight together: small hulls circle a
+ship in rings that turn against each other and take turns at close runs, large hulls stand off with their broadside
+to it, a pack agrees on one target and shoots for its engines, a hurt ship falls back while the others cover it, and
+each of these is called on the radio. Targets and the contracts that use them (`Contracts/squadrons.yml`):
+
+| Target | Ships | Boards |
+|---|---|---|
+| Raider trio | three light raiders | Marshals, Halcyon, TSF, PDV |
+| Heavy raider and escorts | one line ship, two light raiders | Marshals, USSP |
+| Lane blockade | two line ships that hold their station and don't chase | Marshals, Viper Group |
+| Wreckers | two armed salvage boats | Marshals, Camelot, MMC, settlers |
+| Armed freighter | a hauler with a gunship's guns and marines | Marshals, MMC |
+| Union deserters | a gunboat and its tender | Marshals, Camelot, USSP |
+| Mercenary band | a gunship and two fighters, veteran crews | Halcyon, Sevastopol, PDV, Viper Group |
+| Navy squadron | three gunboats of the other navy | TSF, PDV |
+| Warband | flagship, gunship and two light raiders | Marshals (tier 5) |
+
+With them: a liner escort, a convoy escort through a pack, a pack picket, a prize hull to tow, a raider tender to
+board, quarantine buoys, and three staged jobs (a nest raid, a blockade broken and relief delivered, an MMC claim
+marked and held). Bounties moved out from the Lattice: by tier 5 to 8 km, 6 to 9.5, 7.5 to 12, 9 to 14 and 11 to
+17 km from the contractor, always 3.5 km outside the ring of primary anchors and, while there is room, 3 km from any
+other site or encounter.
+
+More ideas, not built. Each needs a little code beyond new YAML:
+
+| Idea | What you do | Needs |
+|---|---|---|
+| Interdiction | stop a runner before it docks at its buyer's station | a bounty whose target flies a route; docking fails it |
+| Take it whole | beat a ship until it surrenders and hand it over undestroyed, for more pay | an objective that completes on `WGShipSurrenderSystem`'s surrender |
+| Blockade run | carry cargo past a blockade without having to break it | a courier with an encounter placed on its route |
+| Bait | fly a marked freighter down a lane to draw a pack out, and live for a set time | a picket that follows the holder's ship |
+| Backup | reach an NPC patrol under attack in time; paid by how much of it survives | a bounty allied to a second encounter, pay by survivors |
+| Tail | follow a courier unseen to its meeting, then scan the buyer | a range band to hold and a detection rule |
+| Recon in force | a lane sweep where one point has a pack lying at it | a sweep point that springs an encounter |
+| Hostage ship | free a prisoner from an abductor's cell | the Encounters abductor as a contract target |
+| Cull | destroy any three Reaver ships in a band, the storyteller's included | a counter on encounter ships destroyed with the crew's help |
+| Fleet action | a sector event: several crews against a warband, pay shared | the sector story foundation, already built |
+| Duel | a named ace who answers only a single ship | a crew and ship cap on a contract |
+| Minefield | lay or clear a field across a lane | a mine entity ships set off |
+
+### Wider brainstorm (2026-12-17, not built)
+
+The board is lopsided: 108 templates are filed under Bounty and 104 under Salvage, against 15 escorts, 18 mining jobs
+and nothing a player without a ship or a gun can do past the errands. These are sorted by what they need.
+
+New YAML only, from objectives that exist:
+
+| Idea | What you do |
+|---|---|
+| Contested wreck | a recovery where a rival crew always turns up, paid above a plain one |
+| Patrol circuit | three pickets in a row at three points, each paying its share |
+| Customs sweep | three stopped ships to board and inspect, one after another |
+| Plague ship | clear the nests aboard a hulk, then ring it with quarantine buoys |
+| Relay line | string buoys outward from a station to the edge of Unison |
+| Detune survey | a sweep or anomaly survey 22 to 30 km out, the first work that sends crews past the first band |
+| Lane regatta | a timed run through marked points, the fast bonus worth most of the pay |
+| Galley, fish and game orders | cooked meals, a named catch or cuts of game delivered to a station, if those items take a goods line |
+
+A small hook into a module that exists (each module named is in the tree; its hooks were not read for this list):
+
+| Idea | What you do | Leans on |
+|---|---|---|
+| Ferry flight | fly a yard's new hull to its buyer and dock it undamaged; no ship of your own needed | the loaner (`TryPurchaseShuttle`) |
+| Ride-along | sign on as a gunner or deckhand for one NPC patrol run, paid if it comes home | NpcCrew authorization |
+| Yard work | patch a damaged hull's sections while it sits at a dock; on foot | ShipRepair, Drydock |
+| Papers served | carry a summons to a ship under way: hail it, come alongside, hand it over | Hailing, a courier bound for an encounter ship |
+| Breakdown | tow a stranded freighter with its crew aboard to a station | Encounters `stranded`, Tugs |
+| Platform move | tow a buoy platform to a marked point in open space | the tow objective with a point for its end |
+| Charter | carry a named passenger to a station; some have people after them | NpcCrew passengers |
+| Blood run | typed blood to a station on a short clock | BloodChemistry, Wolfmed |
+| Live specimen | bring a wild slime of a named colour in alive | WildSlimes, Xenobiology |
+| Vent readings | log the vents on a stretch of a world | PlanetVents |
+| Camera fit | mount cameras at marked spots aboard a station or outpost | CameraNetworks |
+| Lost papers | bring found records of the lost worlds to the Bench or the Lab | LostWorlds |
+| Squatters | clear a claimed hull of the people living in it, paid more if nobody dies | ShipSquatters |
+
 ## 7. Pay
 
 - **Crew pay that scales.** Combat and crew work pay close to the full rate per extra member, and the board leads with

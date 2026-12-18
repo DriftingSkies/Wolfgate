@@ -24,8 +24,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler, WGContractTargetClaimJumper ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 6000
+    maxDistance: 9500
 
 - type: wgContract
   id: WGContractTSFFactionSweep
@@ -49,8 +49,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractTSFFactionMateriel
@@ -240,8 +240,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractUSSPFactionSmugglers
@@ -263,8 +263,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 6000
+    maxDistance: 9500
 
 - type: wgContract
   id: WGContractUSSPFactionConvoy
@@ -308,8 +308,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler, WGContractTargetClaimJumper ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 6000
+    maxDistance: 9500
 
 - type: wgContract
   id: WGContractPDVFactionRivals
@@ -333,8 +333,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractPDVFactionArmoury
@@ -804,8 +804,8 @@
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetGunship ]
-    minDistance: 5000
-    maxDistance: 7000
+    minDistance: 9000
+    maxDistance: 14000
 
 # --- PDV Quartermaster: Dynasty raiding, plunder and smuggling ---
 
@@ -836,8 +836,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfConvoy ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractPDVFactionPatrolHunt
@@ -864,8 +864,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfPatrol ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractPDVFactionWarshipHunt
@@ -895,8 +895,8 @@
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfHeavy ]
-    minDistance: 5000
-    maxDistance: 7000
+    minDistance: 9000
+    maxDistance: 14000
 
 - type: wgContract
   id: WGContractPDVFactionHunterKiller
@@ -923,8 +923,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetMercHunter ]
-    minDistance: 4000
-    maxDistance: 6000
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractPDVFactionHostage
@@ -952,8 +952,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfPatrol ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 # Second link of the hostage chain: the ransom, paid at the Halcyon and carried home.
 - type: wgContract
@@ -1285,8 +1285,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPdvPatrol ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractTSFFactionWarshipHunt
@@ -1315,8 +1315,8 @@
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPdvHeavy ]
-    minDistance: 5000
-    maxDistance: 7000
+    minDistance: 9000
+    maxDistance: 14000
 
 - type: wgContract
   id: WGContractTSFFactionRescue
@@ -1344,8 +1344,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPdvPatrol ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 # Second link of the rescue chain: the captured crew's locator, recovered from where the Dynasty left it.
 - type: wgContract

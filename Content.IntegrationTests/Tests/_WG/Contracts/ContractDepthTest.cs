@@ -22,6 +22,7 @@ public sealed class ContractDepthTest
     private const string Ambush = "WGTestDepthAmbush";
     private const string Search = "WGTestDepthSearch";
     private const string Staged = "WGTestDepthStaged";
+    private const string SameArea = "WGTestDepthSameArea";
 
     [TestPrototypes]
     private const string Prototypes = $@"
@@ -108,6 +109,33 @@ public sealed class ContractDepthTest
         from: Board
         to: Other
         destinations: [ WGContractorCamelot ]
+
+- type: wgContract
+  id: {SameArea}
+  contractor: WGContractorHalcyon
+  category: Bounty
+  tier: 2
+  title: wg-contract-cael-errand-spares
+  briefing: wg-contract-cael-errand-spares-brief
+  reward: 1000, 1000
+  minutes: 60
+  weight: 0
+  objective: !type:WGContractStages
+    stages:
+    - name: wg-contract-cael-errand-spares
+      pay: 0.4
+      objective: !type:WGContractSweep
+        points: 1, 1
+        minDistance: 3000
+        maxDistance: 5000
+    - name: wg-contract-cael-errand-spares
+      sameArea: true
+      objective: !type:WGContractPicket
+        encounters: [ WGContractTargetClaimJumper ]
+        minDistance: 3000
+        maxDistance: 5000
+        stationClearance: 500
+        latticeClearance: 0
 ";
 
     [Test]
@@ -282,6 +310,54 @@ public sealed class ContractDepthTest
             Assert.That(contracts.Owed(holder), Is.EqualTo(owedBefore + 1000).Or.EqualTo(owedBefore + 1000 + (int) System.MathF.Round(600 * server.ProtoMan.Index<WGContractStandingPrototype>("WGContractStanding").NewcomerPay)),
                 "The stages together did not pay the whole reward.");
             Assert.That(contracts.Standing(holder, "WGContractorHalcyon"), Is.EqualTo(standingBefore + 100));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A stage with sameArea is worked in the circle the stage before it was, not in one rolled afresh.</summary>
+    [Test]
+    public async Task StageCanKeepTheAreaBeforeIt()
+    {
+        // Dirty: the test builds stations the next test should not inherit.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entMan = server.EntMan;
+        var contracts = entMan.System<WGContractSystem>();
+        var xforms = entMan.System<SharedTransformSystem>();
+
+        EntityUid board = default, mob = default;
+        WGContract staged = default!;
+        MapCoordinates swept = default, posted = default;
+        await server.WaitAssertion(() =>
+        {
+            var central = ContractFlowTest.Station(server, map, Vector2.Zero, "Frontier");
+            ContractFlowTest.Station(server, map, new Vector2(4000f, 0f), "TSFMCHalcyon");
+            board = entMan.SpawnEntity("WGContractBoard", new EntityCoordinates(ContractFlowTest.Largest(server, central), 4.5f, 4.5f));
+            mob = entMan.SpawnEntity("MobHuman", new EntityCoordinates(ContractFlowTest.Largest(server, central), 2.5f, 2.5f));
+            var minds = entMan.System<SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Same Area").Owner, mob);
+
+            staged = contracts.PostOffer(SameArea)!;
+            Assert.That(staged, Is.Not.Null);
+            Assert.That(contracts.ForceAccept(mob, staged.Id, board), Is.True);
+            Assert.That(staged.Points, Has.Count.EqualTo(1), "The sweep stage has no point.");
+            Assert.That(staged.Area, Is.Not.Null, "The sweep stage posted no area.");
+            posted = staged.Area!.Value;
+            swept = staged.Points[0];
+            xforms.SetCoordinates(mob, new EntityCoordinates(map.MapUid, swept.Position));
+        });
+        await pair.RunTicksSync(120);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(staged.Stage, Is.EqualTo(1), "Logging the sweep's point did not start the picket.");
+            Assert.That(staged.Area, Is.Not.Null, "The picket stage has no area.");
+            Assert.That((staged.Area!.Value.Position - posted.Position).Length(), Is.LessThanOrEqualTo(1f),
+                "The picket was given a fresh area instead of the sweep's.");
+            Assert.That(staged.Site, Is.Not.Null, "The picket has no point to hold.");
+            Assert.That((staged.Site!.Value.Position - staged.Area.Value.Position).Length(), Is.LessThanOrEqualTo(staged.AreaRadius + 1f),
+                "The point to hold is outside the kept area.");
         });
 
         await pair.CleanReturnAsync();

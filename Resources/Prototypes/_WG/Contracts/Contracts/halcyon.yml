@@ -171,8 +171,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractTSFGunship
@@ -196,8 +196,8 @@
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetGunship ]
-    minDistance: 4500
-    maxDistance: 7000
+    minDistance: 9000
+    maxDistance: 14000
 
 - type: wgContract
   id: WGContractTSFRecorder
@@ -335,8 +335,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPirateCull ]
-    minDistance: 4000
-    maxDistance: 6000
+    minDistance: 7500
+    maxDistance: 12000
 
 # New objectives.
 

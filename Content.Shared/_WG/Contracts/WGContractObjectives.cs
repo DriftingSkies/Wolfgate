@@ -345,11 +345,15 @@ public sealed partial class WGContractPicket : WGContractObjective
     public float RaiderDistance = 900f;
 
     [DataField]
-    public float MinDistance = 2500f;
+    public float MinDistance = 5000f;
 
     [DataField]
-    public float MaxDistance = 4500f;
+    public float MaxDistance = 8500f;
 
     [DataField]
     public float StationClearance = 2000f;
+
+    /// <summary>How far outside the Lattice's ring of primary anchors the point is placed.</summary>
+    [DataField]
+    public float LatticeClearance = 3500f;
 }

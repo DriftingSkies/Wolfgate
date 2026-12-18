@@ -70,6 +70,10 @@ public sealed partial class WGContractTwistAmbush : WGContractTwist
     /// <summary>Metres from the place the ships come in from.</summary>
     [DataField]
     public float Distance = 1500f;
+
+    /// <summary>Whether the ships that come fight beside the target; by default only when no encounter is named.</summary>
+    [DataField]
+    public bool? Friends;
 }
 
 /// <summary>Traps aboard the wreck, set off when the crew first boards it.</summary>
@@ -154,6 +158,10 @@ public sealed partial class WGContractStage
     /// <summary>Share of the reward paid when it is done; none for an even split of what the other stages leave.</summary>
     [DataField]
     public float Pay;
+
+    /// <summary>Whether it is worked in the area the stage before it was, not in one of its own.</summary>
+    [DataField]
+    public bool SameArea;
 }
 
 /// <summary>A stage as the board shows it: its name and the share of the pay it brings.</summary>

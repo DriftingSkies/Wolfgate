@@ -24,8 +24,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetTsfConvoy ]
-    minDistance: 4000
-    maxDistance: 6000
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractVGDynastyRaid
@@ -51,8 +51,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetPdvPatrol ]
-    minDistance: 4000
-    maxDistance: 6000
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractVGRivalCull
@@ -76,8 +76,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetMercHunter ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractVGFangs
@@ -104,8 +104,8 @@
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetAce ]
-    minDistance: 4000
-    maxDistance: 6000
+    minDistance: 9000
+    maxDistance: 14000
 
 - type: wgContract
   id: WGContractVGProtection

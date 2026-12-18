@@ -1,5 +1,7 @@
 using System.Linq;
+using System.Numerics;
 using Content.Shared._WG.Contracts;
+using Robust.Shared.Map;
 
 namespace Content.Server._WG.Contracts;
 
@@ -58,8 +60,10 @@ public sealed partial class WGContractSystem
         contract.Status = WGContractStatus.Completed;
         Cleanup(contract);
         contract.Status = WGContractStatus.Active;
+        var lastArea = WorkedArea(contract);
         ResetStage(contract);
         contract.Stage++;
+        var sameArea = stages.Stages[contract.Stage].SameArea ? lastArea : null;
 
         // Rolling a stage may add distance pay; the reward was fixed when the offer was posted.
         var reward = contract.Reward;
@@ -71,7 +75,8 @@ public sealed partial class WGContractSystem
             {
                 // Rolled from the station the board stands on, as an offer is; started at the board itself.
                 started = (_station.GetOwningStation(board) ?? BoardStation()) is { } station
-                          && TryRoll(contract, proto, ContractorHomes(), station) && RollArea(contract, proto) && TryStart(contract, board);
+                          && TryRoll(contract, proto, ContractorHomes(), station)
+                          && (sameArea is { } kept ? KeepArea(contract, kept) : RollArea(contract, proto)) && TryStart(contract, board);
             }
             finally
             {
@@ -92,6 +97,30 @@ public sealed partial class WGContractSystem
         _dirty = true;
         Tell(holder, Loc.GetString("wg-contract-stage-next", ("title", Title(contract)), ("stage", contract.Stage + 1),
             ("count", stages.Stages.Count), ("name", Loc.GetString(stages.Stages[contract.Stage].Name))));
+    }
+
+    /// <summary>The circle a stage was worked in: its posted area, else round its points or site; null for work with no place in space.</summary>
+    private static (MapCoordinates Centre, float Radius)? WorkedArea(WGContract contract)
+    {
+        if (contract.Area is { } area)
+            return (area, contract.AreaRadius);
+
+        var points = contract.Points.Count > 0 ? contract.Points : contract.Site is { } site ? new List<MapCoordinates> { site } : null;
+        if (points == null)
+            return null;
+
+        var middle = points.Aggregate(Vector2.Zero, (sum, p) => sum + p.Position) / points.Count;
+        var spread = points.Max(p => (p.Position - middle).Length());
+        return (new MapCoordinates(middle, points[0].MapId), Math.Max(spread, AreaMinRadius));
+    }
+
+    /// <summary>Sets a stage to be worked in the circle the stage before it was; never fails, as the circle was usable then.</summary>
+    private static bool KeepArea(WGContract contract, (MapCoordinates Centre, float Radius) area)
+    {
+        contract.Area = area.Centre;
+        // Wide enough that the work's own clearance from the crew standing in it can be kept.
+        contract.AreaRadius = Math.Max(area.Radius, PlayerClearance * 1.5f);
+        return true;
     }
 
     /// <summary>Forgets what the finished stage's objective kept, so the next starts clean.</summary>

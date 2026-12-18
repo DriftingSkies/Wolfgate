@@ -262,8 +262,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSkip ]
-    minDistance: 3000
-    maxDistance: 4500
+    minDistance: 5000
+    maxDistance: 8000
 
 - type: wgContract
   id: WGContractMarshalSmuggler
@@ -285,8 +285,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmuggler ]
-    minDistance: 3500
-    maxDistance: 5500
+    minDistance: 6000
+    maxDistance: 9500
 
 - type: wgContract
   id: WGContractMarshalRaiders
@@ -309,8 +309,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractMarshalGunship
@@ -334,8 +334,8 @@
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetGunship ]
-    minDistance: 4500
-    maxDistance: 7000
+    minDistance: 9000
+    maxDistance: 14000
 
 - type: wgContract
   id: WGContractMarshalWarlord
@@ -359,8 +359,8 @@
   clues: {}
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetWarlord ]
-    minDistance: 5500
-    maxDistance: 8000
+    minDistance: 11000
+    maxDistance: 17000
 
 - type: wgContract
   id: WGContractMarshalEvidence
@@ -509,8 +509,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRepossession ]
-    minDistance: 3000
-    maxDistance: 5000
+    minDistance: 6000
+    maxDistance: 9500
 
 - type: wgContract
   id: WGContractMarshalsSmugglerConvoy
@@ -532,8 +532,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetSmugglerConvoy ]
-    minDistance: 3500
-    maxDistance: 6000
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractMarshalsAce
@@ -555,8 +555,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetAce ]
-    minDistance: 4000
-    maxDistance: 6500
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractMarshalsBlackBox
@@ -752,8 +752,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetRaiderPair ]
-    minDistance: 4000
-    maxDistance: 6000
+    minDistance: 7500
+    maxDistance: 12000
 
 # Second link of the lieutenant chain: posted only for the crew that took the lieutenant down.
 - type: wgContract
@@ -777,8 +777,8 @@
     chance: 0.15
   objective: !type:WGContractBounty
     encounters: [ WGContractTargetWarlord ]
-    minDistance: 5000
-    maxDistance: 7000
+    minDistance: 7500
+    maxDistance: 12000
 
 - type: wgContract
   id: WGContractCaelNavBuoys

@@ -135,7 +135,7 @@ public sealed partial class WGContractSystem
                 if (options.Count == 0)
                     return false;
 
-                if (!SiteAvailable(contract.Home, bounty.MinDistance, bounty.MaxDistance, bounty.StationClearance))
+                if (!SiteAvailable(contract.Home, bounty.MinDistance, bounty.MaxDistance, bounty.StationClearance, bounty.LatticeClearance))
                     return false;
 
                 contract.Encounter = _random.Pick(options);
@@ -986,6 +986,13 @@ public sealed partial class WGContractSystem
     /// </summary>
     private MapCoordinates? PickSite(EntityUid station, float min, float max, float clearance, bool quiet = false)
     {
+        return PickSite(station, min, max, clearance, 0f, false, quiet, null);
+    }
+
+    /// <summary>As above, outside the Lattice's ring by <paramref name="lattice"/>; <paramref name="spaced"/> keeps apart from other work until the band widens.</summary>
+    private MapCoordinates? PickSite(EntityUid station, float min, float max, float clearance, float lattice, bool spaced, bool quiet,
+        WGContract? apart)
+    {
         if (_station.GetLargestGrid(station) is not { } grid)
             return null;
 
@@ -993,10 +1000,11 @@ public sealed partial class WGContractSystem
         var far = Math.Max(min, max);
         for (var pass = 0; pass < SitePasses; pass++)
         {
+            var apartNow = spaced && pass < SitePasses / 4;
             for (var attempt = 0; attempt < 40; attempt++)
             {
                 var point = centre.Position + _random.NextAngle().ToVec() * _random.NextFloat(min, far);
-                if (ClearSite(centre.MapId, point, clearance))
+                if (ClearSite(centre.MapId, point, clearance, lattice, apartNow, apart))
                     return new MapCoordinates(point, centre.MapId);
             }
 
@@ -1010,7 +1018,7 @@ public sealed partial class WGContractSystem
     }
 
     /// <summary>Whether a hostile site can be found now, so a crowded sector posts no bounty it couldn't start.</summary>
-    private bool SiteAvailable(EntityUid station, float min, float max, float clearance)
+    private bool SiteAvailable(EntityUid station, float min, float max, float clearance, float lattice = 0f)
     {
         // One search per band per tick; a crowded sector otherwise pays the full search for every offer it rolls.
         if (_siteChecksTick != _timing.CurTick)
@@ -1019,17 +1027,17 @@ public sealed partial class WGContractSystem
             _siteChecksTick = _timing.CurTick;
         }
 
-        var key = (station, min, max, clearance);
+        var key = (station, min, max, clearance, lattice);
         if (!_siteChecks.TryGetValue(key, out var found))
         {
-            found = PickSite(station, min, max, clearance, quiet: true) != null;
+            found = PickSite(station, min, max, clearance, lattice, false, quiet: true, null) != null;
             _siteChecks[key] = found;
         }
 
         return found;
     }
 
-    private readonly Dictionary<(EntityUid, float, float, float), bool> _siteChecks = new();
+    private readonly Dictionary<(EntityUid, float, float, float, float), bool> _siteChecks = new();
     private Robust.Shared.Timing.GameTick _siteChecksTick;
 
     /// <summary>Metres from a station's largest grid to a site.</summary>
