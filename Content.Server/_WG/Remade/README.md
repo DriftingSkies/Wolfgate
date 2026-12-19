@@ -50,7 +50,10 @@ leaps stagger (`staggerTime`, a slow) where they used to knock down. Every slow 
 `WGRemadeHeldComponent`: staggers don't stack (the harshest in force wins), while each rider's slow multiplies with the
 others' and the product is held at no less than `RiderFloor` (0.35). With three Remade in reach of someone pinned for 3.5 s, or two round someone critical
 that one of them has hit, the swarm tears a limb off every 4 s and throws it aside; `WGRemadeFeeder` on `WGRemadeBase` holds those
-numbers. The brute, the tripod, snares and maws still floor people. While it holds and bites, one with a limb to spare stabs
+numbers. The Remade take two limbs off one person and no more (`maxLimbs`, `WGRemadeHoldSystem.Limbs.cs`): that counts what the
+swarm tears off, what a maw eats and what their blows sever through Wolfmed, the next is refused, and tearing goes on as wounds.
+The swarm leaves the last arm and the last leg. The count starts again 10 minutes after the last limb (`limbMemory`), and a blast
+still takes what it takes. The brute, the tripod, snares and maws still floor people. While it holds and bites, one with a limb to spare stabs
 with it between bites (`punctureInterval`, `punctureLimbs`), and any Remade whose blow lands on someone another has hold of
 hits harder (`opportunityDamage`).
 
@@ -59,13 +62,16 @@ Remade have their own business with them. The nearest Remade takes hold and drag
 9 to 40 tiles off, or its Monolith with none, fighting nobody on the way; it lets go after 20 damage, after 30 s, when someone
 else takes the body, or when it gets there. Then it feeds, a bite every 1.6 s, which marks the body for the swarm's tearing. A
 body with nowhere to be taken is eaten where it lies, the big ones never drag, and a body let go of isn't dragged again for 45 s.
+No more than two take one body (`maxFeeders`); the rest go on hunting.
 
 **The pack** (`numob_family.yml`, `Pack/`). The Remade fight on numob, as two families. The common ones (`Remade`: slashers,
 leapers, hoppers and whatever else has no family of its own) take the `WGRemadeStalker` doctrine. One that sees prey with none of
 its own beside it hides out of the prey's sight between 3.5 and 16 tiles off and follows (`MobLurk`), and its call sends idle Remade
 on the grid towards the prey (`MobComms`, silent). It goes in after 8 s, when hurt, when the prey comes close or when another
 Remade is beside it; with nowhere to hide it goes in at once. Together they take places on a ring round the prey and rush once two
-are in place or 5 s have gone (`MobPack`), going for whoever is most hurt or furthest from help. `WGRemadeStalkSystem` adds what
+are in place or 5 s have gone (`MobPack`), going for whoever is most hurt or furthest from help, and less for someone their own
+are already on (`crowdWeight`). Three strike one victim at a time (`WGRemadeTakesTurns`, numob's melee attack slots); the rest
+stand off facing it, use no ability on it and take a place when one comes free. `WGRemadeStalkSystem` adds what
 numob lacks: one that is hiding or circling goes in when the prey has had its back to it for 2 s; one that has been watched for 3 s
 with another Remade 9 to 30 tiles off cries out and runs for it (the `WGRemadeLure` key and the lure branch in the combat slot);
 a pin tells every Remade within 20 tiles and springs the ones holding back; and one that is hiding goes in the moment its
@@ -75,7 +81,9 @@ its parts, tripod, the Undying, exploder, puker) keep the `Predator` doctrine an
 aren't converted and fight from their own trees. The Director's modes (stalking, retreating, guarding, building) are untouched.
 
 **The Director.** It plays the Monolith with hearing, nerves and tricks rather than omniscience. Gunfire, blasts and cries draw the
-Remade; otherwise they drift towards the crew roughly, sharpening each time they find nobody. Waves start in far vents, rattle through
+Remade; otherwise they drift towards the crew roughly, sharpening each time they find nobody. A wave is sized for its prey and the
+crew within 12 m of it (`WaveSize`): 2, 3, 4 and 5 for someone alone by stage, more for each crewman with them, up to 3, 6, 10 and
+16, where it used to fill the whole horde cap. Waves start in far vents, rattle through
 the ducts where the crew can hear, and burst out of several vents round the prey at once. Some Remade lie among the dead and rise when
 approached or hit. A hurt Remade out of sight retreats to a vent and returns later, and lone stalkers follow a crewman at a distance
 before committing. Between waves it works on one crewman at a time with flickers, whispers, false voices, scrawls, runes, doors, blown
@@ -414,6 +422,7 @@ The [Fennec](https://github.com/DS-13-Dev-Team/DS13-1.0/pull/2247) came directly
 - [`Content.Server/_WG/Remade/Holds/WGRemadeHoldComponents.cs`](Holds/WGRemadeHoldComponents.cs)
 - [`Content.Server/_WG/Remade/Holds/WGRemadeHoldSystem.cs`](Holds/WGRemadeHoldSystem.cs)
 - [`Content.Server/_WG/Remade/Holds/WGRemadeHoldSystem.Feeding.cs`](Holds/WGRemadeHoldSystem.Feeding.cs)
+- [`Content.Server/_WG/Remade/Holds/WGRemadeHoldSystem.Limbs.cs`](Holds/WGRemadeHoldSystem.Limbs.cs)
 - [`Content.Server/_WG/Remade/Limbs/WGRemadeLimbsSystem.cs`](Limbs/WGRemadeLimbsSystem.cs)
 - [`Content.Server/_WG/Remade/Monolith/WGMonolithComponent.cs`](Monolith/WGMonolithComponent.cs)
 - [`Content.Server/_WG/Remade/Monolith/WGMonolithSystem.cs`](Monolith/WGMonolithSystem.cs)
@@ -571,6 +580,7 @@ The [Fennec](https://github.com/DS-13-Dev-Team/DS13-1.0/pull/2247) came directly
 - [`Content.Tests/_WG/Remade/WGDreadMathTest.cs`](../../../Content.Tests/_WG/Remade/WGDreadMathTest.cs)
 - [`Content.Tests/_WG/Remade/WGGiftsMathTest.cs`](../../../Content.Tests/_WG/Remade/WGGiftsMathTest.cs)
 - [`Content.Tests/_WG/Remade/WGMonolithMathTest.cs`](../../../Content.Tests/_WG/Remade/WGMonolithMathTest.cs)
+- [`Content.Tests/_WG/Remade/WGWaveSizeTest.cs`](../../../Content.Tests/_WG/Remade/WGWaveSizeTest.cs)
 
 ### Prototypes
 
