@@ -319,7 +319,8 @@ Notes on single families:
 - **Remade, WGRemadeElites** - in `Remade/numob_family.yml`. The common Remade take `WGRemadeStalker`, a doctrine of
   that module: Lurks, HiveCall, a `MobPack` that rushes with one ally in place, FlanksInMelee, and the module's own
   `WGRemadeStalks` (goes for a turned back, and a watched one runs for the others through a branch in the combat
-  slot). WGRemadeElites lists the big ones by prototype and keeps Predator. Both carry `WGRemadeTakesPrey`, the job
+  slot) and `WGRemadeTakesTurns` (`MobSquad` as three melee attack slots on one victim, with the squad's retreat,
+  rout, rest, roles and shared sightings turned off). WGRemadeElites lists the big ones by prototype and keeps Predator. Both carry `WGRemadeTakesPrey`, the job
   `RemadePrey` (`WGRemadePreySystem`), as numob itself leaves the downed alone: a common Remade drags someone who is
   down to the others and feeds on them there, while an elite (`WGRemadeOnlyFeeds`) never drags and feeds where the
   body lies.

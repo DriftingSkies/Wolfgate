@@ -84,7 +84,7 @@ public sealed partial class WGRemadeHoldSystem
             return null;
 
         var paired = limbs
-            .Where(limb => limbs.Count(other => other.Component.PartType == limb.Component.PartType) > 1)
+            .Where(part => limbs.Count(other => other.Component.PartType == part.Component.PartType) > 1)
             .ToList();
         var limb = _random.Pick(paired.Count > 0 ? paired : limbs).Id;
         if (!_wolfmedBody.TryDetachPart(limb))

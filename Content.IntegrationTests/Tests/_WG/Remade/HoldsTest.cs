@@ -263,8 +263,8 @@ public sealed class HoldsTest
             Assert.That(entMan.GetComponent<WGRemadeHeldComponent>(swarmed).Tears, Is.GreaterThanOrEqualTo(3), "the swarm stopped tearing.");
             var left = bodies.WgLimbs((swarmed, entMan.GetComponent<BodyComponent>(swarmed)));
             Assert.That(left.Count, Is.EqualTo(limbsBefore - 2), "the swarm took more or fewer than two limbs.");
-            Assert.That(left.Any(limb => limb.Component.PartType == BodyPartType.Arm), Is.True, "it was left with no arm.");
-            Assert.That(left.Any(limb => limb.Component.PartType == BodyPartType.Leg), Is.True, "it was left with no leg.");
+            Assert.That(left.Any(part => part.Component.PartType == BodyPartType.Arm), Is.True, "it was left with no arm.");
+            Assert.That(left.Any(part => part.Component.PartType == BodyPartType.Leg), Is.True, "it was left with no leg.");
             Assert.That(holds.MayTakeLimb(swarmed), Is.False);
             Assert.That(holds.TakeLimb(swarmed), Is.Null, "a limb came off past the limit.");
 
