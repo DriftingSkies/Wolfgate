@@ -202,6 +202,10 @@ public sealed partial class WGAbilitySystem : EntitySystem
 
             if (comp.Active is { } active)
             {
+                // Numob can decide to hide it after a charge or leap has begun; the run would then steer to the hiding spot.
+                if (holdsBack)
+                    _stalk.GoneIn(uid);
+
                 if (!active.Update(ctx, frameTime))
                     End(ent, ctx);
                 continue;

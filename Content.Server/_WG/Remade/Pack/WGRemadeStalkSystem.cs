@@ -199,6 +199,12 @@ public sealed partial class WGRemadeStalkSystem : EntitySystem
         _pack.Spring(uid);
     }
 
+    /// <summary>It is already going in with an attack: numob doesn't send it off to hide or circle halfway through.</summary>
+    public void GoneIn(EntityUid uid)
+    {
+        Spring(uid);
+    }
+
     /// <summary>Watched, with others some way off: it cries out and runs for the nearest of them.</summary>
     private void TryLure(Entity<WGRemadeStalkComponent> ent, TimeSpan now)
     {
