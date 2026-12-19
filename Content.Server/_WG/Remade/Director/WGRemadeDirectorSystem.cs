@@ -59,6 +59,7 @@ public sealed partial class WGRemadeDirectorSystem : EntitySystem
     private const float StarveShare = 0.012f;
 
     private readonly List<EntityUid> _crew = new();
+    private readonly HashSet<Entity<ActorComponent>> _company = new();
     private TimeSpan _nextStarve;
 
     public override void Initialize()
@@ -373,15 +374,25 @@ public sealed partial class WGRemadeDirectorSystem : EntitySystem
         }
     }
 
-    /// <summary>How many of the crew stand with someone, themselves counted.</summary>
+    /// <summary>
+    /// How many living players stand with someone, themselves counted: those within <see cref="WaveCompany"/> of them,
+    /// however far from the stone.
+    /// </summary>
     private int Company(EntityUid crewman)
     {
-        var here = WorldPos(crewman);
         var count = 1;
-        foreach (var other in _crew)
+        _company.Clear();
+        _lookup.GetEntitiesInRange(_transform.GetMapCoordinates(crewman), WaveCompany, _company);
+        foreach (var other in _company)
         {
-            if (other != crewman && (WorldPos(other) - here).LengthSquared() <= WaveCompany * WaveCompany)
+            if (other.Owner != crewman
+                && HasComp<MobStateComponent>(other)
+                && !_mobState.IsDead(other)
+                && !HasComp<WGRemadeComponent>(other)
+                && !HiddenQuietly(other))
+            {
                 count++;
+            }
         }
 
         return count;

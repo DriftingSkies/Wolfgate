@@ -5,6 +5,7 @@ using Content.Server._WG.Remade.Holds;
 using Content.Server._WG.Remade.Limbs;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
+using Content.Shared._WG.Wolfmed.Compat;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Body.Part;
 using Content.Shared.FixedPoint;
@@ -279,10 +280,25 @@ public sealed class HoldsTest
             entMan.EventBus.RaiseLocalEvent(swarmed, ref blast);
             Assert.That(blast.Cancelled, Is.False, "the limit stopped a blast.");
 
+            // Someone else's hit isn't the Remade's: the limit doesn't stop it.
+            var damage = new DamageSpecifier { DamageDict = { ["Blunt"] = FixedPoint2.New(1) } };
+            entMan.System<DamageableSystem>().TryChangeDamage(swarmed, damage, origin: alone);
+            var shot = new WolfmedSeverAttemptEvent(limb, FixedPoint2.New(60));
+            entMan.EventBus.RaiseLocalEvent(swarmed, ref shot);
+            Assert.That(shot.Cancelled, Is.False, "the Remade's limit stopped someone else's hit.");
+
             holds.Struck(alone, loner);
             var first = new WolfmedSeverAttemptEvent(bodies.WgLimbs((alone, entMan.GetComponent<BodyComponent>(alone)))[0].Id, FixedPoint2.New(60));
             entMan.EventBus.RaiseLocalEvent(alone, ref first);
             Assert.That(first.Cancelled, Is.False, "someone who has lost nothing can't lose a limb to a blow.");
+
+            // Down to one arm and one leg some other way, they keep both.
+            var wolfmedBody = entMan.System<WolfmedBodySystem>();
+            var parts = bodies.WgLimbs((alone, entMan.GetComponent<BodyComponent>(alone)));
+            Assert.That(wolfmedBody.TryDetachPart(parts.First(part => part.Component.PartType == BodyPartType.Arm).Id), Is.True);
+            Assert.That(wolfmedBody.TryDetachPart(parts.First(part => part.Component.PartType == BodyPartType.Leg).Id), Is.True);
+            Assert.That(holds.MayTakeLimb(alone), Is.True);
+            Assert.That(holds.TakeLimb(alone), Is.Null, "the swarm took someone's last arm or leg.");
         });
         await pair.CleanReturnAsync();
     }

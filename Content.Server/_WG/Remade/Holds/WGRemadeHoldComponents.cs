@@ -2,6 +2,7 @@ using Content.Shared.Alert;
 using Content.Shared.Damage;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Remade.Holds;
 
@@ -117,9 +118,13 @@ public sealed partial class WGRemadeMauledComponent : Component
     [ViewVariables]
     public float Memory = 600f;
 
-    /// <summary>A limb that comes off before this was taken by a Remade's blow.</summary>
+    /// <summary>Whether the hit they are taking now is a Remade's. Only that hit's severs count and can be refused.</summary>
     [ViewVariables]
-    public TimeSpan StruckUntil;
+    public bool HitByRemade;
+
+    /// <summary>The tick of the hit <see cref="HitByRemade"/> describes.</summary>
+    [ViewVariables]
+    public GameTick HitTick;
 
     /// <summary>The count starts again after this.</summary>
     [ViewVariables]

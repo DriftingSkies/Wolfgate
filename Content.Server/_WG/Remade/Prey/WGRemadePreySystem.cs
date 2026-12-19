@@ -51,7 +51,6 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
     private readonly HashSet<Entity<WGRemadeFeederComponent>> _others = new();
     private readonly List<(EntityUid Uid, Vector2 At)> _candidates = new();
     private readonly HashSet<Entity<WGRemadeTakesPreyComponent>> _draggers = new();
-    private readonly HashSet<Entity<WGRemadeTakesPreyComponent>> _feeding = new();
 
     string IMobJob.JobName => "RemadePrey";
     int IMobJob.Priority => 85;
@@ -304,7 +303,7 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
             }
 
             var distance = Vector2.Distance(_transform.GetMapCoordinates(body).Position, here.Position);
-            if (distance >= bestDistance || HasEnough(ent, body))
+            if (distance >= bestDistance || comp.MaxFeeders > 0 && Assigned(ent, body, out _) >= comp.MaxFeeders)
                 continue;
 
             best = body;
@@ -314,49 +313,66 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
         if (best is not { } prey)
             return;
 
-        comp.Prey = prey;
-        comp.Den = null;
-        comp.Feeding = true;
-        comp.DamageAtClaim = Taken(ent);
-        if (comp.Drags
-            && _holds.MayDrag(prey)
+        var others = Assigned(ent, prey, out var dragged);
+        var draggable = _holds.MayDrag(prey)
             && !_holds.IsPinned(prey)
-            && CompOrNull<PullableComponent>(prey)?.Puller == null
+            && CompOrNull<PullableComponent>(prey)?.Puller == null;
+        EntityUid? den = null;
+        if (comp.Drags
+            && draggable
+            && !dragged
             && _pulling.CanPull(ent, prey)
             && !NearerDragger(ent, prey, bestDistance)
-            && FindDen(ent, prey) is { } den
+            && FindDen(ent, prey) is { } found
             && _errands.TryClaim(ent, prey, MobClaimPurpose.Host))
         {
-            comp.Den = den;
-            comp.Feeding = false;
+            den = found;
         }
 
+        // Only the last place is left, and a nearer one free to drag the body has yet to look: it is kept for that one.
+        if (den == null
+            && comp.MaxFeeders > 0
+            && others >= comp.MaxFeeders - 1
+            && draggable
+            && !dragged
+            && NearerDragger(ent, prey, bestDistance, freeOnly: true))
+        {
+            return;
+        }
+
+        comp.Prey = prey;
+        comp.Den = den;
+        comp.Feeding = den == null;
+        comp.DamageAtClaim = Taken(ent);
         Turn(ent);
     }
 
-    /// <summary>Whether enough of the others have this body already. It is left to them, and this one goes on hunting.</summary>
-    private bool HasEnough(Entity<WGRemadeTakesPreyComponent> ent, EntityUid body)
+    /// <summary>
+    /// How many of the others have business with this body, wherever they are now, and whether one of them is dragging
+    /// it or on its way to.
+    /// </summary>
+    private int Assigned(EntityUid mob, EntityUid body, out bool dragged)
     {
-        if (ent.Comp.MaxFeeders <= 0)
-            return false;
-
         var count = 0;
-        _feeding.Clear();
-        _lookup.GetEntitiesInRange(_transform.GetMapCoordinates(body), ent.Comp.SearchRange, _feeding);
-        foreach (var other in _feeding)
+        dragged = false;
+        var query = EntityQueryEnumerator<WGRemadeTakesPreyComponent>();
+        while (query.MoveNext(out var uid, out var other))
         {
-            if (other.Owner != ent.Owner && other.Comp.Prey == body && _mobState.IsAlive(other) && ++count >= ent.Comp.MaxFeeders)
-                return true;
+            if (uid == mob || other.Prey != body || !_mobState.IsAlive(uid))
+                continue;
+
+            count++;
+            dragged |= !other.Feeding;
         }
 
-        return false;
+        return count;
     }
 
     /// <summary>
     /// Whether another Remade free to drag stands nearer the body. It gets the body, at its own next look; this one comes
-    /// to feed instead.
+    /// to feed instead. With <paramref name="freeOnly"/>, one that has business with any body already doesn't count.
     /// </summary>
-    private bool NearerDragger(Entity<WGRemadeTakesPreyComponent> ent, EntityUid prey, float distance)
+    private bool NearerDragger(Entity<WGRemadeTakesPreyComponent> ent, EntityUid prey, float distance, bool freeOnly = false)
     {
         var at = _transform.GetMapCoordinates(prey);
         _draggers.Clear();
@@ -365,7 +381,7 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
         {
             if (other.Owner == ent.Owner
                 || !other.Comp.Drags
-                || other.Comp.Prey != null && other.Comp.Prey != prey
+                || other.Comp.Prey != null && (freeOnly || other.Comp.Prey != prey)
                 || !_mobState.IsAlive(other)
                 || !HasComp<ActiveNPCComponent>(other)
                 || !_pulling.CanPull(other, prey)

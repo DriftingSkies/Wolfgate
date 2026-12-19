@@ -51,7 +51,7 @@ leaps stagger (`staggerTime`, a slow) where they used to knock down. Every slow 
 others' and the product is held at no less than `RiderFloor` (0.35). With three Remade in reach of someone pinned for 3.5 s, or two round someone critical
 that one of them has hit, the swarm tears a limb off every 4 s and throws it aside; `WGRemadeFeeder` on `WGRemadeBase` holds those
 numbers. The Remade take two limbs off one person and no more (`maxLimbs`, `WGRemadeHoldSystem.Limbs.cs`): that counts what the
-swarm tears off, what a maw eats and what their blows sever through Wolfmed, the next is refused, and tearing goes on as wounds.
+swarm tears off, what a maw eats and what their own hits sever through Wolfmed (a crewmate's shot is neither counted nor refused), the next is refused, and tearing goes on as wounds.
 The swarm leaves the last arm and the last leg. The count starts again 10 minutes after the last limb (`limbMemory`), and a blast
 still takes what it takes. The brute, the tripod, snares and maws still floor people. While it holds and bites, one with a limb to spare stabs
 with it between bites (`punctureInterval`, `punctureLimbs`), and any Remade whose blow lands on someone another has hold of
@@ -62,7 +62,8 @@ Remade have their own business with them. The nearest Remade takes hold and drag
 9 to 40 tiles off, or its Monolith with none, fighting nobody on the way; it lets go after 20 damage, after 30 s, when someone
 else takes the body, or when it gets there. Then it feeds, a bite every 1.6 s, which marks the body for the swarm's tearing. A
 body with nowhere to be taken is eaten where it lies, the big ones never drag, and a body let go of isn't dragged again for 45 s.
-No more than two take one body (`maxFeeders`); the rest go on hunting.
+No more than two take one body (`maxFeeders`), wherever they stand, and the second place waits for a nearer Remade free to drag it;
+the rest go on hunting.
 
 **The pack** (`numob_family.yml`, `Pack/`). The Remade fight on numob, as two families. The common ones (`Remade`: slashers,
 leapers, hoppers and whatever else has no family of its own) take the `WGRemadeStalker` doctrine. One that sees prey with none of

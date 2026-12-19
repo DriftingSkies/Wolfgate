@@ -272,7 +272,6 @@ public sealed partial class WGMawSystem : EntitySystem
     {
         var maw = ent.Comp1;
         maw.Bites++;
-        _holds.Struck(victim, null);
         _damageable.TryChangeDamage(victim, new DamageSpecifier(_proto.Index(Slash), maw.BiteDamage), origin: ent.Owner, canSever: false);
         _audio.PlayPvs(maw.BiteSound, victim);
         Pay(ent, maw.BiteBiomass);
