@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Remade.Abilities;
 using Content.Server._WG.Remade.Conversion;
@@ -6,7 +5,6 @@ using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.Wolfmed.Compat;
-using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Camera;
 using Content.Shared.Damage;
@@ -55,6 +53,8 @@ public sealed partial class WGRemadeHoldSystem
         var seized = false;
         foreach (var hit in args.HitEntities)
         {
+            // Before the blow lands, so a limb it severs is counted and the one past the limit is refused.
+            Struck(hit, ent);
             if (!seized && HeldByAnother(hit, ent))
             {
                 seized = true;
@@ -127,6 +127,8 @@ public sealed partial class WGRemadeHoldSystem
         if (TerminatingOrDeleted(victim) || _mobState.IsDead(victim))
             return;
 
+        Struck(victim, feeder);
+
         _damageable.TryChangeDamage(victim, new DamageSpecifier(damage), origin: feeder, canSever: false);
         Bleed(victim, bleed, 2f);
         _audio.PlayPvs(sound, victim);
@@ -182,26 +184,16 @@ public sealed partial class WGRemadeHoldSystem
         return true;
     }
 
-    /// <summary>Rips a limb off a victim and throws it aside; one with no limbs left to lose is opened up instead.</summary>
+    /// <summary>
+    /// Rips a limb off a victim and throws it aside. One the Remade have had their share of, or with none left to lose,
+    /// is opened up instead.
+    /// </summary>
     public void Tear(Entity<WGRemadeHeldComponent> ent, Entity<WGRemadeFeederComponent> feeder)
     {
         var victim = ent.Owner;
         ent.Comp.Tears++;
-        EntityUid? torn = null;
-        if (TryComp<BodyComponent>(victim, out var body))
-        {
-            var limbs = _body.WgLimbs((victim, body))
-                .Where(part => _wolfmedBody.MayDetach(part.Id))
-                .ToList();
-
-            if (limbs.Count > 0)
-            {
-                var limb = _random.Pick(limbs).Id;
-                if (_wolfmedBody.TryDetachPart(limb))
-                    torn = limb;
-            }
-        }
-
+        Struck(victim, feeder);
+        var torn = TakeLimb(victim);
         var comp = feeder.Comp;
         _damageable.TryChangeDamage(victim, new DamageSpecifier(comp.TearDamage), origin: feeder, canSever: false);
         Bleed(victim, comp.TearBleed, comp.TearBlood);

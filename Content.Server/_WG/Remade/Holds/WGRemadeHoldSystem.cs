@@ -67,6 +67,7 @@ public sealed partial class WGRemadeHoldSystem : EntitySystem
         SubscribeLocalEvent<WGRemadeHoldingComponent, AttackAttemptEvent>(OnHolderAttack);
         SubscribeLocalEvent<WGRemadeHoldingComponent, DisarmedEvent>(OnHolderShoved);
         InitializeFeeding();
+        InitializeLimbs();
     }
 
     private void OnSpeed(Entity<WGRemadeHeldComponent> ent, ref RefreshMovementSpeedModifiersEvent args)
@@ -476,6 +477,8 @@ public sealed partial class WGRemadeHoldSystem : EntitySystem
             if (holding.Victim == null && now >= holding.ReelUntil)
                 RemCompDeferred<WGRemadeHoldingComponent>(uid);
         }
+
+        UpdateLimbs(now);
     }
 
     private void PruneRiders(Entity<WGRemadeHeldComponent> ent)

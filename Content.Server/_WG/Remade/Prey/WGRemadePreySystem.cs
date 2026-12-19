@@ -51,6 +51,7 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
     private readonly HashSet<Entity<WGRemadeFeederComponent>> _others = new();
     private readonly List<(EntityUid Uid, Vector2 At)> _candidates = new();
     private readonly HashSet<Entity<WGRemadeTakesPreyComponent>> _draggers = new();
+    private readonly HashSet<Entity<WGRemadeTakesPreyComponent>> _feeding = new();
 
     string IMobJob.JobName => "RemadePrey";
     int IMobJob.Priority => 85;
@@ -303,7 +304,7 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
             }
 
             var distance = Vector2.Distance(_transform.GetMapCoordinates(body).Position, here.Position);
-            if (distance >= bestDistance)
+            if (distance >= bestDistance || HasEnough(ent, body))
                 continue;
 
             best = body;
@@ -331,6 +332,24 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
         }
 
         Turn(ent);
+    }
+
+    /// <summary>Whether enough of the others have this body already. It is left to them, and this one goes on hunting.</summary>
+    private bool HasEnough(Entity<WGRemadeTakesPreyComponent> ent, EntityUid body)
+    {
+        if (ent.Comp.MaxFeeders <= 0)
+            return false;
+
+        var count = 0;
+        _feeding.Clear();
+        _lookup.GetEntitiesInRange(_transform.GetMapCoordinates(body), ent.Comp.SearchRange, _feeding);
+        foreach (var other in _feeding)
+        {
+            if (other.Owner != ent.Owner && other.Comp.Prey == body && _mobState.IsAlive(other) && ++count >= ent.Comp.MaxFeeders)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>

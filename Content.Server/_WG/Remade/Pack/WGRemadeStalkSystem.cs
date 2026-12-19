@@ -28,6 +28,7 @@ public sealed partial class WGRemadeStalkSystem : EntitySystem
     [Dependency] private MobLurkSystem _lurk = default!;
     [Dependency] private MobPackSystem _pack = default!;
     [Dependency] private MobSensesSystem _senses = default!;
+    [Dependency] private MobSquadSystem _squad = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private NPCSystem _npc = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -54,10 +55,23 @@ public sealed partial class WGRemadeStalkSystem : EntitySystem
         UpdatesAfter.Add(typeof(MobPackSystem));
     }
 
-    /// <summary>Whether numob has it hiding from its prey or circling it, so it shouldn't cry out, charge or grab.</summary>
+    /// <summary>
+    /// Whether numob has it hiding from its prey, circling it or waiting its turn at it, so it shouldn't cry out,
+    /// charge or grab.
+    /// </summary>
     public bool HoldsBack(EntityUid uid)
     {
-        return _lurk.ShouldLurk(uid) || _pack.ShouldShadow(uid);
+        return _lurk.ShouldLurk(uid) || _pack.ShouldShadow(uid) || WaitsItsTurn(uid);
+    }
+
+    /// <summary>Whether enough of its own are at its prey already, so numob gives it no place there yet.</summary>
+    public bool WaitsItsTurn(EntityUid uid)
+    {
+        return TryComp<MobSquadComponent>(uid, out var squad)
+            && squad.Melee
+            && _senses.Sense(uid) is { Allies: > 0, Hostile: { } prey }
+            && !_senses.IsRushed(uid)
+            && !_squad.CanHold((uid, squad), prey);
     }
 
     /// <summary>

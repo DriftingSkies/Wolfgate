@@ -5,6 +5,9 @@ using Content.Server._WG.Remade.Holds;
 using Content.Server._WG.Remade.Limbs;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
+using Content.Shared._WG.Wolfmed.Wounds;
+using Content.Shared.Body.Part;
+using Content.Shared.FixedPoint;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.CCVar;
@@ -21,7 +24,8 @@ namespace Content.IntegrationTests.Tests._WG.Remade;
 
 /// <summary>
 /// What the Remade do to someone they have hold of: a pin roots them without flooring them and comes off by moving, a
-/// stagger slows without compounding, riders are thrown off, and a swarm round someone pinned takes their limbs.
+/// stagger slows without compounding, riders are thrown off, and a swarm round someone pinned takes two of their limbs
+/// and no more.
 /// </summary>
 [TestFixture]
 public sealed class HoldsTest
@@ -203,7 +207,7 @@ public sealed class HoldsTest
     }
 
     [Test]
-    public async Task ASwarmRoundSomeonePinnedTearsTheirLimbsOff()
+    public async Task ASwarmRoundSomeonePinnedTearsTwoLimbsOffAndNoMore()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
         var server = pair.Server;
@@ -213,6 +217,8 @@ public sealed class HoldsTest
         var bodies = entMan.System<SharedBodySystem>();
         EntityUid alone = default;
         EntityUid swarmed = default;
+        EntityUid holder = default;
+        EntityUid loner = default;
         var limbsBefore = 0;
 
         await server.WaitPost(() =>
@@ -220,9 +226,9 @@ public sealed class HoldsTest
             LimbsTest.LayDeck(pair, map);
             // One pinned by a lone slasher, and one with three of them on it.
             alone = Inert(entMan, "MobHuman", LimbsTest.At(map, -10, 0));
-            var loner = Inert(entMan, Slasher, LimbsTest.At(map, -9, 0));
+            loner = Inert(entMan, Slasher, LimbsTest.At(map, -9, 0));
             swarmed = Inert(entMan, "MobHuman", LimbsTest.At(map, 10, 0));
-            var holder = Inert(entMan, Slasher, LimbsTest.At(map, 11, 0));
+            holder = Inert(entMan, Slasher, LimbsTest.At(map, 11, 0));
             Inert(entMan, Slasher, LimbsTest.At(map, 9, 0));
             Inert(entMan, Slasher, LimbsTest.At(map, 10, 1));
             limbsBefore = bodies.WgLimbs((swarmed, entMan.GetComponent<BodyComponent>(swarmed))).Count;
@@ -248,6 +254,35 @@ public sealed class HoldsTest
             var lone = entMan.GetComponent<WGRemadeHeldComponent>(alone);
             Assert.That(lone.Tears, Is.EqualTo(0), "one Remade alone tore a limb off.");
             Assert.That(bodies.WgLimbs((alone, entMan.GetComponent<BodyComponent>(alone))).Count, Is.EqualTo(limbsBefore));
+        });
+
+        // They keep at it, and the limbs stop coming off at two: an arm and a leg are always left.
+        await pair.RunSeconds(9f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<WGRemadeHeldComponent>(swarmed).Tears, Is.GreaterThanOrEqualTo(3), "the swarm stopped tearing.");
+            var left = bodies.WgLimbs((swarmed, entMan.GetComponent<BodyComponent>(swarmed)));
+            Assert.That(left.Count, Is.EqualTo(limbsBefore - 2), "the swarm took more or fewer than two limbs.");
+            Assert.That(left.Any(limb => limb.Component.PartType == BodyPartType.Arm), Is.True, "it was left with no arm.");
+            Assert.That(left.Any(limb => limb.Component.PartType == BodyPartType.Leg), Is.True, "it was left with no leg.");
+            Assert.That(holds.MayTakeLimb(swarmed), Is.False);
+            Assert.That(holds.TakeLimb(swarmed), Is.Null, "a limb came off past the limit.");
+
+            // A Remade's blow that would sever a third is refused; a blast, or a blow on someone who has lost nothing, isn't.
+            var limb = left[0].Id;
+            holds.Struck(swarmed, holder);
+            var blow = new WolfmedSeverAttemptEvent(limb, FixedPoint2.New(60));
+            entMan.EventBus.RaiseLocalEvent(swarmed, ref blow);
+            Assert.That(blow.Cancelled, Is.True, "a Remade's blow could still sever a third limb.");
+
+            var blast = new WolfmedSeverAttemptEvent(limb, FixedPoint2.New(60)) { IsExplosion = true };
+            entMan.EventBus.RaiseLocalEvent(swarmed, ref blast);
+            Assert.That(blast.Cancelled, Is.False, "the limit stopped a blast.");
+
+            holds.Struck(alone, loner);
+            var first = new WolfmedSeverAttemptEvent(bodies.WgLimbs((alone, entMan.GetComponent<BodyComponent>(alone)))[0].Id, FixedPoint2.New(60));
+            entMan.EventBus.RaiseLocalEvent(alone, ref first);
+            Assert.That(first.Cancelled, Is.False, "someone who has lost nothing can't lose a limb to a blow.");
         });
         await pair.CleanReturnAsync();
     }

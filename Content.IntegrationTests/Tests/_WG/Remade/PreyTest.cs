@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Numob;
 using Content.Server._WG.Numob;
@@ -122,6 +123,38 @@ public sealed class PreyTest
                 Assert.That(LimbsTest.Total(pair, body), Is.GreaterThan(hurtBefore), "its bite did nothing.");
                 Assert.That(entMan.GetComponent<WGRemadeHeldComponent>(body).HelplessUntil, Is.GreaterThan(server.ResolveDependency<IGameTiming>().CurTime),
                     "the body it eats isn't marked for the swarm.");
+            });
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task NoMoreThanTwoTakeOneBody()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid body = default;
+        var pack = new List<EntityUid>();
+
+        await NumobTestKit.StayAwake(pair, async () =>
+        {
+            await server.WaitAssertion(() =>
+            {
+                NumobTestKit.Floor(pair, map, 12, 8);
+                body = Downed(entMan, NumobTestKit.Tile(map, 5, 3));
+                foreach (var (x, y) in new[] { (3, 3), (7, 3), (5, 5), (5, 1), (3, 5) })
+                {
+                    pack.Add(NumobTestKit.Mob(entMan, Slasher, NumobTestKit.Tile(map, x, y), awake: true));
+                }
+            });
+
+            await pair.RunSeconds(4f);
+            await server.WaitAssertion(() =>
+            {
+                var on = pack.Count(mob => entMan.GetComponent<WGRemadeTakesPreyComponent>(mob).Prey == body);
+                Assert.That(on, Is.EqualTo(2), $"{on} of five Remade took the one body.");
             });
         });
         await pair.CleanReturnAsync();

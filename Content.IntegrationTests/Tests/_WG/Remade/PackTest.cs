@@ -1,4 +1,6 @@
 #nullable enable
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Numob;
 using Content.Server._WG.Numob;
@@ -78,6 +80,7 @@ public sealed class PackTest
                     Assert.That(entMan.HasComponent<MobPackComponent>(mob), Is.True, $"{proto} doesn't hunt in a pack.");
                     Assert.That(entMan.HasComponent<MobCommsComponent>(mob), Is.True, $"{proto} can't call the others.");
                     Assert.That(entMan.HasComponent<WGRemadeStalkComponent>(mob), Is.True, $"{proto} has none of the Remade's own stalking.");
+                    Assert.That(entMan.TryGetComponent<MobSquadComponent>(mob, out var squad) && squad.Melee, Is.True, $"{proto} doesn't take turns at a victim.");
                 });
                 entMan.DeleteEntity(mob);
             }
@@ -90,10 +93,57 @@ public sealed class PackTest
                     Assert.That(entMan.GetComponent<NumobComponent>(mob).ActiveFamily?.Id, Is.EqualTo("WGRemadeElites"), $"{proto} isn't one of the elites.");
                     Assert.That(entMan.HasComponent<MobLurkComponent>(mob), Is.False, $"{proto} hides from its prey.");
                     Assert.That(entMan.HasComponent<MobPackComponent>(mob), Is.False, $"{proto} waits for a pack.");
+                    Assert.That(entMan.HasComponent<MobSquadComponent>(mob), Is.False, $"{proto} waits its turn.");
                     Assert.That(entMan.System<WGRemadeStalkSystem>().HoldsBack(mob), Is.False);
                 });
                 entMan.DeleteEntity(mob);
             }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ThreeStrikeOneVictimAndTheRestWaitTheirTurn()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var timing = server.ResolveDependency<IGameTiming>();
+        var map = await pair.CreateTestMap();
+        var stalk = entMan.System<WGRemadeStalkSystem>();
+        var squads = entMan.System<MobSquadSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            NumobTestKit.Floor(pair, map, 12, 6);
+            var prey = entMan.SpawnEntity("MobCarp", NumobTestKit.Tile(map, 6, 3));
+            var pack = new List<EntityUid>();
+            foreach (var (x, y) in new[] { (5, 3), (7, 3), (6, 4), (6, 2), (4, 3) })
+            {
+                var mob = NumobTestKit.Mob(entMan, Slasher, NumobTestKit.Tile(map, x, y), awake: true);
+                NumobTestKit.Freeze(entMan, timing, mob, prey);
+                entMan.GetComponent<MobSensesComponent>(mob).Allies = 4;
+                pack.Add(mob);
+            }
+
+            foreach (var mob in pack)
+            {
+                squads.Take((mob, entMan.GetComponent<MobSquadComponent>(mob)), prey);
+            }
+
+            var striking = pack.Count(mob => squads.Holds((mob, entMan.GetComponent<MobSquadComponent>(mob)), prey));
+            Assert.That(striking, Is.EqualTo(3), $"{striking} of five have a place at the one victim.");
+            foreach (var mob in pack)
+            {
+                var waits = !squads.Holds((mob, entMan.GetComponent<MobSquadComponent>(mob)), prey);
+                Assert.That(stalk.WaitsItsTurn(mob), Is.EqualTo(waits));
+                Assert.That(stalk.HoldsBack(mob), Is.EqualTo(waits), "one with no place may still charge or grab, or one with a place may not.");
+            }
+
+            // Alone with its prey it waits for nobody.
+            var lone = NumobTestKit.Mob(entMan, Slasher, NumobTestKit.Tile(map, 1, 1), awake: true);
+            NumobTestKit.Freeze(entMan, timing, lone, prey);
+            Assert.That(stalk.WaitsItsTurn(lone), Is.False);
         });
         await pair.CleanReturnAsync();
     }

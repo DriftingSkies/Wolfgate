@@ -35,6 +35,10 @@ public sealed partial class WGRemadeTakesPreyComponent : Component
     [DataField]
     public float SearchRange = 9f;
 
+    /// <summary>A body with this many of the others on it already is left to them.</summary>
+    [DataField]
+    public int MaxFeeders = 2;
+
     /// <summary>How close it has to be to take hold or to feed.</summary>
     [DataField]
     public float GrabRange = 1.5f;

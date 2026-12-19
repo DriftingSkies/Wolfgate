@@ -98,6 +98,34 @@ public sealed partial class WGRemadeHeldComponent : Component
     public int Tears;
 }
 
+/// <summary>
+/// Someone the Remade have been at: how many limbs they have taken, so that nobody is left with none. It outlasts
+/// <see cref="WGRemadeHeldComponent"/>, which goes when they get free.
+/// </summary>
+[RegisterComponent]
+public sealed partial class WGRemadeMauledComponent : Component
+{
+    /// <summary>Limbs the Remade have taken off them.</summary>
+    [ViewVariables]
+    public int Limbs;
+
+    /// <summary>The most they lose to the Remade, from the last one that struck them.</summary>
+    [ViewVariables]
+    public int MaxLimbs = 2;
+
+    /// <summary>Seconds the count is kept after the last limb, from the last one that struck them.</summary>
+    [ViewVariables]
+    public float Memory = 600f;
+
+    /// <summary>A limb that comes off before this was taken by a Remade's blow.</summary>
+    [ViewVariables]
+    public TimeSpan StruckUntil;
+
+    /// <summary>The count starts again after this.</summary>
+    [ViewVariables]
+    public TimeSpan ForgetAt;
+}
+
 /// <summary>A Remade with a limb through someone, or reeling from having it wrenched out. It can't strike meanwhile.</summary>
 [RegisterComponent]
 public sealed partial class WGRemadeHoldingComponent : Component
@@ -151,6 +179,14 @@ public sealed partial class WGRemadeFeederComponent : Component
     /// <summary>Seconds a critical victim stays marked after a Remade last hit them.</summary>
     [DataField]
     public float HelplessTime = 6f;
+
+    /// <summary>The most limbs the Remade take off one living victim, by tearing, by a maw or by their blows.</summary>
+    [DataField]
+    public int MaxLimbs = 2;
+
+    /// <summary>Seconds after the last limb they took before a victim's count starts again.</summary>
+    [DataField]
+    public float LimbMemory = 600f;
 
     [DataField]
     public DamageSpecifier TearDamage = new();
