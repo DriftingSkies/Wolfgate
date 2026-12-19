@@ -4,6 +4,7 @@ using Content.Server._WG.Remade.Conversion;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Body.Components;
 using Content.Shared.Mobs.Components;
+using Robust.Shared.Random;
 
 namespace Content.Server._WG.Remade.Holds;
 
