@@ -194,6 +194,10 @@ public sealed partial class WGReaverCampaignSystem
             if (!hubEncounter.Ships.TryGetValue(home.Lead, out var hub) || TerminatingOrDeleted(hub.Grid))
                 continue;
 
+            // Hits on a reinforcement count toward its hub's attackers.
+            if (!lead.Virtual && !hub.Virtual)
+                _tactics.SetGuard(lead.Grid, hub.Grid);
+
             var docked = _encounters.AreDocked(lead, hub);
             switch (comp.Phase)
             {
@@ -334,9 +338,11 @@ public sealed partial class WGReaverCampaignSystem
     }
 
     /// <summary>
-    /// The ship a hub's reinforcements go for, a player's or another campaign's: of the <paramref name="fresh"/> ships that just hit it, the one
-    /// with most hits. With none fresh, the last one chosen if it is still near the hub, else the top attacker near
-    /// it, else the top attacker anywhere.
+    /// The ship a hub's reinforcements go for, a player's or another campaign's: of those near the hub, the greatest
+    /// threat to it (ShipTactics: the damage it has lately done the hub and its defenders, a big hull counting for
+    /// more), the last one chosen kept unless another is clearly greater. With no damage on record, of the
+    /// <paramref name="fresh"/> ships that just hit it, the one with most hits; with none fresh, the last one chosen
+    /// if it is still near the hub, else the top attacker near it, else the top attacker anywhere.
     /// </summary>
     private EntityUid? PickAttacker(WGReaverStrongholdComponent home, WGEncounterComponent encounter, EntityUid hubGrid, IReadOnlyCollection<EntityUid>? fresh)
     {
@@ -353,11 +359,14 @@ public sealed partial class WGReaverCampaignSystem
                 hits[attacker] = hits.GetValueOrDefault(attacker) + count;
         }
 
+        var hubAt = _transform.GetWorldPosition(hubGrid);
+        bool Near(EntityUid ship) => Vector2.Distance(_transform.GetWorldPosition(ship), hubAt) <= AttackerLeash;
+        if (_tactics.TopThreat(hubGrid, hits.Keys.Where(Near).ToList(), home.Attacker) is { } threat)
+            return threat;
+
         var pool = fresh == null ? new List<KeyValuePair<EntityUid, int>>() : hits.Where(pair => fresh.Contains(pair.Key)).ToList();
         if (pool.Count == 0)
         {
-            var hubAt = _transform.GetWorldPosition(hubGrid);
-            bool Near(EntityUid ship) => Vector2.Distance(_transform.GetWorldPosition(ship), hubAt) <= AttackerLeash;
             if (home.Attacker is { } last && hits.ContainsKey(last) && Near(last))
                 return last;
 

@@ -82,6 +82,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfilePirate
+    traits: [ WGShipDoctrineSkirmisher ]
     deckhands: 1
     skill: Green
     distress: false
@@ -245,6 +246,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfilePirate
+    traits: [ WGShipTemperAggressive ]
     deckhands: 2
     guards: 2
     skill: Regular
@@ -291,6 +293,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfileFugitiveArmed
+    traits: [ WGShipDoctrineWolfpack, WGShipTemperAggressive ]
     deckhands: 3
     guards: 3
     skill: Veteran
@@ -546,6 +549,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfilePirate
+    traits: [ WGShipDoctrineEscort ]
     deckhands: 1
     skill: Regular
     distress: false
@@ -591,6 +595,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfileFugitiveArmed
+    traits: [ WGShipDoctrineAce ]
     deckhands: 0
     skill: Veteran
     distress: false
@@ -929,6 +934,7 @@
     faction: TSFMC
     company: TSF
     profile: WGCrewProfileTsf
+    traits: [ WGShipDoctrineEscort ]
     deckhands: 0
     skill: Regular
     distress: false
@@ -1216,6 +1222,7 @@
     playerTargetsOnly: true
     company: blackhawkpmc
     profile: WGCrewProfileMercenary
+    traits: [ WGShipDoctrineAce ]
     deckhands: 1
     guards: 1
     skill: Veteran
@@ -1464,6 +1471,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfilePirate
+    traits: [ WGShipTemperCautious ]
     deckhands: 2
     guards: 2
     skill: Regular
@@ -1501,6 +1509,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfilePirate
+    traits: [ WGShipTemperAggressive ]
     deckhands: 1
     skill: Regular
     distress: false
@@ -1535,6 +1544,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfilePirate
+    traits: [ WGShipTemperAggressive ]
     deckhands: 1
     skill: Regular
     distress: false
@@ -1651,6 +1661,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfilePirate
+    traits: [ WGShipDoctrineSkirmisher ]
     deckhands: 1
     skill: Green
     distress: false
@@ -1673,6 +1684,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfilePirate
+    traits: [ WGShipDoctrineSkirmisher ]
     deckhands: 1
     skill: Green
     distress: false
@@ -1893,6 +1905,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfileFugitiveArmed
+    traits: [ WGShipDoctrineWolfpack, WGShipTemperCautious ]
     deckhands: 3
     guards: 3
     skill: Veteran

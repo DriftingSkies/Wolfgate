@@ -311,6 +311,7 @@ public sealed partial class WGAdsCampaignSystem
             }
 
             comp.Starved = false;
+            _tactics.Protect(lead.Grid);
             var hits = encounter.ShipHits.Values.Sum();
             if (hits > comp.Hits)
             {

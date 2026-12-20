@@ -345,6 +345,9 @@ public sealed partial class WGReaverCampaignSystem
             }
 
             comp.Starved = false;
+            if (!lead.Virtual)
+                _tactics.Protect(lead.Grid);
+
             var playerHits = encounter.ShipHits.Values.Sum();
             var hits = playerHits + comp.NpcHits.Values.Sum();
             if (hits > comp.Hits)
