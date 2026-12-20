@@ -32,10 +32,12 @@ public sealed partial class WGContractSystem
     {
         var proto = _proto.Index(contract.Prototype);
         // No complications back to back: a crew that just had one gets a rest, counted down by whichever of them signs.
-        var resting = contract.User is { } signer && _twistRest.TryGetValue(signer, out var rest) && rest > 0;
-        if (resting && contract.User is { } rested)
+        // Any member resting counts, so one who joined the crew after the complication rests with it too.
+        var crew = contract.User is { } signer ? _crews.CrewMembers(signer) : Array.Empty<NetUserId>();
+        var resting = crew.Any(m => _twistRest.TryGetValue(m, out var rest) && rest > 0);
+        if (resting)
         {
-            foreach (var member in _crews.CrewMembers(rested))
+            foreach (var member in crew)
             {
                 if (_twistRest.TryGetValue(member, out var left) && --left > 0)
                     _twistRest[member] = left;
