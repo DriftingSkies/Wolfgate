@@ -24,6 +24,7 @@ using Content.Shared._WG.EmoteVoices; // WOLFGATE(EmoteVoices)
 using Content.Server._WG.Voice; // WOLFGATE(Voice)
 using Content.Shared._WG.Gags; // WOLFGATE(Gags)
 using Content.Shared._WG.CustomMarkings; // WOLFGATE(CustomMarkings)
+using Content.Shared._WG.Underwear; // WOLFGATE(Underwear)
 using Content.Shared._WG.MarkingGlow; // WOLFGATE(MarkingGlow)
 using Content.Shared._WG.Genitals; // WOLFGATE(Genitals)
 using Content.Shared._WG.Genitals.Profile; // WOLFGATE(Genitals)
@@ -358,6 +359,7 @@ namespace Content.Server.Database
                 CustomMarkings = CustomMarkingRules.FromStored(profile.CustomMarkings), // WOLFGATE(CustomMarkings)
                 BodyRig = string.IsNullOrEmpty(profile.BodyRig) ? null : profile.BodyRig, // WOLFGATE(BodyRig)
                 BodyRigUnderwear = profile.BodyRigUnderwear, // WOLFGATE(BodyRig)
+                HiddenUnderwear = (UnderwearSlot) profile.HiddenUnderwear & UnderwearSlot.All, // WOLFGATE(Underwear): restore hidden slots
                 MarkingGlow = MarkingGlowRules.FromStored(profile.MarkingGlow), // WOLFGATE(MarkingGlow)
                 CyborgDescription = profile.CyborgDescription ?? string.Empty, // WOLFGATE(Cyborgs)
                 LegStance = (LegStance) profile.LegStance, // WOLFGATE(LegStyle)
@@ -365,6 +367,8 @@ namespace Content.Server.Database
                 // WOLFGATE(BioAugments) START: load the character's bank separately from their tissue
                 BankedGoo = int.TryParse(profile.Augments?.Split(';').FirstOrDefault(e => e.StartsWith("Goo:", StringComparison.Ordinal))?[4..],
                     out var doses) ? Math.Max(0, doses) : 0,
+                BankedIchor = int.TryParse(profile.Augments?.Split(';').FirstOrDefault(e => e.StartsWith("Ichor:", StringComparison.Ordinal))?[6..],
+                    out var ichor) ? ichor : 0,
                 // WOLFGATE END
                 BioAugments = profile.Augments?.Split(';').FirstOrDefault(e => e.StartsWith("Bio:", StringComparison.Ordinal)) ?? "", // WOLFGATE(BioAugments): read the reserved mutation entry
                 Augments = WGAugmentRules.FromStored(profile.Augments), // WOLFGATE(Augments)
@@ -420,6 +424,7 @@ namespace Content.Server.Database
             profile.CustomMarkings = CustomMarkingRules.ToStored(humanoid.CustomMarkings); // WOLFGATE(CustomMarkings)
             profile.BodyRig = humanoid.BodyRig ?? ""; // WOLFGATE(BodyRig)
             profile.BodyRigUnderwear = humanoid.BodyRigUnderwear; // WOLFGATE(BodyRig)
+            profile.HiddenUnderwear = (int) (humanoid.HiddenUnderwear & UnderwearSlot.All); // WOLFGATE(Underwear): save hidden slots
             profile.MarkingGlow = MarkingGlowRules.ToStored(humanoid.MarkingGlow); // WOLFGATE(MarkingGlow)
             profile.CyborgDescription = humanoid.CyborgDescription; // WOLFGATE(Cyborgs)
             profile.LegStance = (int) humanoid.LegStance; // WOLFGATE(LegStyle)
@@ -428,6 +433,8 @@ namespace Content.Server.Database
             // WOLFGATE(BioAugments) START: keep the reserve in the same transaction as cyberware
             if (humanoid.BankedGoo > 0)
                 profile.Augments += (profile.Augments.Length > 0 ? ";" : "") + $"Goo:{humanoid.BankedGoo}";
+            if (humanoid.BankedIchor > 0)
+                profile.Augments += (profile.Augments.Length > 0 ? ";" : "") + $"Ichor:{humanoid.BankedIchor}";
             if (humanoid.BioAugments.Length > 0)
                 profile.Augments += (profile.Augments.Length > 0 ? ";" : "") + humanoid.BioAugments;
             // WOLFGATE END

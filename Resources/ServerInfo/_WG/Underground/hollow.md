@@ -19,6 +19,8 @@
 
   One crewmate chooses Sign as lead. Each other Vagrant opens the same ledger, selects Review above the chart or list, then chooses Join contract. Sign within three minutes, before the lead leaves the Grail or the job progresses. The ledger shows your share, the signers and the risks. Your private job uses its own slot. Everyone has to qualify and sign in person. The people who sign split the cash. The first to sign gets the deposit back on completion, along with the telecrystals and any extra gear. If they abandon the job, they lose the deposit and some standing.
 
+  The lead earns 3-4 TC at tier 1, 5-6 at tier 2, 7-10 at tier 3, 11-14 at tier 4 and 18-22 at tier 5.
+
   You can take the same job again after 20 minutes. That wait applies to everyone who signed, even if the lead walked away. Rook waives it if he calls off the job himself.
 
   ## Getting Better Work
@@ -35,6 +37,8 @@
 
   ## Deliveries and Orders
 
+  Check the briefing on your PDA after signing. Rook can give you a second drop at a cargo port. The port changes between jobs. Yours stays put. Bring marked evidence or a packed parcel within 2.5 metres of the listed chute, or use the Grail as usual.
+
   Ask around for the goods on a manifest. Buying them from another crew counts. Pack the items in the parcel and bring it back to the Grail.
 
   For A professional courtesy, find a willing recipient at the listed station. A player who hasn't signed for the job must hold the parcel there. If nobody is available for three minutes, Rook calls off the job.
@@ -43,38 +47,46 @@
 
   Ask Mara or Rook about work to unlock the Underground tab in the Market app for the rest of the shift.
 
-  - For smuggling crates bought at the cargo bay, check Market for the current drop.
-  - For sealed freight taken from NPC haulers, use the fence at the Grail. On a freight contract, the chute pays part of the fee up front. Rook pays the rest.
+  - Smuggling crates cost 25,000 credits at the cargo bay. Check Market for the current drop. Customs gets the location five minutes after it moves.
+  - For sealed freight taken from NPC haulers, use the fence at the Grail. On a freight contract you can also sell at the chute in your briefing. Any cash the chute pays counts toward the fee. Rook pays the rest.
+
+  For Short shipment, examine the hauler's crates for a manifest seal. Trade goods go into the chute by hand. For a storage crate, leave it unopened, pull it next to the chute and right-click the chute to turn it in. The crate and its contents go to Rook. The chute pays no advance for storage crates.
 
   Lost in transit pays for a specific shipment. Match both the ship and the destination in your contract. Rook refunds the deposit if the whole shipment disappears before you can sell a crate. Ask Mara about inbound freight and shortages.
+
+  The drop pays 55,000 credits and 3 TC per crate. Heat can cut the cash to 38,500. Even with a clean record, selling three crates in quick succession puts a warrant on you.
 
   Smuggling and fencing can fund the Reavers. Customs can trace a crate back to the class of ship that carried it. Each sale puts heat on the seller, even without a contract. On a freight job, Rook counts that heat toward the seller's total.
 
   ## Blackwire
 
-  Trusted Vagrants can buy a single-use skimmer from Rook for 8 TC. Hold it in your active hand and another crew's PDA in the other, with its issued ID inside. Activate the reader and stay still for 30 seconds.
+  Trusted Vagrants can buy a single-use skimmer from Rook for 5 TC. Hold it in your active hand and another crew's PDA in the other, with its issued ID inside. Activate the reader and stay still for 30 seconds.
 
   You can also use the skimmer directly on a fully cuffed person, even without a PDA. They get an immediate warning. Stay still and within reach for 10 seconds. Damage to you or the victim getting free interrupts the scan. Once it finishes, Judges and the Overseer get the approximate location. You can move away, but keep the skimmer in your active hand for 30 more seconds to process the scan.
 
   Both methods require the account owner to be alive and connected. The first successful read protects their account against repeat attempts this shift.
 
-  The bank reserves a share of the character's available balance. Savings and the first 100,000 credits are safe. The next 900,000 lose 10%, the next four million lose 15%, and credits above five million lose 20%. A million-credit balance puts 90,000 at risk.
+  Blackwire adds your character's available checking balance to your shared savings. The first 100,000 credits are protected across both accounts. The bank holds 20% of the rest, up to 2,000,000 credits per shift. It takes checking above 100,000 first, then savings. With 150,000 in checking and 10 million in savings, the hold is 50,000 from checking and 1,950,000 from savings.
 
   If the read succeeds, Customs issues a warrant for your arrest. The Bench posts a recovery contract. Judges and the responding crew get a rough position every 15 to 45 seconds, even if the token is inside a container. Bigger thefts signal more often. Bring the token to Central in hand for the recovery fee.
 
-  The token changes hands like any other item. It unlocks two minutes after extraction and expires after fifteen. To cash out, hold it in your active hand, speak to Rook and stay beside him for 15 seconds. He keeps 15%. Examine the token to see your cut and the remaining time.
+  The token changes hands like any other item. It unlocks two minutes after extraction and expires after fifteen. Examine it in your active hand for your cut, the remaining time and any alternate drop. Keep it in hand, speak to Rook or right-click the assigned chute and choose to cash out. Stay there for 15 seconds. Rook keeps 15%.
 
   If you receive a fraud alert, right-click a powered ATM and request a reversal. It takes five minutes. Recovery, destruction, expiry or a completed reversal releases the hold if Rook hasn't already cleared payment. Normal roleplay and escalation rules still apply.
 
   ## Customs
 
+  Check the Contracts app or the ledger summary for your current heat, time to cool and warrant status. When Customs radios security, you see what they sent.
+
   It's legal to visit the bar and read the ledger. Finishing a job for Rook raises heat for everyone who signed. A delivery draws less attention than a convoy bounty. Recent sales and jobs add up. Customs can get a tip about the deal or put a public warrant on you. The warrant can stay up after your heat has cooled.
 
-  While your heat is high and you have a Customs warrant, the drop pays an extra TC per smuggling crate. Sign a job with Rook under those conditions and he adds 10% to your share of the final payment, plus 1 TC at tier 3, 2 TC at tier 4 or 3 TC at tier 5. Each signer qualifies separately.
+  While your heat is high and you have a Customs warrant, the drop pays 5 TC per smuggling crate instead of 3. Sign a job with Rook under those conditions and he adds 10% to your share of the final payment, plus 1 TC at tier 3, 2 TC at tier 4 or 3 TC at tier 5. Each signer qualifies separately.
 
   A quiet theft can draw less heat. Witnesses, top-tier hits and attacks on a marked freighter draw more. A client who identifies you can cut your standing by 25 points per tier. Walking away after a crime leaves its heat on your record.
 
   ## Competing Contracts
+
+  Read the briefing before you sign. Some jobs put you in competition with other players. Both crews hear when a responder takes the job. Nobody gets the other crew's names.
 
   The Bench can post a response to a high-value job. Judges and the Overseer get a PDA alert and up to 60 seconds to claim the response through Dispatch. If nobody on duty can take it, it opens to other crews immediately. Judges can still see the last Blackwire signal in Dispatch after a civilian crew takes the job.
 
