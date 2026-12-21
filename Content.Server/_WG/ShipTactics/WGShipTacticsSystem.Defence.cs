@@ -64,6 +64,7 @@ public sealed partial class WGShipTacticsSystem
         guard.Charge = charge;
         guard.Post = null;
         guard.Blocking = null;
+        guard.OffPost = false;
     }
 
     /// <summary>How great a threat a vessel is to a defended hull right now; 0 for one that has done it no harm lately.</summary>
@@ -188,7 +189,8 @@ public sealed partial class WGShipTacticsSystem
                 continue;
             }
 
-            // A guard that is attacking, docked or has nobody at the helm is not ours to place.
+            // A guard that is attacking, docked or has nobody at the helm is not ours to place; one that left its post
+            // still goes back once it holds again.
             if (!_holders.TryGetValue(uid, out var holder) || Transform(uid).MapID != Transform(guard.Charge).MapID)
             {
                 guard.Blocking = null;
@@ -206,7 +208,7 @@ public sealed partial class WGShipTacticsSystem
                 continue;
             }
 
-            if (guard.Blocking == null)
+            if (!guard.OffPost)
                 continue;
 
             // Back to its post at the same speed, and once there it trims its drift as any holding ship does.
@@ -217,6 +219,7 @@ public sealed partial class WGShipTacticsSystem
                 continue;
 
             guard.Blocking = null;
+            guard.OffPost = false;
             _numob.Log(holder.Pilot, "ShipPost");
         }
 
@@ -307,6 +310,7 @@ public sealed partial class WGShipTacticsSystem
             // The station is where the hull's origin goes; its middle is what stands in the line.
             var point = centre + offset - (Centre(ship) - _transform.GetWorldPosition(ship));
             _pilots.SetHoldStation((holder.Pilot, holder.Duty), point, holder.Doctrine.GuardSpeed, threat);
+            guard.OffPost = true;
             if (guard.Blocking == threat)
                 continue;
 

@@ -21,6 +21,10 @@ public sealed partial class WGShipGuardComponent : Component
     [ViewVariables]
     public EntityUid? Blocking;
 
+    /// <summary>Whether it has left its post for a line of fire and is still to go back, kept while it is out of our hands.</summary>
+    [ViewVariables]
+    public bool OffPost;
+
     /// <summary>Until when a hurt ship keeps to its post.</summary>
     [ViewVariables]
     public TimeSpan RestUntil;

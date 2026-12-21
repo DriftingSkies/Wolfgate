@@ -48,7 +48,8 @@ public sealed partial class WGPilotDutySystem
         // A ship on a station steers at the station; its guns are still laid on the hull it is attacking.
         var stationed = duty.AttackStation != null && !duty.Ramming && duty.LoiterCenter is { } hull && hull.IsValid(EntityManager);
         var aim = stationed ? duty.LoiterCenter!.Value : steerer.Coordinates;
-        var near = stationed ? duty.LoiterRadius : steerer.Range;
+        // On a station the steering's range is only its arrival tolerance; the station's own distance is what counts.
+        var near = stationed ? StationRadius(duty, grid) : steerer.Range;
         var toTarget = _transform.ToMapCoordinates(aim).Position - _transform.GetWorldPosition(grid);
         // A side it was told to show is shown from further out, falling back included, and a ramming ship keeps its
         // guns on the target all the way in.

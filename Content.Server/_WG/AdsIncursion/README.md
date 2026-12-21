@@ -27,8 +27,9 @@ query it.
 
 ADS crews are numob mobs with traits of their own, named on `WGCrewProfileAds`. On foot `WGAdsAutomaton`
 (`Resources/Prototypes/_WG/AdsIncursion/numob.yml`) lets them see in the dark and never duck between bursts. Their
-ships fight by `WGShipDoctrineMachine` (ShipTactics): every unit alike, with no runs, no temper and no giving ground.
-Sweeps and sentinels sent at one ship wait for full strength, enclose it, take stations as two wings, cross its bow
+ships fight by `WGShipDoctrineMachine` (ShipTactics): every unit alike, with no runs, no temper and no pack retreat,
+though a single ship still falls back while its hull is under 0.5 or its shield is down. Two or more sweeps and
+sentinels sent at one ship shadow it until all are in place, for 20 s at most (a lone ship goes straight in), enclose it, take stations as two wings, cross its bow
 or pin it between a line and a strike group, shoot only for its engines and send half their small ships ahead of
 one that runs. A big ADS hull turns an undamaged side to its target like any line ship.
 

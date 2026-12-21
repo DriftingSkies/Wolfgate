@@ -358,6 +358,8 @@ public sealed partial class WGReaverCampaignSystem
                 ScatterReinforcements(uid, fresh);
                 RespondToHit(stronghold, fresh);
             }
+            else if (comp.Scattered)
+                RetargetReinforcements(uid);
 
             comp.Hits = hits;
             if (comp.Hits == 0)

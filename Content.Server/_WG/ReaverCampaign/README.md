@@ -25,7 +25,8 @@ foot `WGReaverCrew` (`Resources/Prototypes/_WG/ReaverCampaign/numob.yml`) gives 
 walk in on a boarder they cannot see, and they press closer with a gun. Their ships fight by
 `WGShipDoctrineWolfpack` (ShipTactics): a patrol, raid or sortie gathers before it goes in, then surrounds, splits
 into two wings, baits or slashes, picks on the worst hurt ship, shoots for engines and heads off a ship that runs.
-Each ship rolls a temper: most are bold, and about one in ten is reckless and rams once its hull is under 0.45.
+Each ship rolls a temper: most are bold, and about one in ten is reckless and rams once its hull is under 0.45, though
+never a target more than three times its size or one docked at a station.
 
 A stronghold is a hub: a shielded Saintie with docking ports and no guard ships. A hull with no shield generator is
 given one, anchored on a free tile in reach of an APC, when the hub spawns. The first stronghold, and a regrouped one

@@ -318,6 +318,8 @@ public sealed partial class WGAdsCampaignSystem
                 comp.LastHit = _timing.CurTime;
                 ScatterSentinels(uid);
             }
+            else if (comp.Scattered)
+                RetargetSentinels(uid);
 
             comp.Hits = hits;
             if (comp.Hits == 0)

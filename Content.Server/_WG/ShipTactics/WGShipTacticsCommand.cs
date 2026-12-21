@@ -22,7 +22,7 @@ public sealed partial class WGShipTacticsCommand : LocalizedEntityCommands
             foreach (var ship in _tactics.Fighting())
             {
                 any = true;
-                shell.WriteLine(Loc.GetString("cmd-wg_tactics-ship", ("grid", ship.Grid), ("name", ship.Name), ("pack", ship.Pack),
+                shell.WriteLine(Loc.GetString("cmd-wg_tactics-ship", ("grid", Id(ship.Grid)), ("name", ship.Name), ("pack", ship.Pack),
                     ("play", ship.Play.ToString()), ("role", ship.Role.ToString()), ("stance", ship.Stance.ToString()),
                     ("temper", ship.Temper.ToString())));
             }
@@ -35,14 +35,14 @@ public sealed partial class WGShipTacticsCommand : LocalizedEntityCommands
             {
                 charges.Add(guard.Charge);
                 shell.WriteLine(guard.Blocking is { } blocked
-                    ? Loc.GetString("cmd-wg_tactics-guard-blocking", ("grid", guard.Grid), ("name", guard.Name), ("charge", guard.Charge), ("threat", blocked))
-                    : Loc.GetString("cmd-wg_tactics-guard", ("grid", guard.Grid), ("name", guard.Name), ("charge", guard.Charge)));
+                    ? Loc.GetString("cmd-wg_tactics-guard-blocking", ("grid", Id(guard.Grid)), ("name", guard.Name), ("charge", Id(guard.Charge)), ("threat", Id(blocked)))
+                    : Loc.GetString("cmd-wg_tactics-guard", ("grid", Id(guard.Grid)), ("name", guard.Name), ("charge", Id(guard.Charge))));
             }
 
             foreach (var charge in charges)
             {
                 foreach (var (ship, threat) in _tactics.ThreatsTo(charge))
-                    shell.WriteLine(Loc.GetString("cmd-wg_tactics-threat", ("charge", charge), ("grid", ship), ("threat", MathF.Round(threat))));
+                    shell.WriteLine(Loc.GetString("cmd-wg_tactics-threat", ("charge", Id(charge)), ("grid", Id(ship)), ("threat", MathF.Round(threat))));
             }
 
             return;
@@ -70,6 +70,9 @@ public sealed partial class WGShipTacticsCommand : LocalizedEntityCommands
                 break;
         }
     }
+
+    /// <summary>A grid as the network id the subcommands take back.</summary>
+    private string Id(EntityUid grid) => EntityManager.GetNetEntity(grid).ToString();
 
     private void Report(IConsoleShell shell, bool done, string grid)
     {

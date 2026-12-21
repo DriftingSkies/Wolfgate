@@ -293,9 +293,15 @@ public sealed partial class WGPilotDutySystem : EntitySystem, IWGCrewConsoleDuty
         if (!moved && duty.HoldSpeed == speed)
             return;
 
+        // A ship that starts or stops shifting station changes whether it steers round obstacles; the anchor stays.
+        var avoidChanged = (duty.HoldSpeed != null) != (speed != null);
         duty.HoldSpeed = speed;
         if (!moved)
+        {
+            if (avoidChanged && duty.AtHelm)
+                Steer((ent, duty));
             return;
+        }
 
         duty.HoldPosition = new EntityCoordinates(map, point);
         duty.CorrectingHold = true;
@@ -310,10 +316,16 @@ public sealed partial class WGPilotDutySystem : EntitySystem, IWGCrewConsoleDuty
             || duty.LoiterCenter is not { } centre || !centre.IsValid(EntityManager) || station.LengthSquared() < 1f)
             return null;
 
-        // Never nearer than the hulls allow, as an orbit is held off.
-        var range = SafeOrbitRange(grid, centre, station.Length(), duty.Navigation.NavigationClearance);
-        var offset = Vector2.Normalize(station) * range;
+        var offset = Vector2.Normalize(station) * StationRadius(duty, grid);
         return new EntityCoordinates(centre.EntityId, centre.Position + (-_transform.GetWorldRotation(centre.EntityId)).RotateVec(offset));
+    }
+
+    /// <summary>How far from the attacked hull's middle an attacking ship's station lies, never nearer than the hulls allow, as an orbit is held off.</summary>
+    private float StationRadius(WGPilotDutyComponent duty, EntityUid grid)
+    {
+        return duty.AttackStation is { } station && duty.LoiterCenter is { } centre && centre.IsValid(EntityManager)
+            ? SafeOrbitRange(grid, centre, station.Length(), duty.Navigation.NavigationClearance)
+            : duty.LoiterRadius;
     }
 
     /// <summary>The grid a pilot is attacking right now, by order or in answer to an attack; null when it is not.</summary>

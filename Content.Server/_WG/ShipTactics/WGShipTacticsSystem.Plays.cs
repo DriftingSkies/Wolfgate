@@ -201,7 +201,9 @@ public sealed partial class WGShipTacticsSystem
         var pick = WGPackGeometry.Pick(plays.Select(play => doctrine.Plays[play]).ToList(), _random.NextFloat());
         var next = pick >= 0 ? plays[pick] : WGTacticPlay.Encircle;
         pack.Rethink = now + TimeSpan.FromSeconds(_random.NextFloat(doctrine.RethinkMin, MathF.Max(doctrine.RethinkMin, doctrine.RethinkMax)));
-        if (next != pack.Play || pack.Play is WGTacticPlay.Shadow or WGTacticPlay.Leapfrog or WGTacticPlay.Wheel)
+        // A bait that left the pack is replaced, though the play stays.
+        var baitLost = next == WGTacticPlay.Bait && (pack.Bait is not { } bait || ships.All(s => s.Grid != bait));
+        if (next != pack.Play || baitLost || pack.Play is WGTacticPlay.Shadow or WGTacticPlay.Leapfrog or WGTacticPlay.Wheel)
             Begin(pack, next, ships, leader, scene, now);
     }
 
@@ -455,8 +457,9 @@ public sealed partial class WGShipTacticsSystem
                 return plain with { Lane = LaneBack };
             case WGTacticStance.Block when pack.Heading is { } way:
                 return Station(WGPackGeometry.Direction(way) * WGPackGeometry.Limit(ring, reach));
+            // The guarded ship's bearing is measured from the pack's focus; a station is held off the ship's own target.
             case WGTacticStance.Screen when scene.ToGuarded is { } toGuarded:
-                return Station(WGPackGeometry.Screen(toGuarded, ring));
+                return Station(WGPackGeometry.Screen(ship.Target == pack.Focus ? toGuarded : scene.Centre + toGuarded - Centre(ship.Target), ring));
         }
 
         // A wolf on a station closes along its own bearing for a run, and the whole pack closes on a target that cannot move.

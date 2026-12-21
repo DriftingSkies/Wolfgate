@@ -23,7 +23,7 @@ fights by the component's defaults: rings, runs and falling back.
 | `WGShipDoctrineEscort` | Favour escort wings, convoy escorts | Two ships keep between the threat and what they guard. Never chases. |
 | `WGShipDoctrineBastion` | Reaver hubs, the citadel and their gun batteries | Added after the crew's doctrine. A battery shifts round its hub into an attacker's line of fire; the hub's defenders go for the big ships that hurt it most. |
 
-`WGShipTemperSteady`, `Cautious`, `Aggressive` and `Reckless` pin one ship's temper when listed after its doctrine.
+`WGShipTemperSteady`, `WGShipTemperCautious`, `WGShipTemperAggressive` and `WGShipTemperReckless` pin one ship's temper when listed after its doctrine.
 
 ## What a pack does
 
@@ -55,7 +55,8 @@ fights by the component's defaults: rings, runs and falling back.
   - *Leapfrog* (`retreatBelow`, `recoverAbove`): a pack whose strength (its ships' hulls, less for a shield down,
     against the most ships it has had) drops under the mark gives ground for up to a minute: half fall back to 2.4
     rings while the other half cover, changing places every `swapTime`.
-- **Runs.** Every `runGapMin` to `runGapMax` seconds one wolf, each in its turn, cuts in to 0.6 of its place for 9 s.
+- **Runs.** After a gap drawn between the leader's `runGapMin` and `runGapMax` seconds (half that in a Slash), one
+  wolf, each in its turn, cuts in to 0.6 of its place for 9 s; a run still on holds the next one back until it ends.
   On a station it closes along its own bearing.
 - **Falling back** (`withdrawHull`, `withdrawOnShield`). In a pack of two or more, a hurt ship goes out to 2.4 rings for
   20 s, at most every 75 s, while at least one other stays in.
