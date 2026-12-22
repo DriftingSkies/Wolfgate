@@ -152,7 +152,11 @@ their console when taking the shuttle console. Spawned crew register ordinary, r
 ships that do not yet have ship access management.
 A gunner's guns hold fire while any ship its crew does not count as hostile lies between them and the aim point
 (`WGGunnerDutySystem.LineOfFire.cs`, a ray per gun every half second), so bystanders and friends are not shot through;
-a company whose `wgStanding` has `recklessFire` (the Reavers) fires through anything.
+a company whose `wgStanding` has `recklessFire` (the Reavers) fires through strangers. No crew fires through its own side
+(`WGCrewAlertSystem.OwnSide`: faction, formation or kind): each time the guns are laid, a gun holds fire, and drops the
+burst it is in, while such a ship is in its lane or within 20 m of the aim point, now or by the time the round gets there
+(`WGFireLine`). Ships docked to it, and for the Reavers the batteries and hub of its own stronghold, are left out, as
+rounds pass them. Fragments and mines of a crew's round spare the same allies the round does.
 A grid with `WGCrewFoesComponent` (an encounter ship's `foes`, such as a favour's escort wing) counts as hostile only
 a ship with one of those NPC factions aboard and no players (`WGCrewAlertSystem.IsFoe`, checked in `ValidShip`).
 Crew-operated cannon rounds also protect allies and allied hulls, retaining their firing origin after a gunner dies
@@ -695,6 +699,7 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 - [`Content.Server/_WG/NpcCrew/Systems/WGRadioOperatorSystem.cs`](Systems/WGRadioOperatorSystem.cs)
 - [`Content.Server/_WG/NpcCrew/WGCrewEvents.cs`](WGCrewEvents.cs)
 - [`Content.Server/_WG/NpcCrew/WGCrewSkills.cs`](WGCrewSkills.cs)
+- [`Content.Server/_WG/NpcCrew/WGFireLine.cs`](WGFireLine.cs)
 - [`Content.Server/_WG/NpcCrew/WGPlayerBodySystem.cs`](WGPlayerBodySystem.cs)
 
 ### Shared
@@ -816,6 +821,7 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 
 ### Unit tests
 
+- [`Content.Tests/_WG/NpcCrew/WGFireLineTest.cs`](../../../Content.Tests/_WG/NpcCrew/WGFireLineTest.cs)
 - [`Content.Tests/_WG/NpcCrew/WGTurbineTrimTest.cs`](../../../Content.Tests/_WG/NpcCrew/WGTurbineTrimTest.cs)
 - [`Content.Tests/_WG/NpcCrew/WGWarningShotTest.cs`](../../../Content.Tests/_WG/NpcCrew/WGWarningShotTest.cs)
 

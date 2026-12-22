@@ -91,6 +91,17 @@ public sealed partial class WGCrewFriendlyFireSystem : EntitySystem
         }
     }
 
+    /// <summary>A crew round's fragments and mines spare whomever the round itself would have.</summary>
+    public void InheritFire(EntityUid round, EntityUid fragment)
+    {
+        if (!TryComp<WGCrewShipFireComponent>(round, out var firing) || !firing.Launched)
+            return;
+
+        var inherited = EnsureComp<WGCrewShipFireComponent>(fragment);
+        inherited.Crew = firing.Crew;
+        inherited.Launched = true;
+    }
+
     private void OnCollision(Entity<DamageableComponent> ent, ref PreventCollideEvent args)
     {
         if (ProtectedShot(args.OtherEntity, ent.Owner)

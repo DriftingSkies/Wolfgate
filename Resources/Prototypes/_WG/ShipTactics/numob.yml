@@ -18,6 +18,7 @@
     runGapMax: 18
     withdrawHull: 0.65
     retreatBelow: 0.45
+    standOffAt: 2
     wheelAt: 0.6
     blockShare: 0.34
     wolfAim: Engines
@@ -58,6 +59,7 @@
     shadowTime: 20
     runs: false
     withdrawHull: 0.5
+    standOffAt: 2
     blockShare: 0.5
     wolfAim: Engines
     lineAim: Engines
@@ -102,6 +104,7 @@
     runGapMin: 8
     runGapMax: 14
     withdrawHull: 0.5
+    standOffAt: 2.5
     wolfAim: Helm
     tempers: { Steady: 1, Aggressive: 3, Reckless: 1 }
 
@@ -115,6 +118,7 @@
     plays: { Encircle: 2, Pincer: 1 }
     focus: Nearest
     screeners: 2
+    standOffAt: 0
     wolfAim: Guns
     lineAim: Guns
     tempers: { Steady: 3, Cautious: 2, Aggressive: 1 }

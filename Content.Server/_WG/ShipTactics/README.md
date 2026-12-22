@@ -48,18 +48,29 @@ fights by the component's defaults: rings, runs and falling back.
   - *CrossT*: against a target under way, line ships take stations abreast across its bow, broadsides on; wolves take
     its stern.
   - *Slash*: wolves wait at 1.8 rings and take turns at fast passes to half a ring, twice as often as usual.
-  - *Bait*: the wolf nearest the target's bow holds off it at 1.7 rings; the others take stations on its stern.
+  - *Bait*: with three wolves or more, the wolf nearest the target's bow holds off it at 1.7 rings; the others take stations on its stern.
   - *Kite*: every ship circles at `kiteShare` of its guns' reach and none runs in.
   - *Wheel* (`wheelAt`): with that share of its ships hurt, a pack of three wolves or more closes into one ring turning
     one way, each ship covering the next one's tail. Nobody runs in or falls back alone.
   - *Leapfrog* (`retreatBelow`, `recoverAbove`): a pack whose strength (its ships' hulls, less for a shield down,
     against the most ships it has had) drops under the mark gives ground for up to a minute: half fall back to 2.4
     rings while the other half cover, changing places every `swapTime`.
+- **Giving up a play** (`abandonLoss`). A pack that has lost that much strength in one play, 8 s into it or later,
+  drops it at once for another and leaves it alone for two minutes, or until the target changes.
 - **Runs.** After a gap drawn between the leader's `runGapMin` and `runGapMax` seconds (half that in a Slash), one
   wolf, each in its turn, cuts in to 0.6 of its place for 9 s; a run still on holds the next one back until it ends.
-  On a station it closes along its own bearing.
-- **Falling back** (`withdrawHull`, `withdrawOnShield`). In a pack of two or more, a hurt ship goes out to 2.4 rings for
-  20 s, at most every 75 s, while at least one other stays in.
+  On a station it closes along its own bearing. Between its own runs a wolf rests for two of the pack's gaps, so a lone
+  ship runs in no more often than each of three would. No ship but a reckless one runs in hurt or with its shield down,
+  and one that loses 0.15 of its fitness on the way breaks the run off.
+- **Falling back** (`withdrawHull`, `withdrawOnShield`). A hurt ship goes out to 2.4 rings for 20 s, at most every 75 s,
+  while at least one other stays in.
+- **Small packs.** One or two ships have nobody to cover them, so they fight more warily:
+  - each falls back when it is hurt whether or not another stays in, for up to 45 s while its shield is down, and rests
+    30 s in the fight before it may again;
+  - against a target with `standOffAt` times their own working guns they fly the Kite play and make no runs, until the
+    odds ease (not under a reckless leader);
+  - unless they were ordered onto their target, they turn on any vessel firing on them from 1.5 times nearer;
+  - the last ship of a broken pack gives ground on its own (`retreatBelow`) for as long as a pack would.
 - **Heading off** (`blockShare`). When the target makes off at 6 m/s or more, that share of the wolves, those already
   furthest ahead, take station ahead of it. One wolf always stays on it.
 - **Screening** (`screeners`). While a ship of the pack's formation is out of the fight because it runs from attackers,
@@ -163,6 +174,7 @@ Not built: a pack calling in ships that are not yet in the fight, and judging a 
 - [`Content.IntegrationTests/Tests/_WG/ShipTactics/WGEncounterTest.Defence.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipTactics/WGEncounterTest.Defence.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipTactics/WGEncounterTest.Doctrine.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipTactics/WGEncounterTest.Doctrine.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipTactics/WGEncounterTest.Pack.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipTactics/WGEncounterTest.Pack.cs)
+- [`Content.IntegrationTests/Tests/_WG/ShipTactics/WGEncounterTest.SmallPack.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipTactics/WGEncounterTest.SmallPack.cs)
 
 ### Unit tests
 

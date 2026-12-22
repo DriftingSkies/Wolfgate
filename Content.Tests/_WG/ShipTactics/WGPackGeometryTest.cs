@@ -31,6 +31,24 @@ public sealed class WGPackGeometryTest
     }
 
     [Test]
+    public void AFailingPlayIsGivenUp()
+    {
+        Assert.That(WGPackGeometry.Failing(1f, 0.75f, 0.2f), Is.True, "A lone ship's shield going down is reason enough.");
+        Assert.That(WGPackGeometry.Failing(1f, 0.94f, 0.2f), Is.False, "One shield of four is not.");
+        Assert.That(WGPackGeometry.Failing(1f, 0f, 0f), Is.False, "A doctrine that never gives up a play.");
+    }
+
+    [Test]
+    public void OutgunnedShipsKeepTheirDistanceUntilTheOddsEaseWell()
+    {
+        Assert.That(WGPackGeometry.Outgunned(4f, 6f, 1.5f, false), Is.False);
+        Assert.That(WGPackGeometry.Outgunned(4f, 7f, 1.5f, false), Is.True);
+        Assert.That(WGPackGeometry.Outgunned(4f, 5.5f, 1.5f, true), Is.True, "Slightly better odds do not send them back in.");
+        Assert.That(WGPackGeometry.Outgunned(4f, 4f, 1.5f, true), Is.False);
+        Assert.That(WGPackGeometry.Outgunned(1f, 50f, 0f, false), Is.False, "A doctrine that never minds.");
+    }
+
+    [Test]
     public void EachStanceHasItsDistance()
     {
         const float ring = 250f;

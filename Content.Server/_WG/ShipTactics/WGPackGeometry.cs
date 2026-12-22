@@ -111,6 +111,21 @@ public static class WGPackGeometry
     /// <summary>How far towards an attacker nearer than its own ring a guard stands, as a share of the way.</summary>
     public const float GuardShare = 0.6f;
 
+    /// <summary>The most ships that fight as a small pack: too few to cover one another while one goes in or falls back.</summary>
+    public const int SmallPack = 2;
+
+    /// <summary>
+    /// How many of the pack's waits between runs a ship rests after its own: a lone ship runs in no more often than
+    /// each ship of a pack of three does.
+    /// </summary>
+    public const float RunRest = 2f;
+
+    /// <summary>How many times nearer than the pack's target another attacker must be before a small pack turns on it.</summary>
+    public const float ThreatNearer = 1.5f;
+
+    /// <summary>How far back under the stand-off mark the odds must come before a small pack closes in again, as a share of it.</summary>
+    private const float StandOffEase = 0.8f;
+
     private const float PaceGain = 0.5f;
     private const float PaceMin = 0.65f;
     private const float PaceMax = 1.3f;
@@ -274,6 +289,18 @@ public static class WGPackGeometry
 
     /// <summary>A pack's strength from 0 to 1: how fit its ships are, summed, against the most ships it has had.</summary>
     public static float Strength(float fit, int most) => most <= 0 ? 0f : Math.Clamp(fit / most, 0f, 1f);
+
+    /// <summary>Whether a play has cost its pack more strength than its doctrine bears; <paramref name="loss"/> 0 bears any.</summary>
+    public static bool Failing(float best, float now, float loss) => loss > 0f && best - now >= loss;
+
+    /// <summary>
+    /// Whether a small pack is outgunned enough to keep its distance: its target's guns against its own, each counted
+    /// by how whole its ship is. Once it is, the odds must ease well under <paramref name="mark"/> before it is not.
+    /// </summary>
+    public static bool Outgunned(float own, float target, float mark, bool already)
+    {
+        return mark > 0f && target > own * mark * (already ? StandOffEase : 1f);
+    }
 
     /// <summary>
     /// Picks one of several weights at <paramref name="roll"/> (0 to 1 of their sum); -1 when none is above 0.

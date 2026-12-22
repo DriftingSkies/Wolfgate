@@ -113,9 +113,38 @@ public sealed partial class WGShipTacticsSystem
         return pack.Guarded is { } guarded && !TerminatingOrDeleted(guarded) ? Centre(guarded) - centre : null;
     }
 
+    /// <summary>Counts a small pack's guns against its target's, every few seconds; a larger pack or a reckless leader never minds the odds.</summary>
+    private void Odds(Pack pack, List<Fighter> ships, Fighter leader, TimeSpan now)
+    {
+        var mark = leader.Doctrine.StandOffAt;
+        if (ships.Count > WGPackGeometry.SmallPack || mark <= 0f || _members[leader.Grid].Temper == WGTacticTemper.Reckless
+            || pack.Focus is not { } focus)
+        {
+            pack.Outgunned = false;
+            return;
+        }
+
+        if (now < pack.NextOdds)
+            return;
+
+        pack.NextOdds = now + OddsInterval;
+        var own = ships.Sum(s => _status.GunCount(s.Grid) * _members[s.Grid].Fit);
+        pack.Outgunned = WGPackGeometry.Outgunned(own, _status.GunCount(focus) * _status.HullShare(focus), mark, pack.Outgunned);
+    }
+
+    /// <summary>
+    /// Whether a pack is in any state to give ground: two ships or more, or the last of a pack that had them, unless
+    /// that one is reckless.
+    /// </summary>
+    private bool GivesGround(Pack pack, List<Fighter> ships)
+    {
+        return ships.Count >= 2 || pack.Most >= 2 && _members[ships[0].Grid].Temper != WGTacticTemper.Reckless;
+    }
+
     /// <summary>
     /// Picks the pack's play: a new target is shadowed first by a pack that gathers, a weakened pack gives ground or
-    /// closes into a wheel, and otherwise the leader's doctrine weighs the plays the pack can fly.
+    /// closes into a wheel, one or two ships that are outgunned keep their distance, and otherwise the leader's doctrine
+    /// weighs the plays the pack can fly. A play that is costing the pack too much is dropped for another.
     /// </summary>
     private void Choose(Pack pack, List<Fighter> ships, int wolves, int lines, Fighter leader, Scene scene, TimeSpan now)
     {
@@ -163,13 +192,13 @@ public sealed partial class WGShipTacticsSystem
 
         if (pack.Play == WGTacticPlay.Leapfrog)
         {
-            if (ships.Count >= 2 && now < pack.RetreatUntil && scene.Strength < doctrine.RecoverAbove)
+            if (GivesGround(pack, ships) && now < pack.RetreatUntil && scene.Strength < doctrine.RecoverAbove)
                 return;
 
             pack.NextRetreat = now + TimeSpan.FromSeconds(doctrine.RetreatRest);
             pack.Rethink = now;
         }
-        else if (doctrine.RetreatBelow > 0f && ships.Count >= 2 && now >= pack.NextRetreat && scene.Strength < doctrine.RetreatBelow)
+        else if (doctrine.RetreatBelow > 0f && GivesGround(pack, ships) && now >= pack.NextRetreat && scene.Strength < doctrine.RetreatBelow)
         {
             pack.RetreatUntil = now + TimeSpan.FromSeconds(doctrine.RetreatTime);
             pack.NextSwap = now + TimeSpan.FromSeconds(doctrine.SwapTime);
@@ -187,6 +216,26 @@ public sealed partial class WGShipTacticsSystem
         if (pack.Play == WGTacticPlay.Wheel)
             pack.Rethink = now;
 
+        Odds(pack, ships, leader, now);
+        if (pack.Outgunned && Flyable(pack, WGTacticPlay.Kite, ships, wolves, lines))
+        {
+            if (pack.Play != WGTacticPlay.Kite)
+                Begin(pack, WGTacticPlay.Kite, ships, leader, scene, now);
+            // It thinks again as soon as the odds are better.
+            pack.Rethink = now;
+            pack.Counted = ships.Count;
+            return;
+        }
+
+        pack.Best = MathF.Max(pack.Best, scene.Strength);
+        if (now >= pack.Began + PlayTrial && WGPackGeometry.Failing(pack.Best, scene.Strength, doctrine.AbandonLoss))
+        {
+            pack.Failed[pack.Play] = now + PlayRest;
+            pack.Best = scene.Strength;
+            pack.Rethink = now;
+            _numob.Log(leader.Pilot, $"ShipAbandon{pack.Play}", score: scene.Strength);
+        }
+
         // A pack that gained or lost a ship thinks again at once: a second wolf opens the pincer, a lost one may close it.
         var resized = ships.Count != pack.Counted;
         pack.Counted = ships.Count;
@@ -197,6 +246,8 @@ public sealed partial class WGShipTacticsSystem
         var plays = doctrine.Plays.Keys.Where(play => Flyable(pack, play, ships, wolves, lines)).OrderBy(play => play).ToList();
         if (plays.Count > 1 && now >= pack.Rethink && !resized)
             plays.Remove(pack.Play);
+        if (plays.Any(play => !Resting(play)))
+            plays.RemoveAll(Resting);
 
         var pick = WGPackGeometry.Pick(plays.Select(play => doctrine.Plays[play]).ToList(), _random.NextFloat());
         var next = pick >= 0 ? plays[pick] : WGTacticPlay.Encircle;
@@ -205,6 +256,8 @@ public sealed partial class WGShipTacticsSystem
         var baitLost = next == WGTacticPlay.Bait && (pack.Bait is not { } bait || ships.All(s => s.Grid != bait));
         if (next != pack.Play || baitLost || pack.Play is WGTacticPlay.Shadow or WGTacticPlay.Leapfrog or WGTacticPlay.Wheel)
             Begin(pack, next, ships, leader, scene, now);
+
+        bool Resting(WGTacticPlay play) => pack.Failed.TryGetValue(play, out var until) && now < until;
     }
 
     /// <summary>Whether a pack has the ships for a play a doctrine may weigh; the plays a pack falls into by need are never weighed.</summary>
@@ -217,7 +270,8 @@ public sealed partial class WGShipTacticsSystem
             WGTacticPlay.HammerAnvil => wolves >= 1 && lines >= 1,
             WGTacticPlay.CrossT => lines >= 1 && pack.Heading != null,
             WGTacticPlay.Slash => wolves >= 1,
-            WGTacticPlay.Bait => wolves >= 2,
+            // With two, the bait would face the target's guns with one ship to answer for it.
+            WGTacticPlay.Bait => wolves > WGPackGeometry.SmallPack,
             WGTacticPlay.Kite => ships.Any(ship => Reach(ship.Grid) > 0f),
             _ => false,
         };
@@ -227,6 +281,8 @@ public sealed partial class WGShipTacticsSystem
     private void Begin(Pack pack, WGTacticPlay play, List<Fighter> ships, Fighter leader, Scene scene, TimeSpan now)
     {
         pack.Play = play;
+        pack.Began = now;
+        pack.Best = scene.Strength;
         var toPack = scene.Middle - scene.Centre;
         pack.Axis = toPack.LengthSquared() > 1f ? MathF.Atan2(toPack.Y, toPack.X) : 0f;
         pack.Bait = null;
@@ -251,6 +307,7 @@ public sealed partial class WGShipTacticsSystem
     {
         // A pack that shadows, wheels or gives ground moves as one: nobody breaks off on its own.
         var together = pack.Play is WGTacticPlay.Shadow or WGTacticPlay.Wheel or WGTacticPlay.Leapfrog;
+        var small = ships.Count <= WGPackGeometry.SmallPack;
         Member? striker = null;
         foreach (var ship in ships)
         {
@@ -271,8 +328,17 @@ public sealed partial class WGShipTacticsSystem
                 continue;
             }
 
-            if (member.Stance is WGTacticStance.Run or WGTacticStance.Withdraw && (together || now >= member.Until))
+            // A run that goes badly is broken off, not flown to its end.
+            if (member.Stance == WGTacticStance.Run && member.Temper != WGTacticTemper.Reckless
+                && (member.RunFit - member.Fit >= RunLoss || Hurt(ship, member)))
+                member.Until = now;
+
+            // Nobody covers a ship of a small pack, so it stays back while its shield is down.
+            var mending = small && member.Stance == WGTacticStance.Withdraw && member.ShieldDown && now < member.WithdrewAt + SmallWithdrawMost;
+            if (member.Stance is WGTacticStance.Run or WGTacticStance.Withdraw && (together || now >= member.Until && !mending))
             {
+                if (small && member.Stance == WGTacticStance.Withdraw)
+                    member.NextWithdraw = now + SmallWithdrawRest;
                 if (member.Stance == WGTacticStance.Withdraw && ships.Count > 1 && !together)
                     Say(pack, ship.Grid, "back", now, quiet: 40f);
                 member.Stance = WGTacticStance.Ring;
@@ -289,23 +355,25 @@ public sealed partial class WGShipTacticsSystem
         if (together)
             return;
 
-        // A ship with its shield down or its hull opened falls back while the others keep the target busy.
+        // A ship with its shield down or its hull opened falls back while the others keep the target busy. One or two
+        // ships fall back whether or not anyone stays in.
         foreach (var ship in ships)
         {
             var member = _members[ship.Grid];
-            if (ships.Count < 2 || member.Stance == WGTacticStance.Withdraw || now < member.NextWithdraw || !Hurt(ship, member))
+            if (member.Stance == WGTacticStance.Withdraw || now < member.NextWithdraw || !Hurt(ship, member))
                 continue;
 
-            if (ships.Count(s => _members[s.Grid].Stance != WGTacticStance.Withdraw) < 2)
+            if (!small && ships.Count(s => _members[s.Grid].Stance != WGTacticStance.Withdraw) < 2)
                 break;
 
             if (striker == member)
                 striker = null;
             member.Stance = WGTacticStance.Withdraw;
+            member.WithdrewAt = now;
             member.Until = now + WithdrawLength;
             member.NextWithdraw = now + WithdrawRest;
             _numob.Log(ship.Pilot, "ShipWithdraw", score: member.Fit);
-            if (Say(pack, ship.Grid, "withdraw", now, quiet: 40f)
+            if (ships.Count > 1 && Say(pack, ship.Grid, "withdraw", now, quiet: 40f)
                 && ships.FirstOrDefault(s => s.Grid != ship.Grid && _members[s.Grid].Stance != WGTacticStance.Withdraw) is { Grid.Valid: true } cover)
                 Say(pack, cover.Grid, "cover", now, ally: ship.Grid, delay: 3f);
         }
@@ -314,13 +382,15 @@ public sealed partial class WGShipTacticsSystem
         Block(pack, ships, leader, scene, now);
 
         // One wolf at a time cuts in close, each in its turn.
-        if (pack.Play == WGTacticPlay.Kite || striker != null || now < pack.NextRun)
+        if (pack.Play == WGTacticPlay.Kite || pack.Outgunned || striker != null || now < pack.NextRun)
             return;
 
         var ready = ships.Where(s => _members[s.Grid] is { Role: WGTacticRole.Wolf, Stance: WGTacticStance.Ring } member
                                      && s.Doctrine.Runs && member.Temper != WGTacticTemper.Cautious
-                                     && member.Hull >= RunHull && s.Grid != pack.Bait).ToList();
-        pack.NextRun = now + RunGap(leader.Doctrine) * (pack.Play == WGTacticPlay.Slash ? SlashGap : 1f);
+                                     && member.Hull >= RunHull && s.Grid != pack.Bait && now >= member.NextRun
+                                     && (member.Temper == WGTacticTemper.Reckless || !member.ShieldDown && !Hurt(s, member))).ToList();
+        var gap = RunGap(leader.Doctrine) * (pack.Play == WGTacticPlay.Slash ? SlashGap : 1f);
+        pack.NextRun = now + gap;
         if (ready.Count == 0)
             return;
 
@@ -328,6 +398,8 @@ public sealed partial class WGShipTacticsSystem
         var runner = _members[next.Grid];
         runner.Stance = WGTacticStance.Run;
         runner.Until = now + RunLength;
+        runner.NextRun = runner.Until + gap * WGPackGeometry.RunRest;
+        runner.RunFit = runner.Fit;
         _numob.Log(next.Pilot, "ShipRun");
         if (ships.Count > 1)
             Say(pack, next.Grid, "run", now, quiet: 45f);
@@ -512,7 +584,8 @@ public sealed partial class WGShipTacticsSystem
             case WGTacticPlay.Leapfrog:
             {
                 var order = wolf ? member.Index : wolves + member.Index;
-                return WGPackGeometry.FallsBack(order, pack.Phase)
+                // The last ship of a pack has nobody to take turns with: it only falls back.
+                return pack.Ships.Count == 1 || WGPackGeometry.FallsBack(order, pack.Phase)
                     ? new Slot(ring * WGPackGeometry.FallBack, around, Lane: LaneBack)
                     : new Slot(wolf ? WGPackGeometry.Limit(ring * WGPackGeometry.CoverRing, reach) : standOff, around, Lane: lane);
             }
