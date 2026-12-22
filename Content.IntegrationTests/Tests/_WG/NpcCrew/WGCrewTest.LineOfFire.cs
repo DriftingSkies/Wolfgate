@@ -119,8 +119,8 @@ public sealed partial class WGCrewTest
             var crew = ConvoyCrew(deck, "WGCrewDeckhand", "flak", new Vector2(0.5f, 0.5f));
             var mate = ConvoyCrew(deck, "WGCrewDeckhand", "flak", new Vector2(2.5f, 2.5f));
             var protection = Server.System<WGCrewFriendlyFireSystem>();
-            var round = SEntMan.SpawnEntity(null, new MapCoordinates(new Vector2(520, 3700), MapData.MapId));
-            var fragment = SEntMan.SpawnEntity(null, new MapCoordinates(new Vector2(520, 3700), MapData.MapId));
+            var round = SEntMan.Spawn(null, new MapCoordinates(new Vector2(520, 3700), MapData.MapId));
+            var fragment = SEntMan.Spawn(null, new MapCoordinates(new Vector2(520, 3700), MapData.MapId));
             protection.InheritFire(round, fragment);
             Assert.That(SEntMan.HasComponent<WGCrewShipFireComponent>(fragment), Is.False, "A round no crew fired passes nothing on.");
 
@@ -180,7 +180,7 @@ public sealed partial class WGCrewTest
             Assert.That(Harmed(unlaid), Is.True, "A mine no crew laid spares nobody.");
         });
 
-        bool Harmed(EntityUid hull) => !SEntMan.TryGetComponent(walls[hull], out DamageableComponent damage) || damage.TotalDamage > 0;
+        bool Harmed(EntityUid hull) => !SEntMan.TryGetComponent(walls[hull], out DamageableComponent? damage) || damage.TotalDamage > 0;
     }
 
     /// <summary>A friend berthed at a ship never silences its guns, whether or not it would be taken along on a jump.</summary>
