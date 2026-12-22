@@ -30,6 +30,9 @@ public enum WGTacticStance : byte
     /// <summary>Between the target and an unarmed ship of its own formation.</summary>
     Screen,
 
+    /// <summary>Away from the pack's fight after an attacker that stands off from it.</summary>
+    Hunt,
+
     /// <summary>Flying straight into the target with every gun that bears.</summary>
     Ram,
 }
@@ -301,6 +304,25 @@ public static class WGPackGeometry
     {
         return mark > 0f && target > own * mark * (already ? StandOffEase : 1f);
     }
+
+    /// <summary>How much further than a ship's guns carry something must be, or reach, before it counts as past them.</summary>
+    public const float RangeSlack = 1.1f;
+
+    /// <summary>The share of the way into its guns' reach a ship must cover in one trial to count as catching up.</summary>
+    public const float GainShare = 0.15f;
+
+    /// <summary>How far past an attacker's reach a ship breaks off to, and the furthest it goes.</summary>
+    public const float ClearShare = 1.15f;
+    public const float ClearMost = 5000f;
+
+    /// <summary>Whether a distance, or another ship's reach, is past a ship's own guns; never when their <paramref name="reach"/> is unknown (0).</summary>
+    public static bool Outranged(float distance, float reach) => reach > 0f && distance > reach * RangeSlack;
+
+    /// <summary>Whether a ship is getting its target into its guns' reach: how far off it was as it began, and is now.</summary>
+    public static bool Gaining(float from, float now, float reach) => from - now >= (from - reach) * GainShare;
+
+    /// <summary>How far off a ship breaks off to: past its attacker's reach, or past where it was being hit if that is further.</summary>
+    public static float Clear(float reach, float gap) => MathF.Max(MathF.Min(MathF.Max(reach, gap) * ClearShare, ClearMost), gap);
 
     /// <summary>
     /// Picks one of several weights at <paramref name="roll"/> (0 to 1 of their sum); -1 when none is above 0.

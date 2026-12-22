@@ -134,7 +134,7 @@ public sealed partial class WGShipTacticsSystem
     {
         // A ship that has left the fight, boarded or broken off, no longer calls the pack's moves.
         pack.Lines.RemoveAll(line => now - line.At > Stale || TerminatingOrDeleted(line.Ship) || !_members.ContainsKey(line.Ship));
-        if (now < pack.NextLine || pack.Focus is not { } focus || TerminatingOrDeleted(focus))
+        if (now < pack.NextLine || pack.Focus is not { } focus)
             return;
 
         var index = pack.Lines.FindIndex(line => now >= line.At);
@@ -144,7 +144,8 @@ public sealed partial class WGShipTacticsSystem
         var line = pack.Lines[index];
         pack.Lines.RemoveAt(index);
         var pilot = _members.TryGetValue(line.Ship, out var member) ? member.Pilot : EntityUid.Invalid;
-        if (Voice(line.Ship, pilot, line.Key, focus, line.Ally, ref pack.LastLine))
+        focus = member?.Quarry ?? focus;
+        if (!TerminatingOrDeleted(focus) && Voice(line.Ship, pilot, line.Key, focus, line.Ally, ref pack.LastLine))
             pack.NextLine = now + LineGap;
     }
 

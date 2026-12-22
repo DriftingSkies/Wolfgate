@@ -19,6 +19,7 @@
     withdrawHull: 0.65
     retreatBelow: 0.45
     standOffAt: 2
+    hunters: 2
     wheelAt: 0.6
     blockShare: 0.34
     wolfAim: Engines
@@ -60,6 +61,8 @@
     runs: false
     withdrawHull: 0.5
     standOffAt: 2
+    closeTrial: 0
+    hunters: 2
     blockShare: 0.5
     wolfAim: Engines
     lineAim: Engines

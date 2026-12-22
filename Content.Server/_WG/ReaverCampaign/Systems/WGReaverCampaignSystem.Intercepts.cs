@@ -165,7 +165,7 @@ public sealed partial class WGReaverCampaignSystem
         return true;
     }
 
-    /// <summary>Ends each intercept whose target is disabled or gone, has been out of held space or out of reach for twenty seconds, or has drawn a sortie pack too far from its stronghold.</summary>
+    /// <summary>Ends each intercept whose target is disabled or gone, has been out of held space or out of reach for twenty seconds, or has drawn a sortie pack or a patrol called back too far from its stronghold.</summary>
     private void TendIntercepts(WGReaverCampaignComponent state)
     {
         if (CampaignFor(state) is not { } campaign)
@@ -197,7 +197,7 @@ public sealed partial class WGReaverCampaignSystem
                 continue;
             }
 
-            if (comp.Sortie && StrongholdLead(comp.Stronghold) is { } hub
+            if ((comp.Sortie || comp.Recalled) && StrongholdLead(comp.Stronghold) is { } hub
                 && Vector2.Distance(_transform.GetWorldPosition(lead.Grid), _transform.GetWorldPosition(hub)) > SortieLeash)
             {
                 EndIntercept(patrol);
@@ -227,7 +227,10 @@ public sealed partial class WGReaverCampaignSystem
         if (comp.Intercepting is not { } target)
             return;
 
-        _encounters.SetOrders(uid, comp.Lead, RouteOrders(comp, comp.Resume));
+        // One that was called back to its hub goes back to circling it.
+        _encounters.SetOrders(uid, comp.Lead, comp.Recalled && StrongholdLead(comp.Stronghold) is { } hub
+            ? RecallOrders(_transform.GetWorldPosition(hub), hub)
+            : RouteOrders(comp, comp.Resume));
         Log.Info($"Reaver patrol {ToPrettyString(uid)} gives up intercepting {ToPrettyString(target)}.");
         DropIntercept(comp);
     }

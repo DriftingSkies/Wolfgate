@@ -65,7 +65,7 @@ public sealed partial class WGShipTacticsSystem
             pack.Heading = pack.Heading is { } held ? WGPackGeometry.Turn(held, wanted, HeadingStep) : wanted;
         }
 
-        var middle = Middle(ships);
+        var middle = Middle(Main(ships));
         var fit = 0f;
         var hurt = 0;
         foreach (var ship in ships)
@@ -169,7 +169,7 @@ public sealed partial class WGShipTacticsSystem
         {
             pack.Fresh = false;
             pack.Rethink = now;
-            if (doctrine.ShadowAllies > 0 && ships.Count > 1)
+            if (doctrine.ShadowAllies > 0 && ships.Count > 1 && !UnderFire())
             {
                 pack.ShadowUntil = now + TimeSpan.FromSeconds(doctrine.ShadowTime);
                 Begin(pack, WGTacticPlay.Shadow, ships, leader, scene, now);
@@ -182,7 +182,8 @@ public sealed partial class WGShipTacticsSystem
             var needed = Math.Min(doctrine.ShadowAllies + 1, ships.Count);
             var placed = ships.Count(s => (_transform.GetWorldPosition(s.Grid) - Centre(s.Target)).Length()
                                           <= BaseRadius(s) * doctrine.ShadowRadius * ShadowSlack);
-            if (ships.Count > 1 && now < pack.ShadowUntil && placed < needed)
+            // Waiting out there is no use once the target hits them from past their own reach.
+            if (ships.Count > 1 && now < pack.ShadowUntil && placed < needed && !UnderFire())
                 return;
 
             if (ships.Count > 1)
@@ -259,6 +260,7 @@ public sealed partial class WGShipTacticsSystem
             Begin(pack, next, ships, leader, scene, now);
 
         bool Resting(WGTacticPlay play) => pack.Failed.TryGetValue(play, out var until) && now < until;
+        bool UnderFire() => ships.Any(ship => _members[ship.Grid] is { Outranged: true, Quarry: null });
     }
 
     /// <summary>Whether a pack has the ships for a play a doctrine may weigh; the plays a pack falls into by need are never weighed.</summary>
@@ -273,7 +275,8 @@ public sealed partial class WGShipTacticsSystem
             WGTacticPlay.Slash => wolves >= 1,
             // With two, the bait would face the target's guns with one ship to answer for it.
             WGTacticPlay.Bait => wolves > WGPackGeometry.SmallPack,
-            WGTacticPlay.Kite => ships.Any(ship => Reach(ship.Grid) > 0f),
+            // The edge of its own reach is no place to be against guns that carry further.
+            WGTacticPlay.Kite => !pack.Outreached && ships.Any(ship => Reach(ship.Grid) > 0f),
             _ => false,
         };
     }
@@ -336,8 +339,11 @@ public sealed partial class WGShipTacticsSystem
 
             // Nobody covers a ship of a small pack, so it stays back while its shield is down.
             var mending = small && member.Stance == WGTacticStance.Withdraw && member.ShieldDown && now < member.WithdrewAt + SmallWithdrawMost;
-            if (member.Stance is WGTacticStance.Run or WGTacticStance.Withdraw && (together || now >= member.Until && !mending))
+            // A ship keeping out of a longer reach stays out until its time is up, whatever the others do.
+            var over = member.Clear > 0f ? now >= member.Until : together || now >= member.Until && !mending;
+            if (member.Stance is WGTacticStance.Run or WGTacticStance.Withdraw && over)
             {
+                member.Clear = 0f;
                 if (small && member.Stance == WGTacticStance.Withdraw)
                     member.NextWithdraw = now + SmallWithdrawRest;
                 if (member.Stance == WGTacticStance.Withdraw && ships.Count > 1 && !together)
@@ -345,9 +351,12 @@ public sealed partial class WGShipTacticsSystem
                 member.Stance = WGTacticStance.Ring;
             }
 
-            // Blocking and screening are given afresh each time, so they end with their reason.
-            if (member.Stance is WGTacticStance.Block or WGTacticStance.Screen)
+            // Blocking, screening and hunting are given afresh each time, so they end with their reason.
+            if (member.Stance is WGTacticStance.Block or WGTacticStance.Screen or WGTacticStance.Hunt)
                 member.Stance = WGTacticStance.Ring;
+
+            if (member.Quarry != null && member.Stance is WGTacticStance.Ring or WGTacticStance.Run)
+                member.Stance = WGTacticStance.Hunt;
 
             if (member.Stance == WGTacticStance.Run)
                 striker = member;
@@ -527,7 +536,9 @@ public sealed partial class WGShipTacticsSystem
             case WGTacticStance.Ram:
                 return new Slot(MinRadius, around, Ram: true);
             case WGTacticStance.Withdraw:
-                return plain with { Lane = LaneBack };
+                return plain with { Lane = LaneBack, Radius = MathF.Max(plain.Radius, member.Clear) };
+            case WGTacticStance.Hunt when ship.Target == member.Quarry:
+                return new Slot(WGPackGeometry.Limit(ring, reach), around);
             case WGTacticStance.Block when pack.Heading is { } way:
                 return Station(WGPackGeometry.Direction(way) * WGPackGeometry.Limit(ring, reach));
             // The guarded ship's bearing is measured from the pack's focus; a station is held off the ship's own target.
@@ -605,12 +616,16 @@ public sealed partial class WGShipTacticsSystem
         var cruise = settings.AttackSpeed > 0f
             ? settings.AttackSpeed
             : CompOrNull<ShuttleComponent>(ship.Grid)?.BaseMaxLinearVelocity ?? 30f;
+        var far = slot.Station == null && FarOut(ship, slot.Radius);
+        if (member.Outranged || member.Clear > 0f || far && member.Stance == WGTacticStance.Hunt)
+            cruise = Flank(ship.Grid, cruise);
+
         var speed = member.Stance switch
         {
             WGTacticStance.Run or WGTacticStance.Ram => cruise * RunPace,
             WGTacticStance.Withdraw => cruise,
             // A station is made for at full speed; once on it there is nothing to pace.
-            _ when slot.Station != null => cruise,
+            _ when slot.Station != null || far => cruise,
             _ when member.Role == WGTacticRole.Line => MathF.Max(cruise * LinePace * pace * slot.Pace, LineSpeedMin),
             _ => cruise * pace * slot.Pace,
         };

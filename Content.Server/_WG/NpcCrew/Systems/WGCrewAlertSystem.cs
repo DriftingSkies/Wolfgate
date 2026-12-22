@@ -379,6 +379,15 @@ public sealed partial class WGCrewAlertSystem : EntitySystem
         return OwnKind(first, second) || SameFaction(first, second) || _escorts.AreInFormation(first, second);
     }
 
+    /// <summary>
+    /// Whether a vessel is a ship's friend, as long as it hasn't turned on it: on its own side, vouched for by whoever
+    /// knows them both, or under a truce with it.
+    /// </summary>
+    public bool IsFriendly(EntityUid grid, EntityUid vessel)
+    {
+        return OwnSide(grid, vessel) || Friend(grid, vessel) || Unmeant(grid, vessel);
+    }
+
     /// <summary>Whether a crew is fighting a grid: by order, or as one that attacked it.</summary>
     public bool IsFighting(EntityUid grid, string group, EntityUid target)
     {

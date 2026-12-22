@@ -49,6 +49,21 @@ public sealed class WGPackGeometryTest
     }
 
     [Test]
+    public void AShipKnowsWhenItIsOutrangedAndWhetherItIsClosing()
+    {
+        Assert.That(WGPackGeometry.Outranged(2000f, 600f), Is.True);
+        Assert.That(WGPackGeometry.Outranged(630f, 600f), Is.False, "At the edge of its reach it can still answer.");
+        Assert.That(WGPackGeometry.Outranged(2000f, 0f), Is.False, "Not when nobody has measured its guns.");
+
+        Assert.That(WGPackGeometry.Gaining(2600f, 2200f, 600f), Is.True);
+        Assert.That(WGPackGeometry.Gaining(2600f, 2500f, 600f), Is.False);
+
+        Assert.That(WGPackGeometry.Clear(3000f, 2000f), Is.EqualTo(3450f).Within(1f), "Out past the attacker's guns.");
+        Assert.That(WGPackGeometry.Clear(0f, 2000f), Is.EqualTo(2300f).Within(1f), "Or past where it was hit, with nothing known of them.");
+        Assert.That(WGPackGeometry.Clear(3000f, 6000f), Is.EqualTo(6000f), "Never nearer than it is.");
+    }
+
+    [Test]
     public void EachStanceHasItsDistance()
     {
         const float ring = 250f;

@@ -38,6 +38,21 @@ public sealed partial class WGShipDoctrineComponent : Component
     public float StandOffAt = 1.5f;
 
     /// <summary>
+    /// How many seconds a ship under fire from past its own guns' reach tries to close with the attacker at full speed
+    /// before it breaks off, if it isn't gaining on it. 0 never breaks off.
+    /// </summary>
+    [DataField]
+    public float CloseTrial = 25f;
+
+    /// <summary>How many seconds it then keeps out of that attacker's reach.</summary>
+    [DataField]
+    public float BreakTime = 70f;
+
+    /// <summary>The most wolves the pack sends after attackers that stand off outside its fight; never more than half its ships. 0 sends none.</summary>
+    [DataField]
+    public int Hunters = 1;
+
+    /// <summary>
     /// Packmates that must be in place before the pack attacks a new target; until then every ship shadows it from
     /// <see cref="ShadowRadius"/>. 0 attacks on arrival.
     /// </summary>

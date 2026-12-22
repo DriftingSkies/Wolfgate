@@ -66,6 +66,13 @@ hull, the guns with a clear line of fire past their own ship (fire control's own
 orbit the pilot holds the best armed bearing on the target, taking the nearer of equal sides, instead of flying nose
 along the orbit. A hull whose guns bear equally all round flies as before.
 
+Point defence (`WGGunnerDutySystem.PointDefence`, `WGMissileThreat`). While a missile is headed for the ship, a gunner
+at the console turns its light guns on it: any gun up to medium size that fires four rounds a second or more and isn't
+a launcher (Phalanx, L85, Draupnir and the like). Three guns go on the missile that arrives first, then three on the next, up to
+eight missiles; the ship's other guns stay on its target. A missile counts when its seeker is on the ship, or when it
+has no lock and will pass within 40 m in the next 8 s. Only enemy missiles are shot at. One fired by the ship, its own side, its formation, a friend or a ship under truce is left alone unless that ship has turned on
+the crew, and so is one whose launching ship can't be told. A ship's gun reach leaves flares out, and takes a missile at its own top speed up to its seeker's range.
+
 Conduct aboard (`WGCrewConductSystem`): a crew that does not already fight strangers and is not in a fight tells a
 player it sees with a gun in hand to put it away, and turns on him if it is still out after 10 s; holstered in time,
 nothing comes of it. Anyone the ship's command forgives (`WGCrewForgiveEvent`) or welcomes where he stands
@@ -693,6 +700,7 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 - [`Content.Server/_WG/NpcCrew/Systems/WGCrewWorkSystem.Standing.cs`](Systems/WGCrewWorkSystem.Standing.cs)
 - [`Content.Server/_WG/NpcCrew/Systems/WGGunnerDutySystem.cs`](Systems/WGGunnerDutySystem.cs)
 - [`Content.Server/_WG/NpcCrew/Systems/WGGunnerDutySystem.LineOfFire.cs`](Systems/WGGunnerDutySystem.LineOfFire.cs)
+- [`Content.Server/_WG/NpcCrew/Systems/WGGunnerDutySystem.PointDefence.cs`](Systems/WGGunnerDutySystem.PointDefence.cs)
 - [`Content.Server/_WG/NpcCrew/Systems/WGPilotDutySystem.cs`](Systems/WGPilotDutySystem.cs)
 - [`Content.Server/_WG/NpcCrew/Systems/WGPilotDutySystem.Docking.cs`](Systems/WGPilotDutySystem.Docking.cs)
 - [`Content.Server/_WG/NpcCrew/Systems/WGPilotDutySystem.Navigation.cs`](Systems/WGPilotDutySystem.Navigation.cs)
@@ -701,6 +709,7 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 - [`Content.Server/_WG/NpcCrew/WGCrewEvents.cs`](WGCrewEvents.cs)
 - [`Content.Server/_WG/NpcCrew/WGCrewSkills.cs`](WGCrewSkills.cs)
 - [`Content.Server/_WG/NpcCrew/WGFireLine.cs`](WGFireLine.cs)
+- [`Content.Server/_WG/NpcCrew/WGMissileThreat.cs`](WGMissileThreat.cs)
 - [`Content.Server/_WG/NpcCrew/WGPlayerBodySystem.cs`](WGPlayerBodySystem.cs)
 
 ### Shared
@@ -789,6 +798,7 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.OwnKind.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.OwnKind.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.Panic.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.Panic.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.PirateAir.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.PirateAir.cs)
+- [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.PointDefence.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.PointDefence.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.PryGiveUp.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.PryGiveUp.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.RadioSecurity.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.RadioSecurity.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.Reload.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewTest.Reload.cs)
@@ -823,6 +833,7 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 ### Unit tests
 
 - [`Content.Tests/_WG/NpcCrew/WGFireLineTest.cs`](../../../Content.Tests/_WG/NpcCrew/WGFireLineTest.cs)
+- [`Content.Tests/_WG/NpcCrew/WGMissileThreatTest.cs`](../../../Content.Tests/_WG/NpcCrew/WGMissileThreatTest.cs)
 - [`Content.Tests/_WG/NpcCrew/WGTurbineTrimTest.cs`](../../../Content.Tests/_WG/NpcCrew/WGTurbineTrimTest.cs)
 - [`Content.Tests/_WG/NpcCrew/WGWarningShotTest.cs`](../../../Content.Tests/_WG/NpcCrew/WGWarningShotTest.cs)
 

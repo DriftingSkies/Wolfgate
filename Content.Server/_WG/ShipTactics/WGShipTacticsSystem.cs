@@ -133,6 +133,21 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
         public TimeSpan WithdrewAt;
         public TimeSpan NextRun;
         public float RunFit;
+
+        /// <summary>The vessel it has been sent after away from the pack's fight, until when, and when it may be sent again.</summary>
+        public EntityUid? Quarry;
+        public TimeSpan HuntUntil;
+        public TimeSpan NextHunt;
+
+        /// <summary>Whether its target is hitting it from past its own guns, and how its attempt to close began.</summary>
+        public bool Outranged;
+        public EntityUid? ClosingOn;
+        public TimeSpan ClosingSince;
+        public float ClosingFrom;
+
+        /// <summary>How far off it breaks off to, 0 while it hasn't, and when it may again.</summary>
+        public float Clear;
+        public TimeSpan NextBreak;
     }
 
     /// <summary>Ships fighting together, and what they have agreed and said.</summary>
@@ -159,6 +174,10 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
         /// <summary>Whether a small pack's target outguns it, and when the guns are counted again.</summary>
         public bool Outgunned;
         public TimeSpan NextOdds;
+
+        /// <summary>Whether its target's guns carry further than any of its own, and attackers its hunters could not catch until a time.</summary>
+        public bool Outreached;
+        public readonly Dictionary<EntityUid, TimeSpan> Escaped = new();
 
         /// <summary>A target the pack has not yet picked a play for.</summary>
         public bool Fresh = true;
@@ -437,6 +456,8 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
             member.Fit = member.Hull * (member.ShieldDown ? ShieldDownFit : 1f);
         }
 
+        Hunt(pack, ships, leader, now);
+        Ranges(pack, ships, now);
         Engines(pack, ships, now);
         var scene = Survey(pack, ships, leader, now);
         Choose(pack, ships, wolves, lines, leader, scene, now);
@@ -519,8 +540,10 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
     /// </summary>
     private void Focus(Pack pack, List<Fighter> ships, Fighter leader, TimeSpan now)
     {
-        var on = ships.GroupBy(s => s.Target);
-        var middle = Middle(ships);
+        // A ship sent off after another vessel has no say in what the rest fight.
+        var main = Main(ships);
+        var on = main.GroupBy(s => s.Target);
+        var middle = Middle(main);
         var ranked = leader.Doctrine.Focus switch
         {
             WGTacticFocus.Weakest => on.OrderBy(g => _status.HullShare(g.Key)),
@@ -529,7 +552,7 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
             _ => on.OrderByDescending(g => g.Count()),
         };
         var focus = ranked.ThenByDescending(g => g.Key == pack.Focus).ThenBy(g => g.Key.Id).First().Key;
-        if (ships.Count <= WGPackGeometry.SmallPack && NearerShooter(ships, focus, middle) is { } nearer)
+        if (ships.Count <= WGPackGeometry.SmallPack && NearerShooter(main, focus, middle) is { } nearer)
             focus = nearer;
 
         if (pack.Focus != focus)
@@ -550,7 +573,7 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
         }
 
         foreach (var ship in ships)
-            ship.Duty.FocusTarget = focus;
+            ship.Duty.FocusTarget = QuarryOf(ship.Grid) ?? focus;
     }
 
     /// <summary>
@@ -676,6 +699,7 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
             if (duty.Reach < float.MaxValue)
                 _reach[grid] = MathF.Max(_reach.GetValueOrDefault(grid), duty.Reach);
 
+            focus = member.Quarry ?? focus;
             duty.Focus = focus;
             var doctrine = CompOrNull<WGShipDoctrineComponent>(member.Pilot) ?? _plain;
             var aim = member.Role == WGTacticRole.Wolf ? doctrine.WolfAim : doctrine.LineAim;
