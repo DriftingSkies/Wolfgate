@@ -139,6 +139,9 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
         public TimeSpan HuntUntil;
         public TimeSpan NextHunt;
 
+        /// <summary>The vessel it was called back from and is still on, until it has turned to the pack's target.</summary>
+        public EntityUid? Returning;
+
         /// <summary>Whether its target is hitting it from past its own guns, and how its attempt to close began.</summary>
         public bool Outranged;
         public EntityUid? ClosingOn;
@@ -540,7 +543,13 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
     /// </summary>
     private void Focus(Pack pack, List<Fighter> ships, Fighter leader, TimeSpan now)
     {
-        // A ship sent off after another vessel has no say in what the rest fight.
+        foreach (var ship in ships)
+        {
+            if (_members.TryGetValue(ship.Grid, out var back) && (back.Returning != ship.Target || ship.Target == pack.Focus))
+                back.Returning = null;
+        }
+
+        // A ship sent off after another vessel, or not yet back from it, has no say in what the rest fight.
         var main = Main(ships);
         var on = main.GroupBy(s => s.Target);
         var middle = Middle(main);
@@ -569,7 +578,7 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
             pack.Heading = null;
             pack.Bait = null;
             if (changed && ships.Count > 1)
-                Say(pack, leader.Grid, "focus", now, quiet: 30f);
+                Say(pack, leader.Grid, "focus", now, quiet: 30f, foe: focus);
         }
 
         foreach (var ship in ships)

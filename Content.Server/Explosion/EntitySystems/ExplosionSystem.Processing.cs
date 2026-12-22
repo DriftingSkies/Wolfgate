@@ -230,10 +230,10 @@ public sealed partial class ExplosionSystem
         WGBlastReach wgReach = default, // WOLFGATE(Explosion): the tiles this blast hits for themselves
         EntityUid? wgCrew = null) // WOLFGATE(NpcCrew): whose allies the blast spares
     {
-        // WOLFGATE(NpcCrew) START: a crew's blast leaves an allied hull alone, floors and fires included
+        // WOLFGATE(NpcCrew) START: a crew's blast leaves an allied hull's floor alone and starts no fire there
+        // Whoever is on the tile is spared or not for himself.
         _wgBlastCrew = wgCrew;
-        if (WgSparedByCrew(grid))
-            return false;
+        var wgSpared = WgSparedByCrew(grid);
         // WOLFGATE END
 
         var size = grid.Comp.TileSize;
@@ -260,7 +260,7 @@ public sealed partial class ExplosionSystem
         }
 
         // process anchored entities
-        var tileBlocked = false;
+        var tileBlocked = wgSpared; // WOLFGATE(NpcCrew): a spared tile counts as blocked, so it keeps its floor and catches no fire
         _anchored.Clear();
         _map.GetAnchoredEntities(grid, tile, _anchored);
         foreach (var entity in _anchored)
@@ -270,7 +270,7 @@ public sealed partial class ExplosionSystem
         }
 
         // heat the atmosphere
-        if (temperature != null)
+        if (temperature != null && !wgSpared) // WOLFGATE(NpcCrew): no heat on an allied hull
         {
             _atmosphere.HotspotExpose(grid.Owner, tile, temperature.Value, currentIntensity, cause, true);
         }
@@ -476,6 +476,9 @@ public sealed partial class ExplosionSystem
             _toDamage.EnsureCapacity(_toDamage.Count + _containedEntities.Count);
             foreach (var contained in _containedEntities)
             {
+                if (WgSparedByCrew(contained)) // WOLFGATE(NpcCrew): an ally inside something that isn't spared, and what he carries
+                    continue;
+
                 var newDamage = GetDamage(contained, prototype, damage);
                 _toDamage.Add((contained, newDamage));
             }

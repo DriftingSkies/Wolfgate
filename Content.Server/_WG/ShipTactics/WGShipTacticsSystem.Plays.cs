@@ -156,6 +156,8 @@ public sealed partial class WGShipTacticsSystem
             pack.NextSwap = now + TimeSpan.FromSeconds(doctrine.SwapTime);
         }
 
+        // Counted under a held play too: whether ships run in still hangs on it.
+        Odds(pack, ships, leader, now);
         if (pack.Forced is { } forced)
         {
             pack.Fresh = false;
@@ -217,7 +219,6 @@ public sealed partial class WGShipTacticsSystem
         if (pack.Play == WGTacticPlay.Wheel)
             pack.Rethink = now;
 
-        Odds(pack, ships, leader, now);
         if (pack.Outgunned && Flyable(pack, WGTacticPlay.Kite, ships, wolves, lines))
         {
             if (pack.Play != WGTacticPlay.Kite)

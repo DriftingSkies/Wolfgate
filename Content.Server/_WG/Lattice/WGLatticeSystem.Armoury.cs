@@ -251,8 +251,7 @@ public sealed partial class WGLatticeSystem
             if (crewXform.GridUid is not { } grid || grid == target || crewXform.MapUid != xform.MapUid
                 || HasComp<WGLatticeAnchorStationComponent>(grid) || !_rallied.Add(grid)
                 || Vector2.Distance(from, _transform.GetWorldPosition(grid)) > armoury.RallyRange
-                || comp.Hostiles.ContainsKey(grid) || _foes.Contains(grid) || _crewAlerts.OwnSide(grid, target)
-                || _crewAlerts.IsFighting(grid, crew.Group, station))
+                || !Heeds(grid, crew.Group) || _crewAlerts.OwnSide(grid, target))
                 continue;
 
             calls.Add((grid, crew.Group));
@@ -260,7 +259,11 @@ public sealed partial class WGLatticeSystem
 
         // Reported after the walk: an alert changes the crews' components.
         foreach (var (grid, group) in calls)
-            _crewAlerts.ReportCall(grid, group, target);
+            _crewAlerts.ReportCall(grid, group, target, Heeds);
+
+        // The formation of a ship that answers hears of it too, and may be fighting the station itself.
+        bool Heeds(EntityUid grid, string group) => !comp.Hostiles.ContainsKey(grid) && !_foes.Contains(grid)
+                                                    && !_crewAlerts.IsFighting(grid, group, station);
     }
 
     #endregion

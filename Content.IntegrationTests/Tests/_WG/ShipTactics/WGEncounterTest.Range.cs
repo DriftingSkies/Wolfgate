@@ -130,6 +130,14 @@ public sealed partial class WGEncounterTest
             Assert.That(ships.Count(ship => tactics.QuarryOf(ship) == far), Is.EqualTo(1), "One ship goes.");
             Assert.That(ships.Where(ship => tactics.QuarryOf(ship) == null).Select(ship => tactics.FocusOf(ship)), Is.All.EqualTo(near), "The rest stay on theirs.");
             Assert.That(SEntMan.EntityQuery<WGPilotDutyComponent>().Count(duty => duty.FocusTarget == near), Is.EqualTo(2));
+
+            // The hunt runs out: the hunter is sent back to the pack's target, and the pack does not follow it to its quarry.
+            var now = Server.ResolveDependency<IGameTiming>().CurTime + TimeSpan.FromMinutes(3);
+            tactics.Plan(now);
+            Assert.That(ships.Any(ship => tactics.QuarryOf(ship) == far), Is.False);
+            Assert.That(SEntMan.EntityQuery<WGPilotDutyComponent>().Count(duty => duty.FocusTarget == near), Is.EqualTo(3));
+            tactics.Plan(now + TimeSpan.FromSeconds(1));
+            Assert.That(ships.Select(ship => tactics.FocusOf(ship)), Is.All.EqualTo(near));
             Server.System<WGEncounterSystem>().End(encounter);
             SEntMan.DeleteEntity(near);
             SEntMan.DeleteEntity(far);

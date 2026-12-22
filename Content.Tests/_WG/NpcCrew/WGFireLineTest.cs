@@ -72,6 +72,17 @@ public sealed class WGFireLineTest
         Assert.That(Endangers(friend, spread: 0.1f), Is.True);
     }
 
+    /// <summary>A friend drawing away is met further out than it is now, where the gun's spread is wider.</summary>
+    [Test]
+    public void TheSpreadIsMeasuredWhereTheRoundMeetsAMovingFriend()
+    {
+        var friend = new Vector2(100f, -60f);
+        var drift = new Vector2(50f, 8f);
+        Assert.That(Endangers(friend, target: 400f, speed: 100f, drift: drift), Is.False);
+        Assert.That(Endangers(friend, target: 400f, speed: 100f, spread: 0.1f, drift: drift), Is.True);
+        Assert.That(Endangers(friend, target: 400f, spread: 0.1f, drift: drift), Is.False, "A beam is through before it gets there.");
+    }
+
     [Test]
     public void TheAimLeadsAMovingTarget()
     {

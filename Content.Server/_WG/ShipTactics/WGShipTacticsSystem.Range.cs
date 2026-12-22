@@ -37,10 +37,10 @@ public sealed partial class WGShipTacticsSystem
     /// <summary>The vessel a ship has been sent after away from its pack's fight, if any.</summary>
     public EntityUid? QuarryOf(EntityUid grid) => _members.TryGetValue(grid, out var member) ? member.Quarry : null;
 
-    /// <summary>The ships of a pack that are in its own fight, or all of them when every one is out hunting.</summary>
+    /// <summary>The ships of a pack that are in its own fight, or all of them when every one is out hunting or on its way back.</summary>
     private List<Fighter> Main(List<Fighter> ships)
     {
-        var main = ships.Where(s => QuarryOf(s.Grid) == null).ToList();
+        var main = ships.Where(s => !_members.TryGetValue(s.Grid, out var member) || member.Quarry == null && member.Returning == null).ToList();
         return main.Count > 0 ? main : ships;
     }
 
@@ -79,7 +79,7 @@ public sealed partial class WGShipTacticsSystem
             if (member.Quarry is { } quarry)
             {
                 pack.Escaped[quarry] = now + HuntRest;
-                EndHunt(member, now);
+                EndHunt(pack, ship, member, now);
             }
             else if (now >= member.NextBreak)
                 BreakOff(pack, ship, member, gap, now);
@@ -99,7 +99,7 @@ public sealed partial class WGShipTacticsSystem
         member.NextBreak = member.Until + BreakRest;
         member.Clear = WGPackGeometry.Clear(_gunners.ShipReach(ship.Target), gap);
         _numob.Log(ship.Pilot, "ShipBreakOff", score: gap);
-        Say(pack, ship.Grid, "outranged", now, quiet: 60f);
+        Say(pack, ship.Grid, "outranged", now, quiet: 60f, foe: ship.Target);
     }
 
     /// <summary>
@@ -121,7 +121,7 @@ public sealed partial class WGShipTacticsSystem
             if (together || stuck || quarry == pack.Focus || now >= member.HuntUntil || Hurt(ship, member) || member.Hull < RunHull
                 || !_alerts.IsHostileShip(ship.Grid, ship.Crew.Group, quarry)
                 || (_transform.GetWorldPosition(ship.Grid) - middle).Length() > HuntLeash)
-                EndHunt(member, now);
+                EndHunt(pack, ship, member, now);
         }
 
         var away = ships.Count(s => _members[s.Grid].Quarry != null);
@@ -145,7 +145,7 @@ public sealed partial class WGShipTacticsSystem
         hunter.Quarry = foe;
         hunter.HuntUntil = now + HuntLength;
         _numob.Log(sent.Pilot, "ShipHunt", score: (at - middle).Length());
-        Say(pack, sent.Grid, "hunt", now, quiet: 30f);
+        Say(pack, sent.Grid, "hunt", now, quiet: 30f, foe: foe);
     }
 
     /// <summary>The nearest vessel firing on a pack from past the reach of the ship it hits that hasn't been seen to yet.</summary>
@@ -178,9 +178,11 @@ public sealed partial class WGShipTacticsSystem
     }
 
     /// <summary>Calls a hunter back to its pack's fight.</summary>
-    private static void EndHunt(Member member, TimeSpan now)
+    private static void EndHunt(Pack pack, Fighter ship, Member member, TimeSpan now)
     {
+        member.Returning = member.Quarry;
         member.Quarry = null;
+        ship.Duty.FocusTarget = pack.Focus;
         member.NextHunt = now + HuntRest;
         member.ClosingOn = null;
     }

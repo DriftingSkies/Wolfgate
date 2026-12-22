@@ -72,7 +72,8 @@ public sealed partial class WGReaverCampaignSystem
     private void SendRecalled(WGReaverCampaignPrototype campaign, EntityUid hub, EntityUid attacker, Vector2 at)
     {
         var centre = _transform.GetWorldPosition(hub);
-        if (Vector2.Distance(at, centre) < ShellingRange || State() is not { } state || state.InterceptCooldowns.ContainsKey(attacker))
+        if (Vector2.Distance(at, centre) < ShellingRange || State() is not { Finished: false } state
+            || state.InterceptCooldowns.ContainsKey(attacker))
             return;
 
         Entity<WGReaverPatrolComponent, WGEncounterComponent>? nearest = null;

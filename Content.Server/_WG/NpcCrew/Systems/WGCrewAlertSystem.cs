@@ -442,7 +442,8 @@ public sealed partial class WGCrewAlertSystem : EntitySystem
         ReportAttack(args.Grid, args.AttackerGrid, gunfire: true);
     }
 
-    private void ReportAttack(EntityUid grid, EntityUid attacker, string? group = null, bool gunfire = false, bool call = false)
+    private void ReportAttack(EntityUid grid, EntityUid attacker, string? group = null, bool gunfire = false,
+        Func<EntityUid, string, bool>? heeds = null)
     {
         if (grid == attacker || !HasComp<MapGridComponent>(grid) || !IsVessel(attacker)
             || Transform(grid).MapID != Transform(attacker).MapID)
@@ -468,7 +469,7 @@ public sealed partial class WGCrewAlertSystem : EntitySystem
         // Snapshot every recipient before captains change their flight orders in response.
         foreach (var recipient in recipients)
         {
-            if (!call || !OwnSide(recipient.Grid, attacker))
+            if (heeds == null || heeds(recipient.Grid, recipient.Group) && !OwnSide(recipient.Grid, attacker))
                 AlertShip(recipient.Grid, recipient.Group, attacker, gunfire: gunfire);
         }
     }
@@ -481,9 +482,13 @@ public sealed partial class WGCrewAlertSystem : EntitySystem
 
     /// <summary>
     /// Passes an outsider's call to arms against a vessel, such as a Lattice anchor's, to a crew and its formation.
-    /// No ship on the vessel's own side heeds it (<see cref="OwnSide"/>).
+    /// No ship on the vessel's own side heeds it (<see cref="OwnSide"/>), nor any crew the caller's own check,
+    /// <paramref name="heeds"/>, rules out: each ship of the formation is asked for itself.
     /// </summary>
-    public void ReportCall(EntityUid grid, string group, EntityUid target) => ReportAttack(grid, target, group, call: true);
+    public void ReportCall(EntityUid grid, string group, EntityUid target, Func<EntityUid, string, bool>? heeds = null)
+    {
+        ReportAttack(grid, target, group, heeds: heeds ?? ((_, _) => true));
+    }
 
     /// <summary>
     /// Reports a drydock breaking a ship up as an attack on it by the breaker's vessel, never excused as stray fire

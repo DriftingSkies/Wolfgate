@@ -50,6 +50,9 @@ public sealed partial class WGGunnerDutySystem
     /// <summary>The ships that fired the missiles in flight, kept from launch: the launcher may be gone before the missile lands.</summary>
     private readonly Dictionary<EntityUid, EntityUid> _launchers = new();
 
+    /// <summary>Whether each launcher was last an enemy to a crew: what its missiles still are once it is gone.</summary>
+    private readonly Dictionary<(EntityUid Grid, string Group, EntityUid Launcher), bool> _launcherSides = new();
+
     /// <summary>Per ship: its point defence guns, shared out among the missiles headed for it.</summary>
     private readonly Dictionary<EntityUid, (TimeSpan Next, List<(EntityUid Missile, List<EntityUid> Guns)> Groups)> _defences = new();
 
@@ -89,6 +92,13 @@ public sealed partial class WGGunnerDutySystem
                 _launchers.Remove(gone);
         }
 
+        if (_launcherSides.Count > 0)
+        {
+            var flying = _launchers.Values.ToHashSet();
+            foreach (var gone in _launcherSides.Keys.Where(key => !flying.Contains(key.Launcher) || TerminatingOrDeleted(key.Grid)).ToArray())
+                _launcherSides.Remove(gone);
+        }
+
         foreach (var gone in _defences.Keys.Where(ship => TerminatingOrDeleted(ship)).ToArray())
             _defences.Remove(gone);
     }
@@ -98,10 +108,22 @@ public sealed partial class WGGunnerDutySystem
         return entity is { } uid && !TerminatingOrDeleted(uid) ? Transform(uid).GridUid : null;
     }
 
-    /// <summary>Whether a missile fired by a ship is an enemy's to a crew: not its own, its side's, its formation's or a friend's.</summary>
+    /// <summary>
+    /// Whether a missile fired by a ship is an enemy's to a crew: not its own, its side's, its formation's or a friend's.
+    /// A launcher that is gone stays what the crew last took it for, and no enemy if they never knew it.
+    /// </summary>
     public bool EnemyMissile(EntityUid gunner, EntityUid grid, string group, EntityUid launcher)
     {
-        if (launcher == grid || TerminatingOrDeleted(launcher) || _spared.HoldsFireOn(grid, launcher))
+        var key = (grid, group, launcher);
+        if (TerminatingOrDeleted(launcher))
+            return _launcherSides.GetValueOrDefault(key);
+
+        return _launcherSides[key] = EnemyLauncher(gunner, grid, group, launcher);
+    }
+
+    private bool EnemyLauncher(EntityUid gunner, EntityUid grid, string group, EntityUid launcher)
+    {
+        if (launcher == grid || _spared.HoldsFireOn(grid, launcher))
             return false;
 
         // A ship of its own side that has turned on it is an enemy all the same.
@@ -122,15 +144,21 @@ public sealed partial class WGGunnerDutySystem
         var centre = Vector2.Transform(hull.LocalAABB.Center, _transform.GetWorldMatrix(grid));
         var radius = hull.LocalAABB.Size.Length() / 2f;
         var velocity = _physics.GetMapLinearVelocity(grid);
+        var sides = new Dictionary<EntityUid, bool>();
         foreach (var missile in _missiles)
         {
-            // One locked on another ship is that ship's to deal with.
-            if (missile.Map != map || missile.Owner == grid || missile.Lock is { } locked && locked != grid && !TerminatingOrDeleted(locked)
-                || TerminatingOrDeleted(missile.Missile))
+            if (missile.Map != map || missile.Owner == grid || TerminatingOrDeleted(missile.Missile))
                 continue;
 
-            if (WGMissileThreat.Impact(missile.At - centre, missile.Velocity - velocity, radius, missile.Lock == grid) is { } time
-                && EnemyMissile(gunner, grid, group, missile.Owner))
+            // Every launcher is judged, whatever its missile is headed for, while it is still there to be.
+            if (!sides.TryGetValue(missile.Owner, out var enemy))
+                sides[missile.Owner] = enemy = EnemyMissile(gunner, grid, group, missile.Owner);
+
+            // One locked on another ship is that ship's to deal with.
+            if (!enemy || missile.Lock is { } locked && locked != grid && !TerminatingOrDeleted(locked))
+                continue;
+
+            if (WGMissileThreat.Impact(missile.At - centre, missile.Velocity - velocity, radius, missile.Lock == grid) is { } time)
                 threats.Add((missile.Missile, time));
         }
 

@@ -909,7 +909,10 @@ server's timeout, which compared the seconds part of a reading's age instead of 
   - blasts that spare different ships stay apart
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.Processing.cs`](../../Explosion/EntitySystems/ExplosionSystem.Processing.cs)
   - whose allies the blast spares
-  - a crew's blast leaves an allied hull alone, floors and fires included
+  - a crew's blast leaves an allied hull's floor alone and starts no fire there
+  - a spared tile counts as blocked, so it keeps its floor and catches no fire
+  - no heat on an allied hull
+  - an ally inside something that isn't spared, and what he carries
   - a crew's blast spares its allies
   - the crewman whose round or mine it is, whose allies it spares
 - [`Content.Server/Medical/CrewMonitoring/CrewMonitoringServerSystem.cs`](../../Medical/CrewMonitoring/CrewMonitoringServerSystem.cs): the whole age, not its seconds part, which wrapped every minute and kept stale sensors (#626)

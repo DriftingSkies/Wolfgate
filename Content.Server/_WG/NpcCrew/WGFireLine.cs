@@ -43,17 +43,23 @@ public static class WGFireLine
 
         var direction = line / length;
         var end = aim + direction * Overshoot;
-        var along = Math.Clamp(Vector2.Dot(Vector2.Transform(hull.Center, world) - from, direction), 0f, length + Overshoot);
-        var lane = hull.Enlarged(Clearance + MathF.Tan(spread) * along);
+        var ahead = Vector2.Dot(Vector2.Transform(hull.Center, world) - from, direction);
+        var lane = Lane(ahead);
         var blast = hull.Enlarged(SplashRadius);
         // Seen from the friend, the round flies straight at its own speed less the friend's, so one line covers every
         // moment of the flight. Past the longest flight predicted, the friend is taken to stay where it had got to.
         var flight = Flight(length + Overshoot, speed);
         var seen = from + (direction * speed - drift) * flight;
         var landing = drift * Flight(length, speed);
+        // The gun's spread is as wide as where the round meets the friend, further out when the friend is drawing away.
+        var away = MathF.Max(Vector2.Dot(drift, direction), 0f);
+        var meeting = away < speed ? MathF.Min(MathF.Max(ahead, 0f) / (speed - away), flight) : flight;
+        var swept = Lane(ahead + away * meeting);
         return Crosses(from, end, local, lane)
-               || flight > 0f && (Crosses(from, seen, local, lane) || Crosses(seen, end - drift * flight, local, lane))
+               || flight > 0f && (Crosses(from, seen, local, swept) || Crosses(seen, end - drift * flight, local, swept))
                || blast.Contains(Vector2.Transform(aim, local)) || blast.Contains(Vector2.Transform(aim - landing, local));
+
+        Box2 Lane(float distance) => hull.Enlarged(Clearance + MathF.Tan(spread) * Math.Clamp(distance, 0f, length + Overshoot));
     }
 
     private static float Flight(float distance, float speed) => speed > 1f ? MathF.Min(distance / speed, MaxFlight) : 0f;

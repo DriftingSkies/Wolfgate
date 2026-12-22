@@ -4,7 +4,9 @@ using System.Numerics;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.ShipTactics;
+using Content.Server._WG.Numob;
 using Content.Server.Explosion.EntitySystems;
+using Content.Server.Storage.EntitySystems;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._Mono.Company;
@@ -249,5 +251,92 @@ public sealed partial class WGCrewTest
             alerts.ReportCall(deck, "call", stranger);
             Assert.That(alerts.GetHostileShips(deck, "call"), Is.EquivalentTo(new[] { stranger }));
         });
+    }
+
+    /// <summary>The caller's own check is put to every ship of the formation that hears the call, not only the one called.</summary>
+    [Test]
+    public async Task ACallToArmsPassesOverAPartnerTheCallerRulesOut()
+    {
+        var deck = await CreateDeck(new Vector2(500, 3700), 3, true);
+        var partner = await CreateDeck(new Vector2(600, 3700), 3, true);
+        var foe = await CreateDeck(new Vector2(700, 3700), 3, true);
+        await Server.WaitAssertion(() =>
+        {
+            ConvoyCrew(deck, "WGCrewPilot", "called", new Vector2(1.5f));
+            ConvoyCrew(partner, "WGCrewPilot", "partner", new Vector2(1.5f));
+            Server.System<WGCrewEscortSystem>().AddAlly(deck, partner);
+
+            var alerts = Server.System<WGCrewAlertSystem>();
+            alerts.ReportCall(deck, "called", foe, (grid, _) => grid != partner);
+            Assert.That(alerts.GetHostileShips(deck, "called"), Is.EquivalentTo(new[] { foe }));
+            Assert.That(alerts.GetHostileShips(partner, "partner"), Is.Empty, "It is fighting the caller, say.");
+            alerts.ReportCall(deck, "called", foe);
+            Assert.That(alerts.GetHostileShips(partner, "partner"), Is.EquivalentTo(new[] { foe }));
+        });
+    }
+
+    [TestPrototypes]
+    private const string BlastPrototypes = @"
+- type: entity
+  id: WGTestBlastBoarder
+  components:
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: ""-0.35,-0.35,0.35,0.35""
+        layer:
+        - MidImpassable
+  - type: Damageable
+    damageContainer: StructuralInorganic
+  - type: MobState
+";
+
+    /// <summary>
+    /// A crew's blast on its own ship hurts a boarder who attacked it but not the ship, and one that hits a stranger's
+    /// locker spares a crewmate shut inside.
+    /// </summary>
+    [Test]
+    public async Task ACrewsBlastJudgesEachOfThoseItReaches()
+    {
+        var deck = await CreateDeck(new Vector2(500, 3800), 5, true);
+        var stranger = await CreateDeck(new Vector2(600, 3800), 5, true);
+        EntityUid boarder = default, wall = default, locker = default, mate = default;
+        await Server.WaitAssertion(() =>
+        {
+            var crew = ConvoyCrew(deck, "WGCrewDeckhand", "blast", new Vector2(0.5f, 0.5f));
+            mate = ConvoyCrew(deck, "WGCrewDeckhand", "blast", new Vector2(0.5f, 1.5f));
+            boarder = SEntMan.SpawnAttachedTo("WGTestBlastBoarder", new EntityCoordinates(deck, new Vector2(2.5f, 2.5f)));
+            wall = SEntMan.SpawnAttachedTo("WallSolid", new EntityCoordinates(deck, new Vector2(3.5f, 2.5f)));
+            locker = SEntMan.SpawnAttachedTo("ClosetMaintenance", new EntityCoordinates(stranger, new Vector2(2.5f, 2.5f)));
+            Assert.That(Server.System<EntityStorageSystem>().Insert(mate, locker), Is.True);
+            Server.System<MobAggroSystem>().Grudge(crew, boarder, null);
+
+            foreach (var hull in new[] { deck, stranger })
+            {
+                var mine = SEntMan.SpawnAttachedTo(null, new EntityCoordinates(hull, new Vector2(2.5f, 2.5f)));
+                var firing = SEntMan.EnsureComponent<WGCrewShipFireComponent>(mine);
+                firing.Crew = crew;
+                firing.Launched = true;
+                Server.System<ExplosionSystem>().QueueExplosion(mine, "Default", 5f, 1f, 1f);
+                SEntMan.DeleteEntity(mine);
+            }
+        });
+        await RunTicks(10);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Pierced(boarder), Is.True, "Its own hull is no cover for a boarder.");
+            Assert.That(Pierced(wall), Is.False);
+            Assert.That(SEntMan.System<SharedMapSystem>().GetFilledTileCount((deck, SEntMan.GetComponent<MapGridComponent>(deck))), Is.EqualTo(25));
+            Assert.That(Pierced(locker), Is.True, "The locker is a stranger's.");
+            Assert.That(Pierced(mate), Is.False, "The man in it is not.");
+        });
+
+        // Piercing, as nothing but the blast deals it here.
+        bool Pierced(EntityUid uid) => !SEntMan.TryGetComponent(uid, out DamageableComponent? damage)
+                                       || damage.Damage.DamageDict.TryGetValue("Piercing", out var amount) && amount > 0;
     }
 }

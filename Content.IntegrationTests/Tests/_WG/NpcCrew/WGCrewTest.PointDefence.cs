@@ -85,6 +85,10 @@ public sealed partial class WGCrewTest
             // A ship of its own side that has turned on it is no friend any longer.
             Server.System<WGCrewAlertSystem>().ReportHijack(deck, "guns", friend);
             Assert.That(Server.System<WGGunnerDutySystem>().EnemyMissile(gunner, deck, "guns", friend), Is.True);
+            // A launcher destroyed with its missile still in flight stays the enemy it was; one the crew never knew is none.
+            SEntMan.DeleteEntity(enemy);
+            Assert.That(Server.System<WGGunnerDutySystem>().EnemyMissile(gunner, deck, "guns", enemy), Is.True);
+            Assert.That(Server.System<WGGunnerDutySystem>().EnemyMissile(gunner, deck, "guns", hostile), Is.False);
             foreach (var uid in new[] { friendly, own, elsewhere })
                 SEntMan.DeleteEntity(uid);
         });
