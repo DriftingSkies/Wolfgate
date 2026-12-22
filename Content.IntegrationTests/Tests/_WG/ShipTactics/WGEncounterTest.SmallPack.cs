@@ -123,7 +123,12 @@ public sealed partial class WGEncounterTest
             Assert.That(tactics.PlayOf(one), Is.EqualTo(flown));
             Shield(true);
             Step(1);
-            Assert.That(tactics.PlayOf(one), Is.Not.EqualTo(flown), "A play that costs it its shield is dropped for the other.");
+            var other = tactics.PlayOf(one);
+            Assert.That(other, Is.Not.EqualTo(flown), "A play that costs it its shield is dropped for the other.");
+            Shield(false);
+            tactics.ForcePlay(one, null);
+            Step(1);
+            Assert.That(tactics.PlayOf(one), Is.EqualTo(other), "Thinking again, it does not leave a sound play for the one that just failed.");
             Server.System<WGEncounterSystem>().End(encounter);
             SEntMan.DeleteEntity(prey);
         });

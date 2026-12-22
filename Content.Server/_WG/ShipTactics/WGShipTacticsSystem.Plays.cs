@@ -242,12 +242,13 @@ public sealed partial class WGShipTacticsSystem
         if (now < pack.Rethink && !resized && Flyable(pack, pack.Play, ships, wolves, lines))
             return;
 
-        // The play just flown is passed over while another is open, so a pack does not look stuck.
+        // A play given up as failing is left alone while another is open. Of the rest the one just flown is passed over,
+        // so a pack does not look stuck, but never for one that failed.
         var plays = doctrine.Plays.Keys.Where(play => Flyable(pack, play, ships, wolves, lines)).OrderBy(play => play).ToList();
-        if (plays.Count > 1 && now >= pack.Rethink && !resized)
-            plays.Remove(pack.Play);
         if (plays.Any(play => !Resting(play)))
             plays.RemoveAll(Resting);
+        if (plays.Count > 1 && now >= pack.Rethink && !resized)
+            plays.Remove(pack.Play);
 
         var pick = WGPackGeometry.Pick(plays.Select(play => doctrine.Plays[play]).ToList(), _random.NextFloat());
         var next = pick >= 0 ? plays[pick] : WGTacticPlay.Encircle;

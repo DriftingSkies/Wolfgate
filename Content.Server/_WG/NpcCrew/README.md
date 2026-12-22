@@ -626,6 +626,7 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 - [`Content.Server/_WG/NpcCrew/HTN/WGTakeConsoleOperator.cs`](HTN/WGTakeConsoleOperator.cs)
 - [`Content.Server/_WG/NpcCrew/HTN/WGTargetOnHomeGridCon.cs`](HTN/WGTargetOnHomeGridCon.cs)
 - [`Content.Server/_WG/NpcCrew/Systems/CarryingSystem.Crew.cs`](Systems/CarryingSystem.Crew.cs)
+- [`Content.Server/_WG/NpcCrew/Systems/ExplosionSystem.CrewBlast.cs`](Systems/ExplosionSystem.CrewBlast.cs)
 - [`Content.Server/_WG/NpcCrew/Systems/FireControlSystem.Crew.cs`](Systems/FireControlSystem.Crew.cs)
 - [`Content.Server/_WG/NpcCrew/Systems/IWGCrewConsoleDuty.cs`](Systems/IWGCrewConsoleDuty.cs)
 - [`Content.Server/_WG/NpcCrew/Systems/NuclearReactorSystem.NpcCrew.cs`](Systems/NuclearReactorSystem.NpcCrew.cs)
@@ -892,6 +893,14 @@ server's timeout, which compared the seconds part of a reading's age instead of 
   - carry the NPC controlling this burst; public so a gunner can lay part of the guns on a second target.
   - attribute crew bursts without changing the muzzle.
 - [`Content.Server/_Mono/SpaceArtillery/SpaceArtillerySystem.cs`](../../_Mono/SpaceArtillery/SpaceArtillerySystem.cs): notify crew of damaging impacts from other ships.
+- [`Content.Server/Explosion/EntitySystems/ExplosionSystem.cs`](../../Explosion/EntitySystems/ExplosionSystem.cs)
+  - whose allies the blast spares
+  - blasts that spare different ships stay apart
+- [`Content.Server/Explosion/EntitySystems/ExplosionSystem.Processing.cs`](../../Explosion/EntitySystems/ExplosionSystem.Processing.cs)
+  - whose allies the blast spares
+  - a crew's blast leaves an allied hull alone, floors and fires included
+  - a crew's blast spares its allies
+  - the crewman whose round or mine it is, whose allies it spares
 - [`Content.Server/Medical/CrewMonitoring/CrewMonitoringServerSystem.cs`](../../Medical/CrewMonitoring/CrewMonitoringServerSystem.cs): the whole age, not its seconds part, which wrapped every minute and kept stale sensors (#626)
 - [`Content.Server/Medical/SuitSensors/SuitSensorSystem.cs`](../../Medical/SuitSensors/SuitSensorSystem.cs): only bodies that still hold a player's mind show on the crew monitor (#626)
 - [`Content.Server/NPC/Systems/NPCSteeringSystem.cs`](../../NPC/Systems/NPCSteeringSystem.cs): a mob that cannot move but is where it was going has arrived

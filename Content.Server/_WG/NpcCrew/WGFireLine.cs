@@ -25,7 +25,7 @@ public static class WGFireLine
 
     /// <summary>
     /// Whether a round fired at a point endangers a friendly hull: the hull lies in the line of fire or within the
-    /// blast at its end, where it is now or where it will be as the round passes.
+    /// blast at its end, where it is now or where it will be at any moment of the round's flight.
     /// </summary>
     /// <param name="from">The muzzle, in the world.</param>
     /// <param name="aim">Where the gun is laid, in the world.</param>
@@ -46,10 +46,13 @@ public static class WGFireLine
         var along = Math.Clamp(Vector2.Dot(Vector2.Transform(hull.Center, world) - from, direction), 0f, length + Overshoot);
         var lane = hull.Enlarged(Clearance + MathF.Tan(spread) * along);
         var blast = hull.Enlarged(SplashRadius);
-        // The friend moving one way is the line moving the other.
-        var passing = drift * Flight(along, speed);
+        // Seen from the friend, the round flies straight at its own speed less the friend's, so one line covers every
+        // moment of the flight. Past the longest flight predicted, the friend is taken to stay where it had got to.
+        var flight = Flight(length + Overshoot, speed);
+        var seen = from + (direction * speed - drift) * flight;
         var landing = drift * Flight(length, speed);
-        return Crosses(from, end, local, lane) || Crosses(from - passing, end - passing, local, lane)
+        return Crosses(from, end, local, lane)
+               || flight > 0f && (Crosses(from, seen, local, lane) || Crosses(seen, end - drift * flight, local, lane))
                || blast.Contains(Vector2.Transform(aim, local)) || blast.Contains(Vector2.Transform(aim - landing, local));
     }
 

@@ -541,6 +541,7 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
             pack.Crippled = false;
             pack.Fresh = true;
             pack.Failed.Clear();
+            pack.Outgunned = false;
             pack.NextOdds = TimeSpan.Zero;
             pack.Heading = null;
             pack.Bait = null;

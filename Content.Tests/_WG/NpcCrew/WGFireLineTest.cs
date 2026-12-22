@@ -55,6 +55,15 @@ public sealed class WGFireLineTest
         Assert.That(Endangers(friend, drift: new Vector2(0f, 30f)), Is.False, "A beam is through before it gets there.");
     }
 
+    /// <summary>A friend closing on the gun as it crosses meets the round well before the round is abreast of where the friend was.</summary>
+    [Test]
+    public void AFriendIsSeenAtEveryMomentOfTheFlight()
+    {
+        var friend = new Vector2(100f, -60f);
+        Assert.That(Endangers(friend, speed: 50f, drift: new Vector2(-50f, 70f)), Is.True);
+        Assert.That(Endangers(friend, drift: new Vector2(-50f, 70f)), Is.False, "A beam is through before it gets there.");
+    }
+
     [Test]
     public void AWildGunNeedsAWiderLane()
     {

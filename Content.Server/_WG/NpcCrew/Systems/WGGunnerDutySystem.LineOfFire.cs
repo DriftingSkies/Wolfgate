@@ -108,7 +108,7 @@ public sealed partial class WGGunnerDutySystem
 
         // A ship berthed at this one can't get out of its guns' way.
         _alongside.Clear();
-        _shuttles.GetAllDockedShuttles(grid, _alongside);
+        _shuttles.GetAllDockedShuttlesIgnoringFTLLock(grid, _alongside);
         _splashGrids.Clear();
         _map.FindGridsIntersecting(at.MapId, Box2.FromTwoPoints(here.Position, at.Position).Enlarged(FriendSearch), ref _splashGrids,
             approx: true, includeMap: false);

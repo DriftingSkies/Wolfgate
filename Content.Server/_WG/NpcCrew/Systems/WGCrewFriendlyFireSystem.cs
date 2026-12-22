@@ -102,6 +102,18 @@ public sealed partial class WGCrewFriendlyFireSystem : EntitySystem
         inherited.Launched = true;
     }
 
+    /// <summary>The crewman whose round or mine this is, or null when no crew fired it.</summary>
+    public EntityUid? CrewOf(EntityUid? round)
+    {
+        return round is { } uid && TryComp<WGCrewShipFireComponent>(uid, out var firing) && firing.Launched ? firing.Crew : null;
+    }
+
+    /// <summary>Whether the blast of a crewman's round spares a hull, or something on or off one, as the round itself would.</summary>
+    public bool SparedByBlast(EntityUid crewman, EntityUid target)
+    {
+        return ProtectedCrew(crewman, target, shipWeapon: true);
+    }
+
     private void OnCollision(Entity<DamageableComponent> ent, ref PreventCollideEvent args)
     {
         if (ProtectedShot(args.OtherEntity, ent.Owner)
