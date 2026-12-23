@@ -21,6 +21,12 @@ public sealed record StudioMarking
 
     public CustomMarkingPlacement Placement { get; init; }
 
+    /// <summary>The facings placed elsewhere, as <see cref="CustomMarkingSides"/> has them.</summary>
+    public int Sides { get; init; }
+
+    /// <summary>Where it is drawn in a facing.</summary>
+    public CustomMarkingPlacement PlacementAt(int facing) => CustomMarkingSides.At(Placement, Sides, facing);
+
     /// <summary>The drawing, or null while it isn't here yet. Shared between states, so never drawn on.</summary>
     public CustomMarkingArt? Art { get; init; }
 
@@ -33,8 +39,8 @@ public sealed record StudioMarking
     /// <summary>Whether neither the library nor the character has it as it is here.</summary>
     public bool Unsaved => Hash == null
                            || (Entry is { } entry
-                               ? entry.Name != Name || entry.Placement != Placement || entry.Hash != Hash
-                               : Worn is not { } worn || worn.Placement != Placement);
+                               ? entry.Name != Name || entry.Placement != Placement || entry.Sides != Sides || entry.Hash != Hash
+                               : Worn is not { } worn || worn.Placement != Placement || worn.Sides != Sides);
 }
 
 /// <summary>
@@ -250,6 +256,14 @@ public sealed class StudioDocument
     {
         Push();
         _state = _state with { Markings = _state.Markings.Where(m => m.Key != key).ToList() };
+    }
+
+    /// <summary>Takes a marking away and gives another the drawing of both, as one step.</summary>
+    public void MergeMarking(int key, int onto, CustomMarkingArt art)
+    {
+        Push();
+        var merged = Changed(_state.Markings, onto, marking => marking with { Art = art, Hash = null });
+        _state = _state with { Markings = merged.Where(marking => marking.Key != key).ToList() };
     }
 
     /// <summary>Changes a marking, as a step of its own.</summary>

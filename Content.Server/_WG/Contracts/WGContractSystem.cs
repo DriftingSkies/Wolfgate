@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._NF.Bank;
+using Content.Server._WG.BankLedger;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Systems;
@@ -10,6 +11,7 @@ using Content.Server.Popups;
 using Content.Server.Station.Events;
 using Content.Server.Station.Systems;
 using Content.Shared._Mono.Company;
+using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Contracts;
 using Content.Shared.Chat;
 using Content.Shared.Database;
@@ -41,6 +43,7 @@ public sealed partial class WGContractSystem : EntitySystem
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private BankSystem _bank = default!;
+    [Dependency] private WGBankLedgerSystem _bankLedger = default!;
     [Dependency] private StationSystem _station = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedMapSystem _map = default!;
@@ -142,6 +145,7 @@ public sealed partial class WGContractSystem : EntitySystem
         _owed.Clear();
         _unmended.Clear();
         _history.Clear();
+        _repairOffers.Clear();
         _ledger.Clear();
         _streaks.Clear();
         _favours.Clear();
@@ -338,8 +342,12 @@ public sealed partial class WGContractSystem : EntitySystem
         if (DepositWaived(holder, contract))
             contract.Deposit = 0;
 
-        if (contract.Deposit > 0 && !_bank.TryBankWithdraw(mob, contract.Deposit))
-            return Loc.GetString("wg-contract-error-deposit", ("deposit", contract.Deposit));
+        if (contract.Deposit > 0)
+        {
+            using var ledgerReason = _bankLedger.Reason(WGBankLedgerKind.Contract, Title(contract));
+            if (!_bank.TryBankWithdraw(mob, contract.Deposit))
+                return Loc.GetString("wg-contract-error-deposit", ("deposit", contract.Deposit));
+        }
 
         var error = Begin(mob, holder, contract, board);
         if (error != null)
@@ -373,12 +381,14 @@ public sealed partial class WGContractSystem : EntitySystem
         // A start that rolls another world must not leave the offer pointing there when it fails.
         var offerGround = contract.PlanetGround;
         var offerWorld = contract.PlanetWorld;
+        // Read before it is live, when it would count as a job each crewmate already has.
+        var privateCrew = PrivateJob(contract) ? PrivateCrew(holder, PaidCrew(holder), _proto.Index(contract.Prototype)) : null;
         contract.Status = WGContractStatus.Active;
         contract.User = holder.User;
         contract.Character = holder.Character;
         contract.Company = CompOrNull<CompanyComponent>(mob)?.CompanyName.Id;
-        if (PrivateJob(contract))
-            contract.Signatures = new HashSet<WGContractHolder> { holder };
+        contract.Signatures = privateCrew?.ToHashSet();
+        contract.SignedCrew = privateCrew == null ? null : _crews.CrewIdOf(holder.User);
         contract.Accepted = now;
         contract.StartBoard = board;
         contract.Deadline = now + contract.Duration;
@@ -400,12 +410,16 @@ public sealed partial class WGContractSystem : EntitySystem
             _adminLog.Add(LogType.Action, LogImpact.Low,
                 $"{ToPrettyString(mob):player} could not start contract #{contract.Id} {contract.Prototype}: world {contract.PlanetWorld ?? "none"}, held site {contract.PreferredSite?.ToString() ?? "none"}");
             if (contract.Deposit > 0)
+            {
+                using var ledgerReason = _bankLedger.Reason(WGBankLedgerKind.Contract, Title(contract));
                 _bank.TryBankDeposit(mob, contract.Deposit);
+            }
 
             // A courier run can fail after spawning some of its packages.
             Cleanup(contract);
             contract.Status = WGContractStatus.Offered;
             contract.Signatures = null;
+            contract.SignedCrew = null;
             contract.User = null;
             contract.Character = string.Empty;
             contract.Company = null;
@@ -428,11 +442,15 @@ public sealed partial class WGContractSystem : EntitySystem
             return Loc.GetString("wg-contract-error-start");
         }
 
-        if (contract.Signatures != null)
-            RecordWantedSigner(contract, holder, mob);
         StartDepth(contract);
         if (contract.Signatures != null)
         {
+            TellPrivateCrew(contract, holder);
+            foreach (var member in contract.Signatures)
+            {
+                if (MobOf(member) is { } body)
+                    RecordWantedSigner(contract, member, body);
+            }
             if (Objective(contract) is WGContractRecovery or WGContractFence or WGContractSupply)
                 contract.DeadDrop = PickDeadDrop();
             PostResponse(contract);
@@ -470,8 +488,8 @@ public sealed partial class WGContractSystem : EntitySystem
         Tell(holder, Loc.GetString("wg-contract-accepted", ("title", Title(contract)), ("deadline", (int) contract.Duration.TotalMinutes)));
         if (ErrandStarted(contract) is { } errand)
             Tell(holder, errand);
-        else if (contract.Pickup is { } cargo && contract.Items.Any(item => !HasComp<WGContractParcelComponent>(item)))
-            Tell(holder, Loc.GetString("wg-contract-accepted-cargo", ("station", StationName(cargo))));
+        else if (CargoSpot(contract, mob) is { } spot)
+            Tell(holder, spot);
         _dirty = true;
         return null;
     }
@@ -560,7 +578,7 @@ public sealed partial class WGContractSystem : EntitySystem
 
             var cut = CompanyCut(member, earned);
             var pay = earned - cut + (final && member == holder ? contract.Deposit : 0);
-            var paid = Pay(member, pay);
+            var paid = Pay(member, pay, Title(contract));
             if (paid)
                 _companies.PayCut(SessionOf(member), cut, "contract");
             else if (cut > 0)
@@ -582,6 +600,8 @@ public sealed partial class WGContractSystem : EntitySystem
             SettleStanding(member, contract, proto, newcomers);
             Tell(member, Loc.GetString(paid ? "wg-contract-completed" : "wg-contract-completed-owed",
                 ("title", Title(contract)), ("pay", pay), ("crew", crew.Count), ("cut", cut)));
+            if (paid)
+                OfferRepairs(contract, member, earned - cut);
         }
 
         return (pool, shares, crew.Count);
@@ -609,7 +629,7 @@ public sealed partial class WGContractSystem : EntitySystem
         var holder = new WGContractHolder(user, contract.Character);
         End(contract, WGContractStatus.Void);
         if (contract.Deposit > 0)
-            Pay(holder, contract.Deposit);
+            Pay(holder, contract.Deposit, Title(contract));
 
         Tell(holder, Loc.GetString("wg-contract-void", ("title", Title(contract)), ("reason", Loc.GetString(reason)),
             ("deposit", contract.Deposit)));
@@ -658,14 +678,17 @@ public sealed partial class WGContractSystem : EntitySystem
             PostChapters(new WGContractHolder(reserved, character));
     }
 
-    /// <summary>Pays a holder into their bank, or owes it to them until they can be paid.</summary>
-    private bool Pay(WGContractHolder holder, int amount)
+    /// <summary>Pays a holder into their bank for the titled contract, or owes it to them until they can be paid.</summary>
+    private bool Pay(WGContractHolder holder, int amount, string title)
     {
         if (amount <= 0)
             return true;
 
-        if (MobOf(holder) is { } mob && _bank.TryBankDeposit(mob, amount))
-            return true;
+        using (_bankLedger.Reason(WGBankLedgerKind.Contract, title))
+        {
+            if (MobOf(holder) is { } mob && !PaidInCash(mob) && _bank.TryBankDeposit(mob, amount))
+                return true;
+        }
 
         _owed[holder] = _owed.GetValueOrDefault(holder) + amount;
         return false;
@@ -682,12 +705,28 @@ public sealed partial class WGContractSystem : EntitySystem
         return _players.TryGetSessionById(holder.User, out var session) ? session : null;
     }
 
-    /// <summary>Pays what a holder is owed, and hands over items they earned while away, if they can be paid now.</summary>
-    private void PayOwed(WGContractHolder holder)
+    /// <summary>
+    /// Pays what a holder is owed, and hands over items they earned while away, if they can be paid now. An Ironman is
+    /// paid in cash, only where there is cash to be had: <paramref name="cash"/>.
+    /// </summary>
+    private void PayOwed(WGContractHolder holder, bool cash = false)
     {
         GiveOwedItems(holder);
-        if (!_owed.TryGetValue(holder, out var owed) || MobOf(holder) is not { } mob || !_bank.TryBankDeposit(mob, owed))
+        if (!_owed.TryGetValue(holder, out var owed) || MobOf(holder) is not { } mob)
             return;
+
+        if (PaidInCash(mob))
+        {
+            if (cash && owed > 0)
+                PayCash(holder, mob, owed);
+            return;
+        }
+
+        using (_bankLedger.Reason(WGBankLedgerKind.Contract, Loc.GetString("wg-bank-ledger-note-contract-owed")))
+        {
+            if (!_bank.TryBankDeposit(mob, owed))
+                return;
+        }
 
         _owed.Remove(holder);
         Tell(holder, Loc.GetString("wg-contract-owed-paid", ("pay", owed)));
@@ -710,12 +749,6 @@ public sealed partial class WGContractSystem : EntitySystem
             if (contract.Status != WGContractStatus.Active)
                 continue;
 
-            if (contract.Signatures != null && !contract.RecruitmentClosed && !RecruitmentOpen(contract))
-            {
-                contract.RecruitmentClosed = true;
-                _dirty = true;
-            }
-
             if (contract.Signatures != null)
                 ObserveCrime(contract);
             CheckDepth(contract);
@@ -725,12 +758,18 @@ public sealed partial class WGContractSystem : EntitySystem
             if (contract.Status != WGContractStatus.Active)
                 continue;
 
+            UpdateSearch(contract);
             CheckObjective(contract);
             if (contract.StageDone)
                 NextStage(contract);
 
-            if (contract.Status == WGContractStatus.Active && now >= contract.Deadline)
-                Fail(contract, "wg-contract-reason-expired");
+            if (contract.Status != WGContractStatus.Active || now < contract.Deadline)
+                continue;
+
+            // A response runs out with the job it answers. That job fails first, which settles the response.
+            if (Objective(contract) is WGContractResponse && Opponent(contract) is { } source && now >= source.Deadline)
+                Fail(source, "wg-contract-reason-expired");
+            Fail(contract, "wg-contract-reason-expired");
         }
 
         UpdateDepartures(now);

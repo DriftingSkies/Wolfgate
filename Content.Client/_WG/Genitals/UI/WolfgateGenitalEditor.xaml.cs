@@ -133,6 +133,8 @@ public sealed partial class WolfgateGenitalEditor : BoxContainer
         IoCManager.InjectDependencies(this);
         InitializeNsfwHeadshot();
         UpdateNsfwHeadshot();
+        InitializeNsfwOptions();
+        UpdateNsfwOptions();
 
         _previewMode.Add(GenitalPreviewMode.AsWorn, Loc.GetString("wg-genitals-preview-worn"));
         _previewMode.Add(GenitalPreviewMode.UnderwearOnly, Loc.GetString("wg-genitals-preview-underwear"));
@@ -246,6 +248,8 @@ public sealed partial class WolfgateGenitalEditor : BoxContainer
         // An editor left open would write into the newly loaded character.
         CloseNsfwHeadshotWindow();
         UpdateNsfwHeadshot();
+        CloseBorgNsfwWindow();
+        UpdateNsfwOptions();
     }
 
     /// <summary>Hands typed text straight to the profile editor; it carries no organ rules, so no full refresh.</summary>
@@ -315,6 +319,7 @@ public sealed partial class WolfgateGenitalEditor : BoxContainer
         _cfg.UnsubValueChanged(WolfgateCVars.AnatomyEnabled, OnAnatomyEnabledChanged);
         ResetPreview();
         CloseNsfwHeadshotWindow();
+        CloseBorgNsfwWindow();
     }
 
     // Columns come from the width on offer, not the current width, so the grids can shrink as well as grow.
@@ -545,6 +550,8 @@ public sealed partial class WolfgateGenitalEditor : BoxContainer
             Loc.GetString("wg-genitals-visibility-normal-tooltip"));
         segmented.Add(GenitalVisibility.AlwaysHidden, Loc.GetString("wg-genitals-visibility-hidden"),
             Loc.GetString("wg-genitals-visibility-hidden-tooltip"));
+        segmented.Add(GenitalVisibility.ShowUnderClothing, Loc.GetString("wg-genitals-visibility-under"),
+            Loc.GetString("wg-genitals-visibility-under-tooltip"));
         segmented.Add(GenitalVisibility.ShowThroughClothing, Loc.GetString("wg-genitals-visibility-through"),
             Loc.GetString("wg-genitals-visibility-through-tooltip"));
         row.AddChild(segmented);

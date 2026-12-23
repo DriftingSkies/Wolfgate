@@ -122,6 +122,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - random container fills count at their expected value, not this load's roll
   - drop the scratch map and unseed the pooled server
   - appraisal that counts random container fills at their expected value
+- [`Content.IntegrationTests/Tests/Gravity/WeightlessStatusTests.cs`](../../Content.IntegrationTests/Tests/Gravity/WeightlessStatusTests.cs)
+  - moon boots test
+  - moon boots change the cached weightlessness as they are toggled and taken off
 - [`Content.IntegrationTests/Tests/Hands/HandTests.cs`](../../Content.IntegrationTests/Tests/Hands/HandTests.cs)
   - unused, the actor is spawned instead of read from the session
   - spawn the actor instead of using the session's entity
@@ -212,6 +215,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - a zero vector here normalises to NaN, which the impulse writes into the mob's position
 - [`Content.Server/Atmos/EntitySystems/HeatExchangerSystem.cs`](../../Content.Server/Atmos/EntitySystems/HeatExchangerSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/Atmos/Piping/Trinary/EntitySystems/GasFilterSystem.cs`](../../Content.Server/Atmos/Piping/Trinary/EntitySystems/GasFilterSystem.cs): preset filters set filteredGas, which the multigas filter never reads, so they filtered nothing
+- [`Content.Server/Atmos/Piping/Unary/EntitySystems/GasVentScrubberSystem.cs`](../../Content.Server/Atmos/Piping/Unary/EntitySystems/GasVentScrubberSystem.cs): an upgraded portable scrubber holds more than a pipe scrubber's limit
 - [`Content.Server/Body/Components/ThermalRegulatorComponent.cs`](../../Content.Server/Body/Components/ThermalRegulatorComponent.cs): dropped a removed species from the credit
 - [`Content.Server/Body/Systems/RespiratorSystem.cs`](../../Content.Server/Body/Systems/RespiratorSystem.cs): entities without a respirator cannot metabolize inhaled gases; absence is valid.
 - [`Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs`](../../Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs)
@@ -379,6 +383,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs`](../../Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs)
   - apply configured flat damage after melee modifiers
   - don't launch the locker or crate the user is inside
+- [`Content.Shared/_Mono/Claws/SharedClawsSystem.cs`](../../Content.Shared/_Mono/Claws/SharedClawsSystem.cs): AddMarkup left no line break, so the next examine line ran into it
 - [`Content.Shared/_Mono/Detection/DetectionSystem.cs`](../../Content.Shared/_Mono/Detection/DetectionSystem.cs): a NaN or infinite heat made a grid undetectable, so radar dropped its hull
 - [`Content.Shared/_Mono/Economy/SharedCreditReceiverSystem.cs`](../../Content.Shared/_Mono/Economy/SharedCreditReceiverSystem.cs): _log was never assigned, so every log line in TryCashPayment threw a NullReferenceException
 - [`Content.Shared/_Mono/ShipGuns/ShipGunClassComponent.cs`](../../Content.Shared/_Mono/ShipGuns/ShipGunClassComponent.cs): restore the licence header removed by Kill Spdx
@@ -396,6 +401,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Shared/_Mono/Traits/Physical/TenacityComponent.cs`](../../Content.Shared/_Mono/Traits/Physical/TenacityComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs`](../../Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_NF/CCVar/NFCCVars.cs`](../../Content.Shared/_NF/CCVar/NFCCVars.cs): the URL is a secret, so the panel and cvar listings hide it
+- [`Content.Shared/_NF/Clothing/EntitySystems/NFMoonBootsSystem.cs`](../../Content.Shared/_NF/Clothing/EntitySystems/NFMoonBootsSystem.cs)
+  - weightlessness is cached and only changes when refreshed
+  - the boots only took effect once something else refreshed it, such as changing grids
 - [`Content.Shared/_NF/Medical/SharedMedicalGuideDataSystem.cs`](../../Content.Shared/_NF/Medical/SharedMedicalGuideDataSystem.cs)
   - the assembler's recipes
   - the medical assembler is a lathe now, so a source can be a lathe recipe
@@ -408,6 +416,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Shared/_RMC14/Weapons/Ranged/Prediction/PredictedProjectileHitEvent.cs`](../../Content.Shared/_RMC14/Weapons/Ranged/Prediction/PredictedProjectileHitEvent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_RMC14/Weapons/Ranged/Prediction/PredictedProjectileServerComponent.cs`](../../Content.Shared/_RMC14/Weapons/Ranged/Prediction/PredictedProjectileServerComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_RMC14/Weapons/Ranged/Prediction/SharedGunPredictionSystem.cs`](../../Content.Shared/_RMC14/Weapons/Ranged/Prediction/SharedGunPredictionSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Shared/Atmos/EntitySystems/SharedGasTankSystem.cs`](../../Content.Shared/Atmos/EntitySystems/SharedGasTankSystem.cs): magboots that hold gas raise this event for their magnets too
 - [`Content.Shared/Blocking/BlockingSystem.User.cs`](../../Content.Shared/Blocking/BlockingSystem.User.cs)
   - throttles the shield refusal popup
   - only a gun the user carries is refused, not an innate ability or a mounted weapon
@@ -423,6 +432,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - restore displaced clothing only while the wearer and item are live
   - only return a clothing piece to its suit while both are live
   - another suit's piece goes back to its suit, and what it covered is kept under this one
+- [`Content.Shared/Clothing/EntitySystems/ToggleClothingSystem.cs`](../../Content.Shared/Clothing/EntitySystems/ToggleClothingSystem.cs): an item that also holds gas or a light raises this event for those actions too
 - [`Content.Shared/Clothing/MagbootsSystem.cs`](../../Content.Shared/Clothing/MagbootsSystem.cs)
   - worn check for magboots
   - only worn magboots apply, so boots toggled in hand leave no alert behind
@@ -441,7 +451,10 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Shared/Doors/Systems/SharedDoorSystem.cs`](../../Content.Shared/Doors/Systems/SharedDoorSystem.cs)
   - wait for the emag to finish, or the door opens and bolts after it was demagged
   - a door already shut or welded stays as it is
+  - a door sent back open while it shut kept the flag and stayed solid once open
+  - a door sent back shut while it opened kept the flag and could be walked through once shut
   - a door closed again is no longer broken open, so a later demag leaves its bolts alone
+  - one sent back shut before it had opened is still solid here
 - [`Content.Shared/Emag/Systems/EmagSystem.cs`](../../Content.Shared/Emag/Systems/EmagSystem.cs)
   - for DoorComponent below
   - a door can be emagged again, but the demag needs the mark to undo it
@@ -456,6 +469,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - brass floors go on ordinary plating as well as brass plating
   - Monolith#4804 made this true, which draws weather inside ships and buildings
 - [`Content.Shared/NightVision/SharedNightVisionSystem.cs`](../../Content.Shared/NightVision/SharedNightVisionSystem.cs): clear the wearer's overlay when a removal takes the component away
+- [`Content.Shared/Nutrition/EntitySystems/HungerSystem.cs`](../../Content.Shared/Nutrition/EntitySystems/HungerSystem.cs): the client got only the time, so it kept an old hunger and predicted its own speed from it
 - [`Content.Shared/Pinpointer/SharedNavMapSystem.cs`](../../Content.Shared/Pinpointer/SharedNavMapSystem.cs): compare region seeds by content; the reference compare dirtied every nav map each second
 - [`Content.Shared/Polymorph/Systems/SharedChameleonProjectorSystem.cs`](../../Content.Shared/Polymorph/Systems/SharedChameleonProjectorSystem.cs)
   - unanchoring left the mob a Dynamic body
@@ -573,6 +587,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Maps/Dungeon/mineshaft.yml`](../../Resources/Maps/Dungeon/mineshaft.yml): Removed every chasm.
 - [`Resources/migration.yml`](../../Resources/migration.yml): Monolith#4816 renamed the WL-01 suit and helmet without a migration
 - [`Resources/Prototypes/_DV/Catalog/Jukebox/Standard.yml`](../../Resources/Prototypes/_DV/Catalog/Jukebox/Standard.yml): licence does not cover this fork, track removed
+- [`Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml`](../../Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml): ears draw on the ear layer, matching their marking category
 - [`Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Projectiles/muzzleflashes.yml`](../../Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Projectiles/muzzleflashes.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml`](../../Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml)
   - neck2 shared its strip cell with helmetattachment and could not be stripped
@@ -717,9 +732,14 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - and removes them
 - [`Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml`](../../Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml): Caelestinus Expansion I (#675) reverted
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml`](../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml): radiation suits buyable from the EngiVend
+- [`Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml): a security HUD for the medsec HUD recipe; the list replaces the parent's tags
 - [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml): ID cards, vehicle keys and radio encryption keys go in wallets (#454)
+- [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml`](../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml)
+  - was 1; one saboteur kept a whole squad under EMP
+  - was 6; one saboteur kept a whole squad under EMP
 - [`Resources/Prototypes/_NF/Entities/Objects/Consumable/Food/meals.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Consumable/Food/meals.yml): OwO accent removed
 - [`Resources/Prototypes/_NF/Entities/Objects/Devices/door_remote.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Devices/door_remote.yml): Halcyon doors read the Tsfmc tag since the access refactor, which Security no longer holds
+- [`Resources/Prototypes/_NF/Entities/Objects/Fun/toys.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Fun/toys.yml): comes with caps, like its parent
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml): one map key in both hands crashed Resomi clients; SolutionContainerVisuals adds the fill
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/security.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Specific/security.yml): the UN fleet's credit; the faction rewrite never calls the TSF the Federation
 - [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/misc.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/misc.yml): a flare that lands inside a wall still lights the room
@@ -745,6 +765,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_NF/Roles/Jobs/Civilian/mercenary.yml`](../../Resources/Prototypes/_NF/Roles/Jobs/Civilian/mercenary.yml): round-setup scenarios offer Mercenary, so its loadout must be settable (Mono had it unselectable)
 - [`Resources/Prototypes/_NF/Roles/Jobs/Medical/doc.yml`](../../Resources/Prototypes/_NF/Roles/Jobs/Medical/doc.yml)
   - the Medical department has no roles since Monolith#4807, so count medic time instead
+  - 65 hours of any play let in a director who had never been a medic
   - the Director of Care boards ships to rescue people like the responders
 - [`Resources/Prototypes/_NF/Smuggling/report_message_sets.yml`](../../Resources/Prototypes/_NF/Smuggling/report_message_sets.yml)
   - PDV pack, TSF pod report 2 min later
@@ -757,6 +778,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/Atmospherics/gases.yml`](../../Resources/Prototypes/Atmospherics/gases.yml): a tritium is worth the same as frezon or as nitrium, 10 -> 5 (Mono 1\<10)
 - [`Resources/Prototypes/Catalog/Cargo/cargo_atmospherics.yml`](../../Resources/Prototypes/Catalog/Cargo/cargo_atmospherics.yml): bought plasma costs what it is worth as tritium feedstock, 7000 -> 45000 (Mono - Gas sell prices)
 - [`Resources/Prototypes/Catalog/Fills/Crates/engines.yml`](../../Resources/Prototypes/Catalog/Fills/Crates/engines.yml): the IRE rebrand missed this crate
+- [`Resources/Prototypes/Catalog/uplink_catalog.yml`](../../Resources/Prototypes/Catalog/uplink_catalog.yml): the fake cap gun is no longer sold, it fires caps like the plain one
 - [`Resources/Prototypes/Catalog/VendingMachines/Inventories/clothesmate.yml`](../../Resources/Prototypes/Catalog/VendingMachines/Inventories/clothesmate.yml)
   - Add whistle to mercfab and vend
   - Adds colorable station rep cap for vagrants
@@ -785,10 +807,15 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/Entities/Objects/Devices/chameleon_projector.yml`](../../Resources/Prototypes/Entities/Objects/Devices/chameleon_projector.yml): a spent medipen's disguise draws nothing, so its user turns invisible
 - [`Resources/Prototypes/Entities/Objects/Devices/door_remote.yml`](../../Resources/Prototypes/Entities/Objects/Devices/door_remote.yml): the Overseer's remote opens the Caelestinus command doors it is issued for
 - [`Resources/Prototypes/Entities/Objects/Devices/pda.yml`](../../Resources/Prototypes/Entities/Objects/Devices/pda.yml): E and Z open the PDA instead of searching for a player to control it
+- [`Resources/Prototypes/Entities/Objects/Fun/toys.yml`](../../Resources/Prototypes/Entities/Objects/Fun/toys.yml): takes and holds caps only, like the plain cap gun
 - [`Resources/Prototypes/Entities/Objects/Materials/materials.yml`](../../Resources/Prototypes/Entities/Objects/Materials/materials.yml): construction boxes and bags take diamonds like every other refined material
 - [`Resources/Prototypes/Entities/Objects/Misc/identification_cards.yml`](../../Resources/Prototypes/Entities/Objects/Misc/identification_cards.yml)
   - using the card in hand opens its menu instead of putting it in a pocket, as PDAs do
   - the universal card opens the Underground Black Market too
+- [`Resources/Prototypes/Entities/Objects/Misc/kudzu.yml`](../../Resources/Prototypes/Entities/Objects/Misc/kudzu.yml)
+  - was 0.3; three people couldn't keep up with it
+  - was 0.4; three people couldn't keep up with it
+  - was 0.3; still slower than ordinary kudzu
 - [`Resources/Prototypes/Entities/Objects/Misc/paper.yml`](../../Resources/Prototypes/Entities/Objects/Misc/paper.yml): leave the use for the paper's own window to open
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml`](../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml)
   - parented to BaseWeaponTurret instead of BaseWeaponBallisticTurret so it has one ammo provider.
@@ -834,11 +861,16 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md`](../../Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md)
   - wording
   - typo
-- [`Resources/ServerInfo/Rules.txt`](../../Resources/ServerInfo/Rules.txt): Monolith renamed to Wolfgate in the intro and section headings (#19); the file is unused (server.rules_file is MonolithRuleset).
+- [`Resources/ServerInfo/Rules.txt`](../../Resources/ServerInfo/Rules.txt): Monolith renamed to Wolfgate in the intro and section headings (#19), erotic roleplay rule removed; the file is unused (server.rules_file is MonolithRuleset).
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/autumn.yml`](../../Resources/SharedMaps/_Mono/Shuttles/Civilian/autumn.yml): Mapped directional fans on the two outer side airlocks, which vented the bridge to space.
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/caracara.yml`](../../Resources/SharedMaps/_Mono/Shuttles/Civilian/caracara.yml)
   - PDV pack, top-left thruster was mapped disabled.
   - Its air mixer ran at the 50/50 default; set to 21% oxygen, 79% nitrogen.
+- [`Resources/SharedMaps/_Mono/Shuttles/CivilianMed/medicus.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CivilianMed/medicus.yml): A painted floor marking no longer washes off with a mop.
+- [`Resources/SharedMaps/_Mono/Shuttles/CivilianMed/triage.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CivilianMed/triage.yml): Mapped a wall fire extinguisher, as the ship had none.
+- [`Resources/SharedMaps/_Mono/Shuttles/CivilianMil/femur.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CivilianMil/femur.yml): Painted floor markings no longer wash off with a mop.
+- [`Resources/SharedMaps/_Mono/Shuttles/CivilianMil/talon.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CivilianMil/talon.yml): Mapped a wall fire extinguisher, as the ship had none.
+- [`Resources/SharedMaps/_Mono/Shuttles/CSec/hornet.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CSec/hornet.yml): Mapped a small shield generator and the large APC that feeds it.
 - [`Resources/SharedMaps/_Mono/Shuttles/MMC/senkusha.yml`](../../Resources/SharedMaps/_Mono/Shuttles/MMC/senkusha.yml): fixing the shield, shuffling some machines around and adding fire extinguishers and a defib
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/bazalt.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/bazalt.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/europa.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/europa.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
@@ -855,6 +887,8 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/osa.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/osa.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/scorpion.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/scorpion.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/tethys.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/tethys.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
+- [`Resources/SharedMaps/_Mono/Shuttles/USSP/strayk.yml`](../../Resources/SharedMaps/_Mono/Shuttles/USSP/strayk.yml): Mapped a wall fire extinguisher, as the ship had none.
+- [`Resources/SharedMaps/_Mono/Shuttles/USSP/tayfun.yml`](../../Resources/SharedMaps/_Mono/Shuttles/USSP/tayfun.yml): Mapped a wall fire extinguisher, as the ship had none.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/talonuran.yml`](../../Resources/SharedMaps/_Mono/Shuttles/VG/talonuran.yml): Swapped out the talonuran's EMP for an EMP burst cannon.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/wolfsnake.yml`](../../Resources/SharedMaps/_Mono/Shuttles/VG/wolfsnake.yml): The plasma windoor by the shield generator faced the corridor; turned to shut the generator in.
 - [`Resources/Textures/_FarHorizons/Structures/Power/Generation/FissionGenerator/nuclear_reactor.rsi/`](../../Resources/Textures/_FarHorizons/Structures/Power/Generation/FissionGenerator/nuclear_reactor.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.

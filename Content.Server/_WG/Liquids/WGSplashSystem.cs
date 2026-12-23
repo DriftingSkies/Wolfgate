@@ -5,7 +5,6 @@ using Content.Server.Fluids.EntitySystems;
 using Content.Server.Nutrition.EntitySystems;
 using Content.Server._WG.Wolfmed.Medical;
 using Content.Shared.Interaction.Events;
-using Content.Shared._ES.TileFires;
 using Content.Shared.Nutrition.Components;
 using Content.Shared._WG.Liquids;
 using Content.Shared.Atmos;
@@ -379,12 +378,15 @@ public sealed partial class WGSplashSystem : EntitySystem
         return null;
     }
 
-    /// <summary>Tile fires have only a sensor fixture. Keep unrelated triggers out of the dose split.</summary>
+    /// <summary>
+    /// Tile fires have only a sensor fixture. Keep unrelated triggers out of the dose split. Embers have lost their
+    /// tile fire component but still burn.
+    /// </summary>
     private void FindTileFires(Entity<MapGridComponent> grid, Burst burst, Vector2i cell)
     {
         foreach (var anchored in _map.GetAnchoredEntities(grid.Owner, grid.Comp, cell))
         {
-            if (HasComp<ESTileFireComponent>(anchored))
+            if (TryComp<FlammableComponent>(anchored, out var fire) && fire.OnFire)
                 burst.Nearby.Add(anchored);
         }
     }
@@ -453,10 +455,19 @@ public sealed partial class WGSplashSystem : EntitySystem
             var dose = FixedPoint2.FromCents((int) ((long) budget * weight / (4 * burst.Rays)));
             if (dose <= 0)
                 continue;
-            if (Blocker(grid, cell) is not { } uid || uid == burst.Direct)
+            if (Blocker(grid, cell) is not { } uid)
                 continue;
+            if (uid == burst.Direct)
+            {
+                // It took its share of the liquid when it was struck, which didn't wash it.
+                WashWall(grid, cell, liquid.Clone().SplitSolution(dose).Contents.ToArray());
+                continue;
+            }
             var side = start - ((Vector2) cell + new Vector2(0.5f));
-            Contact(user, uid, liquid.SplitSolution(dose), burst.Projected ? source : null);
+            var hit = liquid.SplitSolution(dose);
+            var wash = hit.Contents.ToArray();
+            Contact(user, uid, hit, burst.Projected ? source : null);
+            WashWall(grid, cell, wash);
             if (!TerminatingOrDeleted(uid) && side.LengthSquared() > 0.001f)
                 _coats.Face(uid, side.Normalized());
         }

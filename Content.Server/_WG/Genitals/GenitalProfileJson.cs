@@ -41,7 +41,8 @@ public static class GenitalProfileJson
                     Color = ToHex(penis.Color),
                     SheathMatchSkin = penis.SheathMatchSkin,
                     SheathColor = ToHex(penis.SheathColor),
-                    Visibility = penis.Visibility.ToString(),
+                    Visibility = Stored(penis.Visibility),
+                    UnderClothing = IsUnder(penis.Visibility),
                 }
                 : null,
             Testicles = profile.Testicles is { } testicles
@@ -51,7 +52,8 @@ public static class GenitalProfileJson
                     Size = testicles.Size,
                     MatchSkin = testicles.MatchSkin,
                     Color = ToHex(testicles.Color),
-                    Visibility = testicles.Visibility.ToString(),
+                    Visibility = Stored(testicles.Visibility),
+                    UnderClothing = IsUnder(testicles.Visibility),
                 }
                 : null,
             Vagina = profile.Vagina is { } vagina
@@ -60,7 +62,8 @@ public static class GenitalProfileJson
                     Shape = vagina.Shape.Id,
                     MatchSkin = vagina.MatchSkin,
                     Color = ToHex(vagina.Color),
-                    Visibility = vagina.Visibility.ToString(),
+                    Visibility = Stored(vagina.Visibility),
+                    UnderClothing = IsUnder(vagina.Visibility),
                 }
                 : null,
             Womb = profile.Womb,
@@ -72,11 +75,13 @@ public static class GenitalProfileJson
                     Lactation = breasts.Lactation,
                     MatchSkin = breasts.MatchSkin,
                     Color = ToHex(breasts.Color),
-                    Visibility = breasts.Visibility.ToString(),
+                    Visibility = Stored(breasts.Visibility),
+                    UnderClothing = IsUnder(breasts.Visibility),
                 }
                 : null,
             Nsfw = string.IsNullOrEmpty(profile.NsfwText) ? null : profile.NsfwText,
             Headshot = string.IsNullOrEmpty(profile.NsfwHeadshotUrl) ? null : profile.NsfwHeadshotUrl,
+            BorgNsfw = string.IsNullOrEmpty(profile.BorgNsfwText) ? null : profile.BorgNsfwText,
             Legacy = profile.LegacyMarkings,
         };
 
@@ -167,6 +172,15 @@ public static class GenitalProfileJson
                 failures.Add("headshot");
         }
 
+        var borgNsfw = string.Empty;
+        if (root.TryGetProperty("borgNsfw", out var borgElement) && borgElement.ValueKind != JsonValueKind.Null)
+        {
+            if (borgElement.ValueKind == JsonValueKind.String)
+                borgNsfw = borgElement.GetString() ?? string.Empty;
+            else
+                failures.Add("borgNsfw");
+        }
+
         List<string>? legacy = null;
         if (root.TryGetProperty("legacy", out var legacyElement) && legacyElement.ValueKind != JsonValueKind.Null)
         {
@@ -189,7 +203,8 @@ public static class GenitalProfileJson
             .WithWomb(womb)
             .WithBreasts(breasts)
             .WithNsfwText(nsfw)
-            .WithNsfwHeadshotUrl(headshot);
+            .WithNsfwHeadshotUrl(headshot)
+            .WithBorgNsfwText(borgNsfw);
 
         if (legacy != null && version != 0)
             profile = profile.AsMigrated(legacy);
@@ -238,7 +253,7 @@ public static class GenitalProfileJson
     {
         if (string.IsNullOrEmpty(dto.Shape)
             || !TryParseEnum(dto.Sheath, SheathType.None, out var sheath)
-            || !TryParseEnum(dto.Visibility, GenitalVisibility.Normal, out var visibility)
+            || !TryParseVisibility(dto.Visibility, dto.UnderClothing, out var visibility)
             || !TryParseColor(dto.Color, out var color)
             || !TryParseColor(dto.SheathColor, out var sheathColor))
         {
@@ -252,7 +267,7 @@ public static class GenitalProfileJson
     private static TesticlesProfile? ToTesticles(TesticlesDto dto)
     {
         if (!TryParseEnum(dto.Type, TesticleType.External, out var type)
-            || !TryParseEnum(dto.Visibility, GenitalVisibility.Normal, out var visibility)
+            || !TryParseVisibility(dto.Visibility, dto.UnderClothing, out var visibility)
             || !TryParseColor(dto.Color, out var color))
         {
             return null;
@@ -264,7 +279,7 @@ public static class GenitalProfileJson
     private static VaginaProfile? ToVagina(VaginaDto dto)
     {
         if (string.IsNullOrEmpty(dto.Shape)
-            || !TryParseEnum(dto.Visibility, GenitalVisibility.Normal, out var visibility)
+            || !TryParseVisibility(dto.Visibility, dto.UnderClothing, out var visibility)
             || !TryParseColor(dto.Color, out var color))
         {
             return null;
@@ -276,7 +291,7 @@ public static class GenitalProfileJson
     private static BreastsProfile? ToBreasts(BreastsDto dto)
     {
         if (string.IsNullOrEmpty(dto.Shape)
-            || !TryParseEnum(dto.Visibility, GenitalVisibility.Normal, out var visibility)
+            || !TryParseVisibility(dto.Visibility, dto.UnderClothing, out var visibility)
             || !TryParseColor(dto.Color, out var color))
         {
             return null;
@@ -296,7 +311,34 @@ public static class GenitalProfileJson
     {
         return profile.IsEmpty && profile.RevealMode == GenitalRevealMode.UndergarmentRemoval
                && string.IsNullOrEmpty(profile.NsfwText)
-               && string.IsNullOrEmpty(profile.NsfwHeadshotUrl);
+               && string.IsNullOrEmpty(profile.NsfwHeadshotUrl)
+               && string.IsNullOrEmpty(profile.BorgNsfwText);
+    }
+
+    /// <summary>
+    /// The name a visibility is stored under. A build that doesn't know the setting drops an organ whose name it can't
+    /// read, so showing under clothing is stored as Normal with a mark beside it that such a build skips.
+    /// </summary>
+    private static string Stored(GenitalVisibility visibility)
+    {
+        return (visibility == GenitalVisibility.ShowUnderClothing ? GenitalVisibility.Normal : visibility).ToString();
+    }
+
+    /// <summary>The mark beside a visibility; null, which isn't written, for every other setting.</summary>
+    private static bool? IsUnder(GenitalVisibility visibility)
+    {
+        return visibility == GenitalVisibility.ShowUnderClothing ? true : null;
+    }
+
+    private static bool TryParseVisibility(string? name, bool? under, out GenitalVisibility visibility)
+    {
+        if (!TryParseEnum(name, GenitalVisibility.Normal, out visibility))
+            return false;
+
+        if (under == true && visibility == GenitalVisibility.Normal)
+            visibility = GenitalVisibility.ShowUnderClothing;
+
+        return true;
     }
 
     /// <summary>A defined enum name; null gives the fallback. Unknown names and numbers fail.</summary>
@@ -356,6 +398,7 @@ public static class GenitalProfileJson
         [JsonPropertyName("breasts")] public BreastsDto? Breasts { get; init; }
         [JsonPropertyName("nsfw")] public string? Nsfw { get; init; }
         [JsonPropertyName("headshot")] public string? Headshot { get; init; }
+        [JsonPropertyName("borgNsfw")] public string? BorgNsfw { get; init; }
         [JsonPropertyName("legacy")] public List<string>? Legacy { get; init; }
     }
 
@@ -369,6 +412,7 @@ public static class GenitalProfileJson
         [JsonPropertyName("sheathMatchSkin")] public bool? SheathMatchSkin { get; init; }
         [JsonPropertyName("sheathColor")] public string? SheathColor { get; init; }
         [JsonPropertyName("visibility")] public string? Visibility { get; init; }
+        [JsonPropertyName("underClothing")] public bool? UnderClothing { get; init; }
     }
 
     private sealed record TesticlesDto
@@ -378,6 +422,7 @@ public static class GenitalProfileJson
         [JsonPropertyName("matchSkin")] public bool? MatchSkin { get; init; }
         [JsonPropertyName("color")] public string? Color { get; init; }
         [JsonPropertyName("visibility")] public string? Visibility { get; init; }
+        [JsonPropertyName("underClothing")] public bool? UnderClothing { get; init; }
     }
 
     private sealed record VaginaDto
@@ -386,6 +431,7 @@ public static class GenitalProfileJson
         [JsonPropertyName("matchSkin")] public bool? MatchSkin { get; init; }
         [JsonPropertyName("color")] public string? Color { get; init; }
         [JsonPropertyName("visibility")] public string? Visibility { get; init; }
+        [JsonPropertyName("underClothing")] public bool? UnderClothing { get; init; }
     }
 
     private sealed record BreastsDto
@@ -396,5 +442,6 @@ public static class GenitalProfileJson
         [JsonPropertyName("matchSkin")] public bool? MatchSkin { get; init; }
         [JsonPropertyName("color")] public string? Color { get; init; }
         [JsonPropertyName("visibility")] public string? Visibility { get; init; }
+        [JsonPropertyName("underClothing")] public bool? UnderClothing { get; init; }
     }
 }

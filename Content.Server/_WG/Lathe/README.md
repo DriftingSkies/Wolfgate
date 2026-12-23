@@ -28,6 +28,7 @@ use, editing queued totals), `FabricationSiloMenu` and `LatheMenu.Wolfgate`.
 
 - [`Content.Server/_WG/Lathe/FabricationSiloSystem.Chemicals.cs`](FabricationSiloSystem.Chemicals.cs)
 - [`Content.Server/_WG/Lathe/FabricationSiloSystem.cs`](FabricationSiloSystem.cs)
+- [`Content.Server/_WG/Lathe/FabricationSiloSystem.Magnet.cs`](FabricationSiloSystem.Magnet.cs)
 - [`Content.Server/_WG/Lathe/FabricationSiloSystem.Upgrades.cs`](FabricationSiloSystem.Upgrades.cs)
 - [`Content.Server/_WG/Lathe/LatheHeatProducingComponent.Wolfgate.cs`](LatheHeatProducingComponent.Wolfgate.cs)
 - [`Content.Server/_WG/Lathe/LatheSupplySystem.cs`](LatheSupplySystem.cs)
@@ -37,6 +38,7 @@ use, editing queued totals), `FabricationSiloMenu` and `LatheMenu.Wolfgate`.
 
 ### Shared
 
+- [`Content.Shared/_WG/Lathe/AutomatedPartsSilo.cs`](../../../Content.Shared/_WG/Lathe/AutomatedPartsSilo.cs)
 - [`Content.Shared/_WG/Lathe/FabricationSiloClientComponent.cs`](../../../Content.Shared/_WG/Lathe/FabricationSiloClientComponent.cs)
 - [`Content.Shared/_WG/Lathe/FabricationSiloComponent.cs`](../../../Content.Shared/_WG/Lathe/FabricationSiloComponent.cs)
 - [`Content.Shared/_WG/Lathe/FabricationSiloUi.cs`](../../../Content.Shared/_WG/Lathe/FabricationSiloUi.cs)
@@ -70,6 +72,7 @@ use, editing queued totals), `FabricationSiloMenu` and `LatheMenu.Wolfgate`.
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/Lathe/DeviceLinking/sink_ports.yml`](../../../Resources/Prototypes/_WG/Lathe/DeviceLinking/sink_ports.yml)
 - [`Resources/Prototypes/_WG/Lathe/Entities/Objects/Devices/flatpack.yml`](../../../Resources/Prototypes/_WG/Lathe/Entities/Objects/Devices/flatpack.yml)
 - [`Resources/Prototypes/_WG/Lathe/Entities/Structures/Machines/fabrication_silo.yml`](../../../Resources/Prototypes/_WG/Lathe/Entities/Structures/Machines/fabrication_silo.yml)
 - [`Resources/Prototypes/_WG/Lathe/Recipes/Lathes/economy.yml`](../../../Resources/Prototypes/_WG/Lathe/Recipes/Lathes/economy.yml)
@@ -114,6 +117,7 @@ use, editing queued totals), `FabricationSiloMenu` and `LatheMenu.Wolfgate`.
 - [`Content.Server/Lathe/LatheSystem.cs`](../../Lathe/LatheSystem.cs)
   - a lathe saved mid-print loads with no recipe and would never start again
   - what the examine text gives as the reason
+  - the heated tiles pass their heat on to the room
   - cap the batch size
   - queued jobs wait for supplies; batch size and queue length are capped
   - skip blocked batches without dropping them

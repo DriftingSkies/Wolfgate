@@ -264,7 +264,7 @@ public sealed partial class WGContractDetails : BoxContainer
         _body = new BoxContainer { Orientation = LayoutOrientation.Vertical, Margin = new Thickness(18, 16, 18, 20), HorizontalExpand = true };
         scroll.AddChild(_body);
         column.AddChild(scroll);
-        _sign = new WGContractBigButton(true) { Margin = new Thickness(18, 8, 18, 16) };
+        _sign = new WGContractBigButton(true) { Title = Loc.GetString("wg-hollow-lead"), Margin = new Thickness(18, 8, 18, 16) };
         _sign.OnPressed += _ =>
         {
             if (_contract is { } offer)
@@ -459,8 +459,6 @@ public sealed partial class WGContractDetails : BoxContainer
         _accent.Visible = true;
         _accent.Color = contract.ContractorColor;
         _sign.Visible = contract.Ledger && mode == Mode.Offer && blocked == null;
-        if (_sign.Visible)
-            UpdateSignButton(contract);
 
         var top = new BoxContainer { Orientation = LayoutOrientation.Horizontal };
         top.AddChild(new WGContractKeyIcon(WGContractKeyIcon.Kind.Diamond, contract.ContractorColor)
@@ -554,10 +552,11 @@ public sealed partial class WGContractDetails : BoxContainer
         }
 
         _body.AddChild(PayBox(contract, world));
-        if (_sign.Visible && !contract.JoinCrew)
+        // Said before the button, as one signature commits everyone in the crew.
+        if (contract.Ledger && mode == Mode.Offer)
         {
             Gap(8);
-            _body.AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-hollow-lead-help"), WGContractTheme.Teal));
+            _body.AddChild(WGContractTheme.Wrapped(Loc.GetString("wg-hollow-lead-help"), WGContractTheme.Amber));
         }
         Gap(14);
 
@@ -715,6 +714,7 @@ public sealed partial class WGContractDetails : BoxContainer
         }
 
         Favours(contract, mode);
+        Repairs(contract);
 
         Gap(16);
         if (blocked != null)
@@ -829,6 +829,35 @@ public sealed partial class WGContractDetails : BoxContainer
         _body.AddChild(row);
     }
 
+    /// <summary>The key that hands a finished contract's pay back for repairs. It takes a second press.</summary>
+    private void Repairs(WGContractView contract)
+    {
+        if (contract.RepairPay <= 0)
+            return;
+
+        var armed = _armed == (contract.Id, WGContractFavour.Repairs);
+        var button = new WGContractBigButton(false)
+        {
+            Title = Loc.GetString(armed ? "wg-contract-card-repairs-confirm" : "wg-contract-card-repairs",
+                ("pay", WGContractTheme.Number(contract.RepairPay)), ("value", WGContractTheme.Number(contract.RepairValue))),
+            ToolTip = Loc.GetString("wg-contract-card-repairs-tip"),
+        };
+        button.OnPressed += _ =>
+        {
+            if (!armed)
+            {
+                _armed = (contract.Id, WGContractFavour.Repairs);
+                Show(contract, Mode.View, _blocked, _confirm);
+                return;
+            }
+
+            _armed = null;
+            OnFavour?.Invoke(contract, WGContractFavour.Repairs);
+        };
+        Gap(14);
+        _body.AddChild(button);
+    }
+
     private string HeldText(TimeSpan until) =>
         Loc.GetString("wg-contract-card-held", ("time", WGContractStyle.Clock(until - _timing.CurTime)));
 
@@ -852,8 +881,7 @@ public sealed partial class WGContractDetails : BoxContainer
         else
         {
             label = crew > 1 ? Loc.GetString("wg-contract-card-pay-each", ("crew", crew))
-                : Loc.GetString(contract.Ledger && contract.Status == WGContractStatus.Offered
-                    ? "wg-hollow-lead-pay" : "wg-contract-card-pay-solo");
+                : Loc.GetString("wg-contract-card-pay-solo");
             main = WGContractTheme.Number(each);
             note = Loc.GetString("wg-contract-card-pay-pool", ("pool", WGContractTheme.Number(pool)));
             if (contract.Hazard > 1.001f && world != null)
@@ -982,17 +1010,8 @@ public sealed partial class WGContractDetails : BoxContainer
         return row;
     }
 
-    private void UpdateSignButton(WGContractView contract)
-    {
-        _sign.Title = contract.JoinCrew && contract.Deadline is { } deadline
-            ? Loc.GetString("wg-hollow-join", ("time", WGContractStyle.Clock(deadline - _timing.CurTime)))
-            : Loc.GetString("wg-hollow-lead");
-    }
-
     public void UpdateTime()
     {
-        if (_sign.Visible && _contract is { JoinCrew: true } invite)
-            UpdateSignButton(invite);
         if (_clock != null && _contract?.Deadline is { } deadline)
             _clock.Text = Loc.GetString("wg-contract-card-time-left", ("time", WGContractStyle.Clock(deadline - _timing.CurTime)));
 

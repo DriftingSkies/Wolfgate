@@ -130,7 +130,7 @@ Three additions of 2026-12-09:
   the helmet's shell follows the suit's trim and its lights the suit's lights once those are recoloured.
 - **The laminar cartel blade** (`Entities/Objects/Weapons/laminar_blade.yml`, `WGMoyoLaminarBlade`; the art project's
   sword handover of 2026-12-09, after Nemonian's `LMR_CBlade`). The machete's numbers (Slash 32, `DisarmMalus`, back or
-  suit storage), wieldable with no wield bonus, so it is a sidegrade. Its glow is a greyscale `-glow-c1` partner of
+  suit storage), and 7 more slash when held in two hands. Its glow is a greyscale `-glow-c1` partner of
   every state, drawn unshaded and recoloured as `WGGags` colour 1 (`#a855f7` by default); the Gags module's
   `WGGlowPartnerLayers` adds the partners in hand and on the back, and loadout colours now reach an item packed into
   storage. Its melee marks take the glow (`WGMeleeTintFromGags`) and a slash leaves a crescent echo
@@ -388,8 +388,8 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
   reagent at the rate of the last of the organ's groups that handles it, the Poison group's 0.1 u a second here as
   for iron in a human heart, so a unit of copper lasts ten seconds and makes 4 u of deep-blue. Kiki 2026-12-01: copper
   at 0.4, and no replacement blood type. **A dead Moyo** takes the pack and the drip, neither of which asks whether
-  the body lives; it metabolises nothing, so injected deep-blue and copper are used up for nothing in it, as any
-  chemical is in any dead body (Kiki 2026-12-01: leave it). A blood pack hung on a drip still gives a Moyo nothing;
+  the body lives; injected deep-blue and copper are used up for nothing in it (Kiki 2026-12-01: leave it), though
+  copper refills an arachnid's corpse: `WGMoyoDeepBlueRefill` with an `amount` skips a dead body. A blood pack hung on a drip still gives a Moyo nothing;
   the drip opens one and holds it. The pack's icon is the medical set's blue blood pack until the art project draws
   one; held, it shows the art project's teal in-hands (`Objects/Medical/deep_blue_pack.rsi`, `heldPrefix:
   deep-blue`), not the ointment tube every healing item inherits. Rejuvenation refills through the system.

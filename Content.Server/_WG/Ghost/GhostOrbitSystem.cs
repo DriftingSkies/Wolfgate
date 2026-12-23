@@ -51,7 +51,7 @@ public sealed class WGGhostOrbitCVars
     /// Each build walks every mob in the world, and every open menu asks every 5 s.
     /// </summary>
     public static readonly CVarDef<float> ShareSeconds =
-        CVarDef.Create("wg.ghost.orbit_share_seconds", 2f, CVar.SERVERONLY);
+        CVarDef.Create("wg.ghost.orbit_share_seconds", 4f, CVar.SERVERONLY);
 }
 
 /// <summary>
@@ -218,7 +218,11 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             return msg;
 
         return new ChatMessage(msg.Channel, msg.Message, msg.WrappedMessage, GetNetEntity(source), msg.SenderKey,
-            msg.HideChat, msg.MessageColorOverride, msg.AudioPath, msg.AudioVolume);
+            msg.HideChat, msg.MessageColorOverride, msg.AudioPath, msg.AudioVolume)
+        {
+            WgRadioChannel = msg.WgRadioChannel,
+            WgAnnouncer = msg.WgAnnouncer,
+        };
     }
 
     private void AddInterests(List<GhostOrbitTarget> targets, HashSet<EntityUid> seen, bool isAdmin)

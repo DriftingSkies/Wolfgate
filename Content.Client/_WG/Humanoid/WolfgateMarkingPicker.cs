@@ -1,7 +1,9 @@
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Stylesheets;
 using Content.Client._WG.UserInterface.Controls;
+using Content.Shared._WG.MarkingGlow;
 using Content.Shared._WG.Species;
 using Content.Shared._WG.Underwear;
 using Content.Shared.Humanoid;
@@ -43,6 +45,12 @@ public sealed partial class WolfgateMarkingPicker : BoxContainer
 
     /// <summary>Raised with a marking's ID when its glow switch is flipped.</summary>
     public Action<string, bool>? OnGlowChanged;
+
+    /// <summary>Whether one colour of a marking glows. Only asked while <see cref="IsGlowing"/> is set.</summary>
+    public Func<MarkingPrototype, int, bool>? IsColorGlowing;
+
+    /// <summary>Raised with a marking and a colour's index when that colour's glow switch is flipped.</summary>
+    public Action<MarkingPrototype, int, bool>? OnColorGlowChanged;
 
     /// <summary>Raised when the player has their underwear shown on their custom body or not.</summary>
     public Action<bool>? OnBodyUnderwearChanged;
@@ -549,13 +557,7 @@ public sealed partial class WolfgateMarkingPicker : BoxContainer
         SetupPartButtons();
         _grid.RemoveAllChildren();
 
-        var sorted = PartMarkings(_part).Where(m =>
-                m.ID.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                LocName(m).Contains(filter, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(m => m.MarkingCategory != MarkingCategories.Chassis)
-            .ThenBy(LocName);
-
-        foreach (var proto in sorted)
+        foreach (var proto in GridMarkings(_part, filter))
         {
             var applied = _current.TryGetMarking(proto.MarkingCategory, proto.ID, out var marking);
             var tile = new WolfgateMarkingTile(proto.ID, LocName(proto), proto.Sprites, _direction)
@@ -570,6 +572,16 @@ public sealed partial class WolfgateMarkingPicker : BoxContainer
         }
 
         UpdatePoints();
+    }
+
+    /// <summary>The markings of a body part that match the search, in the order the grid shows them.</summary>
+    private IEnumerable<MarkingPrototype> GridMarkings(HumanoidVisualLayers part, string filter)
+    {
+        return PartMarkings(part).Where(m =>
+                m.ID.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+                LocName(m).Contains(filter, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(m => m.MarkingCategory != MarkingCategories.Chassis)
+            .ThenBy(LocName);
     }
 
     /// <summary>
@@ -624,6 +636,37 @@ public sealed partial class WolfgateMarkingPicker : BoxContainer
             }
         }
 
+        Put(proto, replaceAt);
+    }
+
+    /// <summary>
+    /// Swaps a worn marking for the one before or after it in the grid, going round at the ends. Worn ones and those of
+    /// other categories are skipped, since a swap has to cost the same points.
+    /// </summary>
+    /// <param name="step">1 for the next one, -1 for the one before.</param>
+    public void Cycle(MarkingPrototype proto, int step)
+    {
+        var index = _current.FindIndexOf(proto.MarkingCategory, proto.ID);
+        if (index < 0 || _current.Markings[proto.MarkingCategory][index].Forced)
+            return;
+
+        var choices = GridMarkings(Tab(proto), _search.Text)
+            .Where(m => m.MarkingCategory == proto.MarkingCategory
+                        && (m.ID == proto.ID || !_current.TryGetMarking(m.MarkingCategory, m.ID, out _)))
+            .ToList();
+        var at = choices.FindIndex(m => m.ID == proto.ID);
+        // A marking the search leaves out goes to the first or the last of those it finds.
+        var next = at < 0 && step < 0 ? choices.Count - 1 : at + step;
+        if (choices.Count == 0 || choices.Count == 1 && at == 0)
+            return;
+
+        Put(choices[(next + choices.Count) % choices.Count], index);
+    }
+
+    /// <summary>Puts a marking on, in place of the one at an index of its category or, at -1, over the rest.</summary>
+    private void Put(MarkingPrototype proto, int replaceAt)
+    {
+        var category = proto.MarkingCategory;
         Marking? replaced = replaceAt >= 0 ? _current.Markings[category][replaceAt] : null;
         var marking = proto.AsMarking();
 
@@ -811,6 +854,12 @@ public sealed partial class WolfgateMarkingPicker : BoxContainer
             HorizontalExpand = true,
             VerticalAlignment = VAlignment.Center,
         };
+        var previous = new Button { ToolTip = Loc.GetString("wg-marking-previous"), StyleClasses = { StyleWolfgate.StyleClassLinkButton }, Disabled = marking.Forced };
+        var next = new Button { ToolTip = Loc.GetString("wg-marking-next"), StyleClasses = { StyleWolfgate.StyleClassLinkButton }, Disabled = marking.Forced };
+        WGFontAwesome.SetIcon(previous.Label, "caret-left");
+        WGFontAwesome.SetIcon(next.Label, "caret-right");
+        previous.OnPressed += _ => Cycle(proto, -1);
+        next.OnPressed += _ => Cycle(proto, 1);
         var up = new Button { Text = Loc.GetString("wg-marking-up"), StyleClasses = { StyleWolfgate.StyleClassLinkButton }, Disabled = topmost };
         var down = new Button { Text = Loc.GetString("wg-marking-down"), StyleClasses = { StyleWolfgate.StyleClassLinkButton }, Disabled = bottommost };
         var remove = new Button { Text = Loc.GetString("wg-marking-remove"), StyleClasses = { StyleWolfgate.StyleClassLinkButton } };
@@ -826,21 +875,18 @@ public sealed partial class WolfgateMarkingPicker : BoxContainer
         };
 
         // A marking with a shader of its own already draws the way it was made to.
-        if (IsGlowing != null && proto.Shader == null)
+        var glows = IsGlowing != null && proto.Shader == null;
+        // One with several colours has a switch beside each instead.
+        var glowsByColour = glows && !proto.ForcedColoring && MarkingGlowRules.OwnColors(proto).Count > 1;
+        if (glows && !glowsByColour)
         {
-            var glow = new Button
-            {
-                Text = Loc.GetString("wg-marking-glow-toggle"),
-                ToolTip = Loc.GetString("wg-marking-glow-tooltip"),
-                ToggleMode = true,
-                Pressed = IsGlowing(proto.ID),
-                VerticalAlignment = VAlignment.Center,
-                StyleClasses = { StyleWolfgate.StyleClassCreatorToggle },
-            };
+            var glow = GlowSwitch("wg-marking-glow-tooltip", IsGlowing!(proto.ID));
             glow.OnToggled += args => OnGlowChanged?.Invoke(proto.ID, args.Pressed);
             row.AddChild(glow);
         }
 
+        row.AddChild(previous);
+        row.AddChild(next);
         row.AddChild(up);
         row.AddChild(down);
         row.AddChild(remove);
@@ -870,7 +916,16 @@ public sealed partial class WolfgateMarkingPicker : BoxContainer
                 var caption = ownColours == 1
                     ? Loc.GetString("wg-marking-colour")
                     : Loc.GetString("wg-marking-layer-colour", ("layer", layers[i]));
-                card.AddChild(new Label { Text = caption, StyleClasses = { StyleWolfgate.StyleClassCreatorFieldLabel } });
+                var heading = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8 };
+                heading.AddChild(new Label { Text = caption, StyleClasses = { StyleWolfgate.StyleClassCreatorFieldLabel }, HorizontalExpand = true });
+                if (glowsByColour)
+                {
+                    var glow = GlowSwitch("wg-marking-glow-color-tooltip", IsColorGlowing?.Invoke(proto, layer) == true);
+                    glow.OnToggled += args => OnColorGlowChanged?.Invoke(proto, layer, args.Pressed);
+                    heading.AddChild(glow);
+                }
+
+                card.AddChild(heading);
                 card.AddChild(picker);
             }
         }
@@ -878,6 +933,19 @@ public sealed partial class WolfgateMarkingPicker : BoxContainer
         var panel = new PanelContainer { StyleClasses = { StyleWolfgate.StyleClassCreatorCard }, HorizontalExpand = true };
         panel.AddChild(card);
         return panel;
+    }
+
+    private static Button GlowSwitch(string tooltip, bool on)
+    {
+        return new Button
+        {
+            Text = Loc.GetString("wg-marking-glow-toggle"),
+            ToolTip = Loc.GetString(tooltip),
+            ToggleMode = true,
+            Pressed = on,
+            VerticalAlignment = VAlignment.Center,
+            StyleClasses = { StyleWolfgate.StyleClassCreatorToggle },
+        };
     }
 
     /// <summary>

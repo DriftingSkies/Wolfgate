@@ -266,8 +266,8 @@ What each Ability and Tuning trait adds:
 - **XenoPlay** - `MobPlayerActions`: uses its caste's own player actions in a fight (leap, lunge, spit, fortify and
   others), each with a range and a gap. On WildXenonids.
 - **XenoHiveWork** - `MobHiveWork`: while calm it repairs hive structures, plants weeds within `weedRange` (12) of
-  home, keeps up to `wallCap` (10) resin walls `wallMin` to `wallMax` (4 to 6) tiles out, rests on weeds when hurt
-  and gives plasma. On WildXenonids.
+  home while `wg.xeno_wild_node_limit` (0, no limit) allows, keeps up to `wallCap` (10) resin walls `wallMin` to
+  `wallMax` (4 to 6) tiles out, rests on weeds when hurt and gives plasma. On WildXenonids.
 - **ReadsWeapons** - `readsWeapons` on `MobSenses`. The mob tells an empty hand, a melee weapon and a gun apart and
   fights each differently. Humanoid and Hive include it. Without it every hostile counts as armed.
 - **Lurks** - `MobLurk`. **HuntsInPack** - `MobPack` and `MobHerd`.
@@ -298,6 +298,7 @@ What each Ability and Tuning trait adds:
 
 Notes on single families:
 
+- **Silicons** - see in the dark (`SeesInDark`), so an unlit wreck doesn't hide anyone from them.
 - **Zombies, Risen, Silicons, Constructs** - dormant through their body. Six zombies attack at once. Silicons and
   Constructs never pass their leash.
 - **Livestock** - matched by prototype (cow, goat, pig, chicken, duck, goose), not faction. Pets fall to Companions,
@@ -1492,8 +1493,9 @@ What to look for, and where:
   - The jetpack goes on in open space while a move is in progress or the mob drifts faster than `jetDriftSpeed`
     (0.5). It then brakes down to `jetStopSpeed` (0.1) or until a push has turned the drift round. A flight has
     arrived once the mob is in range and slower than `arriveSpeed` (1), so a mob that comes in fast brakes and turns
-    back. On a deck the jetpack stays off. A downed or dead mob's jetpack is switched off. A surrendered mob in open
-    space flies back to its home grid.
+    back. On a deck with gravity or with magboots on the jetpack stays off. On a deck without either the mob flies,
+    and tables, railings and machines stop it as they stop a walking mob. A downed or dead mob's jetpack is switched
+    off. A surrendered mob in open space flies back to its home grid.
   - `fliesStraight` (true) - off any grid the mob's moves go straight at their target (`MobSpaceMoveSystem`). With
     a jetpack it flies, fights and uses what it carries in open space, and brakes when recoil pushes it.
 - A crewman who turns zombie stops being crew. `WGCrewSystem` removes every NpcCrew component before numob picks

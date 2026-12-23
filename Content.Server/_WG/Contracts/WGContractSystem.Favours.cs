@@ -85,6 +85,9 @@ public sealed partial class WGContractSystem
         if (favour == WGContractFavour.Word)
             return TryWord(holder, mob, contractor, target);
 
+        if (favour == WGContractFavour.Repairs)
+            return TryTakeRepairs(mob, id);
+
         if (!_contracts.TryGetValue(id, out var contract))
             return Loc.GetString("wg-contract-error-gone");
 
@@ -243,6 +246,12 @@ public sealed partial class WGContractSystem
             ObserveCrime(contract);
             if (!contract.FreighterDestroyed)
                 ChargeUnfinished(contract);
+            // Calling it off is quitting too, so responders who already have the evidence are paid.
+            if (Opponent(contract) is { } response && HeldEvidence(contract, response) is { } evidence)
+            {
+                contract.Opponent = response.Opponent = null;
+                AwardContest(response, evidence);
+            }
         }
         Void(contract, "wg-contract-reason-let-off");
         return null;
