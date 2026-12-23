@@ -172,8 +172,17 @@ public sealed class WGAdsContentTest
         {
             Assert.That(Armed(entities, grid), Is.True, "Both guns are under fire control.");
             Assert.That(Powered(entities, grid), Is.True, "Every thruster has power.");
-            entities.DeleteEntity(grid);
         });
+
+        // The APCs carry the ship until its substation has ramped up; too small, they run flat a few seconds in.
+        for (var i = 0; i < 30; i++)
+        {
+            await pair.RunTicksSync(15);
+            await server.WaitAssertion(() =>
+                Assert.That(Powered(entities, grid), Is.True, $"The thrusters lost power {(i + 1) * 0.5f} s after they had it."));
+        }
+
+        await server.WaitPost(() => entities.DeleteEntity(grid));
         await pair.CleanReturnAsync();
     }
 
@@ -208,7 +217,8 @@ public sealed class WGAdsContentTest
 
     private static bool Powered(IEntityManager entities, EntityUid grid)
     {
+        // Sixteen engines and two gyroscopes, which are thrusters too.
         var thrusters = Aboard<ThrusterComponent>(entities, grid);
-        return thrusters.Count == 16 && thrusters.All(uid => entities.GetComponent<ApcPowerReceiverComponent>(uid).Powered);
+        return thrusters.Count == 18 && thrusters.All(uid => entities.GetComponent<ApcPowerReceiverComponent>(uid).Powered);
     }
 }

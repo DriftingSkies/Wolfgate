@@ -179,7 +179,7 @@ entities:
     - type: RadiationGridResistance
     - type: ShipGridLock
       locked: False
-- proto: APCBasic
+- proto: APCHighCapacity
   entities:
   - uid: 4
     components:

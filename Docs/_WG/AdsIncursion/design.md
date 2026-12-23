@@ -46,8 +46,8 @@ are at war with it too). NPC faction `WGAds` (`ai_factions.yml`): `defaultHostil
 The hulls are copies of Mono's ADS maps in `Resources/SharedMaps/_WG/AdsIncursion/` (vessel grids must live in
 `SharedMaps`): `nebula.yml`, `wyrm.yml`, `zenith.yml`, `razorn.yml`, `wyvern.yml`. `razor.yml` is a Wolfgate edit of
 `razorn.yml`: the scuttle charge is out, a gunnery console and low-power server are in, a Flayer stands on each nose
-corner, and three more APCs give it full thrust from the moment it
-spawns (on one APC the thrusters, 49 kW in all, starve for the first 9 s or so). The copies lose their ghost-role
+corner, and it has four 100 kJ APCs in place of one basic one, which give it full thrust from the moment it spawns (the
+ship draws 48 kW while its substation starts at 5 kW and ramps up over some 20 s; four 50 kJ APCs ran flat after 6 s). The copies lose their ghost-role
 spawners (`SpawnRedactedBorg`, `SpawnRedactedBorgPlaytime`, `PlayerStationAiRedacted`, and the Wyvern's
 `StationAiUploadComputerUnlocked`): a ghost at the helm of a node would fly the threat away. The turret-mob spawners (`SpawnMobWeaponTurret*`) stay: an automated hull defends its decks. Vessel
 prototypes `WGAdsNebula`, `WGAdsWyrm`, `WGAdsZenith`, `WGAdsRazorN`, `WGAdsWyvern` (`vessels.yml`), parent
