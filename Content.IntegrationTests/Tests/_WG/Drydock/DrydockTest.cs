@@ -1279,6 +1279,218 @@ public sealed class DrydockTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// The console prices every tier a refit line can be bought to, and buying past the next tier charges that tier's
+    /// price and leaves the ship owning it. A tier past the line's last is refused.
+    /// </summary>
+    [Test]
+    public async Task RefitBuysPickedTier()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var upgrades = server.System<WGPartRefitSystem>();
+        var ui = server.System<SharedUserInterfaceSystem>();
+        var thrusterRefit = server.ResolveDependency<IPrototypeManager>().Index(ThrusterRefit);
+        var top = thrusterRefit.Tiers.Count;
+
+        EntityUid console = default, ship = default, payer = default;
+        var thrusters = new List<EntityUid>();
+
+        await server.WaitAssertion(() =>
+        {
+            EntityUid station;
+            (station, console, _) = LoadDrydock(pair, map.MapId);
+            foreach (var (crane, _) in Cranes(pair, station, "South"))
+            {
+                em.RemoveComponent<PowerConsumerComponent>(crane);
+            }
+
+            ship = CreateShip(pair, map.MapId);
+            SetFloor(pair, ship, 5);
+            for (var x = 0; x < 3; x++)
+            {
+                thrusters.Add(SpawnAnchored(pair, ship, "Thruster", new Vector2i(x, 1)));
+            }
+
+            payer = CreatePayer(pair, map.MapId);
+        });
+
+        await server.WaitRunTicks(2);
+
+        var startBalance = 0;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(top, Is.GreaterThan(1), "The test needs a line with more than one tier.");
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+            drydock.UpdateUi(console, comp, force: true);
+            Assert.That(ui.TryGetUiState<WGDrydockConsoleState>(console, WGDrydockConsoleUiKey.Key, out var state), Is.True,
+                "The console should have a state.");
+            var line = state!.Upgrades.Single(u => u.Id == ThrusterRefit.Id);
+            var steps = line.Steps;
+            var ratio = thrusterRefit.Tiers.Sum(t => t.Price) / (double) thrusterRefit.Tiers[0].Price;
+            Assert.Multiple(() =>
+            {
+                Assert.That(steps.Select(s => s.Tier), Is.EqualTo(Enumerable.Range(1, top)), "Every tier from the next up should be priced.");
+                Assert.That(steps[0].Price, Is.EqualTo(line.NextPrice), "The first step should be the next refit.");
+                Assert.That(steps[^1].Price, Is.EqualTo(steps[0].Price * ratio).Within(ratio),
+                    "The last tier should cost every tier's step on the way.");
+            });
+
+            // A tier past the line's last can't be bought, and the refusal leaves the ship's booking alone.
+            em.EnsureComponent<WGDrydockBookingComponent>(console).Ship = ship;
+            RaiseUiMessage(pair, console, WGDrydockConsoleUiKey.Key, new WGDrydockUpgradeMessage(ThrusterRefit.Id, top + 1), payer);
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.False, "A tier past the last should be refused.");
+            Assert.That(em.HasComponent<WGDrydockBookingComponent>(console), Is.True, "A refused refit should keep the booking.");
+
+            startBalance = em.GetComponent<BankAccountComponent>(payer).Balance;
+            RaiseUiMessage(pair, console, WGDrydockConsoleUiKey.Key, new WGDrydockUpgradeMessage(ThrusterRefit.Id, top), payer);
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.True, "The refit to the last tier should start.");
+            Assert.That(em.HasComponent<WGDrydockBookingComponent>(console), Is.False, "A started job should replace the booking.");
+            Assert.That(startBalance - em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(steps[^1].Price),
+                "The payer should be charged the picked tier's price.");
+        });
+
+        var skipped = await RunJob(pair, console, steps: 200);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.False, "The refit should finish.");
+            Assert.That(skipped, Is.EqualTo(0), "Cranes should reach every thruster.");
+            Assert.That(thrusters.Select(t => upgrades.GetTier(t, thrusterRefit)), Has.All.EqualTo(top),
+                "Every thruster should reach the picked tier.");
+            Assert.That(server.System<WGShipRefitSystem>().GetRefit(ship, ThrusterRefit.Id).Tier, Is.EqualTo(top),
+                "The ship should own the picked tier.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A plating line bought for one side takes a tier like any other, and charges what that tier costs for that side.</summary>
+    [Test]
+    public async Task SideOrderTakesATier()
+    {
+        const string line = "WGRefitReinforced";
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var ui = server.System<SharedUserInterfaceSystem>();
+        var tiers = server.ResolveDependency<IPrototypeManager>().Index<WGShipRefitPrototype>(line).Tiers.Count;
+
+        EntityUid console = default, ship = default, payer = default;
+        await server.WaitAssertion(() =>
+        {
+            EntityUid station;
+            (station, console, _) = LoadDrydock(pair, map.MapId);
+            foreach (var (crane, _) in Cranes(pair, station, "South"))
+            {
+                em.RemoveComponent<PowerConsumerComponent>(crane);
+            }
+
+            ship = CreateShip(pair, map.MapId);
+            SetFloor(pair, ship, 5);
+            SpawnAnchored(pair, ship, "WallSolid", new Vector2i(2, 4));
+            SpawnAnchored(pair, ship, "WallSolid", new Vector2i(2, 0));
+            SpawnAnchored(pair, ship, "WallSolid", new Vector2i(1, 0));
+            payer = CreatePayer(pair, map.MapId);
+        });
+
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+            drydock.UpdateUi(console, comp, force: true);
+            Assert.That(ui.TryGetUiState<WGDrydockConsoleState>(console, WGDrydockConsoleUiKey.Key, out var state), Is.True,
+                "The console should have a state.");
+            var step = state!.Upgrades.Single(u => u.Id == line).Steps[^1];
+            Assert.That(step.Tier, Is.EqualTo(tiers));
+            Assert.That(step.Sides.Sum(s => s.Walls), Is.EqualTo(3), "Every wall should be on one side.");
+            var side = step.Sides.First(s => s.Walls > 0);
+            Assert.That(side.Price, Is.GreaterThan(0).And.LessThan(step.Price), "One side should cost less than the whole ship.");
+
+            var order = WGRefitSideOrder.Key(line, side.Side);
+            RaiseUiMessage(pair, console, WGDrydockConsoleUiKey.Key, new WGDrydockUpgradeMessage(order, tiers + 1), payer);
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.False, "A tier past the last should be refused for a side too.");
+
+            var balance = em.GetComponent<BankAccountComponent>(payer).Balance;
+            RaiseUiMessage(pair, console, WGDrydockConsoleUiKey.Key, new WGDrydockUpgradeMessage(order, step.Tier), payer);
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.True, "The side should start.");
+            Assert.That(balance - em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(side.Price),
+                "The payer should be charged the picked tier's price for the side.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A jump of several tiers that skips a thruster still leaves the ship owning the highest tier they all reach.</summary>
+    [Test]
+    public async Task SkippedPartKeepsTiersReached()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var refits = server.System<WGShipRefitSystem>();
+        var thrusterRefit = server.ResolveDependency<IPrototypeManager>().Index(ThrusterRefit);
+        const int target = 2;
+
+        EntityUid console = default, ship = default;
+        WGDrydockJobComponent job = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            EntityUid station;
+            (station, console, _) = LoadDrydock(pair, map.MapId);
+            foreach (var (crane, _) in Cranes(pair, station, "South"))
+            {
+                em.RemoveComponent<PowerConsumerComponent>(crane);
+            }
+
+            ship = CreateShip(pair, map.MapId);
+            SetFloor(pair, ship, 5);
+            var near = SpawnAnchored(pair, ship, "Thruster", new Vector2i(0, 1));
+            var far = SpawnAnchored(pair, ship, "Thruster", new Vector2i(2, 1));
+            refits.Apply(thrusterRefit, far, 1);
+
+            WGDrydockWorkItem Item(EntityUid thruster, Vector2 pos) => new()
+            {
+                Kind = WGDrydockWorkKind.Upgrade,
+                Target = thruster,
+                Upgrade = ThrusterRefit.Id,
+                Tier = target,
+                Cost = 1000,
+                LocalPos = pos,
+            };
+
+            // The second item's place is far outside every crane's reach, so it is skipped.
+            var items = new List<WGDrydockWorkItem>
+            {
+                Item(near, em.GetComponent<TransformComponent>(near).LocalPosition),
+                Item(far, new Vector2(2.5f, 200f)),
+            };
+            drydock.StartJob(console, em.GetComponent<WGDrydockConsoleComponent>(console), ship, null, items, 0);
+            job = em.GetComponent<WGDrydockJobComponent>(console);
+        });
+
+        await RunJob(pair, console, 240);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.False, "The refit should finish.");
+            Assert.That(job.Skipped, Is.EqualTo(1), "The far thruster should be skipped.");
+            Assert.That(refits.GetRefit(ship, ThrusterRefit.Id), Is.EqualTo((1, 2)),
+                "The ship should own the tier both thrusters reach, covering both.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A parked ship that drifts under its cranes keeps each working crane's targets on its item.</summary>
     [Test]
     public async Task CraneFollowsItemWhenShipDrifts()
@@ -1410,6 +1622,76 @@ public sealed class DrydockTest
             {
                 Assert.That(maps.GetTileRef(ship, grid, farTile).Tile.TypeId, Is.Not.EqualTo(plating), "The skipped item must not be applied.");
                 Assert.That(maps.GetTileRef(ship, grid, HoleTile).Tile.TypeId, Is.EqualTo(plating), "The reachable hole should still be repaired.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A job puts a loose machine back before it heals it, and refunds both if the machine is gone by then.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task LooseMachineIsReturnedThenHealedOrRefunded(bool gone)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var xforms = server.System<SharedTransformSystem>();
+
+        EntityUid console = default, machine = default;
+        var place = Vector2.Zero;
+        var cost = 0;
+        WGDrydockJobComponent job = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            (_, console, _) = LoadDrydock(pair, map.MapId);
+            var ship = CreateShip(pair, map.MapId);
+            (machine, _) = BuildHull(pair, ship);
+            server.System<ShipRepairSystem>().GenerateRepairData(ship);
+
+            place = em.GetComponent<TransformComponent>(machine).LocalPosition;
+            server.System<DamageableSystem>().SetAllDamage(machine, em.GetComponent<DamageableComponent>(machine), 1);
+            xforms.Unanchor(machine);
+            xforms.SetLocalPosition(machine, new Vector2(3.5f, 1.5f));
+
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+            var items = drydock.BuildRepairItems(ship, comp);
+            Assert.That(items.Select(i => i.Kind), Is.EquivalentTo(new[] { WGDrydockWorkKind.Return, WGDrydockWorkKind.Heal }));
+            cost = items.Sum(i => i.Cost);
+            Assert.That(cost, Is.GreaterThan(0));
+
+            drydock.StartJob(console, comp, ship, null, items, 0);
+            job = em.GetComponent<WGDrydockJobComponent>(console);
+            if (gone)
+                em.DeleteEntity(machine);
+        });
+
+        await RunJob(pair, console);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.False, "The job should finish.");
+            Assert.Multiple(() =>
+            {
+                Assert.That(job.Done, Is.EqualTo(job.Total));
+                Assert.That(job.Skipped, Is.EqualTo(gone ? 2 : 0));
+                Assert.That(job.SkippedRefund, Is.EqualTo(gone ? cost : 0));
+            });
+
+            if (gone)
+                return;
+
+            var xform = em.GetComponent<TransformComponent>(machine);
+            Assert.Multiple(() =>
+            {
+                Assert.That(xform.Anchored, "The machine wasn't bolted down.");
+                Assert.That((xform.LocalPosition - place).Length(), Is.LessThan(0.01f), "The machine isn't in its place.");
+                Assert.That(em.GetComponent<DamageableComponent>(machine).TotalDamage, Is.EqualTo(FixedPoint2.Zero), "The machine came back damaged.");
             });
         });
 
@@ -1894,6 +2176,59 @@ public sealed class DrydockTest
             Assert.That(job.Voucher, Is.EqualTo("WGDrydockRepairVoucher"), "The job should know it was paid by voucher.");
             Assert.That(em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(balance), "No credits should be taken.");
             Assert.That(em.Deleted(voucher) || em.IsQueuedForDeletion(voucher), Is.True, "The voucher should be used up.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Repair credit pays a repair, and its share of work cut short goes back on the card, never into the bank.</summary>
+    [Test]
+    public async Task RepairCreditComesBackForUndoneWork()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        const int credit = 1000000;
+
+        Shipyard yard = default;
+        EntityUid ship = default, payer = default;
+        await server.WaitAssertion(() =>
+        {
+            yard = SpawnShipyard(pair, map.MapId, powered: false);
+            PowerHostAside(pair, yard.Grid);
+            ship = CreateDamagedShip(pair, map.MapId);
+            payer = CreatePayer(pair, map.MapId);
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(yard.Console);
+            Assert.That(drydock.TryGetBerth(yard.Console, comp, out var berth), "The host's crane should make a berth.");
+            PlaceOver(pair, ship, yard.Grid, berth.Area.Center);
+            drydock.GiveCredit(payer, ship, credit);
+        });
+
+        await MobileDrydockTest.WaitForCranePower(pair, yard.Crane);
+
+        var balance = 0;
+        var left = 0;
+        await server.WaitAssertion(() =>
+        {
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(yard.Console);
+            balance = em.GetComponent<BankAccountComponent>(payer).Balance;
+            Assert.That(drydock.TryStartRepair(yard.Console, comp, ship, payer), Is.True, "Credit should pay for the repair.");
+            left = drydock.CreditHeld(payer, ship);
+            Assert.That(left, Is.LessThan(credit), "The repair took no credit.");
+
+            // Towed out of the berth, which cuts the job short.
+            server.System<SharedTransformSystem>().SetWorldPosition(ship, new Vector2(3000f, 0f));
+        });
+
+        await RunUntil(pair, 300, 10, () => !em.HasComponent<WGDrydockJobComponent>(yard.Console));
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(yard.Console), Is.False, "The job never ended.");
+            Assert.That(drydock.CreditHeld(payer, ship), Is.GreaterThan(left).And.LessThanOrEqualTo(credit), "Credit for undone work was lost.");
+            Assert.That(em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(balance), "Credit came back as cash.");
         });
 
         await pair.CleanReturnAsync();

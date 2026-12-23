@@ -44,6 +44,12 @@ external:
 # Each entry has a path (a file, a folder or a glob), the module it serves (null for a standalone edit) and a reason.
 # A licensed file needs an entry for every change; for other files an entry is optional and lists the edit in the docs.
 unmarked:
+  - path: Resources/SharedMaps/_Mono/Shuttles/TSF/luda.yml
+    module: AiCores
+    reason: The ship's AI core is the one that can be destroyed.
+  - path: Resources/Maps/_Mono/Supercapitals/chengdu.yml
+    module: AiCores
+    reason: The ship's AI core is the one that can be destroyed.
   # Every upstream guide page is converted to Markdown by Tools/_WG/Guidebook/pages_md.py; a marker on each would change
   # the page. Wolfgate edits inside a page keep their own markers.
   - path: Resources/ServerInfo/**/*.md
@@ -209,6 +215,9 @@ unmarked:
     module: Cloning
     reason: Mapped a genetic database and a body scanner console, linked to the scanner and pod.
   - path: Resources/Maps/_Mono/Outpost/caelestinus_central.yml
+    module: Bench
+    reason: Mapped the court evidence console in the judges' briefing room.
+  - path: Resources/Maps/_Mono/Outpost/caelestinus_central.yml
     module: Cloning
     reason: Mapped a genetic database and a body scanner console, linked to the scanner and pod.
   - path: Resources/Maps/_Mono/ShuttleEvent/asakim_medium.yml
@@ -240,7 +249,7 @@ unmarked:
     reason: dotnet-ef local tool manifest (pinned 10.0.12) for generating EF migrations.
   - path: Resources/ServerInfo/Rules.txt
     module: null
-    reason: Monolith renamed to Wolfgate in the intro and section headings (#19); the file is unused (server.rules_file is MonolithRuleset).
+    reason: Monolith renamed to Wolfgate in the intro and section headings (#19), erotic roleplay rule removed; the file is unused (server.rules_file is MonolithRuleset).
   - path: Resources/Textures/Mobs/Customization/Markings/Genital/
     module: Genitals
     reason: Genital shape and pregnant belly sprites; Wolfgate-only RSIs at an upstream path.
