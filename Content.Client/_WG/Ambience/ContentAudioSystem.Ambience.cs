@@ -1,7 +1,11 @@
+using Content.Client._WG.Audio;
 using Content.Client.Gameplay;
 using Content.Shared._Crescent.SpaceBiomes;
+using Content.Shared._Crescent.Vessel;
+using Content.Shared.Audio;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.Client.Audio;
 
@@ -11,15 +15,21 @@ namespace Content.Client.Audio;
 /// </summary>
 public sealed partial class ContentAudioSystem
 {
+    [Dependency] private WGAudioPreloadSystem _wgPreload = default!;
+
     /// <summary>Seconds a grid or biome change must hold before the music follows it.</summary>
     private const float WgAmbientSwitchDelay = 3f;
 
     /// <summary>Seconds an ambient track takes to fade out when another replaces it.</summary>
     private const float WgAmbientFadeOut = 4f;
 
+    /// <summary>Seconds into an ambient track that the next one from its pool is decoded, in the background.</summary>
+    private const float WgAmbientPreloadDelay = 10f;
+
     private readonly Dictionary<string, List<string>> _wgAmbientBags = new();
     private string? _wgAmbientLast;
     private EntityUid? _wgAmbientStream;
+    private float _wgAmbientPreloadTimer;
 
     private bool _wgSwitchPending;
     private float _wgSwitchTimer;
@@ -32,6 +42,7 @@ public sealed partial class ContentAudioSystem
         WgSeedPending();
         _wgPendingGrid = grid;
         WgRestartSwitchTimer();
+        WgPreloadPending();
     }
 
     /// <summary>Queues a biome change; the music follows once it has held for the switch delay.</summary>
@@ -40,6 +51,7 @@ public sealed partial class ContentAudioSystem
         WgSeedPending();
         _wgPendingBiome = biome;
         WgRestartSwitchTimer();
+        WgPreloadPending();
     }
 
     /// <summary>Starts a pending change from the current state, so a grid change keeps the biome and vice versa.</summary>
@@ -56,6 +68,24 @@ public sealed partial class ContentAudioSystem
     {
         _wgSwitchPending = true;
         _wgSwitchTimer = 0f;
+    }
+
+    /// <summary>Has the track a queued change would play decoded while the change waits, so switching doesn't freeze a frame.</summary>
+    private void WgPreloadPending()
+    {
+        string pool = _defaultBiomeProto;
+        if (TryComp<VesselMusicComponent>(_wgPendingGrid, out var vessel))
+            pool = vessel.AmbientMusicPrototype;
+        else if (_wgPendingBiome is { } biome && _proto.HasIndex<AmbientMusicPrototype>(biome.Id))
+            pool = biome.Id;
+
+        WgPreloadAmbient(pool);
+    }
+
+    private void WgPreloadAmbient(string pool)
+    {
+        if (_proto.TryIndex<SoundCollectionPrototype>(pool, out var collection))
+            _wgPreload.Request(new ResPath(WgNextAmbientPath(collection)));
     }
 
     /// <summary>Applies a queued grid or biome change once it has held, and starts the next track when one finishes.</summary>
@@ -90,6 +120,13 @@ public sealed partial class ContentAudioSystem
             return;
         }
 
+        if (_wgAmbientPreloadTimer > 0f)
+        {
+            _wgAmbientPreloadTimer -= frameTime;
+            if (_wgAmbientPreloadTimer <= 0f && _musicProto != null)
+                WgPreloadAmbient(_musicProto.ID);
+        }
+
         // A finished track despawns itself; a paused one doesn't.
         if (Deleted(stream))
             ReplayAmbientMusic();
@@ -99,10 +136,21 @@ public sealed partial class ContentAudioSystem
     private void WgTrackAmbientStream(bool combatMode)
     {
         _wgAmbientStream = combatMode ? null : _ambientMusicStream;
+        _wgAmbientPreloadTimer = WgAmbientPreloadDelay;
     }
 
     /// <summary>Draws from a shuffled bag per pool so every track plays before any repeats, never the same one twice running.</summary>
     private string WgPickAmbientPath(SoundCollectionPrototype collection)
+    {
+        var path = WgNextAmbientPath(collection);
+        var bag = _wgAmbientBags[collection.ID];
+        bag.RemoveAt(bag.Count - 1);
+        _wgAmbientLast = path;
+        return path;
+    }
+
+    /// <summary>The track the pool's bag would give next, left in the bag.</summary>
+    private string WgNextAmbientPath(SoundCollectionPrototype collection)
     {
         if (!_wgAmbientBags.TryGetValue(collection.ID, out var bag))
         {
@@ -121,9 +169,6 @@ public sealed partial class ContentAudioSystem
         if (bag.Count > 1 && bag[^1] == _wgAmbientLast)
             (bag[0], bag[^1]) = (bag[^1], bag[0]);
 
-        var path = bag[^1];
-        bag.RemoveAt(bag.Count - 1);
-        _wgAmbientLast = path;
-        return path;
+        return bag[^1];
     }
 }

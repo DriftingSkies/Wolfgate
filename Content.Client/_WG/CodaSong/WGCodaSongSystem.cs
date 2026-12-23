@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.Audio;
 using Content.Client.Audio;
 using Content.Shared._WG.CodaSong;
 using Content.Shared._WG.Lattice;
@@ -17,6 +18,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Client._WG.CodaSong;
 
@@ -32,6 +34,7 @@ public sealed partial class WGCodaSongSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ContentAudioSystem _music = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
+    [Dependency] private WGAudioPreloadSystem _preload = default!;
 
     /// <summary>The order voices come in as the pull grows: the soprano first, the profondo last.</summary>
     private static readonly string[] Order = { "soprano", "alto", "tenor", "bass", "profondo" };
@@ -52,7 +55,12 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         public float TurnedGain;
     }
 
+    /// <summary>How long before a piece is due it is picked, so its stems are decoded by then.</summary>
+    private static readonly TimeSpan PrepareAhead = TimeSpan.FromSeconds(8);
+
     private WGCodaSongPrototype? _song;
+    private WGCodaSongPrototype? _upcoming;
+    private string? _lastSong;
     private readonly Dictionary<string, Voice> _voices = new();
     private readonly List<(Vector2 Position, float Strength)> _anchors = new();
     private TimeSpan _started;
@@ -105,7 +113,7 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         if (_song != null && !_cutShort && _song.Source != source)
             CutShort(now);
 
-        if (_song != null && now >= _started + TimeSpan.FromSeconds(_song.Seconds))
+        if (_song != null && now >= _started + TimeSpan.FromSeconds(_song.Length))
         {
             var quick = _cutShort;
             StopSong();
@@ -145,8 +153,10 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         _fade = Math.Clamp(_fade + (pull >= Threshold ? frameTime / 3f : -frameTime / HandOver), 0f, 1f);
         if (_song == null)
         {
-            if (pull >= Threshold && now >= _next)
-                StartSong(source, drift);
+            if (pull >= Threshold)
+                Prepare(now, source, drift);
+            else
+                _upcoming = null;
             return;
         }
 
@@ -179,8 +189,8 @@ public sealed partial class WGCodaSongSystem : EntitySystem
 
         _cutShort = true;
         var elapsed = (float) (now - _started).TotalSeconds;
-        var remaining = MathF.Min(PieceFade, MathF.Min(elapsed, _song.Seconds - elapsed));
-        var cut = now - TimeSpan.FromSeconds(_song.Seconds - MathF.Max(0f, remaining));
+        var remaining = MathF.Min(PieceFade, MathF.Min(elapsed, _song.Length - elapsed));
+        var cut = now - TimeSpan.FromSeconds(_song.Length - MathF.Max(0f, remaining));
         // Earlier than it began: the further back its start is put, the nearer its end it stands.
         if (cut < _started)
             _started = cut;
@@ -259,42 +269,87 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         return WGLatticeMath.Band(strength, field.Thresholds) >= profile.HazardBand;
     }
 
-    private void StartSong(string? source, float drift)
+    /// <summary>
+    /// Picks the next piece a little ahead of time and has its stems decoded in the background, then starts it once it
+    /// is due and they are all ready: decoding ten stems at once would freeze the game.
+    /// </summary>
+    private void Prepare(TimeSpan now, string? source, float drift)
     {
-        // A drift below zero is a ghost's: any piece the Coda sings to the drifting will do.
-        var pool = _proto.EnumeratePrototypes<WGCodaSongPrototype>()
-            .Where(s => source != null ? s.Source == source
-                : s.Source == null && (drift < 0f || drift >= s.MinDrift && drift <= s.MaxDrift))
-            .ToList();
-        if (pool.Count == 0)
+        if (now < _next - PrepareAhead)
             return;
 
+        if (_upcoming == null || !Fits(_upcoming, source, drift))
+        {
+            _upcoming = Pick(source, drift);
+            if (_upcoming == null)
+                return;
+
+            foreach (var stem in StemsOf(_upcoming))
+            {
+                _preload.Request(stem);
+            }
+        }
+
+        if (now < _next || !StemsOf(_upcoming).All(_preload.IsReady))
+            return;
+
+        StartSong(_upcoming);
+        _upcoming = null;
+    }
+
+    private static IEnumerable<ResPath> StemsOf(WGCodaSongPrototype song)
+    {
+        return song.Stems.Values.Concat(song.Turned.Values);
+    }
+
+    /// <summary>Whether a piece is one for this source, or with no source for this Drift.</summary>
+    private static bool Fits(WGCodaSongPrototype song, string? source, float drift)
+    {
+        if (source != null)
+            return song.Source == source;
+
+        // A drift below zero is a ghost's: any piece the Coda sings to the drifting will do.
+        return song.Source == null && (drift < 0f || drift >= song.MinDrift && drift <= song.MaxDrift);
+    }
+
+    private WGCodaSongPrototype? Pick(string? source, float drift)
+    {
+        var pool = _proto.EnumeratePrototypes<WGCodaSongPrototype>().Where(s => Fits(s, source, drift)).ToList();
+        // With more than one to choose from, never the same piece twice running.
+        if (pool.Count > 1)
+            pool.RemoveAll(s => s.ID == _lastSong);
+        if (pool.Count == 0)
+            return null;
+
         var pick = _random.NextFloat(0f, pool.Sum(s => s.Weight));
-        _song = pool.First();
         foreach (var song in pool)
         {
             pick -= song.Weight;
             if (pick <= 0f)
-            {
-                _song = song;
-                break;
-            }
+                return song;
         }
 
+        return pool[^1];
+    }
+
+    private void StartSong(WGCodaSongPrototype song)
+    {
+        _song = song;
+        _lastSong = song.ID;
         _started = _timing.CurTime;
         foreach (var (part, path) in _song.Stems)
         {
-            var voice = new Voice { Clean = Play(path) };
+            var voice = new Voice { Clean = Play(path, song.Loops > 1) };
             if (_song.Turned.TryGetValue(part, out var turned))
-                voice.Turned = Play(turned);
+                voice.Turned = Play(turned, song.Loops > 1);
 
             _voices[part] = voice;
         }
     }
 
-    private EntityUid? Play(Robust.Shared.Utility.ResPath path)
+    private EntityUid? Play(ResPath path, bool loop)
     {
-        return _audio.PlayGlobal(new SoundPathSpecifier(path), Filter.Local(), false, AudioParams.Default.WithVolume(Silent))?.Entity;
+        return _audio.PlayGlobal(new SoundPathSpecifier(path), Filter.Local(), false, AudioParams.Default.WithVolume(Silent).WithLoop(loop))?.Entity;
     }
 
     private void StopSong()
@@ -319,7 +374,7 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         var duck = combat ? -2f - 8f * danger : -5f * danger;
         // Each piece swells in from nothing and ebbs away before it ends, so no piece starts or stops abruptly.
         var elapsed = (float) (_timing.CurTime - _started).TotalSeconds;
-        var left = _song != null ? _song.Seconds - elapsed : PieceFade;
+        var left = _song != null ? _song.Length - elapsed : PieceFade;
         var piece = Smooth(MathF.Min(elapsed, left) / PieceFade);
         // Far off and faint at first, near and full at the top.
         var master = (-10f + 16f * pull) + duck + 20f * MathF.Log10(MathF.Max(0.001f, _musicVolume * _fade * piece));
