@@ -11,17 +11,19 @@ namespace Content.Client._WG.Audio;
 /// <summary>
 /// Decodes long audio off the main thread before it plays. The engine decodes a file whole, on the main thread, the
 /// first time it is played: a third of a second for a long track, a second or more for the ten stems of a choir piece.
+/// Audio is either cached for good, as the engine does with all it plays (<see cref="Request"/>), or lent out and freed
+/// once it is given back (<see cref="Load"/>).
 /// </summary>
 public sealed partial class WGAudioPreloadSystem : EntitySystem
 {
     [Dependency] private IAudioManager _audio = default!;
     [Dependency] private IResourceCache _cache = default!;
 
-    private sealed record Job(ResPath Path, WGGatedAudioStream Stream, Task<(AudioStream? Audio, string? Error)> Task);
+    private sealed record Job(WGAudioLoad Load, WGGatedAudioStream Stream, Task<(AudioStream? Audio, string? Error)> Task);
 
-    private readonly HashSet<ResPath> _requested = new();
-    private readonly HashSet<ResPath> _ready = new();
-    private readonly Queue<ResPath> _queue = new();
+    private readonly Dictionary<ResPath, WGAudioLoad> _requested = new();
+    private readonly Queue<WGAudioLoad> _queue = new();
+    private readonly List<(AudioStream Audio, EntityUid? Player)> _leaving = new();
     private Job? _job;
 
     public override void Shutdown()
@@ -30,29 +32,73 @@ public sealed partial class WGAudioPreloadSystem : EntitySystem
         _job?.Stream.Cancel();
         _job = null;
         _queue.Clear();
+        foreach (var (audio, _) in _leaving)
+        {
+            audio.Dispose();
+        }
+
+        _leaving.Clear();
     }
 
-    /// <summary>Queues an Ogg file to be decoded; does nothing if it has been asked for or played before.</summary>
+    /// <summary>
+    /// Queues an Ogg file to be decoded and cached, where playing it by path finds it; does nothing if it has been asked
+    /// for or played before. It stays in memory until the game closes.
+    /// </summary>
     public void Request(ResPath path)
     {
-        if (!_requested.Add(path))
+        if (_requested.ContainsKey(path))
             return;
 
-        if (_cache.GetAllResources<AudioResource>().Any(r => r.Key == path))
-            _ready.Add(path);
-        else
-            _queue.Enqueue(path);
+        var load = new WGAudioLoad(path) { Ready = IsCached(path) };
+        _requested.Add(path, load);
+        if (!load.Ready)
+            _queue.Enqueue(load);
     }
 
     /// <summary>Whether a requested file can be played without a wait. One that failed to load counts, so it can't hold anything up.</summary>
     public bool IsReady(ResPath path)
     {
-        return _ready.Contains(path);
+        return _requested.TryGetValue(path, out var load) && load.Ready;
+    }
+
+    /// <summary>Queues an Ogg file to be decoded for the caller alone, who must <see cref="Release"/> it.</summary>
+    public WGAudioLoad Load(ResPath path)
+    {
+        var load = new WGAudioLoad(path) { Lent = true };
+        _queue.Enqueue(load);
+        return load;
+    }
+
+    /// <summary>Gives back a file from <see cref="Load"/>: its memory is freed once the audio entity playing it is gone.</summary>
+    public void Release(WGAudioLoad load, EntityUid? player)
+    {
+        load.Released = true;
+        if (load.Audio is not { } audio)
+            return;
+
+        load.Audio = null;
+        _leaving.Add((audio, player));
+    }
+
+    private bool IsCached(ResPath path)
+    {
+        return _cache.GetAllResources<AudioResource>().Any(r => r.Key == path);
     }
 
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
+
+        // OpenAL can't delete a buffer that a source still holds, so each waits for its entity to go.
+        for (var i = _leaving.Count - 1; i >= 0; i--)
+        {
+            var (audio, player) = _leaving[i];
+            if (player != null && !Deleted(player))
+                continue;
+
+            audio.Dispose();
+            _leaving.RemoveAt(i);
+        }
 
         if (_job is { } job)
         {
@@ -63,27 +109,49 @@ public sealed partial class WGAudioPreloadSystem : EntitySystem
 #pragma warning disable RA0004 // It has already finished, so this can't wait.
             var (loaded, error) = job.Task.Result;
 #pragma warning restore RA0004
-            if (loaded != null)
-                _cache.CacheResource(job.Path, new AudioResource(loaded));
-            else
-                Log.Error($"Couldn't preload {job.Path}: {error}");
-
-            _ready.Add(job.Path);
             _job = null;
+            if (loaded == null)
+                Log.Error($"Couldn't preload {job.Load.Path}: {error}");
+            else
+                Finish(job.Load, loaded);
+
+            job.Load.Ready = true;
             // The next one starts next frame, so no frame has two of them to finish.
             return;
         }
 
-        if (_queue.TryDequeue(out var path))
-            Start(path);
+        while (_queue.TryDequeue(out var load))
+        {
+            // Given back, or played by something else, before its turn came.
+            if (load.Released || !load.Lent && IsCached(load.Path))
+            {
+                load.Ready = true;
+                continue;
+            }
+
+            Start(load);
+            return;
+        }
     }
 
-    private void Start(ResPath path)
+    private void Finish(WGAudioLoad load, AudioStream audio)
     {
+        if (load.Lent && !load.Released)
+            load.Audio = audio;
+        else if (load.Lent || IsCached(load.Path))
+            // Nobody wants it now, or the engine decoded it meanwhile; replacing that one would leak it.
+            audio.Dispose();
+        else
+            _cache.CacheResource(load.Path, new AudioResource(audio));
+    }
+
+    private void Start(WGAudioLoad load)
+    {
+        var path = load.Path;
         if (!_cache.TryContentFileRead(path, out var file))
         {
             Log.Error($"Couldn't preload {path}: no such file");
-            _ready.Add(path);
+            load.Ready = true;
             return;
         }
 
@@ -110,7 +178,29 @@ public sealed partial class WGAudioPreloadSystem : EntitySystem
                 stream.Finished();
             }
         });
-        _job = new Job(path, stream, task);
+        _job = new Job(load, stream, task);
+    }
+}
+
+/// <summary>An audio file being decoded by <see cref="WGAudioPreloadSystem"/>, or done.</summary>
+public sealed class WGAudioLoad
+{
+    public readonly ResPath Path;
+
+    /// <summary>Whether it is done with, failed or not.</summary>
+    public bool Ready;
+
+    /// <summary>The decoded audio of a lent file; null until it is ready, if it failed, and once it is given back.</summary>
+    public AudioStream? Audio;
+
+    /// <summary>Whether it is the caller's to give back, rather than cached for good.</summary>
+    public bool Lent;
+
+    public bool Released;
+
+    public WGAudioLoad(ResPath path)
+    {
+        Path = path;
     }
 }
 

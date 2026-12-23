@@ -16,6 +16,7 @@ namespace Content.IntegrationTests.Tests._WG.Audio;
 public sealed class AudioPreloadTest
 {
     private static readonly ResPath Track = new("/Audio/_WG/Ambience/familiar_light.ogg");
+    private static readonly ResPath Lent = new("/Audio/_WG/Ambience/such_is_time.ogg");
     private static readonly ResPath Missing = new("/Audio/_WG/Ambience/no_such_track.ogg");
 
     [Test]
@@ -56,6 +57,44 @@ public sealed class AudioPreloadTest
             Assert.That(trackReady, Is.True, "The requested track never became ready.");
             Assert.That(cache.GetAllResources<AudioResource>().Any(r => r.Key == Track), Is.True,
                 "A decoded file should be in the cache, where playing it finds it.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Lent audio stays out of the cache, which never frees anything, and is let go when given back.</summary>
+    [Test]
+    public async Task LentAudioIsNotKept()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+        var preload = client.System<WGAudioPreloadSystem>();
+        var cache = client.ResolveDependency<IResourceCache>();
+        WGAudioLoad kept = default!;
+        WGAudioLoad dropped = default!;
+
+        await client.WaitPost(() =>
+        {
+            kept = preload.Load(Lent);
+            dropped = preload.Load(Lent);
+            // Given back before its turn: never decoded.
+            preload.Release(dropped, null);
+        });
+
+        for (var i = 0; i < 200 && !(kept.Ready && dropped.Ready); i++)
+        {
+            await client.WaitPost(() => preload.FrameUpdate(0.05f));
+            await Task.Delay(10);
+        }
+
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(kept.Audio, Is.Not.Null, "The lent file was never decoded.");
+            Assert.That(dropped.Audio, Is.Null, "A file given back while it waited was decoded anyway.");
+            Assert.That(cache.GetAllResources<AudioResource>().Any(r => r.Key == Lent), Is.False,
+                "Lent audio must not go into the cache.");
+            preload.Release(kept, null);
+            Assert.That(kept.Audio, Is.Null);
         });
 
         await pair.CleanReturnAsync();
