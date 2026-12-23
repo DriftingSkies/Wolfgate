@@ -263,7 +263,7 @@
 - type: wgCodaSong
   id: WGCodaSongMiserere
   seconds: 169.6
-  minDrift: 20
+  minDrift: 35 # the men open it alone, and come in at 35
   maxDrift: 75
   stems:
     soprano: /Audio/_WG/CodaSong/miserere/soprano.ogg
@@ -363,7 +363,7 @@
   id: WGCodaSongNuncDimittis
   seconds: 100.8
   loops: 2
-  minDrift: 20
+  minDrift: 35 # the men open it alone, and come in at 35
   maxDrift: 70
   stems:
     soprano: /Audio/_WG/CodaSong/nunc-dimittis/soprano.ogg
@@ -403,7 +403,7 @@
   id: WGCodaSongLacrimosa
   seconds: 104.4
   loops: 2
-  minDrift: 15
+  minDrift: 35 # the men open it alone, and come in at 35
   maxDrift: 65
   stems:
     soprano: /Audio/_WG/CodaSong/lacrimosa/soprano.ogg
@@ -667,7 +667,7 @@
   id: WGCodaSongNocturneSecond
   seconds: 110.4
   loops: 2
-  minDrift: 8
+  minDrift: 35 # the men open it alone, and come in at 35
   maxDrift: 50
   stems:
     soprano: /Audio/_WG/CodaSong/nocturne-ii/soprano.ogg
@@ -687,7 +687,7 @@
   id: WGCodaSongDescantSecond
   seconds: 120.0
   loops: 2
-  minDrift: 8
+  minDrift: 35 # the men open it alone, and come in at 35
   maxDrift: 55
   stems:
     soprano: /Audio/_WG/CodaSong/descant-ii/soprano.ogg
@@ -707,7 +707,7 @@
   id: WGCodaSongPilgrim
   seconds: 90.7
   loops: 2
-  minDrift: 8
+  minDrift: 35 # the men open it alone, and come in at 35
   maxDrift: 55
   stems:
     soprano: /Audio/_WG/CodaSong/pilgrim/soprano.ogg
@@ -881,12 +881,12 @@
     bass: /Audio/_WG/CodaSong/storm/bass_turned.ogg
     profondo: /Audio/_WG/CodaSong/storm/profondo_turned.ogg
 
-# The finality again: the round, slower, swelling twice.
+# The finality again: the round, slower, swelling twice. From 90, where its singers have turned back.
 - type: wgCodaSong
   id: WGCodaSongCanonSecond
   seconds: 109.2
   loops: 2
-  minDrift: 85
+  minDrift: 90
   maxDrift: 100
   stems:
     soprano: /Audio/_WG/CodaSong/canon-ii/soprano.ogg

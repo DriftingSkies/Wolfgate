@@ -6,7 +6,6 @@ using Content.Client._WG.CodaSong;
 using Content.Shared._WG.CodaSong;
 using Robust.Client.Audio;
 using Robust.Client.ResourceManagement;
-using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.CodaSong;
@@ -28,25 +27,12 @@ public sealed class CodaSongLoadingTest
         var cache = client.ResolveDependency<IResourceCache>();
         await pair.RunTicksSync(5);
 
-        List<string> Playing()
-        {
-            var playing = new List<string>();
-            var query = client.EntMan.AllEntityQueryEnumerator<AudioComponent>();
-            while (query.MoveNext(out var audio))
-            {
-                if (audio.FileName.StartsWith(Stems))
-                    playing.Add(audio.FileName);
-            }
-
-            return playing;
-        }
-
-        async Task<List<string>> Listen(float near, float turned, int expected)
+        async Task<List<string>> Listen(float near, float turned, int expected, int frames = 400)
         {
             var playing = new List<string>();
             // Runs on past the count it is waiting for, so any stem too many has time to show up.
             var settled = 0;
-            for (var i = 0; i < 400 && settled < 30; i++)
+            for (var i = 0; i < frames && settled < 30; i++)
             {
                 await client.WaitPost(() =>
                 {
@@ -65,7 +51,7 @@ public sealed class CodaSongLoadingTest
 
                     preload.FrameUpdate(0.05f);
                     song.FrameUpdate(0.05f);
-                    playing = Playing();
+                    playing = song.PlayingStems.Select(s => s.ToString()).ToList();
                 });
                 await client.WaitRunTicks(1);
                 await Task.Delay(5);
@@ -83,6 +69,14 @@ public sealed class CodaSongLoadingTest
 
         Assert.That(await Listen(1f, 0f, 5), Has.Count.EqualTo(5), "Close by, all five clean voices should be loaded.");
         Assert.That(await Listen(1f, 0.5f, 10), Has.Count.EqualTo(10), "Half turned, both sides of every voice should be loaded.");
+
+        // Unheard for a while, the rest are given back in the middle of the piece.
+        for (var i = 0; i < 20; i++)
+        {
+            await Listen(0.1f, 0f, -1, 20);
+        }
+
+        Assert.That(await Listen(0.1f, 0f, 1), Has.Count.EqualTo(1), "Far off again, only the soprano should be kept.");
         Assert.That(await Listen(0f, 0f, 0), Is.Empty, "Once the listener leaves, every stem should be let go.");
 
         await client.WaitAssertion(() =>

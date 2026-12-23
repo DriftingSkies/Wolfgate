@@ -104,7 +104,6 @@ public sealed partial class WGHymnSystem : EntitySystem
         _fade = Math.Clamp(_fade + (keep ? frameTime / 3f : -frameTime / HandOver), 0f, 1f);
         if (_hymn == null)
         {
-            // A hymn already picked is kept for when the listener comes back, so hovering at the edge doesn't decode another.
             if (want)
                 Prepare(now, source!);
             return;
@@ -112,6 +111,8 @@ public sealed partial class WGHymnSystem : EntitySystem
 
         if (_fade <= 0f)
         {
+            // The same hymn is sung again if they come back, so walking in and out doesn't decode them all.
+            _upcoming = _hymn;
             Stop();
             if (!want)
                 Release();

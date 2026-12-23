@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using Content.Shared._WG.CodaSong;
+using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
@@ -27,6 +28,8 @@ public sealed class CodaSongPrototypeTest
             {
                 foreach (var song in server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGCodaSongPrototype>())
                 {
+                    Assert.That(song.Loops, Is.GreaterThanOrEqualTo(1), $"{song.ID} never plays.");
+                    TimeSpan? first = null;
                     foreach (var stem in song.Stems.Values.Concat(song.Turned.Values))
                     {
                         if (!res.ContentFileExists(stem))
@@ -35,8 +38,12 @@ public sealed class CodaSongPrototypeTest
                             continue;
                         }
 
-                        var length = audio.GetAudioLength(stem.ToString()).TotalSeconds;
-                        Assert.That(length, Is.EqualTo(song.Seconds).Within(0.5), $"{song.ID}: {stem} isn't as long as the piece.");
+                        var length = audio.GetAudioLength(new ResolvedPathSpecifier(stem));
+                        // Looping stems of different lengths would drift apart on the second round.
+                        first ??= length;
+                        if (song.Loops > 1)
+                            Assert.That(length, Is.EqualTo(first), $"{song.ID}: {stem} loops out of step with the others.");
+                        Assert.That(length.TotalSeconds, Is.EqualTo(song.Seconds).Within(0.5), $"{song.ID}: {stem} isn't as long as the piece.");
                     }
                 }
             });

@@ -1,10 +1,12 @@
 #nullable enable
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Content.Client._WG.Audio;
 using Robust.Client.Audio;
 using Robust.Client.ResourceManagement;
+using Robust.Shared.ContentPack;
 using Robust.Shared.Log;
 using Robust.Shared.Utility;
 
@@ -87,8 +89,24 @@ public sealed class AudioPreloadTest
             await Task.Delay(10);
         }
 
+        // Given back halfway through: the decoder gives up, and that is no error.
+        WGAudioLoad halfway = default!;
+        await client.WaitPost(() =>
+        {
+            halfway = preload.Load(Lent);
+            preload.FrameUpdate(0.05f);
+            preload.Release(halfway, null);
+        });
+        for (var i = 0; i < 200 && !halfway.Ready; i++)
+        {
+            await client.WaitPost(() => preload.FrameUpdate(0.05f));
+            await Task.Delay(10);
+        }
+
         await client.WaitAssertion(() =>
         {
+            Assert.That(halfway.Ready, Is.True);
+            Assert.That(halfway.Audio, Is.Null);
             Assert.That(kept.Audio, Is.Not.Null, "The lent file was never decoded.");
             Assert.That(dropped.Audio, Is.Null, "A file given back while it waited was decoded anyway.");
             Assert.That(cache.GetAllResources<AudioResource>().Any(r => r.Key == Lent), Is.False,
@@ -130,12 +148,58 @@ public sealed class AudioPreloadTest
         Assert.That(registered, Is.True);
     }
 
+    /// <summary>The engine's own decoder, which the headless client doesn't run, is held at the end of a real decode.</summary>
+    [Test]
+    public async Task RealDecodeIsHeld()
+    {
+        var loader = typeof(Robust.Shared.Audio.AudioParams).Assembly.GetType("Robust.Shared.Audio.AudioLoading.AudioLoaderOgg")!;
+        var decode = loader.GetMethod("LoadAudioData", BindingFlags.Static | BindingFlags.Public)!;
+        await using var pair = await PoolManager.GetServerClient();
+        var data = Array.Empty<byte>();
+        await pair.Server.WaitPost(() =>
+        {
+            using var file = pair.Server.ResolveDependency<IResourceManager>().ContentFileRead(Track);
+            data = file.CopyToArray();
+        });
+        await pair.CleanReturnAsync();
+
+        var stream = new WGGatedAudioStream(data);
+        var reader = Task.Run(() =>
+        {
+            try
+            {
+                decode.Invoke(null, new object[] { stream });
+            }
+            finally
+            {
+                stream.Finished();
+            }
+        });
+
+        // Left alone, it must stop at the end rather than finish.
+        await Task.Delay(3000);
+        Assert.That(stream.Done, Is.False, "The decoder finished while the main thread wasn't waiting for it.");
+        for (var i = 0; i < 500 && !stream.Done; i++)
+        {
+            stream.LetFinish();
+            await Task.Delay(1);
+        }
+
+        await reader.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.That(stream.Unattended, Is.False);
+    }
+
     /// <summary>Shutting down lets go of a reader that is being held.</summary>
     [Test]
     public async Task CancelReleasesTheReader()
     {
         var stream = new WGGatedAudioStream(new byte[] { 1, 2 });
-        var reader = Task.Run(() => stream.ReadExactly(new byte[2]));
+        var reader = Task.Run(() =>
+        {
+            stream.ReadExactly(new byte[2]);
+            stream.Position = 0;
+            stream.ReadExactly(new byte[2]);
+        });
         await Task.Delay(20);
         stream.Cancel();
         try

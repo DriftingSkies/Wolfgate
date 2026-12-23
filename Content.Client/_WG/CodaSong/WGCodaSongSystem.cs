@@ -55,6 +55,9 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         public WGAudioLoad? Load;
         public EntityUid? Player;
 
+        /// <summary>Seconds since its voice last needed it.</summary>
+        public float Quiet;
+
         public Stem(ResPath path)
         {
             Path = path;
@@ -81,12 +84,21 @@ public sealed partial class WGCodaSongSystem : EntitySystem
     /// <summary>How long a picked piece is kept once nothing pulls, so hovering at the edge doesn't decode one after another.</summary>
     private static readonly TimeSpan KeepUpcoming = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long a picked piece has to have stopped fitting before another is picked, for a listener on the line between two.</summary>
+    private static readonly TimeSpan KeepMisfit = TimeSpan.FromSeconds(2);
+
+    /// <summary>Seconds a stem can go unheard before its memory is given back; it rejoins in step if it is needed again.</summary>
+    private const float KeepQuiet = 15f;
+
     private WGCodaSongPrototype? _song;
     private WGCodaSongPrototype? _upcoming;
-    private string? _lastSong;
+    private ResPath? _lastSong;
     private Dictionary<string, Voice> _voices = new();
     private Dictionary<string, Voice> _upcomingVoices = new();
+    private readonly List<Stem> _stems = new();
+    private readonly List<AudioComponent> _joining = new();
     private TimeSpan _upcomingUntil;
+    private TimeSpan _upcomingFitted;
     private readonly List<(Vector2 Position, float Strength)> _anchors = new();
     private TimeSpan _started;
     private TimeSpan _next;
@@ -98,8 +110,18 @@ public sealed partial class WGCodaSongSystem : EntitySystem
 
     /// <summary>How long the song and an ambient track take to cross over, either way.</summary>
     private const float HandOver = 4f;
-    private TimeSpan _disturbedUntil;
+    private float _disturbedFor;
     private float _disturbance;
+    private TimeSpan _bracedUntil;
+
+    /// <summary>Whether nothing of the song can be heard: ambient music is all the way down, or something else holds the music.</summary>
+    private bool Muted => _musicVolume <= 0f || _music.WgMusicHeldElsewhere;
+
+    /// <summary>Whether a voice that is due to turn is waiting for its turned stem.</summary>
+    private bool _turnWaiting;
+
+    /// <summary>The stems playing now, heard or not yet.</summary>
+    public IEnumerable<ResPath> PlayingStems => _stems.Where(s => s.Player != null).Select(s => s.Path);
 
     public override void Initialize()
     {
@@ -117,8 +139,14 @@ public sealed partial class WGCodaSongSystem : EntitySystem
     /// <summary>Turns every singer for a moment, as when a wave of warped space passes through the listener.</summary>
     public void Disturb(float seconds, float amount)
     {
-        _disturbedUntil = _timing.CurTime + TimeSpan.FromSeconds(seconds);
+        _disturbedFor = MathF.Max(_disturbedFor, seconds);
         _disturbance = MathF.Max(_disturbance, amount);
+    }
+
+    /// <summary>Has the turned side of every voice being heard ready, for as long as this is called: something near may disturb them.</summary>
+    public void Brace()
+    {
+        _bracedUntil = _timing.CurTime + TimeSpan.FromSeconds(2);
     }
 
     public override void FrameUpdate(float frameTime)
@@ -126,6 +154,10 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         base.FrameUpdate(frameTime);
         var now = _timing.CurTime;
         var (pull, turn, source, drift) = Listen();
+
+        // The moment only runs once the turned stems it needs are there to be heard.
+        if (_disturbedFor > 0f && !_turnWaiting)
+            _disturbedFor -= frameTime;
 
         // The song outranks every ambient track, a Lattice band's own piece included; a heart's outranks combat too.
         var heart = source != null;
@@ -190,7 +222,7 @@ public sealed partial class WGCodaSongSystem : EntitySystem
             return;
         }
 
-        if (now < _disturbedUntil)
+        if (_disturbedFor > 0f)
             turn = MathF.Max(turn, _disturbance);
         else
             _disturbance = 0f;
@@ -296,22 +328,31 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         return WGLatticeMath.Band(strength, field.Thresholds) >= profile.HazardBand;
     }
 
-    /// <summary>
-    /// Picks the next piece a little ahead of time and has the stems it opens with decoded in the background, then
-    /// starts it once it is due and they are ready: decoding them as they play would freeze the game.
-    /// </summary>
+    /// <summary>Picks the next piece ahead of time and has the stems it opens with decoded, then starts it once it is due and they are ready.</summary>
     private void Prepare(TimeSpan now, string? source, float pull, float turn, float drift, bool crisis)
     {
+        if (Muted)
+        {
+            DropUpcoming();
+            return;
+        }
+
         if (now < _next - PrepareAhead)
             return;
 
-        if (_upcoming == null || !Fits(_upcoming, source, drift))
+        var fits = _upcoming != null && Fits(_upcoming, source, drift);
+        if (fits)
+            _upcomingFitted = now;
+
+        if (_upcoming == null || !fits && now >= _upcomingFitted + KeepMisfit)
         {
             DropUpcoming();
             _upcoming = Pick(source, drift);
             if (_upcoming == null)
                 return;
 
+            fits = true;
+            _upcomingFitted = now;
             foreach (var (part, path) in _upcoming.Stems)
             {
                 var turned = _upcoming.Turned.TryGetValue(part, out var turnedPath) ? new Stem(turnedPath) : null;
@@ -320,6 +361,9 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         }
 
         _upcomingUntil = now + KeepUpcoming;
+        if (!fits)
+            return;
+
         var ready = true;
         for (var i = 0; i < Order.Length; i++)
         {
@@ -341,26 +385,47 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         return (gain, turned);
     }
 
-    /// <summary>Has the stems a voice is about to be heard from decoded; true once they are. The rest never take up memory.</summary>
+    /// <summary>Has the stems a voice is about to be heard from decoded; true once they are. The rest take up no memory.</summary>
     private bool LoadHeard(Voice voice, (float Gain, float Turned) target)
     {
         if (target.Gain <= 0f)
             return true;
 
-        var ready = target.Turned >= 1f || Load(voice.Clean);
-        if (target.Turned > 0f && voice.Turned != null)
-            ready &= Load(voice.Turned);
+        var ready = true;
+        if (voice.Turned != null)
+        {
+            if (target.Turned > 0f)
+                ready = Load(voice.Turned);
+            else if (_timing.CurTime < _bracedUntil)
+                Load(voice.Turned);
+        }
+
+        // A turned stem that couldn't be loaded leaves its voice clean.
+        if (target.Turned < 1f || voice.Turned?.Load is { Ready: true, Audio: null })
+            ready &= Load(voice.Clean);
         return ready;
     }
 
     private bool Load(Stem stem)
     {
+        stem.Quiet = 0f;
         stem.Load ??= _preload.Load(stem.Path);
         return stem.Load.Ready;
     }
 
+    /// <summary>Gives a stem's memory back once nothing has needed it for a while.</summary>
+    private void Rest(Stem stem, float frameTime)
+    {
+        stem.Quiet += frameTime;
+        if (stem.Load != null && stem.Quiet > KeepQuiet)
+            Release(stem);
+    }
+
     private void DropUpcoming()
     {
+        if (_upcoming == null)
+            return;
+
         Release(_upcomingVoices);
         _upcoming = null;
     }
@@ -368,11 +433,9 @@ public sealed partial class WGCodaSongSystem : EntitySystem
     /// <summary>Stops every stem and gives its memory back.</summary>
     private void Release(Dictionary<string, Voice> voices)
     {
-        foreach (var voice in voices.Values)
+        foreach (var stem in StemsOf(voices))
         {
-            Release(voice.Clean);
-            if (voice.Turned != null)
-                Release(voice.Turned);
+            Release(stem);
         }
 
         voices.Clear();
@@ -383,6 +446,24 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         _audio.Stop(stem.Player);
         if (stem.Load != null)
             _preload.Release(stem.Load, stem.Player);
+        stem.Load = null;
+        stem.Player = null;
+    }
+
+    private static IEnumerable<Stem> StemsOf(Dictionary<string, Voice> voices)
+    {
+        foreach (var voice in voices.Values)
+        {
+            yield return voice.Clean;
+            if (voice.Turned != null)
+                yield return voice.Turned;
+        }
+    }
+
+    /// <summary>What a piece is a recording of: several prototypes can share one, each for its own source.</summary>
+    private static ResPath? Recording(WGCodaSongPrototype song)
+    {
+        return song.Stems.Count == 0 ? null : song.Stems.Values.First();
     }
 
     /// <summary>Whether a piece is one for this source, or with no source for this Drift.</summary>
@@ -398,9 +479,9 @@ public sealed partial class WGCodaSongSystem : EntitySystem
     private WGCodaSongPrototype? Pick(string? source, float drift)
     {
         var pool = _proto.EnumeratePrototypes<WGCodaSongPrototype>().Where(s => Fits(s, source, drift)).ToList();
-        // With more than one to choose from, never the same piece twice running.
-        if (pool.Count > 1)
-            pool.RemoveAll(s => s.ID == _lastSong);
+        // With another to choose from, never the same recording twice running.
+        if (pool.Any(s => Recording(s) != _lastSong))
+            pool.RemoveAll(s => Recording(s) == _lastSong);
         if (pool.Count == 0)
             return null;
 
@@ -424,48 +505,80 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         _song = _upcoming;
         _upcoming = null;
         (_voices, _upcomingVoices) = (_upcomingVoices, _voices);
-        _lastSong = _song.ID;
+        _stems.AddRange(StemsOf(_voices));
+        _lastSong = Recording(_song);
         _started = _timing.CurTime;
     }
 
     /// <summary>Starts every decoded stem that isn't playing yet, in step with those that are.</summary>
     private void PlayReady(WGCodaSongPrototype song)
     {
-        float? position = null;
-        foreach (var voice in _voices.Values)
+        var waiting = false;
+        foreach (var stem in _stems)
         {
-            Play(voice.Clean, song, ref position);
-            if (voice.Turned != null)
-                Play(voice.Turned, song, ref position);
+            waiting |= stem.Player == null && stem.Load?.Audio != null;
         }
-    }
 
-    private void Play(Stem stem, WGCodaSongPrototype song, ref float? position)
-    {
-        if (stem.Player != null || stem.Load?.Audio is not { } audio)
+        if (!waiting)
             return;
 
-        position ??= Position();
-        var audioParams = AudioParams.Default.WithVolume(Silent).WithLoop(song.Loops > 1).WithPlayOffset(position.Value);
-        stem.Player = _audio.PlayGlobal(audio, new ResolvedPathSpecifier(stem.Path), audioParams)?.Entity;
-    }
-
-    /// <summary>How far into its stems the piece is, by one that is playing; 0 if none is yet.</summary>
-    private float Position()
-    {
-        foreach (var voice in _voices.Values)
+        _joining.Clear();
+        AudioComponent? lead = null;
+        foreach (var stem in _stems)
         {
-            if (TryComp<AudioComponent>(voice.Clean.Player ?? voice.Turned?.Player, out var audio))
-                return audio.PlaybackPosition;
+            // One the engine had no source left for never moves, so it can't lead.
+            if (stem.Player != null)
+            {
+                if (lead == null && TryComp<AudioComponent>(stem.Player, out var audio) && audio.Playing && audio.PlaybackPosition > 0f)
+                    lead = audio;
+                continue;
+            }
+
+            if (stem.Load?.Audio is not { } stream)
+                continue;
+
+            // Without a file name, so that nothing plays it again by one: that would decode it on the main thread and cache it.
+            var audioParams = AudioParams.Default.WithVolume(Silent).WithLoop(song.Loops > 1).WithPlayOffset(Elapsed(song));
+            if (_audio.PlayGlobal(stream, null, audioParams) is not { } playing)
+                continue;
+
+            stem.Player = playing.Entity;
+            _joining.Add(playing.Component);
         }
 
-        return 0f;
+        if (_joining.Count == 0)
+            return;
+
+        // OpenAL moves every source on together, a few hundredths of a second at a time. If it did so in between, the
+        // stems set before and after would be that far apart for good, so set them again.
+        lead ??= _joining[0];
+        for (var i = 0; i < 5; i++)
+        {
+            var position = lead.PlaybackPosition;
+            foreach (var audio in _joining)
+            {
+                if (audio != lead)
+                    audio.PlaybackPosition = position;
+            }
+
+            if (MathHelper.CloseTo(lead.PlaybackPosition, position))
+                break;
+        }
+    }
+
+    /// <summary>How far into its stems the piece should be, by the clock; from the top if it has only just begun.</summary>
+    private float Elapsed(WGCodaSongPrototype song)
+    {
+        var elapsed = (float) (_timing.CurTime - _started).TotalSeconds;
+        return elapsed < 1f ? 0f : elapsed % song.Seconds;
     }
 
     private void StopSong()
     {
         Release(_voices);
+        _stems.Clear();
         _song = null;
+        _turnWaiting = false;
         _cutShort = false;
     }
 
@@ -484,18 +597,15 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         var master = (-10f + 16f * pull) + duck + 20f * MathF.Log10(MathF.Max(0.001f, _musicVolume * _fade * piece));
         if (crisis)
             master += combat ? 10f : 6f;
-        // Ambient music turned all the way down silences the choir, crisis or not.
-        if (_musicVolume <= 0f)
-            master = Silent;
-        // Whatever else holds the music, an internet sound or the soundtrack mute, silences the choir too. The stems
-        // keep running muted so they stay together, and come back as soon as nothing holds them.
-        if (_music.WgMusicHeldElsewhere)
+        // The stems keep running muted for a while so they stay together, and come back as soon as they can be heard.
+        if (Muted)
             master = Silent;
 
         // A piece on its way out takes on no more voices.
         if (_song != null && left > PieceFade)
             PlayReady(_song);
 
+        _turnWaiting = false;
         for (var i = 0; i < Order.Length; i++)
         {
             if (!_voices.TryGetValue(Order[i], out var voice))
@@ -503,15 +613,29 @@ public sealed partial class WGCodaSongSystem : EntitySystem
 
             var (target, turned) = Target(i, voice, pull, turn, crisis);
             if (left > PieceFade)
-                LoadHeard(voice, (target, turned));
+            {
+                if (!Muted)
+                    LoadHeard(voice, (target, turned));
+                if (target > 0f && turned > 0f && voice.Turned?.Load is { Ready: false })
+                    _turnWaiting = true;
+                Rest(voice.Clean, frameTime);
+                if (voice.Turned != null)
+                    Rest(voice.Turned, frameTime);
+            }
 
-            // While the stem a voice is moving to is still being decoded, the voice stays as it is.
+            // While the stem a voice is turning to is still being decoded, it stays as it is.
             var clean = voice.Clean.Player;
             var bent = voice.Turned?.Player;
             if ((turned > voice.TurnedGain ? bent : clean) == null)
                 turned = voice.TurnedGain;
-            if (target > voice.Gain && clean == null && bent == null)
-                target = voice.Gain;
+
+            // One with no stem to be heard from waits at nothing, on the side it will join, so that it swells in.
+            var heard = (clean != null ? 1f - voice.TurnedGain : 0f) + (bent != null ? voice.TurnedGain : 0f);
+            if (heard < 0.05f)
+            {
+                voice.Gain = 0f;
+                voice.TurnedGain = turned;
+            }
 
             voice.Gain += (target - voice.Gain) * MathF.Min(1f, frameTime * 0.8f);
             voice.TurnedGain += (turned - voice.TurnedGain) * MathF.Min(1f, frameTime * 1.5f);

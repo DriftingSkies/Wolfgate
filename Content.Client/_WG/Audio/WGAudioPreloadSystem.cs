@@ -8,30 +8,45 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Audio;
 
-/// <summary>
-/// Decodes long audio off the main thread before it plays. The engine decodes a file whole, on the main thread, the
-/// first time it is played: a third of a second for a long track, a second or more for the ten stems of a choir piece.
-/// Audio is either cached for good, as the engine does with all it plays (<see cref="Request"/>), or lent out and freed
-/// once it is given back (<see cref="Load"/>).
-/// </summary>
+/// <summary>Decodes long audio off the main thread before it plays, to be cached for good or lent out and freed.</summary>
 public sealed partial class WGAudioPreloadSystem : EntitySystem
 {
     [Dependency] private IAudioManager _audio = default!;
     [Dependency] private IResourceCache _cache = default!;
 
-    private sealed record Job(WGAudioLoad Load, WGGatedAudioStream Stream, Task<(AudioStream? Audio, string? Error)> Task);
+    /// <summary>A decode under way. The worker sets the result before it marks the stream done, and only then is it read.</summary>
+    private sealed class Job
+    {
+        public readonly WGAudioLoad Load;
+        public readonly WGGatedAudioStream Stream = new();
+        public AudioStream? Audio;
+        public string? Error;
+
+        public Job(WGAudioLoad load)
+        {
+            Load = load;
+        }
+    }
 
     private readonly Dictionary<ResPath, WGAudioLoad> _requested = new();
     private readonly Queue<WGAudioLoad> _queue = new();
     private readonly List<(AudioStream Audio, EntityUid? Player)> _leaving = new();
     private Job? _job;
+    private bool _down;
 
     public override void Shutdown()
     {
         base.Shutdown();
-        _job?.Stream.Cancel();
-        _job = null;
+        _down = true;
         _queue.Clear();
+        if (_job is { } job)
+        {
+            job.Stream.Cancel();
+            job.Stream.WaitDone();
+            job.Audio?.Dispose();
+            _job = null;
+        }
+
         foreach (var (audio, _) in _leaving)
         {
             audio.Dispose();
@@ -40,10 +55,7 @@ public sealed partial class WGAudioPreloadSystem : EntitySystem
         _leaving.Clear();
     }
 
-    /// <summary>
-    /// Queues an Ogg file to be decoded and cached, where playing it by path finds it; does nothing if it has been asked
-    /// for or played before. It stays in memory until the game closes.
-    /// </summary>
+    /// <summary>Queues an Ogg file to be decoded and cached for good, where playing it by path finds it; once is enough.</summary>
     public void Request(ResPath path)
     {
         if (_requested.ContainsKey(path))
@@ -73,11 +85,17 @@ public sealed partial class WGAudioPreloadSystem : EntitySystem
     public void Release(WGAudioLoad load, EntityUid? player)
     {
         load.Released = true;
+        if (_job?.Load == load)
+            _job.Stream.Cancel();
         if (load.Audio is not { } audio)
             return;
 
         load.Audio = null;
-        _leaving.Add((audio, player));
+        // Shutting down, the entities have gone already and no frame will come to do it.
+        if (_down)
+            audio.Dispose();
+        else
+            _leaving.Add((audio, player));
     }
 
     private bool IsCached(ResPath path)
@@ -103,17 +121,14 @@ public sealed partial class WGAudioPreloadSystem : EntitySystem
         if (_job is { } job)
         {
             job.Stream.LetFinish();
-            if (!job.Task.IsCompleted)
+            if (!job.Stream.Done)
                 return;
 
-#pragma warning disable RA0004 // It has already finished, so this can't wait.
-            var (loaded, error) = job.Task.Result;
-#pragma warning restore RA0004
             _job = null;
-            if (loaded == null)
-                Log.Error($"Couldn't preload {job.Load.Path}: {error}");
-            else
+            if (job.Audio is { } loaded)
                 Finish(job.Load, loaded);
+            else if (!job.Load.Released)
+                Log.Error($"Couldn't preload {job.Load.Path}: {job.Error}");
 
             job.Load.Ready = true;
             // The next one starts next frame, so no frame has two of them to finish.
@@ -147,38 +162,30 @@ public sealed partial class WGAudioPreloadSystem : EntitySystem
 
     private void Start(WGAudioLoad load)
     {
-        var path = load.Path;
-        if (!_cache.TryContentFileRead(path, out var file))
-        {
-            Log.Error($"Couldn't preload {path}: no such file");
-            load.Ready = true;
-            return;
-        }
-
-        byte[] data;
-        using (file)
-        {
-            data = file.CopyToArray();
-        }
-
-        var stream = new WGGatedAudioStream(data);
+        var job = new Job(load);
+        _job = job;
         var audio = _audio;
-        var task = Task.Run<(AudioStream?, string?)>(() =>
+        var cache = _cache;
+        Task.Run(() =>
         {
             try
             {
-                return (audio.LoadAudioOggVorbis(stream, path.ToString()), null);
+                using (var file = cache.ContentFileRead(load.Path))
+                {
+                    job.Stream.Fill(file.CopyToArray());
+                }
+
+                job.Audio = audio.LoadAudioOggVorbis(job.Stream, load.Path.ToString());
             }
             catch (Exception e)
             {
-                return (null, e.ToString());
+                job.Error = e.ToString();
             }
             finally
             {
-                stream.Finished();
+                job.Stream.Finished();
             }
         });
-        _job = new Job(load, stream, task);
     }
 }
 
@@ -204,30 +211,46 @@ public sealed class WGAudioLoad
     }
 }
 
-/// <summary>
-/// An audio file in memory that holds its reader at the last byte until the main thread is waiting for it. The engine
-/// registers a decoded file in a table the main thread also uses, and a decoder can't get that far without reading the
-/// end of the file. So the long decode runs alone and only the last few milliseconds happen while the main thread waits.
-/// </summary>
+/// <summary>An audio file in memory whose reader can only finish while the main thread waits for it (see the Audio README).</summary>
 public sealed class WGGatedAudioStream : Stream
 {
-    private readonly byte[] _data;
     private readonly object _lock = new();
+    private byte[] _data;
     private int _position;
+    private bool _seenEnd;
+    private bool _rewound;
     private bool _parked;
     private bool _finishing;
     private bool _done;
     private bool _cancelled;
 
-    public WGGatedAudioStream(byte[] data)
+    public WGGatedAudioStream(byte[]? data = null)
+    {
+        _data = data ?? Array.Empty<byte>();
+    }
+
+    /// <summary>Whether the reader has finished or failed.</summary>
+    public bool Done
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _done;
+            }
+        }
+    }
+
+    /// <summary>Whether the reader finished without the main thread waiting for it, which a full decode must never do.</summary>
+    public bool Unattended { get; private set; }
+
+    /// <summary>Reader thread: gives the stream its file, before anything is read.</summary>
+    public void Fill(byte[] data)
     {
         _data = data;
     }
 
-    /// <summary>
-    /// Main thread: if the reader is held at the end of the file, lets it go and waits until it is done, or has gone
-    /// back to read more.
-    /// </summary>
+    /// <summary>Main thread: lets a reader held at the end go, and waits until it is done or back to read more.</summary>
     public void LetFinish()
     {
         lock (_lock)
@@ -250,8 +273,21 @@ public sealed class WGGatedAudioStream : Stream
     {
         lock (_lock)
         {
+            Unattended = !_finishing && !_cancelled;
             _done = true;
             Monitor.PulseAll(_lock);
+        }
+    }
+
+    /// <summary>Main thread: waits for the reader to finish or fail, after <see cref="Cancel"/>.</summary>
+    public void WaitDone()
+    {
+        lock (_lock)
+        {
+            while (!_done)
+            {
+                Monitor.Wait(_lock);
+            }
         }
     }
 
@@ -304,8 +340,13 @@ public sealed class WGGatedAudioStream : Stream
             _data.AsSpan(_position, count).CopyTo(buffer);
 
         _position += count;
-        if (_position >= _data.Length)
+        if (_position < _data.Length)
+            return count;
+
+        // The decoder first runs to the end only to learn the file's length, and goes back to decode it.
+        if (_rewound)
             Hold();
+        _seenEnd = true;
 
         return count;
     }
@@ -330,7 +371,11 @@ public sealed class WGGatedAudioStream : Stream
     public override long Position
     {
         get => _position;
-        set => _position = (int) Math.Clamp(value, 0, _data.Length);
+        set
+        {
+            _position = (int) Math.Clamp(value, 0, _data.Length);
+            _rewound |= _seenEnd && _position < _data.Length;
+        }
     }
 
     public override bool CanRead => true;

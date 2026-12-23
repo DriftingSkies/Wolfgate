@@ -2,7 +2,7 @@
 
 Wolfgate replacements for the Crescent biome and station music, swapped in a pool at a time. Tracks live in `Resources/Audio/_WG/Ambience` and are wired in through marked edits to the sound collections in `Resources/Prototypes/_Crescent/Music/ambient_music.yml`. Replaced so far: the Inner, Middle and Outer rings, the four Outer Cloud rings, and the INSO-357k and LINEAR-21 beacon clusters. The fallback for uncharted space (`BiomeDefault`) plays the Outer Cloud pool. Crocus, hyperspace, expeditions, stations and combat still use the Crescent tracks.
 
-`ContentAudioSystem.Ambience.cs` fixes how ambient music plays: the next track starts when the current one ends (paused tracks wait), each pool shuffles so every track plays before a repeat, and a grid or biome change must hold for 3 s before the music follows it, with a 4 s crossfade. The next track is decoded in the background ahead of time (`WGAudioPreloadSystem`, Audio module): 10 s into the one playing, or while a change is being held.
+`ContentAudioSystem.Ambience.cs` fixes how ambient music plays: the next track starts when the current one ends (paused tracks wait), each pool shuffles so every track plays before a repeat, and a grid or biome change must hold for 3 s before the music follows it, with a 4 s crossfade. The next track is decoded in the background ahead of time (`WGAudioPreloadSystem`, Audio module): 10 s into the one playing, when combat music starts, or while a change is being held, which then waits up to 5 s more for it. A track drawn but kept from playing (on a planet, in a Lattice band) goes back on top of its bag.
 
 `ContentAudioSystem.LatticeMusic.cs` plays a Lattice band's `music` (set per band in `Resources/Prototypes/_WG/Lattice/lattice.yml`) once on entering it, then fades out and holds off other ambient music until the player has been out of the band for 3 s (the band is worked out on the client from the field); the piece re-arms once they are back inside its edge. Feedback plays The Sentients (`Resources/Prototypes/_WG/Ambience/lattice_music.yml`); the Coda's own piece, The Abyss, is off for now (its `music` line is commented out in `lattice.yml`). The Coda's song outranks a band's piece: while the song has the listener the piece waits, and one the song cut short plays again once it lets go.
 
@@ -60,11 +60,12 @@ Wolfgate replacements for the Crescent biome and station music, swapped in a poo
 
 - [`Content.Client/_Crescent/SpaceBiomes/SpaceBiomeTextDisplaySystem.cs`](../../_Crescent/SpaceBiomes/SpaceBiomeTextDisplaySystem.cs): the music system crossfades on a biome change; stopping here cut tracks
 - [`Content.Client/Audio/ContentAudioSystem.AmbientMusic.cs`](../../Audio/ContentAudioSystem.AmbientMusic.cs)
-  - read its own timer, not the replay timer
+  - read its own timer, not the replay timer, and let a queued change go first
   - only restart when nothing plays, so the first track isn't cut short
   - next track when the last one ends, not on a timer that cuts tracks short
   - shuffled bag, no repeats
   - wait for the change to hold before switching
+  - a track that didn't play is drawn again next time
   - a Lattice band's own music holds other ambient music off
   - slower crossfade between ambient tracks; a track that finished on its own is already gone
   - the playlist follows this track to its end

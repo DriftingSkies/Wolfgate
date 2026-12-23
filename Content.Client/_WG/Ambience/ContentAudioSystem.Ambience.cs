@@ -23,6 +23,9 @@ public sealed partial class ContentAudioSystem
     /// <summary>Seconds an ambient track takes to fade out when another replaces it.</summary>
     private const float WgAmbientFadeOut = 4f;
 
+    /// <summary>Seconds past the switch delay a change waits at most for its track to be decoded.</summary>
+    private const float WgAmbientSwitchPatience = 5f;
+
     /// <summary>Seconds into an ambient track that the next one from its pool is decoded, in the background.</summary>
     private const float WgAmbientPreloadDelay = 10f;
 
@@ -30,6 +33,7 @@ public sealed partial class ContentAudioSystem
     private string? _wgAmbientLast;
     private EntityUid? _wgAmbientStream;
     private float _wgAmbientPreloadTimer;
+    private (string Pool, string Path, string? Before)? _wgAmbientDrawn;
 
     private bool _wgSwitchPending;
     private float _wgSwitchTimer;
@@ -70,22 +74,34 @@ public sealed partial class ContentAudioSystem
         _wgSwitchTimer = 0f;
     }
 
-    /// <summary>Has the track a queued change would play decoded while the change waits, so switching doesn't freeze a frame.</summary>
-    private void WgPreloadPending()
+    /// <summary>Has the track a queued change would play decoded while the change waits. True once it is, or if none will play.</summary>
+    private bool WgPreloadPending()
     {
-        string pool = _defaultBiomeProto;
-        if (TryComp<VesselMusicComponent>(_wgPendingGrid, out var vessel))
-            pool = vessel.AmbientMusicPrototype;
-        else if (_wgPendingBiome is { } biome && _proto.HasIndex<AmbientMusicPrototype>(biome.Id))
-            pool = biome.Id;
-
-        WgPreloadAmbient(pool);
+        return WgPreloadFor(_wgPendingGrid, _wgPendingBiome) is not { } track || _wgPreload.IsReady(track);
     }
 
-    private void WgPreloadAmbient(string pool)
+    /// <summary>Has the ambient track a grid or biome would play next decoded. Returns it, or null if none will play.</summary>
+    private ResPath? WgPreloadFor(EntityUid? grid, ProtoId<SpaceBiomePrototype>? newBiome)
     {
-        if (_proto.TryIndex<SoundCollectionPrototype>(pool, out var collection))
-            _wgPreload.Request(new ResPath(WgNextAmbientPath(collection)));
+        string pool = _defaultBiomeProto;
+        if (TryComp<VesselMusicComponent>(grid, out var vessel))
+            pool = vessel.AmbientMusicPrototype;
+        else if (newBiome is { } biome && _proto.HasIndex<AmbientMusicPrototype>(biome.Id))
+            pool = biome.Id;
+
+        return WgPreloadAmbient(pool);
+    }
+
+    private ResPath? WgPreloadAmbient(string pool)
+    {
+        // Where no ambient music plays, there is nothing to get ready.
+        if (_state.CurrentState is not GameplayState || WgOnPlanet() ||
+            !_proto.TryIndex<SoundCollectionPrototype>(pool, out var collection))
+            return null;
+
+        var path = new ResPath(WgNextAmbientPath(collection));
+        _wgPreload.Request(path);
+        return path;
     }
 
     /// <summary>Applies a queued grid or biome change once it has held, and starts the next track when one finishes.</summary>
@@ -100,7 +116,9 @@ public sealed partial class ContentAudioSystem
         if (_wgSwitchPending)
         {
             _wgSwitchTimer += frameTime;
-            if (_wgSwitchTimer >= WgAmbientSwitchDelay)
+            // Asked again each frame: a track starting meanwhile can change which is drawn next.
+            if (WgPreloadPending() && _wgSwitchTimer >= WgAmbientSwitchDelay ||
+                _wgSwitchTimer >= WgAmbientSwitchDelay + WgAmbientSwitchPatience)
             {
                 _wgSwitchPending = false;
                 SetMusic(_wgPendingGrid, _wgPendingBiome, _lastCombatState);
@@ -137,6 +155,9 @@ public sealed partial class ContentAudioSystem
     {
         _wgAmbientStream = combatMode ? null : _ambientMusicStream;
         _wgAmbientPreloadTimer = WgAmbientPreloadDelay;
+        // Combat can end at any moment, and the ambient music comes straight back.
+        if (combatMode)
+            WgPreloadFor(_lastGrid, _lastBiome);
     }
 
     /// <summary>Draws from a shuffled bag per pool so every track plays before any repeats, never the same one twice running.</summary>
@@ -145,8 +166,20 @@ public sealed partial class ContentAudioSystem
         var path = WgNextAmbientPath(collection);
         var bag = _wgAmbientBags[collection.ID];
         bag.RemoveAt(bag.Count - 1);
+        _wgAmbientDrawn = (collection.ID, path, _wgAmbientLast);
         _wgAmbientLast = path;
         return path;
+    }
+
+    /// <summary>Puts a drawn track that was kept from playing back on top of its bag.</summary>
+    private void WgReturnAmbientPath(string path)
+    {
+        if (_wgAmbientDrawn is not { } drawn || drawn.Path != path)
+            return;
+
+        _wgAmbientBags[drawn.Pool].Add(path);
+        _wgAmbientLast = drawn.Before;
+        _wgAmbientDrawn = null;
     }
 
     /// <summary>The track the pool's bag would give next, left in the bag.</summary>
