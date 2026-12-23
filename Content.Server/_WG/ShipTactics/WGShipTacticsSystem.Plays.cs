@@ -219,16 +219,6 @@ public sealed partial class WGShipTacticsSystem
         if (pack.Play == WGTacticPlay.Wheel)
             pack.Rethink = now;
 
-        if (pack.Outgunned && Flyable(pack, WGTacticPlay.Kite, ships, wolves, lines))
-        {
-            if (pack.Play != WGTacticPlay.Kite)
-                Begin(pack, WGTacticPlay.Kite, ships, leader, scene, now);
-            // It thinks again as soon as the odds are better.
-            pack.Rethink = now;
-            pack.Counted = ships.Count;
-            return;
-        }
-
         pack.Best = MathF.Max(pack.Best, scene.Strength);
         if (now >= pack.Began + PlayTrial && WGPackGeometry.Failing(pack.Best, scene.Strength, doctrine.AbandonLoss))
         {
@@ -236,6 +226,18 @@ public sealed partial class WGShipTacticsSystem
             pack.Best = scene.Strength;
             pack.Rethink = now;
             _numob.Log(leader.Pilot, $"ShipAbandon{pack.Play}", score: scene.Strength);
+        }
+
+        // Kiting that is failing too is given up while the doctrine has another play to fly.
+        if (pack.Outgunned && Flyable(pack, WGTacticPlay.Kite, ships, wolves, lines)
+            && (!Resting(WGTacticPlay.Kite) || !doctrine.Plays.Keys.Any(play => !Resting(play) && Flyable(pack, play, ships, wolves, lines))))
+        {
+            if (pack.Play != WGTacticPlay.Kite)
+                Begin(pack, WGTacticPlay.Kite, ships, leader, scene, now);
+            // It thinks again as soon as the odds are better.
+            pack.Rethink = now;
+            pack.Counted = ships.Count;
+            return;
         }
 
         // A pack that gained or lost a ship thinks again at once: a second wolf opens the pincer, a lost one may close it.

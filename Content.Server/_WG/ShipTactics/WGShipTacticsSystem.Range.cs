@@ -37,10 +37,13 @@ public sealed partial class WGShipTacticsSystem
     /// <summary>The vessel a ship has been sent after away from its pack's fight, if any.</summary>
     public EntityUid? QuarryOf(EntityUid grid) => _members.TryGetValue(grid, out var member) ? member.Quarry : null;
 
+    /// <summary>Whether a ship is out hunting away from its pack's fight, or not yet back from it.</summary>
+    private bool Away(EntityUid grid) => _members.TryGetValue(grid, out var member) && (member.Quarry != null || member.Returning != null);
+
     /// <summary>The ships of a pack that are in its own fight, or all of them when every one is out hunting or on its way back.</summary>
     private List<Fighter> Main(List<Fighter> ships)
     {
-        var main = ships.Where(s => !_members.TryGetValue(s.Grid, out var member) || member.Quarry == null && member.Returning == null).ToList();
+        var main = ships.Where(s => !Away(s.Grid)).ToList();
         return main.Count > 0 ? main : ships;
     }
 

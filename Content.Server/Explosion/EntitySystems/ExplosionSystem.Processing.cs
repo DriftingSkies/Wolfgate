@@ -476,7 +476,7 @@ public sealed partial class ExplosionSystem
             _toDamage.EnsureCapacity(_toDamage.Count + _containedEntities.Count);
             foreach (var contained in _containedEntities)
             {
-                if (WgSparedByCrew(contained)) // WOLFGATE(NpcCrew): an ally inside something that isn't spared, and what he carries
+                if (WgPassedOver(contained)) // WOLFGATE(NpcCrew): an ally inside something, and what he carries
                     continue;
 
                 var newDamage = GetDamage(contained, prototype, damage);
@@ -499,7 +499,7 @@ public sealed partial class ExplosionSystem
         EntityUid? cause)
     {
         // WOLFGATE(NpcCrew): a crew's blast spares its allies
-        if (WgSparedByCrew(uid))
+        if (WgPassedOver(uid))
             return;
 
         if (originalDamage != null)
@@ -507,6 +507,9 @@ public sealed partial class ExplosionSystem
             GetEntitiesToDamage(uid, originalDamage, id);
             foreach (var (entity, damage) in _toDamage)
             {
+                if (WgSparedByCrew(entity)) // WOLFGATE(NpcCrew): a spared locker, listed only for who is inside
+                    continue;
+
                 if (_actorQuery.HasComp(entity))
                 {
                     // Log damage to player entities only, cause this will create a massive amount of log spam otherwise.
@@ -533,6 +536,9 @@ public sealed partial class ExplosionSystem
                 // WOLFGATE END
             }
         }
+
+        if (WgSparedByCrew(uid)) // WOLFGATE(NpcCrew): a spared locker is neither lit nor thrown
+            return;
 
         // ignite entities with the flammable component
         if (fireStacksOnIgnite != null)

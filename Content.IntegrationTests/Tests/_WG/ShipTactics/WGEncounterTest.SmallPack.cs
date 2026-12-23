@@ -8,6 +8,7 @@ using Content.Server._WG.NpcCrew;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.ShipTactics;
+using Content.Server._Mono.FireControl;
 using Content.Shared._Crescent.ShipShields;
 using Content.Shared._WG.Encounters;
 using Content.Shared._WG.NpcCrew;
@@ -129,6 +130,54 @@ public sealed partial class WGEncounterTest
             tactics.ForcePlay(one, null);
             Step(1);
             Assert.That(tactics.PlayOf(one), Is.EqualTo(other), "Thinking again, it does not leave a sound play for the one that just failed.");
+            Server.System<WGEncounterSystem>().End(encounter);
+            SEntMan.DeleteEntity(prey);
+        });
+        await RunTicks(10);
+    }
+
+    /// <summary>Outgunned, a lone ship keeps its distance, but not once that is costing it more than its doctrine bears.</summary>
+    [Test]
+    public async Task AnOutgunnedShipGivesUpKitingThatFails()
+    {
+        EntityUid encounter = default, prey = default;
+        var tactics = Server.System<WGShipTacticsSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var prototype = Server.ResolveDependency<IPrototypeManager>().Index(WGTestLoneProto);
+            Assert.That(Server.System<WGEncounterSystem>().TrySpawn(prototype, new MapCoordinates(new Vector2(-33000, -37000), MapData.MapId), out encounter), Is.True);
+            prey = SpawnPrey(new Vector2(-33000, -36200));
+            // Far more guns than the ship has; they only have to be counted.
+            for (var i = 0; i < 60; i++)
+                SEntMan.AddComponent<FireControllableComponent>(SEntMan.SpawnAttachedTo(null, new EntityCoordinates(prey, new Vector2(0.5f, 0.5f))));
+        });
+
+        await RunTicks(120);
+        await Server.WaitAssertion(() => Assert.That(Server.System<WGEncounterSystem>().SetOrders(encounter, "one", Attack(prey)), Is.True));
+        var one = SEntMan.GetComponent<WGEncounterComponent>(encounter).Ships["one"].Grid;
+        await WaitUntilServer(() => tactics.PlayOf(one) == WGTacticPlay.Kite, 1500);
+        await Server.WaitAssertion(() =>
+        {
+            var now = Server.ResolveDependency<IGameTiming>().CurTime;
+            var mount = SEntMan.SpawnAttachedTo(null, new EntityCoordinates(one, new Vector2(1.5f, -2.5f)));
+            var shield = SEntMan.AddComponent<ShipShieldEmitterComponent>(mount);
+            void Step(int seconds)
+            {
+                for (var i = 0; i < seconds; i++)
+                    tactics.Plan(now += TimeSpan.FromSeconds(1));
+            }
+
+            shield.Recharging = false;
+            Step(20);
+            Assert.That(tactics.PlayOf(one), Is.EqualTo(WGTacticPlay.Kite), "Outgunned, it keeps its distance.");
+            shield.Recharging = true;
+            Step(1);
+            Assert.That(tactics.PlayOf(one), Is.Not.EqualTo(WGTacticPlay.Kite), "That cost it its shield, so it flies another play.");
+            shield.Recharging = false;
+            Step(20);
+            Assert.That(tactics.PlayOf(one), Is.Not.EqualTo(WGTacticPlay.Kite), "It does not go straight back.");
+            Step(120);
+            Assert.That(tactics.PlayOf(one), Is.EqualTo(WGTacticPlay.Kite), "Rested, it is tried again.");
             Server.System<WGEncounterSystem>().End(encounter);
             SEntMan.DeleteEntity(prey);
         });

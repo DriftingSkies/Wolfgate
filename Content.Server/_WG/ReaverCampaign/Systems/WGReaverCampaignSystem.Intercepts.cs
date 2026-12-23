@@ -198,7 +198,7 @@ public sealed partial class WGReaverCampaignSystem
                 continue;
             }
 
-            if ((comp.Sortie || comp.Recalled) && StrongholdLead(comp.Stronghold) is { } hub
+            if ((comp.Sortie || comp.Recalled) && DefendedHub(comp) is { } hub
                 && Vector2.Distance(_transform.GetWorldPosition(lead.Grid), _transform.GetWorldPosition(hub)) > SortieLeash)
             {
                 EndIntercept(patrol);
@@ -236,7 +236,7 @@ public sealed partial class WGReaverCampaignSystem
             return;
 
         // One that was called back to its hub goes back to circling it.
-        _encounters.SetOrders(uid, comp.Lead, comp.Recalled && StrongholdLead(comp.Stronghold) is { } hub
+        _encounters.SetOrders(uid, comp.Lead, comp.Recalled && DefendedHub(comp) is { } hub
             ? RecallOrders(_transform.GetWorldPosition(hub), hub)
             : RouteOrders(comp, comp.Resume));
         Log.Info($"Reaver patrol {ToPrettyString(uid)} gives up intercepting {ToPrettyString(target)}.");

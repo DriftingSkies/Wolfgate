@@ -1,4 +1,5 @@
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Server.Storage.Components;
 
 namespace Content.Server.Explosion.EntitySystems;
 
@@ -17,5 +18,11 @@ public sealed partial class ExplosionSystem
     private bool WgSparedByCrew(EntityUid target)
     {
         return _wgBlastCrew is { } crewman && _wgCrewFire.SparedByBlast(crewman, target);
+    }
+
+    /// <summary>Whether the blast passes over an entity and all it holds. A spared locker still lets it reach whoever is inside.</summary>
+    private bool WgPassedOver(EntityUid target)
+    {
+        return WgSparedByCrew(target) && !HasComp<EntityStorageComponent>(target);
     }
 }

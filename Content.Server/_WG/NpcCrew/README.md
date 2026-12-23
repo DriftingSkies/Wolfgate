@@ -913,8 +913,10 @@ server's timeout, which compared the seconds part of a reading's age instead of 
   - a crew's blast leaves an allied hull's floor alone and starts no fire there
   - a spared tile counts as blocked, so it keeps its floor and catches no fire
   - no heat on an allied hull
-  - an ally inside something that isn't spared, and what he carries
+  - an ally inside something, and what he carries
   - a crew's blast spares its allies
+  - a spared locker, listed only for who is inside
+  - a spared locker is neither lit nor thrown
   - the crewman whose round or mine it is, whose allies it spares
 - [`Content.Server/Medical/CrewMonitoring/CrewMonitoringServerSystem.cs`](../../Medical/CrewMonitoring/CrewMonitoringServerSystem.cs): the whole age, not its seconds part, which wrapped every minute and kept stale sensors (#626)
 - [`Content.Server/Medical/SuitSensors/SuitSensorSystem.cs`](../../Medical/SuitSensors/SuitSensorSystem.cs): only bodies that still hold a player's mind show on the crew monitor (#626)

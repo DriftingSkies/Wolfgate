@@ -83,6 +83,17 @@ public sealed class WGFireLineTest
         Assert.That(Endangers(friend, target: 400f, spread: 0.1f, drift: drift), Is.False, "A beam is through before it gets there.");
     }
 
+    /// <summary>A long hull lying along the line of fire is measured at its far end, not at its middle.</summary>
+    [Test]
+    public void TheSpreadIsMeasuredAtTheHullsFarEnd()
+    {
+        Assert.That(Endangers(new Vector2(100f, 43f), spread: 0.3f, turn: MathF.PI / 2f), Is.True);
+        Assert.That(Endangers(new Vector2(100f, 52f), spread: 0.3f, turn: MathF.PI / 2f), Is.False);
+        var drift = new Vector2(50f, 8f);
+        Assert.That(Endangers(new Vector2(100f, -55.5f), target: 400f, speed: 100f, spread: 0.1f, drift: drift, turn: MathF.PI / 2f), Is.True);
+        Assert.That(Endangers(new Vector2(100f, -65f), target: 400f, speed: 100f, spread: 0.1f, drift: drift, turn: MathF.PI / 2f), Is.False);
+    }
+
     [Test]
     public void TheAimLeadsAMovingTarget()
     {

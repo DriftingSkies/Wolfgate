@@ -83,7 +83,7 @@ public sealed partial class WGReaverCampaignSystem
             if (patrol.Comp1.Intercepting == attacker)
                 return;
 
-            if (!patrol.Comp1.Recalled || patrol.Comp1.Intercepting != null || StrongholdLead(patrol.Comp1.Stronghold) != hub
+            if (!patrol.Comp1.Recalled || patrol.Comp1.Intercepting != null || DefendedHub(patrol.Comp1) != hub
                 || !patrol.Comp2.Ships.TryGetValue(patrol.Comp1.Lead, out var lead) || TerminatingOrDeleted(lead.Grid))
                 continue;
 

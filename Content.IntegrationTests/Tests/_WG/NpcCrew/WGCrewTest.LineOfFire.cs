@@ -297,7 +297,7 @@ public sealed partial class WGCrewTest
 
     /// <summary>
     /// A crew's blast on its own ship hurts a boarder who attacked it but not the ship, and one that hits a stranger's
-    /// locker spares a crewmate shut inside.
+    /// locker spares a crewmate shut inside. Its own locker is spared, but is no cover for a boarder in it.
     /// </summary>
     [Test]
     public async Task ACrewsBlastJudgesEachOfThoseItReaches()
@@ -305,6 +305,7 @@ public sealed partial class WGCrewTest
         var deck = await CreateDeck(new Vector2(500, 3800), 5, true);
         var stranger = await CreateDeck(new Vector2(600, 3800), 5, true);
         EntityUid boarder = default, wall = default, locker = default, mate = default;
+        EntityUid closet = default, stowaway = default, sleeper = default;
         await Server.WaitAssertion(() =>
         {
             var crew = ConvoyCrew(deck, "WGCrewDeckhand", "blast", new Vector2(0.5f, 0.5f));
@@ -314,6 +315,12 @@ public sealed partial class WGCrewTest
             locker = SEntMan.SpawnAttachedTo("ClosetMaintenance", new EntityCoordinates(stranger, new Vector2(2.5f, 2.5f)));
             Assert.That(Server.System<EntityStorageSystem>().Insert(mate, locker), Is.True);
             Server.System<MobAggroSystem>().Grudge(crew, boarder, null);
+            closet = SEntMan.SpawnAttachedTo("ClosetMaintenance", new EntityCoordinates(deck, new Vector2(2.5f, 1.5f)));
+            stowaway = SEntMan.SpawnAttachedTo("WGTestBlastBoarder", new EntityCoordinates(deck, new Vector2(2.5f, 1.5f)));
+            sleeper = ConvoyCrew(deck, "WGCrewDeckhand", "blast", new Vector2(2.5f, 1.5f));
+            Assert.That(Server.System<EntityStorageSystem>().Insert(stowaway, closet), Is.True);
+            Assert.That(Server.System<EntityStorageSystem>().Insert(sleeper, closet), Is.True);
+            Server.System<MobAggroSystem>().Grudge(crew, stowaway, null);
 
             foreach (var hull in new[] { deck, stranger })
             {
@@ -333,6 +340,9 @@ public sealed partial class WGCrewTest
             Assert.That(SEntMan.System<SharedMapSystem>().GetFilledTileCount((deck, SEntMan.GetComponent<MapGridComponent>(deck))), Is.EqualTo(25));
             Assert.That(Pierced(locker), Is.True, "The locker is a stranger's.");
             Assert.That(Pierced(mate), Is.False, "The man in it is not.");
+            Assert.That(Pierced(stowaway), Is.True, "The crew's own locker does not hide a boarder.");
+            Assert.That(Pierced(closet), Is.False);
+            Assert.That(Pierced(sleeper), Is.False);
         });
 
         // Piercing, as nothing but the blast deals it here.

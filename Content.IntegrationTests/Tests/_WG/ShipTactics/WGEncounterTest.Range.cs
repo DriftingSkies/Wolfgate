@@ -5,6 +5,7 @@ using System.Numerics;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Components;
+using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.ShipTactics;
 using Content.Server.Shuttles.Components;
 using Content.Shared._WG.Encounters;
@@ -98,9 +99,9 @@ public sealed partial class WGEncounterTest
         await RunTicks(10);
     }
 
-    /// <summary>A pack busy with one vessel sends one ship after another that shoots at it from far off; the rest fight on.</summary>
+    /// <summary>A pack busy with one vessel sends one ship after another that shoots at it from far off; the rest fight on, and it stays one pack in formation or not.</summary>
     [Test]
-    public async Task APackSendsAShipAfterADistantShooter()
+    public async Task APackSendsAShipAfterADistantShooter([Values] bool formation)
     {
         EntityUid encounter = default, near = default, far = default;
         var tactics = Server.System<WGShipTacticsSystem>();
@@ -113,6 +114,20 @@ public sealed partial class WGEncounterTest
         var ships = SEntMan.GetComponent<WGEncounterComponent>(encounter).Ships.Values.Select(ship => ship.Grid).ToArray();
         await Server.WaitAssertion(() =>
         {
+            var escorts = Server.System<WGCrewEscortSystem>();
+            if (!formation)
+            {
+                var crews = SEntMan.EntityQueryEnumerator<WGCrewComponent, TransformComponent>();
+                while (crews.MoveNext(out _, out var crew, out var xform))
+                {
+                    if (xform.GridUid is { } grid && ships.Contains(grid))
+                        crew.Battlegroup = string.Empty;
+                }
+
+                escorts.Invalidate();
+            }
+
+            Assert.That(escorts.AreInFormation(ships[0], ships[1]), Is.EqualTo(formation));
             foreach (var key in new[] { "one", "two", "three" })
                 Server.System<WGEncounterSystem>().SetOrders(encounter, key, new List<WGCrewObjective> { new() { Kind = WGCrewObjectiveKind.Hold } });
             var at = Server.System<SharedTransformSystem>().GetWorldPosition(ships[0]);
@@ -131,13 +146,19 @@ public sealed partial class WGEncounterTest
             Assert.That(ships.Where(ship => tactics.QuarryOf(ship) == null).Select(ship => tactics.FocusOf(ship)), Is.All.EqualTo(near), "The rest stay on theirs.");
             Assert.That(SEntMan.EntityQuery<WGPilotDutyComponent>().Count(duty => duty.FocusTarget == near), Is.EqualTo(2));
 
+            var start = Server.ResolveDependency<IGameTiming>().CurTime;
+            tactics.Plan(start + TimeSpan.FromSeconds(1));
+            Assert.That(ships.Count(ship => tactics.QuarryOf(ship) == far), Is.EqualTo(1));
+            Assert.That(ships.Select(ship => tactics.PackOf(ship).Count), Is.All.EqualTo(3), "The hunter is still of the pack.");
+
             // The hunt runs out: the hunter is sent back to the pack's target, and the pack does not follow it to its quarry.
-            var now = Server.ResolveDependency<IGameTiming>().CurTime + TimeSpan.FromMinutes(3);
+            var now = start + TimeSpan.FromMinutes(3);
             tactics.Plan(now);
             Assert.That(ships.Any(ship => tactics.QuarryOf(ship) == far), Is.False);
             Assert.That(SEntMan.EntityQuery<WGPilotDutyComponent>().Count(duty => duty.FocusTarget == near), Is.EqualTo(3));
             tactics.Plan(now + TimeSpan.FromSeconds(1));
             Assert.That(ships.Select(ship => tactics.FocusOf(ship)), Is.All.EqualTo(near));
+            Assert.That(ships.Select(ship => tactics.PackOf(ship).Count), Is.All.EqualTo(3), "On its way back too.");
             Server.System<WGEncounterSystem>().End(encounter);
             SEntMan.DeleteEntity(near);
             SEntMan.DeleteEntity(far);

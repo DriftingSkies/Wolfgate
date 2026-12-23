@@ -43,7 +43,11 @@ public static class WGFireLine
 
         var direction = line / length;
         var end = aim + direction * Overshoot;
-        var ahead = Vector2.Dot(Vector2.Transform(hull.Center, world) - from, direction);
+        // The spread is taken at the hull's far end, where it is widest.
+        var along = Vector2.TransformNormal(new Vector2(hull.Width / 2f, 0f), world);
+        var across = Vector2.TransformNormal(new Vector2(0f, hull.Height / 2f), world);
+        var ahead = Vector2.Dot(Vector2.Transform(hull.Center, world) - from, direction)
+                    + MathF.Abs(Vector2.Dot(along, direction)) + MathF.Abs(Vector2.Dot(across, direction));
         var lane = Lane(ahead);
         var blast = hull.Enlarged(SplashRadius);
         // Seen from the friend, the round flies straight at its own speed less the friend's, so one line covers every

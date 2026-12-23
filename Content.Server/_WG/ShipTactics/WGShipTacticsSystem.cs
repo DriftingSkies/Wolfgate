@@ -372,7 +372,8 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
 
     /// <summary>
     /// Sorts the fighters into packs: ships of one formation whatever each is attacking, and ships of one faction
-    /// attacking the same vessel. A pack keeps its number while any of its ships fights on.
+    /// attacking the same vessel, with those it has sent after another. A pack keeps its number while any of its ships
+    /// fights on.
     /// </summary>
     private List<(Pack Pack, List<Fighter> Ships)> Group(TimeSpan now)
     {
@@ -397,9 +398,23 @@ public sealed partial class WGShipTacticsSystem : EntitySystem
                 if (a.Target == b.Grid || b.Target == a.Grid)
                     continue;
 
-                if (_escorts.AreInFormation(a.Grid, b.Grid) || a.Target == b.Target && a.Family.Length > 0 && a.Family == b.Family)
+                if (_escorts.AreInFormation(a.Grid, b.Grid)
+                    || a.Target == b.Target && a.Family.Length > 0 && a.Family == b.Family && !Away(a.Grid) && !Away(b.Grid))
                     root[Find(i)] = Find(j);
             }
+        }
+
+        // A ship sent off after another vessel, or on its way back, stays with the largest part of the pack that sent it.
+        for (var i = 0; i < count; i++)
+        {
+            if (!Away(_fighters[i].Grid))
+                continue;
+
+            var pack = _members[_fighters[i].Grid].Pack;
+            var mates = Enumerable.Range(0, count).Where(j => j != i && _members.TryGetValue(_fighters[j].Grid, out var mate) && mate.Pack == pack
+                                                             && _fighters[j].Target != _fighters[i].Grid && _fighters[i].Target != _fighters[j].Grid).ToList();
+            if (mates.Count > 0 && !mates.Any(j => !Away(_fighters[j].Grid) && Find(j) == Find(i)))
+                root[Find(i)] = mates.GroupBy(Find).OrderByDescending(g => g.Count(j => !Away(_fighters[j].Grid))).First().Key;
         }
 
         var groups = new Dictionary<int, List<Fighter>>();
