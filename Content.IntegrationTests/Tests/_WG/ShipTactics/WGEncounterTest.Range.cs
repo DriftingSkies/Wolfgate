@@ -8,6 +8,7 @@ using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.ShipTactics;
 using Content.Server.Shuttles.Components;
+using Content.Shared._Mono.Company;
 using Content.Shared._WG.Encounters;
 using Content.Shared._WG.NpcCrew;
 using Robust.Shared.GameObjects;
@@ -117,6 +118,10 @@ public sealed partial class WGEncounterTest
             var escorts = Server.System<WGCrewEscortSystem>();
             if (!formation)
             {
+                // Out of formation, ships of one company are a pack by their shared target.
+                foreach (var ship in ships)
+                    SEntMan.EnsureComponent<CompanyComponent>(ship).CompanyName = "PDV";
+
                 var crews = SEntMan.EntityQueryEnumerator<WGCrewComponent, TransformComponent>();
                 while (crews.MoveNext(out _, out var crew, out var xform))
                 {
