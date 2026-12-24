@@ -28,7 +28,7 @@ public sealed class WGEconomyToolsTest
         typeof(WGEconomyDumpSystem).GetMethod("Finish", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     [Test]
-    public async Task StaffViewDumpAndAlert([Values] bool tmpReset)
+    public async Task StaffViewDumpAndAlert()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
