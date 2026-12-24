@@ -23,8 +23,9 @@ namespace Content.IntegrationTests.Tests._WG.BankLedger;
 [TestOf(typeof(WGEconomyDumpSystem))]
 public sealed class WGEconomyToolsTest
 {
-    /// <summary>Ends the round the dump is counting. The dummy ticker never does, so a reused server still holds an earlier test's.</summary>
-    private static readonly MethodInfo Finish = typeof(WGEconomyDumpSystem).GetMethod("Finish", BindingFlags.NonPublic | BindingFlags.Instance)!;
+    /// <summary>Ends the round being dumped and starts afresh, as a round restart does.</summary>
+    private static readonly MethodInfo FinishRound =
+        typeof(WGEconomyDumpSystem).GetMethod("Finish", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     [Test]
     public async Task StaffViewDumpAndAlert([Values] bool tmpReset)
@@ -42,9 +43,9 @@ public sealed class WGEconomyToolsTest
 
         await server.WaitPost(() =>
         {
-            ledger.Record(Guid.NewGuid(), 0, 580245, 580245);
-            if (tmpReset)
-                Finish.Invoke(dump, null);
+            // A pooled server never restarts its round, so the totals and alerts of earlier tests are still counted.
+            FinishRound.Invoke(dump, null);
+
             cfg.SetCVar(WGEconomyCVars.DumpEnabled, true);
             cfg.SetCVar(WGEconomyCVars.DumpNames, true);
             cfg.SetCVar(WGEconomyCVars.AlertAmount, 1000);
@@ -167,7 +168,7 @@ public sealed class WGEconomyToolsTest
             files.Delete(path);
             files.CreateDir(path);
             ledger.Record(pair.Player!.UserId.UserId, 0, 123456, 123457);
-            Finish.Invoke(dump, null);
+            FinishRound.Invoke(dump, null);
 
             files.Delete(path);
             dump.Flush();
