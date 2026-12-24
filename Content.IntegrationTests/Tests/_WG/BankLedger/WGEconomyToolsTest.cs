@@ -23,8 +23,11 @@ namespace Content.IntegrationTests.Tests._WG.BankLedger;
 [TestOf(typeof(WGEconomyDumpSystem))]
 public sealed class WGEconomyToolsTest
 {
+    /// <summary>Ends the round the dump is counting. The dummy ticker never does, so a reused server still holds an earlier test's.</summary>
+    private static readonly MethodInfo Finish = typeof(WGEconomyDumpSystem).GetMethod("Finish", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
     [Test]
-    public async Task StaffViewDumpAndAlert()
+    public async Task StaffViewDumpAndAlert([Values] bool tmpReset)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -39,6 +42,9 @@ public sealed class WGEconomyToolsTest
 
         await server.WaitPost(() =>
         {
+            ledger.Record(Guid.NewGuid(), 0, 580245, 580245);
+            if (tmpReset)
+                Finish.Invoke(dump, null);
             cfg.SetCVar(WGEconomyCVars.DumpEnabled, true);
             cfg.SetCVar(WGEconomyCVars.DumpNames, true);
             cfg.SetCVar(WGEconomyCVars.AlertAmount, 1000);
@@ -146,7 +152,6 @@ public sealed class WGEconomyToolsTest
         var ledger = server.System<WGBankLedgerSystem>();
         var dump = server.System<WGEconomyDumpSystem>();
         var files = server.ResolveDependency<IResourceManager>().UserData;
-        var finish = typeof(WGEconomyDumpSystem).GetMethod("Finish", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
         // The failed writes are logged as errors.
         var failureLevel = pair.ServerLogHandler.FailureLevel;
@@ -162,7 +167,7 @@ public sealed class WGEconomyToolsTest
             files.Delete(path);
             files.CreateDir(path);
             ledger.Record(pair.Player!.UserId.UserId, 0, 123456, 123457);
-            finish.Invoke(dump, null);
+            Finish.Invoke(dump, null);
 
             files.Delete(path);
             dump.Flush();
