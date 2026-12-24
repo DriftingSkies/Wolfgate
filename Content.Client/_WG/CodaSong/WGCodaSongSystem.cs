@@ -87,6 +87,9 @@ public sealed partial class WGCodaSongSystem : EntitySystem
     /// <summary>How long a picked piece has to have stopped fitting before another is picked, for a listener on the line between two.</summary>
     private static readonly TimeSpan KeepMisfit = TimeSpan.FromSeconds(2);
 
+    /// <summary>How long to wait before looking again when no piece fits the listener.</summary>
+    private static readonly TimeSpan RetryPick = TimeSpan.FromSeconds(1);
+
     /// <summary>Seconds a stem can go unheard before its memory is given back; it rejoins in step if it is needed again.</summary>
     private const float KeepQuiet = 15f;
 
@@ -102,6 +105,7 @@ public sealed partial class WGCodaSongSystem : EntitySystem
     private readonly List<(Vector2 Position, float Strength)> _anchors = new();
     private TimeSpan _started;
     private TimeSpan _next;
+    private TimeSpan _nextPick;
     private float _fade;
     private float _musicVolume = 1f;
     private bool _holding;
@@ -347,9 +351,15 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         if (_upcoming == null || !fits && now >= _upcomingFitted + KeepMisfit)
         {
             DropUpcoming();
+            if (now < _nextPick)
+                return;
+
             _upcoming = Pick(source, drift);
             if (_upcoming == null)
+            {
+                _nextPick = now + RetryPick;
                 return;
+            }
 
             fits = true;
             _upcomingFitted = now;
