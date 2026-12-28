@@ -76,6 +76,7 @@
   categories: [ HideSpawnMenu ]
   save: false
   components:
+  - type: WGFoldExempt
   - type: Sprite
     noRot: true
     drawdepth: Mobs

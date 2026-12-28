@@ -1,21 +1,24 @@
 using System.Linq;
+using System.Numerics;
 using System.Text.RegularExpressions;
+using Content.Server.Chat.Systems;
+using Content.Server.Clock;
 using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.Feasts;
+using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.NpcSquads;
-using Content.Server.Chat.Systems;
-using Content.Server.Clock;
+using Content.Shared.Clock;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Popups;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
-using Content.Shared.Clock;
-using Content.Shared.Mobs.Systems;
-using Content.Shared.Popups;
+using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
@@ -91,7 +94,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         Stop(now);
         Remember(now);
     }
@@ -139,8 +142,34 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
     /// <summary>Whoever is thrown somewhere at random up there is straight across the world, each time.</summary>
     private void OnThrown(ref WGThrownAtRandomEvent args)
     {
-        if (TryComp(args.Who, out TransformComponent? xform) && xform.MapUid is { } map && TryComp<WGCathedralLayerComponent>(map, out var layer) && layer is { Ground: true, Still: false })
-            args.To = _squads.Footing(map, layer.Centre * 2f - _transform.GetWorldPosition(xform));
+        if (!TryComp(args.Who, out TransformComponent? xform) || xform.MapUid is not { } map || !_world.TryGetGround(out var ground)
+            || !TryComp<WGCathedralLayerComponent>(ground, out var layer) || layer.Still)
+            return;
+
+        var across = layer.Centre * 2f - _transform.GetWorldPosition(xform);
+        if (map == ground.Value.Owner)
+        {
+            args.To = _squads.Footing(map, across);
+            return;
+        }
+
+        // In the crypts it has to be a passage, not a room that is walled up.
+        if (map != ground.Value.Comp.Below || ground.Value.Comp.Plan is not { } plan)
+            return;
+
+        var best = float.MaxValue;
+        foreach (var (tile, cell) in plan.Crypts)
+        {
+            var at = ground.Value.Comp.Origin + tile + new Vector2(0.5f, 0.5f);
+            if (cell is not (WGCathedralCell.Passage or WGCathedralCell.Round) || (at - across).LengthSquared() >= best)
+                continue;
+
+            best = (at - across).LengthSquared();
+            args.To = new EntityCoordinates(map, at);
+        }
+
+        if (args.To is { } to)
+            args.To = _squads.Footing(map, to.Position);
     }
 
     private void OnListened(ref WGListenedEvent args)

@@ -135,6 +135,10 @@ public sealed partial class WGChandlerComponent : Component
     [ViewVariables]
     public TimeSpan Until;
 
+    /// <summary>It was one of the Choir who put them down.</summary>
+    [ViewVariables]
+    public bool ByChoir;
+
     /// <summary>What somebody put in their hand to stop them.</summary>
     [ViewVariables]
     public EntityUid? Given;

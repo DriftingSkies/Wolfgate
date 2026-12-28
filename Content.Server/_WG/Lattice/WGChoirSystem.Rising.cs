@@ -1,6 +1,11 @@
+using System.Linq;
+using Content.Server._WG.Augments;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Wolfmed.Life;
+using Content.Shared.Body.Components;
+using Content.Shared.Body.Organ;
+using Content.Shared.Body.Part;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Wolfmed.Life;
@@ -14,6 +19,7 @@ using Content.Shared.Popups;
 using Content.Shared.Rejuvenate;
 using Content.Shared.Traits.Assorted;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Lattice;
 
@@ -21,6 +27,7 @@ namespace Content.Server._WG.Lattice;
 public sealed partial class WGChoirSystem
 {
     [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private WolfmedLifeSystem _life = default!;
     [Dependency] private WolfmedSpawnInjurySystem _injuries = default!;
 
@@ -57,10 +64,32 @@ public sealed partial class WGChoirSystem
         return HasComp<WGChoirHomeComponent>(Transform(uid).MapUid);
     }
 
-    /// <summary>Whether a dead member can't get up: no brain left in the body, or locked in a turned cell.</summary>
+    /// <summary>Whether a dead member can't get up: no head or brain left on the body, or locked in a turned cell.</summary>
     public bool StaysDead(EntityUid uid)
     {
-        return HasComp<WGShroudedComponent>(uid) || HasComp<WGCathedralPrisonerComponent>(uid) || _life.OwnsDeath(uid) && !_life.HasBrain(uid);
+        return HasComp<WGShroudedComponent>(uid) || HasComp<WGCathedralPrisonerComponent>(uid) || _life.OwnsDeath(uid) && (!_life.HasBrain(uid) || LostHead(uid));
+    }
+
+    /// <summary>Whether a dead member's player is online, and could still be raised in their own body or be asked back to it.</summary>
+    public bool MayRise(EntityUid uid)
+    {
+        return !TerminatingOrDeleted(uid) && TryComp<WGChoirMemberComponent>(uid, out var member) && _mobState.IsDead(uid) && !member.Asked && !StaysDead(uid)
+               && _rising.FindMind(uid) is { } mindId && TryComp<MindComponent>(mindId, out var mind) && _player.TryGetSessionById(mind.UserId, out _);
+    }
+
+    /// <summary>Whether a body that is made with a head has none on it.</summary>
+    private bool LostHead(EntityUid uid)
+    {
+        var place = false;
+        foreach (var (_, part) in _body.GetBodyChildren(uid))
+        {
+            if (part.PartType == BodyPartType.Head)
+                return false;
+
+            place |= part.Children.Values.Any(slot => slot.Type == BodyPartType.Head);
+        }
+
+        return place;
     }
 
     /// <summary>Keeps a dead member down: their time starts again from now.</summary>
@@ -148,9 +177,18 @@ public sealed partial class WGChoirSystem
                 || TerminatingOrDeleted(body)
                 || !TryComp<WGChoirMemberComponent>(body, out var member)
                 || !_mobState.IsDead(body)
-                || StaysDead(body)
-                || member.NextRise > _timing.CurTime + RiseRetry
-                || !TryComp<MindComponent>(mindId, out var mind)
+                || StaysDead(body))
+                return;
+
+            // They said yes while something keeps them down. They are asked again once it doesn't.
+            if (member.NextRise > _timing.CurTime + RiseRetry)
+            {
+                member.Asked = false;
+                return;
+            }
+
+            if (!TryComp<MindComponent>(mindId, out var mind)
+                || mind.UserId != session.UserId
                 || mind.OwnedEntity is { } owned && owned != body && !HasComp<GhostComponent>(owned))
                 return;
 
@@ -182,7 +220,26 @@ public sealed partial class WGChoirSystem
     private void Mend(Entity<WGChoirMemberComponent> ent)
     {
         ent.Comp.AllowRevivesBefore ??= CompOrNull<MobThresholdsComponent>(ent)?.AllowRevives;
-        RaiseLocalEvent(ent, new RejuvenateEvent { WGCleanupLooseParts = false, WGFreeCuffs = false });
+        MakeWhole(ent);
+    }
+
+    /// <summary>
+    /// Heals a body fully, and takes away the organs that were cut out of it: it grows new ones, and the old would sell.
+    /// Only those it was born with, never an implant somebody has bought.
+    /// </summary>
+    public void MakeWhole(EntityUid mob)
+    {
+        RaiseLocalEvent(mob, new RejuvenateEvent { WGCleanupLooseParts = false, WGFreeCuffs = false });
+        if (CompOrNull<BodyComponent>(mob)?.Prototype is not { } kind || !_proto.TryIndex(kind, out var body))
+            return;
+
+        var born = body.Slots.Values.SelectMany(slot => slot.Organs.Values).ToHashSet();
+        var organs = AllEntityQuery<OrganComponent>();
+        while (organs.MoveNext(out var uid, out var organ))
+        {
+            if (organ.OriginalBody == mob && organ.Body == null && MetaData(uid).EntityPrototype is { } proto && born.Contains(proto.ID) && !HasComp<WGAugmentPaidComponent>(uid))
+                QueueDel(uid);
+        }
     }
 
     /// <summary>Nothing but the song brings a member back.</summary>

@@ -146,7 +146,7 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
         if (now < _next)
             return;
 
-        _next = now + LookEvery;
+        _next = WGCathedralTurns.Next(now, LookEvery);
         if (!_chapels.TryGet(out var ground, out var chapels))
             return;
 
@@ -284,17 +284,33 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
                 // It wasn't theirs, and stays where they sat.
                 if (keeper.Given is { } given)
                     _hands.TryDrop(ent.Owner, given, checkActionBlocker: false);
-                keeper.State = WGKeeping.Leaves;
-                keeper.Home = Village(ground, ent);
-                keeper.Revision++;
-                _table.Pose(ent, false);
-                _table.SetEyes(ent, true);
+                GoHome(ent, ground);
                 return;
 
             case WGKeeping.Leaves when Unseen(ent):
                 QueueDel(ent);
                 return;
         }
+    }
+
+    private void GoHome(Entity<WGCathedralKeeperComponent> ent, Entity<WGCathedralLandComponent> ground)
+    {
+        ent.Comp.State = WGKeeping.Leaves;
+        ent.Comp.Home = Village(ground, ent);
+        ent.Comp.Revision++;
+        _table.Pose(ent, false);
+        _table.SetEyes(ent, true);
+    }
+
+    /// <summary>Sends somebody back who was on their way to a post. They still count among those who can come.</summary>
+    private void SendHome(Entity<WGCathedralKeeperComponent> ent, WGCathedralChapel chapel)
+    {
+        Vacate(chapel, ent, _timing.CurTime);
+        if (!_chapels.TryGet(out var ground, out var chapels))
+            return;
+
+        chapels.Replacements++;
+        GoHome(ent, ground);
     }
 
     /// <summary>Has a keeper let go of what they keep. They sit down for a minute, and then go away.</summary>
@@ -412,19 +428,24 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
         if (Transform(ent).MapUid is not { } map || !Unseen(ent))
             return;
 
-        var above = _transform.GetMap(to) != map;
-        if (above)
+        if (_transform.GetMap(to) != map)
         {
             if (Stair(ent, ent.Comp.Kind) is not { } stair)
                 return;
+
+            // Nobody is on this floor, so their minds are asleep and they would never walk to it.
+            if (Unseen(stair))
+            {
+                _transform.SetCoordinates(ent, stair);
+                return;
+            }
 
             to = stair;
         }
 
         var goal = _transform.ToMapCoordinates(to).Position;
         var way = _transform.GetWorldPosition(ent) - goal;
-        // At the stair there may be nobody, and somebody upstairs.
-        var from = above && Unseen(to) ? Foot : WGTimetableSystem.Near + 3f;
+        const float from = WGTimetableSystem.Near + 3f;
         if (way.Length() <= from + 3f)
             return;
 

@@ -11,9 +11,12 @@ using Content.Server.Chat.Systems;
 using Content.Server.NPC;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
+using Content.Server._WG.BankLedger;
 using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Mobs.Systems;
+using Content.Shared._WG.BankLedger;
+using Content.Shared._WG.Vehicles.Core;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -32,8 +35,8 @@ public sealed partial class WGDissenterSystem : EntitySystem
     /// <summary>Tiles from which a beadle sees that they are out of step, and from which it takes them back.</summary>
     private const float SeenFrom = 8f, Takes = 1.7f;
 
-    /// <summary>Tiles within which they mind the word being said, and from which somebody at a station has brought them.</summary>
-    private const float Minds = 6f, Beside = 30f;
+    /// <summary>Tiles within which they mind the word being said.</summary>
+    private const float Minds = 6f;
 
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(0.5), Thinks = TimeSpan.FromSeconds(1.5), CallsAgain = TimeSpan.FromSeconds(20);
 
@@ -41,6 +44,7 @@ public sealed partial class WGDissenterSystem : EntitySystem
     private static readonly TimeSpan StayFor = TimeSpan.FromMinutes(5), TellsAfter = TimeSpan.FromSeconds(7), Told = TimeSpan.FromMinutes(5);
 
     [Dependency] private BankSystem _bank = default!;
+    [Dependency] private WGBankLedgerSystem _bankLedger = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private HTNSystem _htn = default!;
     [Dependency] private IChatManager _chats = default!;
@@ -146,7 +150,7 @@ public sealed partial class WGDissenterSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         UpdateHides(now);
         var all = EntityQueryEnumerator<WGDissenterComponent, TransformComponent>();
         while (all.MoveNext(out var uid, out var free, out var xform))
@@ -179,6 +183,15 @@ public sealed partial class WGDissenterSystem : EntitySystem
             else
                 _commands.Clear(ent, MobOrdersSystem.OrderIssuer);
             return;
+        }
+
+        // Whoever led them is dead, or off without them: somebody else may ask, and until then they stay where they are.
+        if ((Leader(ent) ?? free.By) is { } was && _world.OnWorld(xform.MapUid)
+            && (TerminatingOrDeleted(was) || !_mobs.IsAlive(was) || !_world.OnWorld(Transform(Outside(was)).MapUid)))
+        {
+            free.By = null;
+            _along.Leave(ent);
+            _commands.Clear(ent, MobOrdersSystem.OrderIssuer);
         }
 
         // A player can have told them to come along as well as anybody can who asks them.
@@ -278,15 +291,22 @@ public sealed partial class WGDissenterSystem : EntitySystem
             _commands.Command(uid, MobCommand.Retreat(home, issuer: MobOrdersSystem.OrderIssuer, priority: MobCommand.Encounter));
     }
 
+    /// <summary>Somebody, or the vehicle they are in, whose inside is a map of its own.</summary>
+    private EntityUid Outside(EntityUid mob)
+    {
+        return TryComp<VehicleInteriorOccupantComponent>(mob, out var inside) && Exists(inside.Vehicle) ? inside.Vehicle : mob;
+    }
+
     private void ComeHome(Entity<WGDissenterComponent> ent, TimeSpan now)
     {
         ent.Comp.Ashore = now;
         ent.Comp.Tells = now + TellsAfter;
         _table.Say(ent, Loc.GetString("wg-cathedral-dissenter-ashore"));
-        var by = ent.Comp.By is { } led && !TerminatingOrDeleted(led) ? led : Company(ent);
+        var by = _procession.PaidFor(ent, ent.Comp.By);
         if (by is { } crew)
         {
-            _bank.TryBankDeposit(crew, Worth);
+            using (_bankLedger.Reason(WGBankLedgerKind.Reward, Loc.GetString("wg-bank-ledger-note-cathedral-home")))
+                _bank.TryBankDeposit(crew, Worth);
             if (TryComp<ActorComponent>(crew, out var actor))
                 _chats.DispatchServerMessage(actor.PlayerSession, Loc.GetString("wg-cathedral-dissenter-home", ("name", Name(ent)), ("pay", Worth)));
         }
@@ -294,26 +314,6 @@ public sealed partial class WGDissenterSystem : EntitySystem
         var home = new WGDissenterHomeEvent(ent, by);
         RaiseLocalEvent(ref home);
         Log.Info($"{ToPrettyString(ent)} was brought to a station by {(by is { } who ? ToPrettyString(who) : "nobody")}.");
-    }
-
-    /// <summary>Whoever is nearest to somebody that nobody has led, and isn't of the Choir.</summary>
-    private EntityUid? Company(EntityUid uid)
-    {
-        var at = _transform.GetMapCoordinates(uid);
-        EntityUid? nearest = null;
-        var best = Beside;
-        var players = EntityQueryEnumerator<ActorComponent, TransformComponent>();
-        while (players.MoveNext(out var player, out _, out var xform))
-        {
-            var off = (_transform.GetWorldPosition(xform) - at.Position).Length();
-            if (xform.MapID != at.MapId || off >= best || !_mobs.IsAlive(player) || _world.Belongs(player))
-                continue;
-
-            best = off;
-            nearest = player;
-        }
-
-        return nearest;
     }
 
     /// <summary>One true thing about what the Shard does next.</summary>

@@ -76,7 +76,7 @@ public sealed partial class WGLatticeHallucinationSystem : EntitySystem
             return 0;
 
         // On the Shard more Drift makes for a better picture, and a steady one.
-        if (HasComp<WGCathedralLayerComponent>(Transform(_player.LocalEntity ?? EntityUid.Invalid).MapUid))
+        if (_player.LocalEntity is { } here && HasComp<WGCathedralLayerComponent>(Transform(here).MapUid))
             return 0;
 
         // What they feel, which the server works out from their ship, charm, sleep and company, or else their ship's.

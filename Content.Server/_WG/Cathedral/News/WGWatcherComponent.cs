@@ -42,6 +42,10 @@ public sealed partial class WGCathedralVisitorComponent : Component
     public TimeSpan Spoke;
     public long Stroke = -1;
 
+    /// <summary>Shots of theirs that haven't been counted as noise yet, and until when more of them are the same burst.</summary>
+    public int Shots;
+    public TimeSpan HeardShots;
+
     /// <summary>The breath in which they last came in with their part.</summary>
     public long Hummed = -1;
     public TimeSpan Called;

@@ -7,15 +7,18 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.PlanetPois;
 using Content.Server.Atmos.Components;
+using Content.Server.Construction.Components;
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.Storage.Components;
+using Content.Server.Traitor.Uplink.SurplusBundle;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Access.Components;
 using Content.Shared.Atmos.Components;
+using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.Buckle;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chemistry.EntitySystems;
@@ -32,10 +35,12 @@ using Content.Shared.Maps;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Paper;
+using Content.Shared.Power.Components;
 using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Tag;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.EntitySerialization.Systems;
@@ -85,6 +90,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
     private static readonly EntProtoId Locker = "ClosetEmergency";
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(5);
 
+    [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -103,6 +109,8 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGPlanetPoiSystem _pois = default!;
+
+    private readonly HashSet<EntityUid> _under = new();
 
     /// <summary>The middle of the berth, and which way the path comes to it.</summary>
     private (EntityCoordinates At, Vector2 Path)? _berth;
@@ -158,7 +166,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         if (_berth is not { } berth || TerminatingOrDeleted(berth.At.EntityId))
             return;
 
@@ -313,12 +321,37 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         }
     }
 
-    /// <summary>Puts a hull down with her middle on a point and her plates along the ground's tiles.</summary>
+    /// <summary>Puts a hull down with her middle on a point and her plates along the ground's tiles. What lay there is moved beside her.</summary>
     public void Put(Entity<MapGridComponent> ship, EntityCoordinates at, Angle turn)
     {
+        MakeRoom(ship, at, turn);
         var corner = at.Position - turn.RotateVec(ship.Comp.LocalAABB.Center);
         _transform.SetCoordinates(ship, new EntityCoordinates(at.EntityId, new Vector2(MathF.Round(corner.X), MathF.Round(corner.Y))));
         _transform.SetLocalRotation(ship, turn);
+    }
+
+    /// <summary>Moves people, bodies and gear on the ground out from under where a hull is about to be.</summary>
+    private void MakeRoom(Entity<MapGridComponent> ship, EntityCoordinates at, Angle turn)
+    {
+        var middle = _transform.ToMapCoordinates(at);
+        var size = ship.Comp.LocalAABB.Size;
+        var half = (Math.Abs(MathF.Round((float) Math.Sin(turn))) > 0.5f ? new Vector2(size.Y, size.X) : size) / 2f + new Vector2(1f, 1f);
+        _under.Clear();
+        _lookup.GetEntitiesIntersecting(middle.MapId, Box2.CenteredAround(middle.Position, half * 2f), _under, LookupFlags.Uncontained);
+        foreach (var uid in _under)
+        {
+            var xform = Transform(uid);
+            if (xform.ParentUid != at.EntityId || xform.Anchored || !HasComp<ItemComponent>(uid) && !HasComp<MobStateComponent>(uid) && !HasComp<EntityStorageComponent>(uid))
+                continue;
+
+            // Over the nearer side.
+            var off = _transform.GetWorldPosition(xform) - middle.Position;
+            if (half.X - Math.Abs(off.X) < half.Y - Math.Abs(off.Y))
+                off.X = off.X < 0f ? -half.X : half.X;
+            else
+                off.Y = off.Y < 0f ? -half.Y : half.Y;
+            _transform.SetWorldPosition(uid, middle.Position + off);
+        }
     }
 
     /// <summary>Loads a hull from the shipyard's own file, or a dinghy in place of one that is too big or that nobody sells.</summary>
@@ -359,7 +392,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
     /// <summary>Everybody aboard, wherever they sit or hide, and what lies or stands about loose.</summary>
     private List<EntityUid> Loose(EntityUid ship)
     {
-        var all = Children(ship).Where(uid => HasComp<ItemComponent>(uid) || HasComp<EntityStorageComponent>(uid) || !Transform(uid).Anchored).ToList();
+        var all = Children(ship).Where(uid => HasComp<ItemComponent>(uid) || HasComp<EntityStorageComponent>(uid) || HasComp<StorageComponent>(uid) || !Transform(uid).Anchored).ToList();
         var mobs = EntityQueryEnumerator<MobStateComponent, TransformComponent>();
         while (mobs.MoveNext(out var uid, out _, out var xform))
         {
@@ -407,6 +440,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
             RemComp<StorageFillComponent>(child);
             RemComp<EntityTableContainerFillComponent>(child);
             RemComp<ContainerFillComponent>(child);
+            RemComp<SurplusBundleComponent>(child);
             RemComp<LockComponent>(child);
             RemComp<AccessReaderComponent>(child);
             if (HasComp<DoorComponent>(child))
@@ -424,6 +458,8 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
 
         // An engine is a wall as well.
         return !HasComp<ThrusterComponent>(uid) && !HasComp<ApcPowerReceiverComponent>(uid) && !HasComp<PowerSupplierComponent>(uid)
+               // Nothing that shoots, or is worth something to whoever takes it apart.
+               && !HasComp<GunComponent>(uid) && !HasComp<BatteryComponent>(uid) && !HasComp<GasCanisterComponent>(uid) && !HasComp<MachineComponent>(uid)
                && (HasComp<OccluderComponent>(uid) || _tags.HasTag(uid, WindowTag) || HasComp<StrapComponent>(uid) || HasComp<ClimbableComponent>(uid) || HasComp<EntityStorageComponent>(uid));
     }
 

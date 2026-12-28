@@ -167,7 +167,7 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + LookEvery;
+        _next = WGCathedralTurns.Next(now, LookEvery);
         if (!TryGet(out var ground, out var cells) || !_chapels.TryGet(Kind, out _, out var chapel))
             return;
 
@@ -271,12 +271,15 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
             if (CompOrNull<MindContainerComponent>(prisoner)?.HasMind == true || now - prisoner.Comp.Since < HoldsOut || _eyes.On(prisoner) || !_pews.TryGet(out var nave))
                 return;
 
-            if (_pews.Seat(nave.Value, WGPewKind.Taken, Name(prisoner)) != null)
+            if (_pews.Seat(nave.Value, WGPewKind.Taken, Name(prisoner), played: _pews.WasPlayer(prisoner)) != null)
                 QueueDel(prisoner);
             return;
         }
 
-        if (++prisoner.Comp.Asked > MostAsked)
+        prisoner.Comp.Asked++;
+        if (TryGet(out _, out var cells))
+            cells.Asked[prisoner] = prisoner.Comp.Asked;
+        if (prisoner.Comp.Asked > MostAsked)
         {
             LetGo(prisoner, cell);
             return;
@@ -302,6 +305,8 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
     {
         cell.Locked = false;
         RemComp<WGCathedralPrisonerComponent>(mob);
+        if (TryGet(out _, out var cells))
+            cells.Asked.Remove(mob);
         Show(cell);
         // To the nearest village, or outside the door if the world has none.
         _transform.SetCoordinates(mob, _chapels.TryGet(out var ground, out _) && _keepers.Village(ground, mob) is { } village ? village : cell.Front);
@@ -472,7 +477,9 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
         if (free.Count == 0)
             return null;
 
-        var pick = _random.Pick(free);
+        // One with a bar that nobody has worked loose, if there is one.
+        var sound = free.Where(cell => !cell.Loosened).ToList();
+        var pick = _random.Pick(sound.Count > 0 ? sound : free);
         pick.For = mob;
         return pick;
     }
@@ -504,19 +511,20 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
         cell.Locked = true;
         cell.Bolted = false;
         var prisoner = EnsureComp<WGCathedralPrisonerComponent>(mob);
-        (prisoner.Cell, prisoner.Since, prisoner.Asked) = (cell.Index, _timing.CurTime, 0);
+        var asked = TryGet(out _, out var cells) ? cells.Asked.GetValueOrDefault(mob) : 0;
+        (prisoner.Cell, prisoner.Since, prisoner.Asked) = (cell.Index, _timing.CurTime, asked);
         Show(cell);
         Log.Info($"{ToPrettyString(mob)} is kept in cell {cell.Index + 1}.");
         if (!_players.TryGetSessionByEntity(mob, out var session))
             return;
 
         _popup.PopupEntity(Loc.GetString("wg-cathedral-cell-locked"), mob, mob, PopupType.LargeCaution);
-        var way = Loc.GetString(cell.Loosened ? "wg-cathedral-cell-way-fast" : "wg-cathedral-cell-way");
+        var way = Loc.GetString(_chapels.Turned(Kind) ? "wg-cathedral-cell-way-choir" : cell.Loosened ? "wg-cathedral-cell-way-fast" : "wg-cathedral-cell-way");
         Tell(session, Loc.GetString(brought ? "wg-cathedral-cell-brought" : "wg-cathedral-cell-shut-in", ("way", way)));
         if (_chapels.Has(Kind))
             Offer(session, mob);
 
-        var held = new WGPlayerImprisonedEvent(mob);
+        var held = new WGPlayerImprisonedEvent(mob, brought);
         RaiseLocalEvent(ref held);
         if (held.Sought)
             Tell(session, Loc.GetString("wg-cathedral-cell-sought"));

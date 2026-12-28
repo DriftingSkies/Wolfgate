@@ -17,6 +17,7 @@ using Content.Server.Humanoid;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Lattice;
 using Content.Shared.GameTicking;
@@ -104,6 +105,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StationSpawningSystem _gear = default!;
+    [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
     [Dependency] private WGCathedralSystem _rites = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -118,6 +120,9 @@ public sealed partial class WGExchangeSystem : EntitySystem
 
     /// <summary>Those who get up at the next bell.</summary>
     private readonly List<(string Name, string Whole, EntityUid? Ship)> _due = new();
+
+    /// <summary>Whose places have been taken this round. Nobody gets up twice.</summary>
+    private readonly HashSet<string> _taken = new();
 
     /// <summary>Who has come home this round.</summary>
     private readonly List<string> _home = new();
@@ -137,6 +142,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
         {
             _cameBy.Clear();
             _due.Clear();
+            _taken.Clear();
             _home.Clear();
         });
     }
@@ -186,7 +192,8 @@ public sealed partial class WGExchangeSystem : EntitySystem
     {
         var took = TryComp<WGTookPlaceComponent>(args.Mob, out var said) && _timing.CurTime < said.Until;
         RemComp<WGTookPlaceComponent>(args.Mob);
-        if (!took && !_pews.Sits(args.Mob) || !TryComp<WGPlaceKeptComponent>(args.Mob, out var place) || place.Own || place.Name.Length == 0)
+        if (!took && !_pews.Sits(args.Mob) || !TryComp<WGPlaceKeptComponent>(args.Mob, out var place) || place.Own || place.Name.Length == 0
+            || !_taken.Add(place.Whole.Length > 0 ? place.Whole : place.Name))
             return;
 
         _due.Add((place.Name, place.Whole, _cameBy.TryGetValue(args.Mob, out var ship) ? ship : null));
@@ -214,7 +221,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var all = EntityQueryEnumerator<WGExchangedComponent, TransformComponent>();
         while (all.MoveNext(out var uid, out var freed, out var xform))
         {
@@ -387,7 +394,8 @@ public sealed partial class WGExchangeSystem : EntitySystem
     /// <summary>Whatever is said to them once they have asked is yes to them.</summary>
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (!HasComp<ActorComponent>(args.Source) || _world.Belongs(args.Source))
+        // While nobody makes a sound nobody has said yes either.
+        if (!HasComp<ActorComponent>(args.Source) || _world.Belongs(args.Source) || _feasts.On?.Mute == true)
             return;
 
         var all = EntityQueryEnumerator<WGExchangedComponent, WGDissenterComponent>();

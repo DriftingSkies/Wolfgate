@@ -9,7 +9,8 @@ still, and so should you. Running, light, noise and blood open people's eyes. Sh
 is sung. Only a ship with one of the Choir at the helm gets in by the rift; any ship gets out.
 
 **For admins.** `wgcathedral status`, `gate`, `build`, `rise`, `sink [minutes]`, `feast [id|none]`, `alarm [off]`,
-`memory [clear]`, `box clear <name>`, `book [clear]`, `walk`, `fold [on|off]` and `goto [place [number]|x y]` (`WGCathedralCommand.cs`).
+`memory [clear]`, `box clear <name>`, `book [clear]`, `wall remove <name>`, `walk`, `fold [on|off]` and
+`goto [place [number]|x y]` (`WGCathedralCommand.cs`).
 
 | Folder | What is in it |
 |---|---|
@@ -207,12 +208,14 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/Strange/WGWrongStationSystem.cs`](Strange/WGWrongStationSystem.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralCommand.cs`](WGCathedralCommand.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralComponents.cs`](WGCathedralComponents.cs)
+- [`Content.Server/_WG/Cathedral/WGCathedralSpeech.cs`](WGCathedralSpeech.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.cs`](WGCathedralSystem.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.Dead.cs`](WGCathedralSystem.Dead.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.Keystone.cs`](WGCathedralSystem.Keystone.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.Rites.cs`](WGCathedralSystem.Rites.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.Toll.cs`](WGCathedralSystem.Toll.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.Vigil.cs`](WGCathedralSystem.Vigil.cs)
+- [`Content.Server/_WG/Cathedral/WGCathedralTurns.cs`](WGCathedralTurns.cs)
 - [`Content.Server/_WG/Cathedral/World/StarSystemMapSystem.Cathedral.cs`](World/StarSystemMapSystem.Cathedral.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralOrbitSystem.cs`](World/WGCathedralOrbitSystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralWarningSystem.cs`](World/WGCathedralWarningSystem.cs)
@@ -330,6 +333,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralBodiesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralBodiesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCartographerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCartographerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCellTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCellTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralChapelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralChapelTest.cs)

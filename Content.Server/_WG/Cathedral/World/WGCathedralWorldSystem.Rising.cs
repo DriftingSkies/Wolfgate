@@ -72,8 +72,7 @@ public sealed partial class WGCathedralWorldSystem
             return false;
         }
 
-        EnsureGround(world);
-        if (Unmade(world))
+        if (!EnsureGround(world) || Unmade(world))
         {
             Log.Error("The Shard's ground was never finished, so it doesn't rise.");
             world.Comp.Next = WGCathedralClock.OnStroke(stroke + proto.SkipWait);
@@ -95,6 +94,13 @@ public sealed partial class WGCathedralWorldSystem
     /// <summary>Strikes the next bell. The last one waits for the ground, and brings the world.</summary>
     private void Toll(Entity<WGCathedralWorldComponent> world, TimeSpan stroke)
     {
+        // Nobody would be there to see it.
+        if (_ticker.RunLevel == GameRunLevel.PostRound || _roundEnd.IsRoundEndRequested())
+        {
+            StayUnder(world, stroke);
+            return;
+        }
+
         var proto = _proto.Index(world.Comp.Cathedral);
         world.Comp.Next = stroke + Breath;
         if (world.Comp.Bells + 1 < proto.Bells)

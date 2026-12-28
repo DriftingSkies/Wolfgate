@@ -92,6 +92,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
             return;
 
         args.Body = uid;
+        _table.Lighten(uid);
         _meta.SetEntityName(uid, Loc.GetString("wg-cathedral-beadle"));
         EnsureComp<NpcFactionMemberComponent>(uid);
         _factions.ClearFactions(uid, false);
@@ -164,13 +165,16 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
 
         if (squad.Order == null)
         {
-            if (men.Any(man => Comp<WGTimetableWalkerComponent>(man).Lost))
+            if (!men.TrueForAll(KeepsUp))
                 Rouse(ground, squad, men, now);
             return;
         }
 
         if (squad.Errand != null)
             return;
+
+        if (squad.FallIn == null && men.Exists(KeepsUp))
+            Rouse(ground, squad, men, now);
 
         if (men.Any(man => _senses.InContact(man) || _news.Minds(man) || HasComp<WGListeningComponent>(man)) || squad.Question != null)
         {
@@ -181,6 +185,12 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
 
         if (now - squad.Troubled >= CalmFor)
             GoBack(ground, layer, squad, men, now);
+    }
+
+    /// <summary>Whether one of a squad walks its round by the timetable, with its own mind asleep.</summary>
+    private bool KeepsUp(EntityUid man)
+    {
+        return !Comp<WGTimetableWalkerComponent>(man).Lost;
     }
 
     /// <summary>The people of a squad who are on the ground and on their feet.</summary>

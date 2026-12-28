@@ -3,6 +3,7 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Shipyard;
 using Content.Server.Chat.Systems;
 using Content.Server.Popups;
+using Content.Server._WG.Vehicles.Safety;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared.Chat;
@@ -11,6 +12,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared._WG.Vehicles.Core;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -69,6 +71,7 @@ public sealed partial class WGCathedralShipLogSystem : EntitySystem
 
     private readonly Dictionary<EntityUid, WGLostShip> _ships = new();
     private readonly HashSet<EntityUid> _crewed = new();
+    private readonly HashSet<EntityUid> _aboard = new();
     private TimeSpan _next;
 
     /// <inheritdoc/>
@@ -105,20 +108,67 @@ public sealed partial class WGCathedralShipLogSystem : EntitySystem
         return true;
     }
 
-    /// <summary>One that was left behind has been taken apart to be put together elsewhere. Not if there is anybody aboard, dead or alive.</summary>
-    public void TakeApart(WGLostShip ship)
+    /// <summary>Somebody has flown a ship off the Shard that was given up for lost there.</summary>
+    public void TakenAway(EntityUid grid)
     {
-        if (ship.Left is not { } grid || TerminatingOrDeleted(grid) || !_world.OnWorld(Transform(grid).MapUid))
-            return;
+        if (_ships.TryGetValue(grid, out var ship) && ship.Left == grid)
+            Found(ship);
+    }
+
+    /// <summary>Somebody has her again. Whoever died aboard before that is no reason to give her up a second time.</summary>
+    private static void Found(WGLostShip ship)
+    {
+        (ship.Left, ship.Lost, ship.Empty) = (null, null, null);
+        ship.Dead.Clear();
+    }
+
+    /// <summary>
+    /// One that was left behind is taken apart to be put together elsewhere. False if she isn't to be had: she has been
+    /// flown off, or there is somebody aboard, dead or alive.
+    /// </summary>
+    public bool TakeApart(WGLostShip ship)
+    {
+        // Lost where she can't be got at any more; or gone altogether, and there is nothing to take apart.
+        if (ship.Left is not { } grid || TerminatingOrDeleted(grid))
+            return !_ships.Any(one => one.Value == ship && !TerminatingOrDeleted(one.Key));
+
+        if (!_world.OnWorld(Transform(grid).MapUid))
+        {
+            TakenAway(grid);
+            return false;
+        }
 
         var minds = EntityQueryEnumerator<MindContainerComponent, TransformComponent>();
         while (minds.MoveNext(out _, out var mind, out var xform))
         {
             if (mind.HasMind && xform.GridUid == grid)
-                return;
+                return false;
         }
 
+        // A vehicle parked aboard has its crew on a map of its own.
+        _aboard.Clear();
+        CountInVehicles(_aboard);
+        if (_aboard.Contains(grid))
+            return false;
+
         QueueDel(grid);
+        return true;
+    }
+
+    /// <summary>Adds the ships that somebody is aboard of in a vehicle, whose inside is a map of its own.</summary>
+    public void CountInVehicles(HashSet<EntityUid> crewed)
+    {
+        var vehicles = EntityQueryEnumerator<VehicleEnterComponent, TransformComponent>();
+        while (vehicles.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.GridUid is not { } grid || crewed.Contains(grid))
+                continue;
+
+            var search = new ShipyardOrganicsSearchEvent();
+            RaiseLocalEvent(uid, ref search);
+            if (search.Name != null)
+                crewed.Add(grid);
+        }
     }
 
     private WGLostShip? ShipOf(EntityUid mob, bool make)
@@ -133,7 +183,7 @@ public sealed partial class WGCathedralShipLogSystem : EntitySystem
 
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (args.IsWhisper || args.Channel != null || !HasComp<ActorComponent>(args.Source) || string.IsNullOrWhiteSpace(args.Message) || ShipOf(args.Source, true) is not { } ship)
+        if (args.IsWhisper || args.Channel != null || !HasComp<ActorComponent>(args.Source) || string.IsNullOrWhiteSpace(args.Message) || !args.InCommon() || ShipOf(args.Source, true) is not { } ship)
             return;
 
         var line = (Name(args.Source), args.Message.Length > Longest ? args.Message[..Longest] : args.Message);
@@ -165,8 +215,18 @@ public sealed partial class WGCathedralShipLogSystem : EntitySystem
     /// <summary>One that is sold is gone, and not lost.</summary>
     private void OnSold(ref ShipSoldEvent args)
     {
-        if (_ships.TryGetValue(args.Shuttle, out var ship) && ship.Lost == null)
-            _ships.Remove(args.Shuttle);
+        _ships.Remove(args.Shuttle);
+    }
+
+    /// <summary>Takes a character's lines off every ship, and all that was said aboard one of that name.</summary>
+    public void Forget(string name)
+    {
+        foreach (var ship in _ships.Values)
+        {
+            var all = string.Equals(ship.Name, name, StringComparison.OrdinalIgnoreCase);
+            ship.First.RemoveAll(said => all || string.Equals(said.Who, name, StringComparison.OrdinalIgnoreCase));
+            ship.Last.RemoveAll(said => all || string.Equals(said.Who, name, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     private void OnShipGone(Entity<VesselComponent> ent, ref EntityTerminatingEvent args)
@@ -193,8 +253,8 @@ public sealed partial class WGCathedralShipLogSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
-        if (_ships.Values.All(ship => ship.Dead.Count == 0 || ship.Lost != null))
+        _next = WGCathedralTurns.Next(now, Every);
+        if (!_ships.Any(ship => ship.Value.Lost == null ? ship.Value.Dead.Count > 0 : CouldFly(ship.Key, ship.Value)))
             return;
 
         _crewed.Clear();
@@ -205,8 +265,13 @@ public sealed partial class WGCathedralShipLogSystem : EntitySystem
                 _crewed.Add(grid);
         }
 
+        CountInVehicles(_crewed);
         foreach (var (grid, ship) in _ships)
         {
+            // Somebody has found her and is aboard.
+            if (CouldFly(grid, ship) && _crewed.Contains(grid))
+                Found(ship);
+
             if (ship.Dead.Count == 0 || ship.Lost != null || ship.Last.Count == 0)
                 continue;
 
@@ -216,6 +281,9 @@ public sealed partial class WGCathedralShipLogSystem : EntitySystem
                 ship.Lost = now;
         }
     }
+
+    /// <summary>Whether a lost ship is still out there for somebody to take.</summary>
+    private bool CouldFly(EntityUid grid, WGLostShip ship) => ship is { Lost: not null, Left: null } && !TerminatingOrDeleted(grid);
 
     private void OnTouched(Entity<WGCathedralShipModelComponent> ent, ref InteractHandEvent args)
     {

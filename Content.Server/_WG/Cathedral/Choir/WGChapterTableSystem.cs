@@ -81,7 +81,7 @@ public sealed partial class WGChapterTableSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var tables = EntityQueryEnumerator<WGChapterTableComponent>();
         while (tables.MoveNext(out var uid, out var table))
         {

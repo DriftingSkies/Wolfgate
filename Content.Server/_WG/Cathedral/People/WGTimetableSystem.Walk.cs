@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Server._WG.Numob;
+using Content.Server.Carrying;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
 using Content.Shared._WG.Cathedral.Land;
@@ -8,6 +9,7 @@ using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Cathedral.People;
 
@@ -16,6 +18,9 @@ public sealed partial class WGTimetableSystem : IMobJob
 {
     /// <summary>Seconds ahead of its place that a body is walked toward, and the fastest it is ever walked, in tiles a second.</summary>
     private const float Lead = 0.3f, Fastest = 3.4f;
+
+    /// <summary>Tiles from its place at which a body needs no correcting.</summary>
+    private const float OnTheMark = 0.1f;
 
     /// <summary>Tiles and seconds a body may be from its place before it is lost.</summary>
     private const float AstrayBy = 4f;
@@ -45,6 +50,12 @@ public sealed partial class WGTimetableSystem : IMobJob
             if (xform.MapUid != walker.Ground || !TryComp<WGTimetableComponent>(walker.Ground, out var ground) || ground.Table == null
                 || !TryComp<WGCathedralLayerComponent>(walker.Ground, out var layer))
                 continue;
+
+            if (HasComp<ActorComponent>(uid))
+                continue;
+
+            if (!walker.Lost && HasComp<BeingCarriedComponent>(uid))
+                Lose((uid, walker));
 
             if (walker.Lost)
             {
@@ -92,7 +103,8 @@ public sealed partial class WGTimetableSystem : IMobJob
         }
 
         var ahead = Where(table, ent.Comp, now + TimeSpan.FromSeconds(Lead));
-        var way = ahead.At - at;
+        // In their place they are given the pace of the table itself, so that the same speed isn't sent again every tick.
+        var way = ahead.At - (off < OnTheMark ? place.At : at);
         if ((place.Doing != WGDoing.Walk || table.Stopped != null) && way.Length() < 0.12f)
         {
             Halt(ent);

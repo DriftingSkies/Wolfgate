@@ -188,7 +188,7 @@ public sealed partial class WGCathedralHoundSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + LookEvery;
+        _next = WGCathedralTurns.Next(now, LookEvery);
         if (_stroke.Held != _held && (_held = _stroke.Held))
             MoveCats();
 
@@ -380,7 +380,9 @@ public sealed partial class WGCathedralHoundSystem : EntitySystem
 
     private void OnJudge(ref MobJudgeHostileEvent args)
     {
-        if (HasComp<WGCathedralVisitorComponent>(args.Target) && Spares(args.Mob, args.Target))
+        // One that goes with somebody, or is behind a gate, starts nothing with anybody: pilgrims and the crew aboard a ship included.
+        if (CompOrNull<WGHoundComponent>(args.Mob)?.Mood is WGHoundMood.Pen or WGHoundMood.With
+            || HasComp<WGCathedralVisitorComponent>(args.Target) && Spares(args.Mob, args.Target))
             args.Rule(MobVerdict.Ignore);
     }
 

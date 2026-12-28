@@ -209,7 +209,7 @@ public sealed partial class WGDissenterSystem
             case "box":
                 args.Line = Box(ent);
                 break;
-            case "come":
+            case "come" when !_world.Belongs(args.User):
                 _joins.Add((ent, args.User));
                 break;
         }

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Ghost;
 using Content.Shared.Maps;
 using Content.Shared.Movement.Pulling.Components;
@@ -37,11 +38,14 @@ public sealed partial class WGNoEdgeSystem : EntitySystem
         if (_timing.CurTime < _next)
             return;
 
-        _next = _timing.CurTime + Every;
+        _next = WGCathedralTurns.Next(_timing.CurTime, Every);
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is { } walker && !HasComp<GhostComponent>(walker))
-                TryCross(walker);
+            if (session.AttachedEntity is not { } walker || HasComp<GhostComponent>(walker))
+                continue;
+
+            // Inside an armoured car they are on a map of its own, and it is the car that goes over.
+            TryCross(TryComp<VehicleInteriorOccupantComponent>(walker, out var inside) && Exists(inside.Vehicle) ? inside.Vehicle : walker);
         }
     }
 
@@ -58,22 +62,52 @@ public sealed partial class WGNoEdgeSystem : EntitySystem
             return false;
 
         var by = Clear(map, layer.Centre, (layer.Centre - at) * ((layer.Radius - In) / distance)) - at;
-        var moved = new HashSet<EntityUid>();
-        for (EntityUid? next = walker; next is { } one && moved.Count < Line; next = CompOrNull<PullerComponent>(one)?.Pulling)
+        foreach (var whole in Together(walker, map))
         {
-            if (!TryGetOutermost(one, map, out var whole) || !moved.Add(whole))
-                break;
-
             _transform.SetWorldPosition(whole, _transform.GetWorldPosition(whole) + by);
         }
 
         return true;
     }
 
+    /// <summary>Everything on the ground that has to be moved with somebody: what they ride, whoever pulls them, and what any of those pull.</summary>
+    public List<EntityUid> Together(EntityUid walker, EntityUid map)
+    {
+        var line = new List<EntityUid>();
+        Join(walker);
+        for (var i = 0; i < line.Count && line.Count < Line; i++)
+        {
+            Follow(line[i]);
+            // Whoever drives, or is carried, may pull something as well.
+            var riders = Transform(line[i]).ChildEnumerator;
+            while (riders.MoveNext(out var rider))
+            {
+                Follow(rider);
+            }
+        }
+
+        return line;
+
+        void Join(EntityUid? uid)
+        {
+            if (uid is { } one && TryGetOutermost(one, map, out var whole) && !line.Contains(whole))
+                line.Add(whole);
+        }
+
+        void Follow(EntityUid uid)
+        {
+            Join(CompOrNull<PullableComponent>(uid)?.Puller);
+            Join(CompOrNull<PullerComponent>(uid)?.Pulling);
+        }
+    }
+
     /// <summary>What stands on the ground and carries something: itself, its chair or its vehicle. False in a hull.</summary>
-    private bool TryGetOutermost(EntityUid uid, EntityUid map, out EntityUid outermost)
+    public bool TryGetOutermost(EntityUid uid, EntityUid map, out EntityUid outermost)
     {
         outermost = uid;
+        if (Transform(uid).MapUid != map)
+            return false;
+
         while (Transform(outermost).ParentUid is { Valid: true } parent && parent != map)
         {
             outermost = parent;

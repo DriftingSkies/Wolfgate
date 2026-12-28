@@ -176,7 +176,7 @@ public sealed partial class WGChandlerSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + LookEvery;
+        _next = WGCathedralTurns.Next(now, LookEvery);
         var passed = now - _last;
         _last = now;
         if (TryGet(out var ground, out var steeple) && steeple.Places.Count == WGSteepleClock.Candles && _world.TryGetWorld(out var world))

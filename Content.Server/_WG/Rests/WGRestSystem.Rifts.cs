@@ -277,10 +277,20 @@ public sealed partial class WGRestSystem
     /// <summary>Where a rift's ships come out, or null if the place it leads is gone.</summary>
     public MapCoordinates? Exit(WGRiftComponent rift)
     {
-        if (TerminatingOrDeleted(rift.Rest))
-            return null;
-
         var offset = _random.NextAngle().ToWorldVec() * _random.NextFloat(ExitMin, ExitMax);
+        if (TerminatingOrDeleted(rift.Rest))
+        {
+            // Where it led is gone. The way back comes out at another Rest, so nobody is shut in.
+            var others = EntityQueryEnumerator<WGRestComponent, TransformComponent>();
+            while (rift.Back && others.MoveNext(out var other, out _, out var at))
+            {
+                if (!TerminatingOrDeleted(other))
+                    return new MapCoordinates(_transform.GetWorldPosition(at) + offset, at.MapID);
+            }
+
+            return null;
+        }
+
         if (rift.Back)
         {
             var xform = Transform(rift.Rest);

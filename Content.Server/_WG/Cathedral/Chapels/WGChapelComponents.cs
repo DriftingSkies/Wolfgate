@@ -1,6 +1,7 @@
 using Content.Server._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.World;
+using Content.Shared.DoAfter;
 using Content.Shared.Tools;
 using Robust.Shared.Audio;
 using Robust.Shared.Map;
@@ -54,6 +55,9 @@ public sealed class WGCathedralChapel
 
     /// <summary>Stretches of time a hand has lain on its altar for.</summary>
     public int Hands;
+
+    /// <summary>The hand that lies on it now. There is room for one.</summary>
+    public DoAfterId? Hand;
 
     /// <summary>What hangs from its parts and falls with the last of them, and where it lies then.</summary>
     public WGChapelPiece? Hung;

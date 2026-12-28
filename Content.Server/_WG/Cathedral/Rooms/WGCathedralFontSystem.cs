@@ -69,7 +69,7 @@ public sealed partial class WGCathedralFontSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var nameless = EntityQueryEnumerator<WGNamelessComponent, TransformComponent>();
         while (nameless.MoveNext(out var uid, out var comp, out var xform))
         {

@@ -72,8 +72,9 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
     {
         foreach (var key in Shines)
         {
-            if (_sprite.LayerMapTryGet(uid, key, out var layer, false))
-                _sprite.LayerSetColor(uid, layer, color);
+            // As solid as it is: the song may have faded it out.
+            if (_sprite.LayerMapTryGet(uid, key, out var index, false) && _sprite.TryGetLayer(uid, index, out var layer, false))
+                _sprite.LayerSetColor(uid, index, color.WithAlpha(layer.Color.A));
         }
     }
 }

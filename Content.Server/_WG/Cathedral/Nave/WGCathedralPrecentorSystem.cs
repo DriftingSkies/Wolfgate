@@ -28,6 +28,7 @@ using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Nave;
 
@@ -185,7 +186,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
     private void OnExamined(Entity<WGPrecentorComponent> ent, ref ExaminedEvent args)
     {
         if (ent.Comp.Name.Length > 0)
-            args.PushMarkup(Loc.GetString("wg-cathedral-precentor-name", ("name", ent.Comp.Name)));
+            args.PushMarkup(Loc.GetString("wg-cathedral-precentor-name", ("name", FormattedMessage.EscapeText(ent.Comp.Name))));
     }
 
     /// <summary>Somebody has struck it, or its song has stopped: it has them begin again, and some of them stand up for it.</summary>
@@ -272,7 +273,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
     private void LetGo(Entity<WGCathedralNaveComponent> nave, Entity<WGPrecentorComponent> precentor, TimeSpan now)
     {
         var comp = precentor.Comp;
-        if (!comp.Gave)
+        if (!comp.Gave && comp.Seen <= 0f)
         {
             comp.Left = comp.Left >= comp.Strength ? 0f : comp.Left;
             comp.Right = comp.Right >= comp.Strength ? 0f : comp.Right;
@@ -425,6 +426,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
         var comp = precentor.Comp;
         comp.LeftGone = comp.RightGone = comp.Ending = comp.Gave = false;
         comp.Left = comp.Right = comp.Robe = comp.Seen = 0f;
+        nave.Comp.Successor = null;
         SeatAll(nave);
         Sing(nave, WGChoirSides.None, false);
         SetVerse(precentor, WGVerse.Conducting);

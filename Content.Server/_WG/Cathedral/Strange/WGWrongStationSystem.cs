@@ -249,7 +249,7 @@ public sealed partial class WGWrongStationSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var near = new List<EntityUid>();
         var all = EntityQueryEnumerator<WGStationHandComponent, TransformComponent>();
         while (all.MoveNext(out var uid, out var hand, out var xform))

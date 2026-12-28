@@ -44,6 +44,7 @@ public sealed partial class WGRelicSystem : EntitySystem
         "WGRelicTongue", "WGRelicWhistle", "WGRelicNail", "WGRelicReed", "WGRelicShroud", "WGRelicRing", "WGRelicPage",
     };
 
+    [Dependency] private CryoSleepSystem _cryo = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -70,7 +71,9 @@ public sealed partial class WGRelicSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
-        SubscribeLocalEvent<CryosleepEnterEvent>(OnCryosleep);
+        SubscribeLocalEvent<CryosleepBeforeMindRemovedEvent>(args => LeaveBehind(args.Cryopod, holder => holder == args.Cryopod || Transform(holder).ParentUid == args.Cryopod));
+        // A body whose player has left it for good goes in without the other event.
+        SubscribeLocalEvent<CryosleepEnterEvent>(args => LeaveBehind(args.Cryopod, _cryo.WgIsStored));
         SubscribeLocalEvent<WGRelicComponent, GotEquippedHandEvent>(OnTaken);
         SubscribeLocalEvent<WGRelicComponent, MapInitEvent>((ent, ref _) => _been.Add(ent.Comp.Kind));
         InitializePowers();
@@ -200,13 +203,22 @@ public sealed partial class WGRelicSystem : EntitySystem
         }
     }
 
-    /// <summary>Nobody takes one with them into cryo.</summary>
-    private void OnCryosleep(CryosleepEnterEvent args)
+    /// <summary>Nobody takes one with them into cryo. One that belongs nowhere is left at the pod.</summary>
+    private void LeaveBehind(EntityUid pod, Func<EntityUid, bool> gone)
     {
         foreach (var (uid, relic) in All())
         {
-            if (Holder(uid) is { } holder && (holder == args.Cryopod || Transform(holder).ParentUid == args.Cryopod))
+            if (Holder(uid) is not { } holder || !gone(holder))
+                continue;
+
+            if (relic.Home != null)
+            {
                 GoHome((uid, relic));
+                continue;
+            }
+
+            _containers.TryRemoveFromContainer(uid, true);
+            _transform.SetCoordinates(uid, Transform(pod).Coordinates);
         }
     }
 

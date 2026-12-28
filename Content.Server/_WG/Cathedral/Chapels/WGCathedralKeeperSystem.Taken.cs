@@ -23,7 +23,7 @@ public sealed partial class WGCathedralKeeperSystem
     /// <summary>Tiles from a post at which it can be taken, and at which it has been left.</summary>
     private const float Takes = 2f, Leaves = 5f;
 
-    /// <summary>The post beside somebody that nobody keeps and nobody is on their way to; null if there is none.</summary>
+    /// <summary>The post beside somebody that nobody keeps, even if somebody is on their way to it; null if there is none.</summary>
     public (WGCathedralChapelKind Kind, int Post)? EmptyPost(EntityUid uid)
     {
         if (_chapels.Near(uid) is not { State: WGChapelState.Stands } chapel)
@@ -31,19 +31,21 @@ public sealed partial class WGCathedralKeeperSystem
 
         for (var i = 0; i < chapel.Posts.Count; i++)
         {
-            if (chapel.Posts[i] is { Keeper: null, Coming: null } post && Within(uid, post.Round[0], Takes))
+            if (chapel.Posts[i] is { Keeper: null } post && Within(uid, post.Round[0], Takes))
                 return (chapel.Kind, i);
         }
 
         return null;
     }
 
-    /// <summary>Has somebody take the empty post beside them. Which chapel's it is; null if there is none.</summary>
+    /// <summary>Has somebody take the empty post beside them. Whoever was on their way to it goes home. Which chapel's it is; null if there is none.</summary>
     public WGCathedralChapelKind? Take(EntityUid uid)
     {
         if (HasComp<WGTookPostComponent>(uid) || EmptyPost(uid) is not { } empty || !_chapels.TryGet(empty.Kind, out _, out var chapel))
             return null;
 
+        if (chapel.Posts[empty.Post].Coming is { } late && TryComp<WGCathedralKeeperComponent>(late, out var coming))
+            SendHome((late, coming), chapel);
         var took = AddComp<WGTookPostComponent>(uid);
         (took.Kind, took.Post) = (empty.Kind, empty.Post);
         chapel.Posts[empty.Post].Keeper = uid;

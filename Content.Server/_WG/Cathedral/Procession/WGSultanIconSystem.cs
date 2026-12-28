@@ -5,6 +5,7 @@ using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
 using Content.Server.Popups;
+using Content.Server._WG.BankLedger;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Procession;
 using Content.Shared._WG.Hope;
@@ -17,6 +18,7 @@ using Content.Shared.Item;
 using Content.Shared.Popups;
 using Content.Shared.Temperature;
 using Content.Shared.Verbs;
+using Content.Shared._WG.BankLedger;
 using Robust.Server.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -31,6 +33,7 @@ public sealed partial class WGSultanIconSystem : EntitySystem
     private static readonly EntProtoId Icon = "WGSultanIcon";
 
     [Dependency] private BankSystem _bank = default!;
+    [Dependency] private WGBankLedgerSystem _bankLedger = default!;
     [Dependency] private PointLightSystem _lights = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedAppearanceSystem _looks = default!;
@@ -204,7 +207,10 @@ public sealed partial class WGSultanIconSystem : EntitySystem
         if (ent.Comp.Gave)
             return;
 
-        if (!_bank.TryBankWithdraw(user, ent.Comp.Deposit))
+        bool paid;
+        using (_bankLedger.Reason(WGBankLedgerKind.Payment, Loc.GetString("wg-bank-ledger-note-cathedral-icon")))
+            paid = _bank.TryBankWithdraw(user, ent.Comp.Deposit);
+        if (!paid)
         {
             _popup.PopupEntity(Loc.GetString("wg-cathedral-icon-borrow-poor", ("deposit", ent.Comp.Deposit)), ent, user);
             return;
@@ -228,7 +234,10 @@ public sealed partial class WGSultanIconSystem : EntitySystem
             return;
         }
 
-        if (!_bank.TryBankDeposit(args.User, ent.Comp.Deposit, tax: false))
+        bool repaid;
+        using (_bankLedger.Reason(WGBankLedgerKind.Refund, Loc.GetString("wg-bank-ledger-note-cathedral-icon")))
+            repaid = _bank.TryBankDeposit(args.User, ent.Comp.Deposit, tax: false);
+        if (!repaid)
         {
             _popup.PopupEntity(Loc.GetString("wg-cathedral-icon-return-later"), ent, args.User);
             return;

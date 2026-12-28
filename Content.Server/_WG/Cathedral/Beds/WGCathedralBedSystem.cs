@@ -104,7 +104,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         Look(now);
         Tell(now);
     }
@@ -194,7 +194,8 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
     private bool IsLeftOut(EntityUid mob, Entity<WGCathedralLandComponent> ground)
     {
         var xform = Transform(mob);
-        if (xform.GridUid != ground.Owner || !_mobs.IsAlive(mob) || _world.Belongs(mob) || HasComp<WGTuckedInComponent>(mob) || _containers.IsEntityInContainer(mob)
+        if (xform.GridUid != ground.Owner || !_mobs.IsAlive(mob) || _world.Belongs(mob) || HasComp<WGTuckedInComponent>(mob)
+            || CompOrNull<BuckleComponent>(mob)?.Buckled == true || _containers.IsEntityInContainer(mob)
             || CompOrNull<WGCathedralVisitorComponent>(mob)?.Worst >= WGSuspicion.Stranger || !TryComp<MapGridComponent>(ground, out var grid))
             return false;
 

@@ -24,6 +24,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Crypts;
 
@@ -143,7 +144,7 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         if (_places.Count == 0 || !_table.TryGetTable(out var ground) || !TryComp<WGCathedralLandComponent>(ground, out var land) || land.Below is not { } below)
             return;
 
@@ -310,7 +311,7 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
     private void OnExamined(Entity<WGRecorderComponent> ent, ref ExaminedEvent args)
     {
         if (ent.Comp.Whose.Length > 0)
-            args.PushMarkup(Loc.GetString("wg-cathedral-recorder-name", ("name", ent.Comp.Whose)));
+            args.PushMarkup(Loc.GetString("wg-cathedral-recorder-name", ("name", FormattedMessage.EscapeText(ent.Comp.Whose))));
         if (ent.Comp.Kind != WGRecorderKind.Ship && Near(ent, Owner(ent.Comp), Knows))
             args.PushMarkup(Loc.GetString("wg-cathedral-recorder-white"));
     }
@@ -320,6 +321,7 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
     {
         _cathedral.ForgetWords(name);
         _recorder.Forget(name);
+        _ships.Forget(name);
         var count = 0;
         var boxes = EntityQueryEnumerator<WGRecorderComponent>();
         while (boxes.MoveNext(out _, out var box))
@@ -327,7 +329,11 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
             var said = box.Lines.RemoveAll(line => string.Equals(line.Who, name, StringComparison.OrdinalIgnoreCase));
             var theirs = string.Equals(box.Whose, name, StringComparison.OrdinalIgnoreCase);
             if (theirs)
+            {
                 box.Whose = string.Empty;
+                box.Lines.Clear();
+            }
+
             if (said > 0 || theirs)
                 count++;
         }

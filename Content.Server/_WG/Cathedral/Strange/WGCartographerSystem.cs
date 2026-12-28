@@ -194,7 +194,7 @@ public sealed partial class WGCartographerSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var all = EntityQueryEnumerator<WGCartographerComponent, WGStrangerComponent>();
         while (all.MoveNext(out var uid, out var comp, out var stranger))
         {

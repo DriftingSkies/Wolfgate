@@ -132,11 +132,60 @@
   - WGChoir
   - WGRemade
 
+# A human body with only the organs it takes to die by. There are up to 170 of these people, and each organ is an entity.
+- type: body
+  id: WGPilgrim
+  name: "human"
+  root: torso
+  slots:
+    head:
+      part: HeadHuman
+      connections:
+      - torso
+      organs:
+        brain: OrganHumanBrain
+    torso:
+      part: TorsoHuman
+      connections:
+      - right arm
+      - left arm
+      - right leg
+      - left leg
+      - head
+      organs:
+        heart: OrganHumanHeart
+    right arm:
+      part: RightArmHuman
+      connections:
+      - right hand
+    left arm:
+      part: LeftArmHuman
+      connections:
+      - left hand
+    right hand:
+      part: RightHandHuman
+    left hand:
+      part: LeftHandHuman
+    right leg:
+      part: RightLegHuman
+      connections:
+      - right foot
+    left leg:
+      part: LeftLegHuman
+      connections:
+      - left foot
+    right foot:
+      part: RightFootHuman
+    left foot:
+      part: LeftFootHuman
+
 - type: entity
   parent: BaseMobHuman
   id: WGMobPilgrim
   categories: [ HideSpawnMenu ]
   components:
+  - type: Body
+    prototype: WGPilgrim
   - type: NpcFactionMember
     factions: [ WGPilgrim ]
   - type: InputMover

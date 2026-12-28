@@ -118,7 +118,7 @@ public sealed partial class WGSteepleSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + LookEvery;
+        _next = WGCathedralTurns.Next(now, LookEvery);
         if (!_world.TryGetGround(out var ground) || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
             return;
 

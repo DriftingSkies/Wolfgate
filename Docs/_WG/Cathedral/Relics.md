@@ -71,8 +71,10 @@ pulling**. Selling is the safe choice, and keeping is the interesting one. Contr
 
 - **Admin or cleanup deletes one:** gone for the round.
 - **Lathe scans, duplication:** no `PhysicalComposition` worth anything, no research value.
-- **In cryo storage with its holder:** returned to its place.
+- **In cryo storage with its holder:** returned to its place. The Precentor's Hand has none, and is left at the pod.
 - **The Nail in a hull that is wrecked:** it can be pulled out of the wreck.
+- **The Nail left in a hull:** it puts right 40 things and stops, until it is drawn and driven again.
+- **The Reed and a headset:** what is said through the Reed isn't sent a second time by the headset.
 - **The Tongue on station doors:** not on bolted doors (`DoorBoltComponent.BoltsDown`), not on doors with the tag
   `HighSecDoor`, not on blast doors and shutters, and not where the door's `AccessReader` asks for `Armory`. Vault
   airlocks have no tag of their own: `DoorElectronicsVault` only sets an access. So the rule is by access, and on a

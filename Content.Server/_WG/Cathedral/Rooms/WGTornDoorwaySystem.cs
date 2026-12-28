@@ -4,6 +4,7 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server.Popups;
 using Content.Server.Spawners.Components;
 using Content.Server.Station.Components;
+using Content.Server._WG.Cathedral.Hounds;
 using Content.Shared._WG.Cathedral;
 using Content.Shared.Buckle;
 using Content.Shared.Ghost;
@@ -12,6 +13,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Popups;
+using Content.Shared._WG.Cathedral.People;
 using Robust.Server.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
@@ -79,7 +81,7 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var doors = EntityQueryEnumerator<WGTornDoorwayComponent, TransformComponent>();
         while (doors.MoveNext(out var uid, out var door, out var xform))
         {
@@ -140,7 +142,7 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
             return false;
 
         var pulled = CompOrNull<PullerComponent>(mob)?.Pulling;
-        if (pulled is { } with && (Carries(with) || !HasComp<MobStateComponent>(with)))
+        if (pulled is { } with && (Carries(with) || !HasComp<MobStateComponent>(with) || StaysHere(with)))
             pulled = null;
 
         var company = _along.Company(mob, WithThem);
@@ -157,6 +159,12 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
         return true;
     }
 
+    /// <summary>The Shard's own don't fit through, but for players and those who want to be gone.</summary>
+    private bool StaysHere(EntityUid mob)
+    {
+        return (HasComp<WGPilgrimComponent>(mob) || HasComp<WGHoundComponent>(mob)) && !HasComp<ActorComponent>(mob) && !HasComp<WGDissenterComponent>(mob);
+    }
+
     /// <summary>Leaves somebody at a station, or at any other if that isn't there. False if there is none.</summary>
     public bool Leave(EntityUid mob, string station)
     {
@@ -169,12 +177,7 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
 
     private void Through(EntityUid mob, EntityCoordinates to)
     {
-        _buckle.TryUnbuckle(mob, null, popup: false);
-        if (TryComp<PullableComponent>(mob, out var pullable) && pullable.BeingPulled)
-            _pulling.TryStopPull(mob, pullable);
-        if (TryComp<PullerComponent>(mob, out var puller) && puller.Pulling is { } pulled && TryComp<PullableComponent>(pulled, out var theirs))
-            _pulling.TryStopPull(pulled, theirs);
-
+        Loose(mob);
         _containers.TryRemoveFromContainer(mob, true);
         _transform.SetCoordinates(mob, to);
         SpawnAttachedTo(Opens, to);
@@ -184,6 +187,16 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
 
         _audio.PlayGlobal(BellSound, actor.PlayerSession, AudioParams.Default.WithVolume(-6f));
         _popup.PopupEntity(Loc.GetString("wg-cathedral-torn-through"), mob, actor.PlayerSession, PopupType.Large);
+    }
+
+    /// <summary>Unbuckles somebody, and stops whoever pulls them and what they pull. Before they are put elsewhere.</summary>
+    public void Loose(EntityUid mob)
+    {
+        _buckle.TryUnbuckle(mob, null, popup: false);
+        if (TryComp<PullableComponent>(mob, out var pullable) && pullable.BeingPulled)
+            _pulling.TryStopPull(mob, pullable);
+        if (TryComp<PullerComponent>(mob, out var puller) && puller.Pulling is { } pulled && TryComp<PullableComponent>(pulled, out var theirs))
+            _pulling.TryStopPull(pulled, theirs);
     }
 
     /// <summary>Where it leads: a place to wake on its own station, or on any other if that isn't there.</summary>

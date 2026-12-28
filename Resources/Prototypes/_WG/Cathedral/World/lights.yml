@@ -401,6 +401,7 @@
   parent: BaseStructure
   id: WGCathedralFallenBell
   components:
+  - type: WGFoldExempt
   - type: Sprite
     sprite: _WG/Cathedral/Structures/fallen_bell.rsi
     state: bell

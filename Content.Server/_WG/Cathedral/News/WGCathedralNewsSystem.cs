@@ -44,6 +44,9 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     /// <summary>How long somebody has to have been away from the world for it to be another visit.</summary>
     private static readonly TimeSpan Away = TimeSpan.FromSeconds(10);
 
+    /// <summary>Shots of one gun this close together are heard as one.</summary>
+    private static readonly TimeSpan Burst = TimeSpan.FromSeconds(0.25);
+
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobSensesSystem _senses = default!;
@@ -81,6 +84,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         SubscribeLocalEvent<WGCathedralFeastEvent>(OnFeast);
         SubscribeLocalEvent<WGWatcherComponent, DamageChangedEvent>(OnHurt);
         SubscribeLocalEvent<WGCathedralVisitorComponent, EmoteEvent>(OnEmote);
+        SubscribeLocalEvent<WGCathedralVisitorComponent, DamageChangedEvent>(OnVisitorHurt);
         SubscribeLocalEvent<WGRunnerComponent, MobStateChangedEvent>(OnRunnerDown);
         SubscribeLocalEvent<WGRunnerComponent, PullStartedMessage>(OnRunnerHeld);
     }
@@ -94,7 +98,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + TimeSpan.FromSeconds(Every);
+        _next = WGCathedralTurns.Next(now, TimeSpan.FromSeconds(Every));
         Gather(now);
         if (_visitors.Count == 0 || !_world.TryGetGround(out var ground))
         {
@@ -189,7 +193,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             foreach (var (mob, visitor, at) in _visitors)
             {
                 var distance = (at - here).Length();
-                var known = watcher.Known.TryGetValue(mob, out var value);
+                var value = 0f;
+                var known = watcher.Known.Count > 0 && watcher.Known.TryGetValue(mob, out value);
                 var knew = value;
                 if (distance > Math.Max(WGSuspicion.StrokeReach, lightSeen) && !known)
                     continue;
@@ -244,7 +249,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
                 if ((visitor.Conduct & (WGConduct.Armed | WGConduct.Runs)) == 0)
                     value = Math.Min(value, visitor.Cap);
-                Set((uid, watcher), (mob, visitor), value, now);
+                Set((uid, watcher), (mob, visitor), value, now, noticed);
             }
         }
 
@@ -288,7 +293,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     }
 
     /// <summary>Puts a watcher's number for a visitor, and has it do whatever comes of that.</summary>
-    private void Set(Entity<WGWatcherComponent> watcher, Entity<WGCathedralVisitorComponent> visitor, float value, TimeSpan now)
+    private void Set(Entity<WGWatcherComponent> watcher, Entity<WGCathedralVisitorComponent> visitor, float value, TimeSpan now, bool noticed = true)
     {
         if (value <= 0f)
         {
@@ -308,7 +313,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             if (TryComp<WGHoundComponent>(watcher, out var hound))
                 _hounds.Notices((watcher, hound), visitor, value);
             else
-                _garrison.Notices(watcher, visitor, value);
+                _garrison.Notices(watcher, visitor, value, noticed);
             return;
         }
 
@@ -414,12 +419,20 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
     private void OnShot(ref MobGunHeardEvent args)
     {
-        if (!TryComp<WGCathedralVisitorComponent>(args.User, out _))
+        if (!TryComp<WGCathedralVisitorComponent>(args.User, out var visitor))
             return;
 
+        // A burst is heard once, and counts for as many shots as there were.
+        visitor.Shots++;
+        var now = _timing.CurTime;
+        if (now < visitor.HeardShots)
+            return;
+
+        visitor.HeardShots = now + Burst;
         RemComp<WGNamelessComponent>(args.User);
         Heard(args.User, WGSuspicion.Shot, args.Quiet ? WGSuspicion.QuietShotReach : WGSuspicion.ShotReach, walls: false);
-        _garrison.Noise(args.User, 1f, args.Quiet);
+        _garrison.Noise(args.User, visitor.Shots, args.Quiet);
+        visitor.Shots = 0;
     }
 
     private void OnHurt(Entity<WGWatcherComponent> ent, ref DamageChangedEvent args)
@@ -431,6 +444,13 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         }
     }
 
+    /// <summary>Nobody hurts another visitor without their name.</summary>
+    private void OnVisitorHurt(Entity<WGCathedralVisitorComponent> ent, ref DamageChangedEvent args)
+    {
+        if (args.DamageIncreased && args.Origin is { } by && by != ent.Owner)
+            RemComp<WGNamelessComponent>(by);
+    }
+
     /// <summary>On the Shard nobody of its own fights whom they have no reason to, and on the stroke nobody fights.</summary>
     private void OnJudge(ref MobJudgeHostileEvent args)
     {
@@ -439,8 +459,9 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
         if (!TryComp<WGCathedralVisitorComponent>(args.Target, out var visitor))
         {
-            // One of the Choir, a returned player or somebody who has only just landed.
-            if (_world.Belongs(args.Target) || HasComp<WGWatcherComponent>(args.Target))
+            // One of the Choir or a returned player; or a visitor with nobody in their body now, who does no harm.
+            if (_world.Belongs(args.Target) || HasComp<WGWatcherComponent>(args.Target)
+                || HasComp<WGPlaceKeptComponent>(args.Target) && _world.OnWorld(Transform(args.Target).MapUid))
                 args.Rule(MobVerdict.Ignore);
             return;
         }

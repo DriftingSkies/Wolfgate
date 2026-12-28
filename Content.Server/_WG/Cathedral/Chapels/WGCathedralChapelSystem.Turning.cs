@@ -65,6 +65,12 @@ public sealed partial class WGCathedralChapelSystem
             return;
         }
 
+        if (_doAfters.IsRunning(chapel.Hand))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-cathedral-altar-busy"), ent, args.User);
+            return;
+        }
+
         var hold = new DoAfterArgs(EntityManager, args.User, Stretch, new WGAltarHandDoAfterEvent(), ent, ent)
         {
             BreakOnMove = true,
@@ -72,7 +78,7 @@ public sealed partial class WGCathedralChapelSystem
             NeedHand = true,
             DistanceThreshold = 2f,
         };
-        if (_doAfters.TryStartDoAfter(hold))
+        if (_doAfters.TryStartDoAfter(hold, out chapel.Hand))
             _popup.PopupEntity(Loc.GetString("wg-cathedral-altar-hand"), ent, args.User);
     }
 

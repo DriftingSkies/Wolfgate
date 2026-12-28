@@ -100,7 +100,7 @@ Walking round in a robe is good for a quarter of an hour. What else there is:
 - **Take a post.** A keeper's place that stands empty can be taken by any returned pilgrim
   ([People](People.md#the-keepers)): hold the rope, work the bellows, walk the pens, carry the
   [Chandler's](Steeple.md#the-chandler) pole. The world goes on because of them, or doesn't. No NPC comes while they
-  have it. Nobody checks whether it is done well.
+  have it, and one who was already on the way turns back. Nobody checks whether it is done well.
 - **Ring it, or don't.** One who has the ringer's post decides whether the runner was heard.
 - **Say the calls** to visitors, and see who answers.
 - **Lead a file.** At the head of a procession for two minutes it is theirs, and goes where they walk, along any road or

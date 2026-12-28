@@ -96,6 +96,19 @@ public sealed partial class WGCathedralMemorySystem : EntitySystem
         }
     }
 
+    /// <summary>Takes a character's last words out of what is kept of earlier rounds.</summary>
+    public async void ForgetWords(string name)
+    {
+        try
+        {
+            await _db.RemoveCathedralMarksAsync(WGCathedralMemory.SaidKind, name + WGCathedralMemory.Colon);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"What {name} said couldn't be cleared: {e}");
+        }
+    }
+
     private async void Save(int round, WGCathedralMemory memory)
     {
         try

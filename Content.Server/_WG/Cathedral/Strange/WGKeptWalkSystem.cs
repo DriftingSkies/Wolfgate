@@ -12,6 +12,7 @@ using Content.Server.GameTicking;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
 using Content.Server.Physics.Controllers;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
@@ -131,6 +132,7 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
+    [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDissenterSystem _dissenters = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -400,7 +402,7 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
 
         for (var i = comp.Said + 1; i <= step; i++)
         {
-            if (walk.Steps[i].Said is { } said && comp.Bodies.FirstOrDefault(one => one != null) is { } first)
+            if (_feasts.On?.Mute != true && walk.Steps[i].Said is { } said && comp.Bodies.FirstOrDefault(one => one != null) is { } first)
                 _table.Say(first, said);
         }
 

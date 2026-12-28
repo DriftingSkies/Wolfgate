@@ -19,6 +19,9 @@ public sealed partial class WGCathedralAltarPrayerSystem : EntitySystem
     /// <summary>What each who was brought in takes off, and the most that one prayer does.</summary>
     public static readonly TimeSpan Each = TimeSpan.FromMinutes(5), Most = TimeSpan.FromMinutes(20);
 
+    /// <summary>The most that all the prayers of one wait do.</summary>
+    public static readonly TimeSpan MostInAll = TimeSpan.FromMinutes(30);
+
     private static readonly TimeSpan Lasts = TimeSpan.FromSeconds(20);
 
     [Dependency] private IGameTiming _timing = default!;
@@ -31,6 +34,10 @@ public sealed partial class WGCathedralAltarPrayerSystem : EntitySystem
     [ViewVariables]
     private TimeSpan _prayed;
 
+    /// <summary>What has been taken off this wait.</summary>
+    [ViewVariables]
+    private TimeSpan _gained;
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -38,11 +45,19 @@ public sealed partial class WGCathedralAltarPrayerSystem : EntitySystem
         SubscribeLocalEvent<WGCathedralAltarComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
         SubscribeLocalEvent<WGCathedralAltarComponent, WGCathedralPrayDoAfterEvent>(OnPrayed);
         SubscribeLocalEvent<WGNaveReadyEvent>(OnNave);
+        SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
+    }
+
+    private void OnPhase(ref WGCathedralPhaseEvent args)
+    {
+        if (args.World.Comp.Phase == WGCathedralPhase.Under)
+            _gained = TimeSpan.Zero;
     }
 
     private void OnNave(ref WGNaveReadyEvent args)
     {
         _prayed = _timing.CurTime;
+        _gained = TimeSpan.Zero;
     }
 
     private void OnVerbs(Entity<WGCathedralAltarComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
@@ -62,6 +77,12 @@ public sealed partial class WGCathedralAltarPrayerSystem : EntitySystem
             return;
         }
 
+        if (_gained >= MostInAll)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-cathedral-pray-enough"), altar, user);
+            return;
+        }
+
         if (Brought() == 0)
         {
             _popup.PopupEntity(Loc.GetString("wg-cathedral-pray-nobody"), altar, user);
@@ -75,7 +96,7 @@ public sealed partial class WGCathedralAltarPrayerSystem : EntitySystem
         });
     }
 
-    /// <summary>How many sit in the pews who were brought in since the last prayer.</summary>
+    /// <summary>How many players sit in the pews who were brought in since the last prayer.</summary>
     public int Brought()
     {
         if (!_pews.TryGet(out var nave))
@@ -85,7 +106,7 @@ public sealed partial class WGCathedralAltarPrayerSystem : EntitySystem
         foreach (var seat in nave.Value.Comp.Seats)
         {
             // A body that is lifted out and set down again is still the same one.
-            if (TryComp<WGCathedralPewComponent>(seat, out var pew) && pew.Sitter is { Kind: WGPewKind.Taken or WGPewKind.Body } sitter
+            if (TryComp<WGCathedralPewComponent>(seat, out var pew) && pew.Sitter is { Kind: WGPewKind.Taken or WGPewKind.Body, Played: true } sitter
                 && sitter.Since > _prayed && !HasComp<WGPrayedOverComponent>(Body(pew)))
                 brought++;
         }
@@ -111,7 +132,7 @@ public sealed partial class WGCathedralAltarPrayerSystem : EntitySystem
     public TimeSpan Pray(EntityUid altar, EntityUid user)
     {
         var brought = Brought();
-        if (brought == 0 || !_world.TryGetWorld(out var world) || world.Value.Comp.Phase != WGCathedralPhase.Under)
+        if (brought == 0 || _gained >= MostInAll || !_world.TryGetWorld(out var world) || world.Value.Comp.Phase != WGCathedralPhase.Under)
             return TimeSpan.Zero;
 
         _prayed = _timing.CurTime;
@@ -124,8 +145,10 @@ public sealed partial class WGCathedralAltarPrayerSystem : EntitySystem
             }
         }
 
+        var most = MostInAll - _gained < Most ? MostInAll - _gained : Most;
         var by = Each * brought;
-        var gained = _world.Sooner(world.Value, by > Most ? Most : by);
+        var gained = _world.Sooner(world.Value, by > most ? most : by);
+        _gained += gained;
         _popup.PopupEntity(Loc.GetString("wg-cathedral-prayed", ("count", brought), ("minutes", (int) Math.Round(gained.TotalMinutes))), altar, user);
         return gained;
     }

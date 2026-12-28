@@ -111,7 +111,7 @@ public sealed class CathedralContractTest
 
         bool Held()
         {
-            var held = new WGPlayerImprisonedEvent(stranger);
+            var held = new WGPlayerImprisonedEvent(stranger, true);
             entMan.EventBus.RaiseEvent(EventSource.Local, ref held);
             return held.Sought;
         }
@@ -179,22 +179,25 @@ public sealed class CathedralContractTest
         });
         await Checked();
 
-        // A chapel falls silent, with nobody of the crew there and then with somebody.
+        // A chapel falls silent, with nobody of the crew there and then with somebody. Done by others, there is nothing left to do.
         await server.WaitAssertion(() =>
         {
             Assert.That(job.Status, Is.EqualTo(WGContractStatus.Completed));
-            job = Take("WGContractShardSilence");
             var here = entMan.GetComponent<WGCathedralChapelsComponent>(ground);
-            var chapel = here.Chapels.First(one => one.Kind == job.Shard!.Chapel);
-            var ev = new WGCathedralChapelEvent((ground, entMan.GetComponent<WGCathedralLandComponent>(ground)), chapel, WGChapelState.Stands, null);
-            var was = chapel.State;
-            chapel.State = WGChapelState.Broken;
-            entMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
-            Assert.That(job.Status, Is.EqualTo(WGContractStatus.Active), "Somebody else's work is paid.");
-            transform.SetCoordinates(mob, chapel.Centre);
-            entMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
-            Assert.That(job.Status, Is.EqualTo(WGContractStatus.Completed));
-            chapel.State = was;
+            foreach (var there in new[] { false, true })
+            {
+                job = Take("WGContractShardSilence");
+                var chapel = here.Chapels.First(one => one.Kind == job.Shard!.Chapel);
+                if (there)
+                    transform.SetCoordinates(mob, chapel.Centre);
+
+                var ev = new WGCathedralChapelEvent((ground, entMan.GetComponent<WGCathedralLandComponent>(ground)), chapel, WGChapelState.Stands, null);
+                var was = chapel.State;
+                chapel.State = WGChapelState.Broken;
+                entMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
+                Assert.That(job.Status, Is.EqualTo(there ? WGContractStatus.Completed : WGContractStatus.Void), there ? "Their work isn't paid." : "Somebody else's work is paid, or still to be done.");
+                chapel.State = was;
+            }
 
             // A relic, at the lab and in somebody's hands.
             job = Take("WGContractShardRelic");

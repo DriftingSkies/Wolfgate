@@ -52,7 +52,7 @@ public sealed partial class WGCathedralPulpitComponent : Component
 public sealed partial class WGCathedralPulpitSystem : EntitySystem
 {
     /// <summary>Places something was heard at that the pulpit shows, and the lines a sermon can have.</summary>
-    private const int Noises = 5, SermonLines = 12;
+    private const int Noises = 5, SermonLines = 20;
 
     /// <summary>Tiles from the pulpit within which somebody preaches from it.</summary>
     private const float AtIt = 2.5f;
@@ -107,7 +107,7 @@ public sealed partial class WGCathedralPulpitSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var pulpits = EntityQueryEnumerator<WGCathedralPulpitComponent>();
         while (pulpits.MoveNext(out var uid, out var pulpit))
         {
@@ -268,8 +268,14 @@ public sealed partial class WGCathedralPulpitSystem : EntitySystem
         var pulpits = EntityQueryEnumerator<WGCathedralPulpitComponent>();
         while (pulpits.MoveNext(out var uid, out var pulpit))
         {
-            if (pulpit.Preacher != args.Source || now >= pulpit.Until || now < pulpit.NextLine || pulpit.Lines <= 0 || !IsAt((uid, pulpit), args.Source))
+            if (pulpit.Preacher != args.Source || now >= pulpit.Until || pulpit.Lines <= 0 || !IsAt((uid, pulpit), args.Source))
                 continue;
+
+            if (now < pulpit.NextLine)
+            {
+                _popup.PopupEntity(Loc.GetString("wg-cathedral-pulpit-soon", ("seconds", (int) Math.Ceiling((pulpit.NextLine - now).TotalSeconds))), uid, args.Source);
+                continue;
+            }
 
             pulpit.Lines--;
             pulpit.NextLine = now + BetweenLines;

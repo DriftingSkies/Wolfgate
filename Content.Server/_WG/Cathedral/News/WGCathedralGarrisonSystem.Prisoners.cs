@@ -53,7 +53,7 @@ public sealed partial class WGCathedralGarrisonSystem
 
         squad.Troubled = now;
         var carried = CompOrNull<BeingCarriedComponent>(taking.Who)?.Carrier;
-        if (TerminatingOrDeleted(taking.Who) || Transform(taking.Who).MapUid != ground.Owner || now - taking.Since > GivesUp
+        if (TerminatingOrDeleted(taking.Who) || _mobs.IsDead(taking.Who) || _world.Belongs(taking.Who) || Transform(taking.Who).MapUid != ground.Owner || now - taking.Since > GivesUp
             || carried != null && carried != taking.By || carried == null && !_cells.IsDown(taking.Who) || !_chapels.Has(WGCathedralChapelKind.Cells))
         {
             Leave(squad);
@@ -87,7 +87,7 @@ public sealed partial class WGCathedralGarrisonSystem
         {
             var xform = Transform(mob);
             if (xform.MapUid != ground.Owner || xform.GridUid != ground.Owner || !_cells.IsDown(mob) || _world.Belongs(mob) || (At(mob) - middle).Length() > TakesWithin
-                || HasComp<BeingCarriedComponent>(mob) || _cells.Of(mob) != null || garrison.Squads.Any(squad => squad.Taking?.Who == mob)
+                || !HasComp<CarriableComponent>(mob) || HasComp<BeingCarriedComponent>(mob) || _cells.Of(mob) != null || garrison.Squads.Any(squad => squad.Taking?.Who == mob)
                 || !men.Any(man => _senses.CanSeeEntity(man, mob, TakesWithin + 4f)))
                 continue;
 

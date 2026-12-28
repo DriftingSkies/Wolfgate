@@ -80,7 +80,7 @@ public sealed partial class WGLastRecorderSystem : EntitySystem
 
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (args.IsWhisper || args.Channel != null || !HasComp<ActorComponent>(args.Source) || string.IsNullOrWhiteSpace(args.Message) || !Hears(args.Source))
+        if (args.IsWhisper || args.Channel != null || !HasComp<ActorComponent>(args.Source) || string.IsNullOrWhiteSpace(args.Message) || !args.InCommon() || !Hears(args.Source))
             return;
 
         var line = args.Message.Length > WGCathedralSystem.Longest ? args.Message[..WGCathedralSystem.Longest] : args.Message;
@@ -95,6 +95,7 @@ public sealed partial class WGLastRecorderSystem : EntitySystem
         _heard.RemoveAll(said => string.Equals(said.Who, name, StringComparison.OrdinalIgnoreCase));
         if (_memory.Last is { Said: { } last } memory && string.Equals(last.Who, name, StringComparison.OrdinalIgnoreCase))
             memory.Said = null;
+        _memory.ForgetWords(name);
     }
 
     private bool Hears(EntityUid mob)

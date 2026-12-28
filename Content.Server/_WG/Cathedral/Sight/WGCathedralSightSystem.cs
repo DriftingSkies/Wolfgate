@@ -66,7 +66,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         _here.Clear();
         foreach (var (session, mob) in _world.Visitors())
         {

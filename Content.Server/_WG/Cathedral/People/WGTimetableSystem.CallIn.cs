@@ -34,8 +34,11 @@ public sealed partial class WGTimetableSystem
         if (ground.Comp.Bodies[line] is not { } body)
             return true;
 
-        if (TerminatingOrDeleted(body) || Transform(body).MapUid != ground.Owner || !TryComp<WGTimetableWalkerComponent>(body, out var walker) || walker.Led)
-            return TerminatingOrDeleted(body) ? false : true;
+        if (TerminatingOrDeleted(body))
+            return false;
+
+        if (!IsLoose(ground, body) || !TryComp<WGTimetableWalkerComponent>(body, out var walker) || walker.Led)
+            return true;
 
         if (!walker.Lost)
         {

@@ -7,7 +7,7 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server.Popups;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Strange;
-using Content.Shared.Movement.Pulling.Components;
+using Robust.Shared.Map;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Strange;
@@ -40,11 +40,13 @@ public sealed partial class WGLongRoadSystem : EntitySystem
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(0.1);
 
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGNoEdgeSystem _edge = default!;
 
     private TimeSpan _next;
 
@@ -56,7 +58,7 @@ public sealed partial class WGLongRoadSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         if (!_world.TryGetGround(out var ground) || ground.Value.Comp.Plan?.LongRoad is not { } road || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
             return;
 
@@ -90,19 +92,28 @@ public sealed partial class WGLongRoadSystem : EntitySystem
         }
     }
 
-    /// <summary>Puts somebody down one third of the stretch from where they are, and whoever they lead. Never on top of anybody.</summary>
+    /// <summary>Puts somebody down one third of the stretch from where they are, with what they ride and lead. Never on top of anybody, or in a ship.</summary>
     private bool Move(Entity<WGOnLongRoadComponent> ent, Vector2 by)
     {
+        if (Transform(ent).MapUid is not { } map)
+            return false;
+
         var to = _transform.GetWorldPosition(ent) + by;
+        if (_maps.TryFindGridAt(new MapCoordinates(to, Transform(ent).MapID), out var grid, out _) && grid != map)
+            return false;
+
+        var together = _edge.Together(ent, map);
         foreach (var (_, other) in _world.Visitors())
         {
-            if (other != ent.Owner && Transform(other).MapUid == Transform(ent).MapUid && (_transform.GetWorldPosition(other) - to).Length() < Clear)
+            if (other != ent.Owner && !(_edge.TryGetOutermost(other, map, out var whole) && together.Contains(whole)) && Transform(other).MapUid == Transform(ent).MapUid && (_transform.GetWorldPosition(other) - to).Length() < Clear)
                 return false;
         }
 
-        if (CompOrNull<PullerComponent>(ent)?.Pulling is { } pulled && Transform(pulled).MapUid == Transform(ent).MapUid)
-            _transform.SetWorldPosition(pulled, _transform.GetWorldPosition(pulled) + by);
-        _transform.SetWorldPosition(ent, to);
-        return true;
+        foreach (var one in together)
+        {
+            _transform.SetWorldPosition(one, _transform.GetWorldPosition(one) + by);
+        }
+
+        return together.Count > 0;
     }
 }

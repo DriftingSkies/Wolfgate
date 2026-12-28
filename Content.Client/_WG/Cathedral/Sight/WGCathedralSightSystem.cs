@@ -1,3 +1,4 @@
+using Content.Client._WG.Audio;
 using Content.Client._WG.Cathedral.Feasts;
 using Content.Client._WG.Cathedral.Laws;
 using Content.Client._WG.Cathedral.Procession;
@@ -14,6 +15,7 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Cathedral.Sight;
 
@@ -40,12 +42,14 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private WGAudioPreloadSystem _preload = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralHymnSystem _hymn = default!;
     [Dependency] private WolfWeatherSystem _weather = default!;
 
     private EntityUid? _map;
     private EntityUid? _larks, _crowd;
+    private WGCathedralSungOverlay? _sung;
 
     /// <summary>How much of it is seen now, 0 to 1, as it comes up and goes.</summary>
     public float Amount { get; private set; }
@@ -57,7 +61,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        _overlays.AddOverlay(new WGCathedralSungOverlay());
+        _overlays.AddOverlay(_sung = new WGCathedralSungOverlay());
         _overlays.AddOverlay(new WGCathedralCloseOverlay());
         _overlays.AddOverlay(new WGShutEyesOverlay());
     }
@@ -66,7 +70,12 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     public override void Shutdown()
     {
         base.Shutdown();
-        _overlays.RemoveOverlay<WGCathedralSungOverlay>();
+        if (_sung != null)
+        {
+            _overlays.RemoveOverlay(_sung);
+            _sung.Dispose();
+        }
+
         _overlays.RemoveOverlay<WGCathedralCloseOverlay>();
         _overlays.RemoveOverlay<WGShutEyesOverlay>();
     }
@@ -126,7 +135,10 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     /// <summary>Keeps something that goes on all the while as loud as it should be, in step with the world's clock.</summary>
     private void Loop(ref EntityUid? playing, string path, float length, float loudest, float gain)
     {
-        if (gain <= 0.01f)
+        // Read beforehand and off the main thread: it is over a minute long.
+        var file = new ResPath(path);
+        _preload.Request(file);
+        if (gain <= 0.01f || !_preload.IsReady(file))
         {
             playing = _audio.Stop(playing);
             return;
@@ -147,6 +159,8 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         if (_map == null)
             return;
 
+        if (!TerminatingOrDeleted(_map.Value))
+            _weather.SetTint(_map.Value, Gold, 0f);
         _map = null;
         Amount = Shut = 0f;
         _larks = _audio.Stop(_larks);

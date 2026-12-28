@@ -34,6 +34,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Faces;
 
@@ -321,7 +322,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
 
         args.PushMarkup(face.Masked
             ? Loc.GetString("wg-cathedral-portrait-masked")
-            : Loc.GetString("wg-cathedral-portrait-name", ("name", face.Name)));
+            : Loc.GetString("wg-cathedral-portrait-name", ("name", FormattedMessage.EscapeText(face.Name))));
     }
 
     private void OnOpened(Entity<WGPortraitComponent> ent, ref BoundUIOpenedEvent args)

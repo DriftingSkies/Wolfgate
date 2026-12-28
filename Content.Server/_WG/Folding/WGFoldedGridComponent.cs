@@ -17,6 +17,10 @@ public sealed partial class WGFoldedGridComponent : Component
     public Queue<EntityUid>? Filing;
 }
 
+/// <summary>On a piece that something else knows by its uid. It is never put away.</summary>
+[RegisterComponent]
+public sealed partial class WGFoldExemptComponent : Component;
+
 /// <summary>One square of a grid.</summary>
 public sealed class WGFold
 {

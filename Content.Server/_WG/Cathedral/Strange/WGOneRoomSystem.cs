@@ -2,11 +2,14 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
+using Content.Server.Carrying;
+using Content.Server.Nutrition.EntitySystems;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Doors.Components;
@@ -52,6 +55,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
+    [Dependency] private WGNoEdgeSystem _edge = default!;
 
     private readonly List<(EntityUid Mob, WGInOneRoomComponent In)> _inside = new();
 
@@ -64,6 +68,9 @@ public sealed partial class WGOneRoomSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt, before: new[] { typeof(WGCathedralPageSystem) });
+        // Whoever feeds it to somebody isn't who eats it.
+        SubscribeLocalEvent<WGWarmBreadComponent, ConsumeDoAfterEvent>((Entity<WGWarmBreadComponent> bread, ref ConsumeDoAfterEvent args) => bread.Comp.Eats = args.Target,
+            before: new[] { typeof(FoodSystem) });
         SubscribeLocalEvent<WGWarmBreadComponent, AfterFullyEatenEvent>(OnEaten);
     }
 
@@ -148,7 +155,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         if (!_world.TryGetGround(out var ground) || !TryComp<WGOneRoomComponent>(ground, out var room) || room.Ways.Count == 0)
             return;
 
@@ -158,7 +165,8 @@ public sealed partial class WGOneRoomSystem : EntitySystem
         foreach (var (_, mob) in _world.Visitors().ToArray())
         {
             var xform = Transform(mob);
-            if (HasComp<GhostComponent>(mob) || _containers.IsEntityInContainer(mob))
+            // Whoever is carried goes where they are carried.
+            if (HasComp<GhostComponent>(mob) || HasComp<BeingCarriedComponent>(mob) || _containers.IsEntityInContainer(mob))
                 continue;
 
             var at = _transform.GetWorldPosition(xform);
@@ -222,10 +230,12 @@ public sealed partial class WGOneRoomSystem : EntitySystem
     {
         var way = room.Comp.Ways[index];
         Welcome(room, mob, now);
-        // Both of them came by this door, whoever was on their feet.
-        if (Take(mob, new EntityCoordinates(room.Comp.Level, way.InsideAt + way.RoomWard)) is { } pulled && HasComp<MobStateComponent>(pulled))
-            EnsureComp<WGInOneRoomComponent>(pulled).Way = index;
-        EnsureComp<WGInOneRoomComponent>(mob).Way = index;
+        // All of them came by this door, whoever was on their feet.
+        foreach (var one in Take(mob, new EntityCoordinates(room.Comp.Level, way.InsideAt + way.RoomWard)))
+        {
+            EnsureComp<WGInOneRoomComponent>(one).Way = index;
+        }
+
         // It is still swinging.
         Open(way.Inside);
         way.Shuts = now + Swings;
@@ -251,20 +261,36 @@ public sealed partial class WGOneRoomSystem : EntitySystem
                && physics.LinearVelocity.LengthSquared() > 0.25f;
     }
 
-    /// <summary>Puts somebody down on the other side of a door, and whoever they pull, whom it returns.</summary>
-    private EntityUid? Take(EntityUid mob, EntityCoordinates to)
+    /// <summary>Puts somebody down on the other side of a door, with what they ride, carry and pull. Returns everybody who went.</summary>
+    private List<EntityUid> Take(EntityUid mob, EntityCoordinates to)
     {
+        var went = new List<EntityUid>();
         var pulled = CompOrNull<PullerComponent>(mob)?.Pulling;
         if (pulled is { } led && TryComp<PullableComponent>(led, out var pullable))
             _pulling.TryStopPull(led, pullable);
 
-        _transform.SetCoordinates(mob, to);
+        Put(mob);
         if (pulled is not { } other)
-            return null;
+            return went;
 
-        _transform.SetCoordinates(other, to);
+        Put(other);
         _pulling.TryStartPull(mob, other);
-        return other;
+        return went;
+
+        void Put(EntityUid one)
+        {
+            var whole = Transform(one).MapUid is { } map && _edge.TryGetOutermost(one, map, out var outermost) ? outermost : one;
+            _transform.SetCoordinates(whole, to);
+            if (HasComp<MobStateComponent>(whole))
+                went.Add(whole);
+
+            var riders = Transform(whole).ChildEnumerator;
+            while (riders.MoveNext(out var rider))
+            {
+                if (HasComp<MobStateComponent>(rider))
+                    went.Add(rider);
+            }
+        }
     }
 
     private void Open(EntityUid door)

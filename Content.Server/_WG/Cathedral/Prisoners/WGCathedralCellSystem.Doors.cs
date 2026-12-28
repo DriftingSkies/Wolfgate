@@ -159,13 +159,13 @@ public sealed partial class WGCathedralCellSystem
                 Text = Loc.GetString(cell.Bolted ? "wg-cathedral-cell-verb-draw" : "wg-cathedral-cell-verb-bolt"),
                 Act = () => Bolt(cell, user, !cell.Bolted),
             });
-            if (IsLocked(cell) && !cell.Loosened)
+            if (IsLocked(cell))
             {
                 args.Verbs.Add(new InteractionVerb
                 {
                     Text = Loc.GetString("wg-cathedral-cell-verb-bar"),
-                    Message = Loc.GetString("wg-cathedral-cell-verb-bar-tip"),
-                    Act = () => _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, BarTakes, new WGCellBarDoAfterEvent(), ent, ent)
+                    Message = Loc.GetString(cell.Loosened ? "wg-cathedral-cell-verb-bar-tip-fast" : "wg-cathedral-cell-verb-bar-tip"),
+                    Act = () => _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, cell.Loosened ? BarTakes * 2 : BarTakes, new WGCellBarDoAfterEvent(), ent, ent)
                     {
                         BreakOnMove = true,
                         BreakOnDamage = true,
@@ -212,20 +212,27 @@ public sealed partial class WGCathedralCellSystem
             return;
         }
 
+        // The Cells keep the Choir now. They are no place to shut up somebody who came along.
         var turned = _chapels.Turned(Kind);
+        if (turned && Within(cell).Any(mob => HasComp<ActorComponent>(mob) && !_world.IsChoir(mob) && !_mobs.IsDead(mob)))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-cathedral-cell-somebody"), user, user);
+            return;
+        }
+
         cell.Locked = true;
         cell.Bolted = false;
         Show(cell);
         foreach (var mob in Within(cell))
         {
-            if (turned ? _world.IsChoir(mob) : !_world.Belongs(mob) && _mobs.IsAlive(mob))
+            if (turned ? _world.IsChoir(mob) : !_world.Belongs(mob) && !_mobs.IsDead(mob))
                 Imprison(mob, cell, false);
         }
     }
 
     private void OnBar(Entity<WGCellDoorComponent> ent, ref WGCellBarDoAfterEvent args)
     {
-        if (args.Handled || args.Cancelled || CellOf(ent) is not { } cell || Of(args.User) != cell || cell.Loosened)
+        if (args.Handled || args.Cancelled || CellOf(ent) is not { } cell || Of(args.User) != cell || !IsLocked(cell))
             return;
 
         args.Handled = true;
@@ -320,7 +327,7 @@ public sealed partial class WGCathedralCellSystem
     /// <summary>Sees to somebody's wounds: they are to hear what they are asked.</summary>
     private void Tend(EntityUid mob)
     {
-        RaiseLocalEvent(mob, new RejuvenateEvent { WGCleanupLooseParts = false, WGFreeCuffs = false });
+        _choir.MakeWhole(mob);
         if (!_thresholds.TryGetIncapThreshold(mob, out var limit))
             return;
 

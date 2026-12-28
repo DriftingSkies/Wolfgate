@@ -196,7 +196,7 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
         if (!began && now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var watchers = EntityQueryEnumerator<WGStrokeWatcherComponent, TransformComponent>();
         while (watchers.MoveNext(out var uid, out var watcher, out var xform))
         {

@@ -127,7 +127,7 @@ public sealed partial class WGConvoySystem : EntitySystem
             return;
         }
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         if (_world.Visitors().Any())
             SetOff();
     }

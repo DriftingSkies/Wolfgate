@@ -23,7 +23,7 @@ public sealed partial class WGRelicSystem
 
     private void InitializeWords()
     {
-        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke, before: new[] { typeof(HeadsetSystem), typeof(RadioSystem) });
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnCleanup);
     }
 
@@ -44,6 +44,8 @@ public sealed partial class WGRelicSystem
 
         _audio.PlayPvs(reed.Comp.Sound, reed);
         _radio.SendRadioMessage(args.Source, args.Message, channel, reed, language: args.Language, jammable: false);
+        // Their headset would say it a second time.
+        args.Channel = null;
         _drift.Add(args.Source, Breath, WGDriftFlavour.Unmooring);
         var voice = Name(args.Source);
         _voices.Remove(voice);

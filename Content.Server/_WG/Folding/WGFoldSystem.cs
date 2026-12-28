@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Server._CE.ZLevels.Core;
 using Content.Server.Parallax;
+using Content.Shared.GameTicking;
 using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Components;
@@ -9,6 +10,7 @@ using Content.Shared.Projectiles;
 using Robust.Server.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -32,6 +34,9 @@ public sealed partial class WGFoldSystem : EntitySystem
 
     /// <summary>Tiles beyond the reach before a square counts as left.</summary>
     private const float Leave = 12f;
+
+    /// <summary>Tiles moved between two looks from which somebody was put there, and didn't walk.</summary>
+    private const float Jump = 4f;
 
     /// <summary>How long nobody has been near before a square is put away.</summary>
     public static readonly TimeSpan Idle = TimeSpan.FromMinutes(2);
@@ -62,6 +67,13 @@ public sealed partial class WGFoldSystem : EntitySystem
     /// <summary>Where anybody looks from, by map, each place once, and how far they see.</summary>
     private readonly Dictionary<EntityUid, Dictionary<Vector2i, float>> _viewers = new();
 
+    /// <summary>The bounds of every hull on or coming down to one of those maps. She needs whatever she might land on to be there.</summary>
+    private readonly List<(EntityUid Map, Box2 Bounds)> _hulls = new();
+
+    /// <summary>Where each player was at the last look.</summary>
+    private readonly Dictionary<ICommonSession, (EntityUid Map, Vector2 At)> _last = new();
+    private List<Entity<MapGridComponent>> _over = new();
+
     private readonly System.Diagnostics.Stopwatch _watch = new();
     private readonly HashSet<EntityUid> _found = new();
     private readonly HashSet<Vector2i> _taken = new();
@@ -75,6 +87,7 @@ public sealed partial class WGFoldSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Enabled = true);
         InitializePlain();
     }
 
@@ -162,7 +175,7 @@ public sealed partial class WGFoldSystem : EntitySystem
     {
         base.Update(frameTime);
         var now = _timing.CurTime;
-        if (now >= _next)
+        if (now >= _next || AnyJumped())
         {
             _next = now + LookEvery;
             Look(now);
@@ -191,6 +204,7 @@ public sealed partial class WGFoldSystem : EntitySystem
             return;
 
         FindViewers();
+        FindHulls();
         var grids = EntityQueryEnumerator<WGFoldedGridComponent, MapGridComponent, TransformComponent>();
         while (grids.MoveNext(out var uid, out var folded, out var grid, out var xform))
         {
@@ -206,6 +220,12 @@ public sealed partial class WGFoldSystem : EntitySystem
                 {
                     Near((uid, folded, grid), Vector2.Transform(tile + new Vector2(0.5f, 0.5f), inverse), sees, now);
                 }
+
+                foreach (var (under, bounds) in _hulls)
+                {
+                    if (under == map)
+                        Under((uid, folded, grid), inverse.TransformBox(bounds), now);
+                }
             }
 
             foreach (var fold in folded.Folds.Values)
@@ -218,13 +238,77 @@ public sealed partial class WGFoldSystem : EntitySystem
         _lay.Sort(static (a, b) => a.Distance.CompareTo(b.Distance));
     }
 
+    /// <summary>Whether somebody has been put down somewhere else on one of the maps since the last look.</summary>
+    private bool AnyJumped()
+    {
+        if (_viewers.Count == 0)
+            return false;
+
+        foreach (var session in _players.Sessions)
+        {
+            if (session.AttachedEntity is { } body && _xforms.TryComp(body, out var xform) && xform.MapUid is { } map && _viewers.ContainsKey(map)
+                && (!_last.TryGetValue(session, out var last) || last.Map != map || (_transform.GetWorldPosition(xform) - last.At).LengthSquared() > Jump * Jump))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void FindHulls()
+    {
+        _hulls.Clear();
+        var hulls = EntityQueryEnumerator<MapGridComponent, TransformComponent>();
+        while (hulls.MoveNext(out var uid, out var hull, out var xform))
+        {
+            if (xform.MapUid is not { } map || uid == map || HasComp<WGFoldedGridComponent>(uid))
+                continue;
+
+            var here = _viewers.ContainsKey(map);
+            var below = _layers.TryComp(map, out var layer) && _levels.TryMapOffset((map, layer), -1, out var lower) && _viewers.ContainsKey(lower) ? lower : (EntityUid?) null;
+            // Between two storeys she is on a map of her own.
+            if (TryComp<CEZTransitMapComponent>(map, out var gap) && gap.LowerMap is { } foot && _viewers.ContainsKey(foot))
+                below = foot;
+            if (!here && below == null)
+                continue;
+
+            var bounds = _transform.GetWorldMatrix(xform).TransformBox(hull.LocalAABB).Enlarged(Side);
+            if (here)
+                _hulls.Add((map, bounds));
+            if (below is { } ground)
+                _hulls.Add((ground, bounds));
+        }
+    }
+
+    /// <summary>Has every square laid that a hull is over.</summary>
+    private void Under(Entity<WGFoldedGridComponent, MapGridComponent> grid, Box2 hull, TimeSpan now)
+    {
+        var low = Square(hull.BottomLeft);
+        var high = Square(hull.TopRight);
+        for (var x = low.X; x <= high.X; x++)
+        for (var y = low.Y; y <= high.Y; y++)
+        {
+            var square = new Vector2i(x, y);
+            if (!grid.Comp1.Folds.TryGetValue(square, out var fold))
+                continue;
+
+            fold.Near = now;
+            if (fold.Away.Count > 0)
+                _lay.Add((0f, grid, square, fold));
+        }
+    }
+
     /// <summary>Everybody who looks at one of the maps in question, and every shot on them, which has to have something to hit.</summary>
     private void FindViewers()
     {
+        _last.Clear();
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is { } body)
+            {
                 AddViewer(body);
+                if (_xforms.TryComp(body, out var at) && at.MapUid is { } where)
+                    _last[session] = (where, _transform.GetWorldPosition(at));
+            }
 
             foreach (var eye in session.ViewSubscriptions)
             {
@@ -233,7 +317,16 @@ public sealed partial class WGFoldSystem : EntitySystem
         }
 
         var shots = EntityQueryEnumerator<ProjectileComponent, TransformComponent>();
-        while (shots.MoveNext(out _, out var xform))
+        while (shots.MoveNext(out var shot, out var xform))
+        {
+            // A spear or a loaf is one only once it has been shot.
+            if (!shot.OnlyCollideWhenShot || shot.Weapon != null)
+                AddShot(xform);
+        }
+
+        return;
+
+        void AddShot(TransformComponent xform)
         {
             if (xform.MapUid is { } map && _viewers.TryGetValue(map, out var tiles))
                 tiles.TryAdd(_transform.GetWorldPosition(xform).Floored(), 0f);
@@ -245,8 +338,8 @@ public sealed partial class WGFoldSystem : EntitySystem
         if (!_xforms.TryComp(uid, out var xform) || xform.MapUid is not { } map)
             return;
 
-        // Whoever has a wider view is sent more.
-        var sees = _eyes.TryComp(uid, out var eye) ? Math.Max(0f, eye.PvsScale - 1f) * Seen : 0f;
+        // Whoever has a wider view is sent more, and an eye on another storey less.
+        var sees = _eyes.TryComp(uid, out var eye) ? Math.Max(Seen - Reach, (eye.PvsScale - 1f) * Seen) : 0f;
         var tile = _transform.GetWorldPosition(xform).Floored();
         AddViewer(map, tile, sees);
         if (!_layers.TryComp(map, out var layer))
@@ -346,7 +439,7 @@ public sealed partial class WGFoldSystem : EntitySystem
         return true;
     }
 
-    /// <summary>The tiles of a square that somebody stands on.</summary>
+    /// <summary>The tiles of a square that somebody stands on, or a hull.</summary>
     private void FindTaken(EntityUid grid, Vector2i square)
     {
         _taken.Clear();
@@ -356,6 +449,24 @@ public sealed partial class WGFoldSystem : EntitySystem
         {
             if ((HasComp<MobStateComponent>(uid) || HasComp<InputMoverComponent>(uid)) && Transform(uid) is { } xform && xform.ParentUid == grid)
                 _taken.Add(xform.LocalPosition.Floored());
+        }
+
+        var corner = square * Side;
+        _over.Clear();
+        _maps.FindGridsIntersecting(Transform(grid).MapID, _transform.GetWorldMatrix(grid).TransformBox(Box2.FromDimensions(corner, new Vector2(Side))), ref _over, approx: true, includeMap: false);
+        foreach (var hull in _over)
+        {
+            if (hull.Owner == grid || HasComp<WGFoldedGridComponent>(hull))
+                continue;
+
+            for (var x = 0; x < Side; x++)
+            for (var y = 0; y < Side; y++)
+            {
+                var tile = corner + new Vector2i(x, y);
+                var at = _transform.ToMapCoordinates(new EntityCoordinates(grid, tile + new Vector2(0.5f, 0.5f)));
+                if (_maps.TryGetTileRef(hull, hull.Comp, _maps.MapToGrid(hull, at).Position.Floored(), out var deck) && !deck.Tile.IsEmpty)
+                    _taken.Add(tile);
+            }
         }
     }
 

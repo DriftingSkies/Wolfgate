@@ -105,4 +105,8 @@ public sealed partial class WGWarmBreadComponent : Component
 
     [DataField]
     public float Drift = 3f;
+
+    /// <summary>Whoever is eating it.</summary>
+    [ViewVariables]
+    public EntityUid? Eats;
 }

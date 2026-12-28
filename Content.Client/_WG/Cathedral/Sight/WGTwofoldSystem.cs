@@ -84,6 +84,10 @@ public sealed partial class WGTwofoldSystem : EntitySystem
 
         /// <summary>Its light's colour as it is sung.</summary>
         public Color? Light;
+
+        /// <summary>Those of the added layers that join their neighbours, with the start of their state, and how they were joined last.</summary>
+        public List<(int Layer, string State)>? Stars;
+        public string Joins = string.Empty;
     }
 
     /// <inheritdoc/>
@@ -202,6 +206,7 @@ public sealed partial class WGTwofoldSystem : EntitySystem
         {
             // Somebody has died, or put on a robe: first back to what they are.
             turned.Goal = turned.How == how ? 1f : 0f;
+            Rejoin(ent, turned);
             return;
         }
 
@@ -225,6 +230,31 @@ public sealed partial class WGTwofoldSystem : EntitySystem
         turned.Light = twofold?.Light;
 
         _turned[ent] = turned;
+        if (how is not (How.Swaps or How.Joins))
+            return;
+
+        var sung = how == How.Swaps ? twofold!.Sung : new List<PrototypeLayerData> { twofold!.Sung[WGCathedralSight.Pick(GetNetEntity(ent).Id, twofold.Sung.Count)] };
+        for (var i = 0; i < sung.Count; i++)
+        {
+            if (sung[i].State is { } state && state.EndsWith('*'))
+                (turned.Stars ??= new List<(int Layer, string State)>()).Add((i, state[..^1]));
+        }
+
+        turned.Joins = Joins(ent);
+    }
+
+    /// <summary>A neighbour has come into sight or gone since: what is sung joins it as the wall itself does.</summary>
+    private void Rejoin(Entity<SpriteComponent> ent, Turned turned)
+    {
+        if (turned.Stars == null || Joins(ent) is var joins && joins == turned.Joins)
+            return;
+
+        turned.Joins = joins;
+        foreach (var (layer, state) in turned.Stars)
+        {
+            if (_sprites.LayerMapTryGet(ent.AsNullable(), Key(layer), out var index, false))
+                _sprites.LayerSetRsiState(ent.AsNullable(), index, state + joins);
+        }
     }
 
     /// <summary>What somebody wears as they are sung, the same each time.</summary>
@@ -279,21 +309,24 @@ public sealed partial class WGTwofoldSystem : EntitySystem
         if (data.State is not { } state || !state.EndsWith('*'))
             return data;
 
-        var joins = "0";
-        if (TryComp<WGSmoothLayerComponent>(ent, out var second))
-            joins = second.Joins;
-        else if (TryComp<IconSmoothComponent>(ent, out var smooth) && _sprites.LayerGetRsiState(ent.AsNullable(), 0).Name is { } own
-                 && own.StartsWith(smooth.StateBase))
-            joins = own[smooth.StateBase.Length..];
-
         return new PrototypeLayerData
         {
             Shader = data.Shader,
             RsiPath = data.RsiPath,
-            State = state[..^1] + joins,
+            State = state[..^1] + Joins(ent),
             Offset = data.Offset,
             Color = data.Color,
         };
+    }
+
+    /// <summary>The end that a thing's state has from how it joins its neighbours.</summary>
+    private string Joins(Entity<SpriteComponent> ent)
+    {
+        if (TryComp<WGSmoothLayerComponent>(ent, out var second))
+            return second.Joins;
+
+        return TryComp<IconSmoothComponent>(ent, out var smooth) && _sprites.LayerGetRsiState(ent.AsNullable(), 0).Name is { } own
+               && own.StartsWith(smooth.StateBase) ? own[smooth.StateBase.Length..] : "0";
     }
 
     private static string Key(int layer) => $"wg-sung-{layer}";

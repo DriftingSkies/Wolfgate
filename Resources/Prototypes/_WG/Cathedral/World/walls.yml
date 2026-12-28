@@ -26,6 +26,7 @@
   id: WGCathedralWhole
   components:
   - type: FTLSmashImmune
+  - type: NoDeconstruct
   - type: Destructible
     thresholds:
     - trigger:

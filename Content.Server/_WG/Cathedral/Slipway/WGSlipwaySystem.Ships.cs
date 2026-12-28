@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._Mono.ShipRepair;
 using Content.Server._WG.Administration.Systems;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._NF.Shipyard.Components;
@@ -46,6 +47,8 @@ public sealed partial class WGSlipwaySystem
     [Dependency] private ShipRepairSystem _repair = default!;
     [Dependency] private GridPowerSystem _power = default!;
 
+    private readonly HashSet<EntityUid> _manned = new();
+
     /// <summary>Whom they have: the last to be lost this round that they haven't had yet, or one that nobody remembers.</summary>
     private WGEncounterHull Whom(WGSlipwayComponent slip)
     {
@@ -54,8 +57,11 @@ public sealed partial class WGSlipwaySystem
             if (slip.Found.Contains(lost) || !_proto.TryIndex(lost.Hull, out var hull) || hull.ShuttlePath == default)
                 continue;
 
+            // She is somebody's again, or can't be had yet.
+            if (!_log.TakeApart(lost))
+                continue;
+
             slip.Found.Add(lost);
-            _log.TakeApart(lost);
             return new WGEncounterHull(lost.Hull, lost.Name);
         }
 
@@ -119,11 +125,12 @@ public sealed partial class WGSlipwaySystem
             Load(slip, new WGEncounterHull(_random.Pick(Spare), hull.Name));
     }
 
-    /// <summary>Has a ship ready to fly for whoever has her helm. She can't be sold.</summary>
+    /// <summary>Has a ship ready to fly for whoever has her helm. She can't be sold, nor broken up for her parts.</summary>
     private void Fit(EntityUid grid, WGEncounterHull hull, bool ours)
     {
         _meta.SetEntityName(grid, hull.Name);
         EnsureComp<VesselComponent>(grid).VesselId = hull.Vessel;
+        EnsureComp<WGDrydockUnbreakableComponent>(grid);
         _power.SetPower(true, grid, false);
         _work.Commission(grid);
         _repair.GenerateRepairData(grid);
@@ -152,9 +159,10 @@ public sealed partial class WGSlipwaySystem
             && _world.Visitors().Any(visitor => Transform(visitor.Mob).GridUid == deck && !HasComp<GhostComponent>(visitor.Mob) && !_world.Belongs(visitor.Mob));
     }
 
-    private bool IsMoored(EntityUid grid)
+    /// <summary>Whether a ship is tied up at the steeple, and not only to another ship.</summary>
+    private bool IsMoored(Entity<WGCathedralLandComponent> ground, EntityUid grid)
     {
-        return _docking.GetDocks(grid).Any(dock => dock.Comp.DockedWith != null);
+        return _docking.GetDocks(grid).Any(dock => dock.Comp.DockedWith is { } with && Transform(with).GridUid is { } deck && ground.Comp.Decks.ContainsValue(deck));
     }
 
     /// <summary>Whether nobody who could mind is aboard.</summary>
@@ -167,7 +175,9 @@ public sealed partial class WGSlipwaySystem
                 return false;
         }
 
-        return true;
+        _manned.Clear();
+        _log.CountInVehicles(_manned);
+        return !_manned.Contains(grid);
     }
 
     /// <summary>While the world is up a moored ship goes out for people, or two when the pews fill. None goes while a visitor is at the moorings.</summary>

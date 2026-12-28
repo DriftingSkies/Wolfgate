@@ -42,6 +42,10 @@ public sealed partial class WGCathedralCellsComponent : Component
     [ViewVariables]
     public readonly List<EntityUid> Chests = new();
 
+    /// <summary>How often each has been asked. Being locked up again doesn't start it over, only being let go.</summary>
+    [ViewVariables]
+    public readonly Dictionary<EntityUid, int> Asked = new();
+
     /// <summary>When the hand next lies over the Cells, and those in them are asked.</summary>
     [ViewVariables]
     public TimeSpan NextHand;
@@ -64,7 +68,7 @@ public sealed partial class WGCathedralPrisonerComponent : Component
 
 /// <summary>Raised broadcast when a player is locked in the Cells. Sought is set if a rescue contract is posted for them.</summary>
 [ByRefEvent]
-public record struct WGPlayerImprisonedEvent(EntityUid Mob, bool Sought = false);
+public record struct WGPlayerImprisonedEvent(EntityUid Mob, bool Brought, bool Sought = false);
 
 /// <summary>A drain in a cell's floor, wide enough for somebody who has to.</summary>
 [RegisterComponent]

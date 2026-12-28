@@ -202,14 +202,21 @@
   - type: Transform
     anchored: true
   - type: Clickable
-  - type: WGUndergrowth
   - type: Sprite
     sprite: _WG/Cathedral/Land/brush.rsi
     drawdepth: FloorObjects
     noRot: true
 
+# What grows by itself. Clients draw it, and the server has none of it as entities.
 - type: entity
   parent: WGCathedralBrushBase
+  id: WGCathedralUndergrowthBase
+  abstract: true
+  components:
+  - type: WGUndergrowth
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralWeeds1
   components:
   - type: Sprite
@@ -220,7 +227,7 @@
       state: wild_blossom
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralWeeds2
   components:
   - type: Sprite
@@ -231,7 +238,7 @@
       state: prairie_flax
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralWeeds3
   components:
   - type: Sprite
@@ -242,7 +249,7 @@
       state: forget_me_not
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralWeeds4
   components:
   - type: Sprite
@@ -253,7 +260,7 @@
       state: wild_datura
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralWeeds5
   components:
   - type: Sprite
@@ -264,7 +271,7 @@
       state: geranium
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralWeeds6
   components:
   - type: Sprite
@@ -275,7 +282,7 @@
       state: marigold
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralThorns1
   components:
   - type: Sprite
@@ -286,7 +293,7 @@
       state: harebell
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralThorns2
   components:
   - type: Sprite
@@ -297,28 +304,28 @@
       state: bush2
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralReeds1
   components:
   - type: Sprite
     state: reeds1
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralReeds2
   components:
   - type: Sprite
     state: reeds2
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralReeds3
   components:
   - type: Sprite
     state: reeds3
 
 - type: entity
-  parent: WGCathedralBrushBase
+  parent: WGCathedralUndergrowthBase
   id: WGCathedralReeds4
   components:
   - type: Sprite

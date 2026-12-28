@@ -160,8 +160,14 @@ public sealed partial class WGCathedralProcessionSystem
 
             foreach (var follower in file.Followers.ToArray())
             {
-                if (TryComp<WGFollowsHerComponent>(follower, out var follows))
+                if (!TryComp<WGFollowsHerComponent>(follower, out var follows))
+                    continue;
+
+                // Those who are off it already don't go back.
+                if (_world.OnWorld(Transform(follower).MapUid))
                     TurnBack((follower, follows));
+                else if (!follows.Off)
+                    Off((follower, follows));
             }
 
             RemCompDeferred<WGLeadsFileComponent>(uid);
@@ -174,7 +180,7 @@ public sealed partial class WGCathedralProcessionSystem
     {
         foreach (var hymn in _hymns)
         {
-            if (!_world.OnWorld(Transform(hymn.Leads).MapUid))
+            if (TerminatingOrDeleted(hymn.Leads) || TerminatingOrDeleted(hymn.Source) || !_world.OnWorld(Transform(hymn.Leads).MapUid))
                 continue;
 
             foreach (var follower in hymn.Source.Comp.Followers.ToArray())

@@ -345,6 +345,7 @@ public sealed partial class WGBoomboxSystem : EntitySystem
     {
         ent.Comp.Links.Clear();
         ent.Comp.Playing = null;
+        ent.Comp.Held = false;
         _internetSound.StopForSource(ent);
         Sync(ent);
     }
@@ -373,6 +374,7 @@ public sealed partial class WGBoomboxSystem : EntitySystem
     private void OnClear(Entity<WGBoomboxComponent> ent, ref WGBoomboxClearMessage args)
     {
         ent.Comp.Links.Clear();
+        ent.Comp.Held = false;
         Sync(ent);
     }
 

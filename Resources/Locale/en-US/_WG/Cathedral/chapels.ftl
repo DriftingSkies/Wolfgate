@@ -16,6 +16,7 @@ wg-cathedral-broken-cells = Somewhere a row of doors swings open, one after anot
 # Altars.
 wg-cathedral-altar-hand = You lay your hand on the stone.
 wg-cathedral-altar-cold = The stone is cold. Nothing happens.
+wg-cathedral-altar-busy = Somebody already has a hand on it.
 wg-cathedral-altar-kept = It's yours already.
 wg-cathedral-altar-broken = There's nothing left here to turn.
 wg-cathedral-altar-turned-already = It has already been turned. The candles burn gold.

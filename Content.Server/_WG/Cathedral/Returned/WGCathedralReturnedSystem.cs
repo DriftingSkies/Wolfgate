@@ -72,6 +72,9 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     private static readonly EntProtoId Body = "WGMobReturned", KeepTime = "WGActionKeepTime";
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(2);
 
+    /// <summary>How long one of the Choir is left to the song. Something may be keeping them down for good.</summary>
+    private static readonly TimeSpan SongHas = TimeSpan.FromMinutes(5);
+
     /// <summary>How long an empty body waits for whoever was in it.</summary>
     private static readonly TimeSpan Waits = TimeSpan.FromMinutes(10);
 
@@ -99,6 +102,9 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     /// <summary>When each player last died this round, and what they were told of it.</summary>
     private readonly Dictionary<NetUserId, (TimeSpan At, bool Told)> _died = new();
 
+    /// <summary>The body each of the Choir last died in. The song may still get them up in it.</summary>
+    private readonly Dictionary<NetUserId, EntityUid> _fallen = new();
+
     /// <summary>What each of them has been told. By session: whoever comes back online has to be told again.</summary>
     private readonly Dictionary<ICommonSession, (TimeSpan?, int, int)> _sent = new();
 
@@ -122,6 +128,7 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     private void OnCleanup(RoundRestartCleanupEvent args)
     {
         _died.Clear();
+        _fallen.Clear();
         _sent.Clear();
         _lives.Clear();
     }
@@ -142,9 +149,15 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     {
         if (args.NewMobState == MobState.Dead)
         {
-            // The song gets its own up again.
-            if (TryComp<ActorComponent>(args.Target, out var actor) && !HasComp<WGChoirMemberComponent>(args.Target))
-                _died[actor.PlayerSession.UserId] = (_timing.CurTime, false);
+            if (!TryComp<ActorComponent>(args.Target, out var actor))
+                return;
+
+            var user = actor.PlayerSession.UserId;
+            _died[user] = (_timing.CurTime, false);
+            if (HasComp<WGChoirMemberComponent>(args.Target))
+                _fallen[user] = args.Target;
+            else
+                _fallen.Remove(user);
             return;
         }
 
@@ -155,6 +168,13 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
             _died.Remove(back.PlayerSession.UserId);
         else
             AskBack(args.Target);
+    }
+
+    /// <summary>When a player died, if they have to look for another body. The song gets its own up again, as long as it can.</summary>
+    private bool TryGetDeath(NetUserId user, out (TimeSpan At, bool Told) died)
+    {
+        return _died.TryGetValue(user, out died)
+               && !(_timing.CurTime - died.At < SongHas && _fallen.TryGetValue(user, out var body) && _choir.MayRise(body));
     }
 
     /// <summary>Somebody who left for good left for good.</summary>
@@ -179,7 +199,7 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + LookEvery;
+        _next = WGCathedralTurns.Next(now, LookEvery);
         Tell(now);
         Empty(now);
         Offers();
@@ -188,7 +208,7 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     /// <summary>Lets every ghost know whether there is room for them.</summary>
     private void Tell(TimeSpan now)
     {
-        if (_died.Count == 0)
+        if (_died.Count == 0 && _sent.Count == 0)
             return;
 
         var open = _world.TryGetGround(out var ground) && ground.Value.Comp.Built;
@@ -201,7 +221,7 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
                 continue;
             }
 
-            var died = _died.TryGetValue(session.UserId, out var when);
+            var died = TryGetDeath(session.UserId, out var when);
             (TimeSpan? From, int, int) state = open && died ? (when.At + After, pilgrims, choir) : (null, 0, 0);
             if (_sent.TryGetValue(session, out var last) ? last != state : state.From != null)
             {
@@ -233,7 +253,7 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
                 taken++;
         }
 
-        return (Math.Max(0, Math.Clamp(_players.PlayerCount / PlayersPerPlace, FewestPlaces, MostPlaces) - taken), _choir.Room());
+        return (Math.Max(0, Math.Clamp(_players.PlayerCount / PlayersPerPlace, FewestPlaces, MostPlaces) - taken), _choir.Open ? _choir.Room() : 0);
     }
 
     private void OnRequest(WGCathedralReturnRequestEvent msg, EntitySessionEventArgs args)
@@ -244,7 +264,7 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     /// <summary>Brings a dead player back, if they may and there is room.</summary>
     public EntityUid? TryReturn(ICommonSession session, WGReturnAs returnAs)
     {
-        if (!HasComp<GhostComponent>(session.AttachedEntity) || !_died.TryGetValue(session.UserId, out var died) || _timing.CurTime < died.At + After
+        if (!HasComp<GhostComponent>(session.AttachedEntity) || !TryGetDeath(session.UserId, out var died) || _timing.CurTime < died.At + After
             || !_world.TryGetGround(out var ground) || !ground.Value.Comp.Built || !TryComp<WGTimetableComponent>(ground, out var table))
             return null;
 

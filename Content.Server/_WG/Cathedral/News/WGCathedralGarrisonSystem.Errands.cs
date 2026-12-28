@@ -215,7 +215,7 @@ public sealed partial class WGCathedralGarrisonSystem
         men = Men(ground, squad);
         switch (errand.Stage)
         {
-            case WGErrandStage.March when men.Count == 0 || errand.Short == null && Lines(ground, squad).Any(line => IsAway(ground, line)):
+            case WGErrandStage.March when men.Count == 0 || errand.Short == null && Lines(ground, squad).Any(line => _table.IsAway(ground, line)):
                 if (men.Count == 0 && now < errand.Due)
                     return;
 
@@ -237,7 +237,7 @@ public sealed partial class WGCathedralGarrisonSystem
                 }
 
                 // Those who are left lie where they fell, and nobody else can come.
-                if (men.Count == 0 && !Lines(ground, squad).Any(line => IsAway(ground, line)))
+                if (men.Count == 0 && !Lines(ground, squad).Any(line => _table.IsAway(ground, line)))
                 {
                     Return(ground, squad, now);
                     return;
@@ -304,12 +304,6 @@ public sealed partial class WGCathedralGarrisonSystem
         return Enumerable.Range(ground.Comp.Table!.LineOf(squad.Index), WGCathedralTimetable.SquadSize);
     }
 
-    /// <summary>Whether somebody still lives and has no body on the ground now.</summary>
-    private bool IsAway(Entity<WGTimetableComponent> ground, int line)
-    {
-        return !ground.Comp.Gone[line] && (ground.Comp.Bodies[line] is not { } body || Transform(body).MapUid != ground.Owner);
-    }
-
     private Vector2 Middle(List<EntityUid> men)
     {
         return men.Aggregate(Vector2.Zero, (sum, man) => sum + At(man)) / men.Count;
@@ -338,10 +332,11 @@ public sealed partial class WGCathedralGarrisonSystem
             var way = errand.From - errand.To;
             var angle = way.LengthSquared() < 1f ? Angle.Zero : new Angle(way);
             Vector2? spot = null;
-            for (var n = 0; n < 36 && spot == null; n++)
+            // All round and three deep, and as far out again if a crowd is there.
+            for (var n = 0; n < 72 && spot == null; n++)
             {
                 var turn = (n / 3 + 1) / 2 * (n / 3 % 2 == 0 ? 1 : -1) * MathF.PI / 6f;
-                var at = errand.To + new Angle(angle.Theta + turn).ToVec() * (16f + n % 3 * 3f);
+                var at = errand.To + new Angle(angle.Theta + turn).ToVec() * (16f + n % 3 * 3f + n / 36 * 9f);
                 if (_table.Nearest(at - layer.Centre, ghosts: false) >= WGTimetableSystem.Unseen && _squads.IsClear(ground, at))
                     spot = at;
             }
@@ -356,7 +351,7 @@ public sealed partial class WGCathedralGarrisonSystem
         var brought = 0;
         for (var line = first; line < first + WGCathedralTimetable.SquadSize && brought < 2; line++)
         {
-            if (!IsAway(ground, line))
+            if (!_table.IsAway(ground, line))
                 continue;
 
             var off = new Vector2((line - first) % 2 == 0 ? 0.7f : -0.7f, (line - first) / 2 * -0.9f);

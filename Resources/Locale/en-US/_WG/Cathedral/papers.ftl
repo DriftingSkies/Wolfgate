@@ -67,13 +67,9 @@ wg-cathedral-paper-mason = [italic]A page from a mason's book.[/italic]
 wg-cathedral-paper-fare = [italic]A bill of fare.[/italic]
     
     Bread. Bread for those coming. Bread for the one who isn't here. Lay one place more than there are people, and if someone sits at it, lay another.
-
-    Bread. Bread for those coming. Bread for the one who isn't here. The table is laid for one more than there are, and if someone sits there it is laid again.
 wg-cathedral-paper-washer = [italic]The washer's register.[/italic]
     
     Forty-one today. Thirty-eight gave no trouble. Two asked for the time. One thanked me, and I keep thinking about it. I have asked to be moved to the lamps.
-
-    Forty-one today. Thirty-eight were quiet. Two asked for the time. One thanked me, and I have thought about it since, and I have asked to be moved to the lamps.
 wg-cathedral-paper-stone = [italic]A note, damp, that has been under something heavy.[/italic]
 
     To whoever finds this. Your hands will be cold and you'll want to go back out. Don't. Count the bells. When you've counted a hundred and nobody has come, someone will. That was me. I came for the last one. I'm sorry I was late, I had to walk.

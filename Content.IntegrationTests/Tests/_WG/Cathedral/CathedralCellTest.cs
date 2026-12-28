@@ -99,7 +99,7 @@ public sealed class CathedralCellTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A prisoner is asked twice and let go the third time. The bar works loose once, and a bolt shot inside keeps others out.</summary>
+    /// <summary>A prisoner is asked twice and let go the third time. The bar works loose, slower the second time, and a bolt shot inside keeps others out.</summary>
     [Test]
     public async Task PrisonersCanSayNo()
     {
@@ -180,9 +180,10 @@ public sealed class CathedralCellTest
             Assert.That(doors.CanOpen(door, user: passer), Is.False, "Anybody can open a bolted door.");
             Assert.That(cells.IsBehind(viewer), Is.True);
 
-            // Caught again, they have to wait it out.
+            // Caught again, the bar has been set fast, and takes longer.
             cells.Imprison(viewer, cell, false);
-            Assert.That(Verb(ent, door, viewer, "wg-cathedral-cell-verb-bar"), Is.Null, "The bar is loose a second time.");
+            Assert.That(doors.CanOpen(door, user: viewer), Is.False, "The door isn't locked again.");
+            Assert.That(Verb(ent, door, viewer, "wg-cathedral-cell-verb-bar")?.Message, Is.EqualTo(Loc.GetString("wg-cathedral-cell-verb-bar-tip-fast")), "There is no way out a second time.");
         });
 
         await PlanetFixture.RunWorldSeconds(pair, 74f);

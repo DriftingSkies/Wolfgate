@@ -87,7 +87,13 @@ public sealed partial class WGCathedralHoundSystem
             var given = EntityQueryEnumerator<WGHoundComponent>();
             while (given.MoveNext(out var uid, out var hound))
             {
-                if (hound.Leads)
+                if (!hound.Leads)
+                    continue;
+
+                // One that was taken away has nobody left to go with, and nowhere to go back to.
+                if (!_world.OnWorld(Transform(uid).MapUid))
+                    QueueDel(uid);
+                else
                     Loosen((uid, hound));
             }
 

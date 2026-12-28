@@ -13,6 +13,9 @@
   id: WGMobDissenter
   categories: [ HideSpawnMenu ]
   components:
+  # They may leave with somebody, so they have a whole body.
+  - type: Body
+    prototype: Human
   - type: WGInHiding
   - type: WGStranger
     dialogue: WGDissenterDialogue
@@ -37,6 +40,9 @@
   parent: WGMobPilgrim
   id: WGMobFreed
   categories: [ HideSpawnMenu ]
+  components:
+  - type: Body
+    prototype: Human
 
 # What they came in, whenever that was.
 - type: startingGear

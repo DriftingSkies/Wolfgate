@@ -98,7 +98,7 @@ public sealed partial class WGCathedralUncannySystem : EntitySystem
     /// <summary>Everybody near somebody who is further gone says it with them, in the same moment. They knew what it was going to be.</summary>
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (args.IsWhisper || args.Channel != null || Mind(args.Source) < Expected || _stroke.Held || _feasts.On?.Mute == true || !CanSpend(args.Source))
+        if (args.IsWhisper || args.Channel != null || !args.InCommon() || Mind(args.Source) < Expected || _stroke.Held || _feasts.On?.Mute == true || !CanSpend(args.Source))
             return;
 
         var near = Near(args.Source, Earshot, Voices);

@@ -37,7 +37,7 @@ public sealed class WGWallOfNamesWindow : FancyWindow
         var body = new PanelContainer { VerticalExpand = true, PanelOverride = WGMonolithTheme.Panel(WGMonolithTheme.Stone, WGMonolithTheme.Seam) };
         var column = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Margin = new Thickness(14, 6, 14, 8), SeparationOverride = 5 };
         body.AddChild(column);
-        AddChild(body);
+        ContentsContainer.AddChild(body);
 
         column.AddChild(Glyph());
         column.AddChild(Heading(Loc.GetString("wg-cathedral-wall-this-round"), WGMonolithTheme.Ember));

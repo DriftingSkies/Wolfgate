@@ -127,7 +127,7 @@ public sealed partial class WGCathedralAlarmSystem : EntitySystem
         if (!_table.TryGetTable(out var ground))
             return;
 
-        _table.SetAwake(ground.Value, rung);
+        _table.SetAwake(ground.Value, rung || ground.Value.Comp.Still);
         if (!TryComp<WGCathedralLayerComponent>(ground, out var layer) || layer.Alarm == rung)
             return;
 

@@ -66,7 +66,8 @@ public sealed partial class WGCathedralHoundSystem
     private void Follow(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, WGCathedralHoundsComponent hounds, WGHoundPack pack, TimeSpan now)
     {
         var squad = WGCathedralTimetable.Squads + pack.Number;
-        var left = Lines(ground, squad).Where(line => !ground.Comp.Gone[line]).ToList();
+        var left = Lines(ground, squad).Where(line => _table.IsAway(ground, line) || !ground.Comp.Gone[line] && ground.Comp.Bodies[line] is { } body
+            && !TerminatingOrDeleted(body) && Transform(body).MapUid == ground.Owner).ToList();
         if (pack.Trail != null && (left.Count == 0 || !Mastered || _chapels.Turned(WGCathedralChapelKind.Kennel)))
             GiveUp(ground, pack);
         if (left.Count == 0 || !Mastered || _chapels.Turned(WGCathedralChapelKind.Kennel) || _stroke.Held)
@@ -256,6 +257,9 @@ public sealed partial class WGCathedralHoundSystem
         {
             for (var i = 0; i < left.Count; i++)
             {
+                if (!_table.IsAway(ground, left[i]))
+                    continue;
+
                 var spot = _squads.Footing(ground, trail.At + new Vector2(i % 2 == 0 ? 0.7f : -0.7f, i / 2 * -0.9f));
                 if (_table.Bring(ground, left[i], spot) is { } hound)
                     Busy(hound);

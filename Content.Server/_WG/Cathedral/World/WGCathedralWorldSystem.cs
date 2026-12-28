@@ -11,6 +11,7 @@ using Content.Server._WG.Planets.Bounds;
 using Content.Server._WG.Rests;
 using Content.Server.GameTicking;
 using Content.Server.RoundEnd;
+using Content.Server.Shuttles.Events;
 using Content.Shared._Mono.ForceParent;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Cathedral;
@@ -69,6 +70,18 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => ForgetVisitors());
         SubscribeLocalEvent<WGCathedralRiftComponent, WGRiftAttemptEvent>(OnRiftAttempt);
         SubscribeLocalEvent<WGCathedralRiftComponent, WGRiftCarriedEvent>(OnRiftCarried);
+        // Broadcast, so it sits beside the Rests' own for the pocket.
+        SubscribeLocalEvent<ConsoleFTLAttemptEvent>(OnFtlAttempt);
+    }
+
+    /// <summary>No drive works in the Shard's orbit either: a ship goes back up and out by the rift, or down to the sector while it is up.</summary>
+    private void OnFtlAttempt(ref ConsoleFTLAttemptEvent args)
+    {
+        if (args.Cancelled || !OnWorld(Transform(args.Uid).MapUid))
+            return;
+
+        args.Cancelled = true;
+        args.Reason = Loc.GetString("wg-cathedral-ftl-dead");
     }
 
     /// <inheritdoc/>

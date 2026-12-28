@@ -21,10 +21,13 @@ public sealed partial class WGFoldSystem
         "RadiationBlocker", "DeltaPressure", "RequireProjectileTarget", "HitscanDiffractTarget", "ArmorThickness",
         // What breaks, mends or builds it.
         "Damageable", "Destructible", "ExaminableDamage", "Corrodible", "Repairable", "XenoSlashable", "ReceiverXenoClaws",
-        "ShipRepairable", "RangedDamageSound", "MeleeSound", "Construction", "Anchorable", "Rotatable", "RCDDeconstructable",
+        "ShipRepairable", "RangedDamageSound", "MeleeSound", "Construction", "NoDeconstruct", "Anchorable", "Rotatable", "RCDDeconstructable",
         "PlacementReplacement", "RequiresGrid", "XenoConstructionSupport", "FTLSmashImmune", "SprayPaintable", "Animateable",
         // What it is for.
-        "Tag", "StaticPrice", "InteractionPopup", "Strap", "WGCockpitSeat", "WGCloseSeat", "WGCryptShelf",
+        "Tag", "StaticPrice", "InteractionPopup", "Strap", "WGCockpitSeat", "WGCloseSeat", "WGCryptShelf", "HealOnBuckle",
+        "WolfmedBedHealMarker", "PotentialDeadDrop",
+        // Statues that may wake: only those that somebody is near to see it.
+        "WGCathedralWatcher",
     };
 
     private readonly HashSet<Type> _plain = new();
@@ -63,7 +66,7 @@ public sealed partial class WGFoldSystem
             || meta.EntityName != proto.Name || meta.EntityDescription != proto.Description)
             return false;
 
-        foreach (var component in EntityManager.GetComponents(uid))
+        foreach (var component in AllComps(uid))
         {
             if (!_plain.Contains(component.GetType()))
                 return false;

@@ -17,8 +17,8 @@ wg-contract-shard-twice = Photograph the { $target } twice
 wg-contract-shard-twice-brief = Photograph the altar of the { $target } on the Monolithian Shard twice, once with your eyes open and once with them shut. Bring both prints to { $home }. Our two surveys don't match and we want to know which one is wrong.
 wg-contract-shard-silence = Shut down the { $target }
 wg-contract-shard-silence-brief = The Choir use the 6 chapels on the Monolithian Shard, and the { $target } is one of them. Break it or turn its altar. One of your crew has to be there when it happens.
-wg-contract-shard-relic = Recover the { $target }
-wg-contract-shard-relic-brief = There's an object on the Monolithian Shard that our records call the { $target }. Bring it to { $home }. It isn't safe to carry, so don't hold on to it for longer than you have to.
+wg-contract-shard-relic = Recover { $target }
+wg-contract-shard-relic-brief = There's an object on the Monolithian Shard that our records call { $target }. Bring it to { $home }. It isn't safe to carry, so don't hold on to it for longer than you have to.
 wg-contract-shard-procession = Lead { $count } people off the Shard
 wg-contract-shard-procession-brief = We're lending you an icon of the Sultan. Light it on the Monolithian Shard and lead { $count } of the people there to any station. Keep weapons out of your hands while you're near it.
 
@@ -35,7 +35,7 @@ wg-contract-objective-likeness = Bring a photograph of the altar of the { $targe
 wg-contract-objective-likeness-plain = Bring a photograph taken with open eyes
 wg-contract-objective-likeness-sung = Bring a photograph taken with shut eyes
 wg-contract-objective-silence = Break the { $target }, or turn it
-wg-contract-objective-relic = Bring the { $target } to { $home }
+wg-contract-objective-relic = Bring { $target } to { $home }
 wg-contract-objective-recorder = Bring the recorder of the { $target } from the crypts to { $home }
 wg-contract-objective-procession = Lead people off the Shard to any station: { $done } of { $count }
 wg-contract-likeness = It shows the altar of the { $chapel }{ $sung ->
@@ -49,6 +49,7 @@ wg-contract-reason-captive-gone = the person you were sent for is gone.
 wg-contract-reason-body-gone = the body was destroyed.
 wg-contract-reason-captive-dead = the person you were sent for is dead.
 wg-contract-reason-captive-joined = the person you were sent for has joined the Choir.
+wg-contract-reason-chapel-done = someone else got to the chapel first.
 wg-contract-reason-shard-gone = the Monolithian Shard has gone.
 
 ## Those who are waiting.

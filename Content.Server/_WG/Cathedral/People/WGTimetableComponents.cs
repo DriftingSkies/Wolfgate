@@ -110,6 +110,10 @@ public sealed partial class WGTimetableWalkerComponent : Component
     [ViewVariables]
     public TimeSpan Troubled;
 
+    /// <summary>When their body was last put away.</summary>
+    [ViewVariables]
+    public TimeSpan PutAway;
+
     /// <summary>Since when they have been too far from their place; null while they are in it.</summary>
     [ViewVariables]
     public TimeSpan? Astray;

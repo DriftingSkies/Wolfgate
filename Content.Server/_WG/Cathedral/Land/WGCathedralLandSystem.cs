@@ -234,6 +234,18 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
                 return;
         }
 
+        // The clients grow the weeds, and have to know where the plan wants none.
+        if (TryComp<BiomeComponent>(ground, out var biome) && TryComp<MapGridComponent>(ground, out var grid))
+        {
+            foreach (var chunk in _biome.WgPinnedChunks((ground, biome)))
+            {
+                _biome.WgNoteBare((ground, biome, grid), chunk);
+                await _preload.Breathe();
+                if (TerminatingOrDeleted(ground))
+                    return;
+            }
+        }
+
         ground.Comp.Built = true;
         Log.Info($"The Shard stands on {ToPrettyString(ground)}: {plan.Chapels.Length} chapels, {plan.Fittings.Count} fittings, {plan.WaysDown.Count} ways down.");
         var ev = new WGCathedralBuiltEvent(ground);

@@ -6,7 +6,7 @@
 
   - An announcement gives the distance and bearing 5 minutes ahead, and says how long it will stay.
   - While it's up, any ship can enter its orbit and land, the same as any other planet.
-  - Contracts for work there go up on the boards as it arrives, and come down when it leaves.
+  - Contracts for work there go up on the boards when its bells start. Any that nobody took come down 5 minutes before it leaves.
   - When it sinks, everyone still on it goes with it.
 
   ## On the ground

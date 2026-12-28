@@ -16,10 +16,10 @@ public sealed class WGCathedralMemory
     /// <summary>How long it remembers.</summary>
     public static readonly TimeSpan Lasts = TimeSpan.FromDays(7);
 
-    private const string BrokenKind = "chapel-broken", TurnedKind = "chapel-turned", PewsKind = "pews", FeastKind = "feast", FaceKind = "face", PrecentorKind = "precentor", SaidKind = "said", ShipKind = "ship";
+    private const string BrokenKind = "chapel-broken", TurnedKind = "chapel-turned", PewsKind = "pews", FeastKind = "feast", FaceKind = "face", PrecentorKind = "precentor", ShipKind = "ship";
 
     /// <summary>Between who said it and what they said.</summary>
-    private const string Colon = ": ";
+    public const string SaidKind = "said", Colon = ": ";
 
     /// <summary>The chapels that were broken as it ended, and those that were turned.</summary>
     public readonly List<WGCathedralChapelKind> Broken = new(), Turned = new();

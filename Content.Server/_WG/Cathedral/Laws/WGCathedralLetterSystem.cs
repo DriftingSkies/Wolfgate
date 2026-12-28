@@ -19,6 +19,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
@@ -130,7 +131,7 @@ public sealed partial class WGCathedralLetterSystem : EntitySystem
             foreach (var letter in contents.ContainedEntities)
             {
                 if (TryComp<PaperComponent>(letter, out var paper))
-                    _paper.SetContent((letter, paper), Loc.GetString("wg-cathedral-letter", ("name", name)));
+                    _paper.SetContent((letter, paper), Loc.GetString("wg-cathedral-letter", ("name", FormattedMessage.EscapeText(name))));
             }
         }
 

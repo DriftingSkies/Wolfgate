@@ -105,7 +105,8 @@ public sealed partial class WGContractSystem
     /// <summary>A player is in the Cells: somebody will pay to have them back, once for each of them.</summary>
     private void OnPlayerImprisoned(ref WGPlayerImprisonedEvent args)
     {
-        if (_shard.Belongs(args.Mob) || _sought.Contains(Name(args.Mob)))
+        // Somebody who only had a door shut on them could have asked a friend to do it.
+        if (!args.Brought || _shard.Belongs(args.Mob) || _sought.Contains(Name(args.Mob)))
             return;
 
         _seeks = args.Mob;
@@ -380,7 +381,12 @@ public sealed partial class WGContractSystem
         switch (objective)
         {
             case WGContractBringHome { Kind: WGContractCaptiveKind.Player or WGContractCaptiveKind.Dead }:
-                return job.Captive is { } player && !TerminatingOrDeleted(player);
+                // Nobody is paid for bringing themselves home.
+                return job.Captive is { } player && !TerminatingOrDeleted(player) && !CrewMembers(contract).Contains(player);
+            case WGContractSilence:
+                return _chapels.TryGet(out _, out var chapels) && chapels.Chapels.Exists(chapel => chapel.Kind == job.Chapel && chapel.State == WGChapelState.Stands);
+            case WGContractRelic:
+                return IsAbout(job.Relic);
             case WGContractBringHome { Mob: { } mob } bring:
             {
                 var waits = Waits(ground.Value, bring.Kind);
@@ -486,6 +492,19 @@ public sealed partial class WGContractSystem
             Void(contract, "wg-contract-reason-shard-gone");
     }
 
+    /// <summary>Whether a relic is still anywhere.</summary>
+    private bool IsAbout(EntProtoId? relic)
+    {
+        var relics = EntityQueryEnumerator<WGRelicComponent, MetaDataComponent>();
+        while (relics.MoveNext(out _, out _, out var meta))
+        {
+            if (meta.EntityPrototype?.ID == relic?.Id)
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Whether one of the crew is near something.</summary>
     private bool Attended(WGContract contract, EntityUid uid, float range)
     {
@@ -510,7 +529,7 @@ public sealed partial class WGContractSystem
         return handed;
     }
 
-    /// <summary>A chapel that is broken or turned, and those of the crew it was asked of who are there.</summary>
+    /// <summary>A chapel is broken or turned. Those who were asked to and are there have done it, and nobody else can any more.</summary>
     private void OnShardChapel(ref WGCathedralChapelEvent args)
     {
         if (args.Part != null || args.Chapel.State is not (WGChapelState.Broken or WGChapelState.Turned))
@@ -519,9 +538,17 @@ public sealed partial class WGContractSystem
         var at = _transform.ToMapCoordinates(args.Chapel.Centre);
         foreach (var contract in _contracts.Values.ToList())
         {
-            if (contract.Status == WGContractStatus.Active && Objective(contract) is WGContractSilence && contract.Shard?.Chapel == args.Chapel.Kind
-                && CrewBodies(contract).Any(body => (_transform.GetWorldPosition(body) - at.Position).Length() <= AtChapel && _shard.OnWorld(Transform(body).MapUid)))
+            if (Objective(contract) is not WGContractSilence || contract.Shard?.Chapel != args.Chapel.Kind)
+                continue;
+
+            if (contract.Status == WGContractStatus.Offered)
+                Withdraw(contract.Id);
+            else if (contract.Status != WGContractStatus.Active)
+                continue;
+            else if (CrewBodies(contract).Any(body => (_transform.GetWorldPosition(body) - at.Position).Length() <= AtChapel && _shard.OnWorld(Transform(body).MapUid)))
                 Complete(contract);
+            else
+                Void(contract, "wg-contract-reason-chapel-done");
         }
     }
 

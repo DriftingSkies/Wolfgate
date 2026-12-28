@@ -3,6 +3,7 @@ using Content.Server._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Robust.Shared.Map;
 
 namespace Content.Server._WG.Cathedral.News;
 
@@ -20,8 +21,8 @@ public sealed partial class WGCathedralGarrisonSystem
 
     private static readonly TimeSpan AnswerWithin = TimeSpan.FromSeconds(8), AskAgainAfter = TimeSpan.FromMinutes(5), Remembers = TimeSpan.FromSeconds(60);
 
-    /// <summary>One of a squad makes this much of a visitor. What one of them knows they all know.</summary>
-    public void Notices(EntityUid beadle, EntityUid visitor, float value)
+    /// <summary>One of a squad makes this much of a visitor, and all of it knows. Where they are only if it has <paramref name="noticed"/> them now.</summary>
+    public void Notices(EntityUid beadle, EntityUid visitor, float value, bool noticed = true)
     {
         if (value < WGSuspicion.Stranger || SquadOf(beadle) is not { } squad || !TryGet(out var ground, out _))
             return;
@@ -34,7 +35,8 @@ public sealed partial class WGCathedralGarrisonSystem
         }
 
         var men = Men(ground, squad);
-        if (squad.Order == null)
+        // One who has only just come walks the round still.
+        if (squad.Order == null || men.Exists(KeepsUp))
             Rouse(ground, squad, men, now);
 
         squad.Troubled = now;
@@ -45,7 +47,7 @@ public sealed partial class WGCathedralGarrisonSystem
         if (squad.Question?.Visitor == visitor)
             squad.Question = null;
 
-        var at = Transform(visitor).Coordinates;
+        EntityCoordinates? at = noticed ? Transform(visitor).Coordinates : null;
         foreach (var man in men)
         {
             _news.Put(man, visitor, Math.Max(value, _news.Suspicion(man, visitor)));

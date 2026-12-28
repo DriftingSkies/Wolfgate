@@ -70,6 +70,10 @@ public sealed partial class WGDrivenNailComponent : Component
 
     [ViewVariables]
     public TimeSpan Next;
+
+    /// <summary>How many more things it puts right.</summary>
+    [ViewVariables]
+    public int Left;
 }
 
 /// <summary>On somebody the Unburnt Shroud lies over.</summary>

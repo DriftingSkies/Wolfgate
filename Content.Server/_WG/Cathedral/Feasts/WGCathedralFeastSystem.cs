@@ -76,6 +76,13 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
         SubscribeLocalEvent<WGPilgrimComponent, InteractUsingEvent>(OnGiven);
         SubscribeLocalEvent<WGPilgrimComponent, WGFeastLookEvent>(OnLook);
         SubscribeLocalEvent<WGFeastGiftComponent, GotEquippedHandEvent>(OnTaken);
+        SubscribeLocalEvent<WGFeastGiftComponent, ExaminedEvent>((Entity<WGFeastGiftComponent> _, ref ExaminedEvent args) => args.PushMarkup(Loc.GetString("wg-cathedral-feast-gift")));
+        // The hand is wanted for something else.
+        SubscribeLocalEvent<WGHushedComponent, DidEquipHandEvent>((Entity<WGHushedComponent> ent, ref DidEquipHandEvent _) =>
+        {
+            if (CompOrNull<HandsComponent>(ent)?.CountFreeHands() is not > 0)
+                RemCompDeferred<WGHushedComponent>(ent);
+        });
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnCleanup);
     }
 

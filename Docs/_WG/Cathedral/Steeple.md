@@ -124,7 +124,8 @@ Everything that makes them late keeps the world up for longer.
 - A returned player can take the pole ([Returned](Returned.md)). They keep the time or they don't, inside the same
   quarter of an hour.
 - **A member of the Choir can't make them late.** The Chandler stops, and waits for them to get out of the way.
-  Otherwise the Choir would have a quarter of an hour for nothing each time.
+  Otherwise the Choir would have a quarter of an hour for nothing each time. One that a member kills is followed by the
+  next at once.
 
 **Who wants what.** A crew in the Cells or halfway through a chapel wants time. The stations wait for it to go. So a
 crew that sits down with the Chandler does it to everybody, and everybody can see that somebody did.

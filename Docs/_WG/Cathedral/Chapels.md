@@ -186,7 +186,9 @@ between them. They were cut clean across. You can see her bunks from the side.
 - They keep their old name with the paint gone: "The Mudlark" is still on the radar.
 - One flown out by visitors can't be sold. The shipyard asks for a deed, and only a `WGSalvageClaim` gives an
   encounter's ship one, so give none. To be sure, its altar carries `ShipyardSellCondition { blockSale: true, reason:
-  ... }`, which the console looks for among the grid's direct children.
+  ... }`, which the console looks for among the grid's direct children. A drydock won't break her up either
+  (`WGDrydockUnbreakable`).
+- A lost ship that somebody has found and boarded is no longer lost, and one with anybody still aboard isn't taken.
 
 ### Organ Loft
 
@@ -253,7 +255,9 @@ between them. They were cut clean across. You can see her bunks from the side.
   the Cells. They can see it coming, through the bars. It is public and ignores the caps and Drift. They can say no each
   time. On this world a yes only means joining.
 - **Every cell can be got out of alone:** a loose bar (60 s of work, silent, once per cell), or the drain in the end
-  cell to the crypts. Nobody has to sit and wait for a rescue.
+  cell to the crypts. Nobody has to sit and wait for a rescue. A bar that has been set fast again after that takes 2
+  minutes.
+- In turned Cells nobody but the Choir can be locked in.
 - The third time it comes round without a yes, which is 15 to 21 minutes, they are let go in the nearest village, in a
   pilgrim's robe and without their gear. The Choir have no use for them. **This keeps a prisoner from losing their
   round.**

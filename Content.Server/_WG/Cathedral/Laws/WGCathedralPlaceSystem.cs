@@ -32,7 +32,7 @@ public sealed partial class WGCathedralPlaceSystem : EntitySystem
         if (_timing.CurTime < _next)
             return;
 
-        _next = _timing.CurTime + LookEvery;
+        _next = WGCathedralTurns.Next(_timing.CurTime, LookEvery);
         _here.Clear();
         foreach (var (_, mob) in _world.Visitors())
         {

@@ -46,7 +46,7 @@ public sealed partial class WGStandingSystem : EntitySystem
         if (_timing.CurTime < _next)
             return;
 
-        _next = _timing.CurTime + Every;
+        _next = WGCathedralTurns.Next(_timing.CurTime, Every);
         if (!_world.TryGetGround(out var ground) || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
             return;
 

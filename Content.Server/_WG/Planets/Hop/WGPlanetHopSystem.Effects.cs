@@ -137,6 +137,7 @@ public sealed partial class WGPlanetHopSystem
         var comp = EnsureComp<WGPlanetApproachComponent>(rider);
         comp.System = from.System;
         comp.PlanetPosition = from.PlanetPosition;
+        comp.Added = from.Added;
         comp.ShipPosition = from.ShipPosition;
         comp.Arriving = from.Arriving;
         comp.Start = from.Start;

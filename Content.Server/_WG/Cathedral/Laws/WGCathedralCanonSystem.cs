@@ -147,7 +147,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
     {
         var now = _timing.CurTime;
         // Nobody would say it on the stroke, or on the evening when nobody says anything.
-        if (args.IsWhisper || args.Channel != null || !HasComp<WGCathedralVisitorComponent>(args.Source) || _stroke.Held || _feasts.On?.Mute == true
+        if (args.IsWhisper || args.Channel != null || !args.InCommon() || !HasComp<WGCathedralVisitorComponent>(args.Source) || _stroke.Held || _feasts.On?.Mute == true
             || _spoke.TryGetValue(args.Source, out var last) && now < last + LineEvery || _procession.Covers(args.Source)
             || !TryAcross(_transform.GetMapCoordinates(args.Source), out var across))
             return;

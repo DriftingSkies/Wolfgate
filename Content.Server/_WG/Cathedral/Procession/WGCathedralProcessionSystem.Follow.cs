@@ -9,6 +9,7 @@ using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Mobs;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
+using Content.Shared._WG.BankLedger;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
@@ -37,6 +38,9 @@ public sealed partial class WGCathedralProcessionSystem
 
     /// <summary>Tiles from a station's edge at which somebody has come to it, and from a player at which nobody sees them go.</summary>
     private const float AtStation = 40f, Unseen = 14f;
+
+    /// <summary>Tiles from somebody who was brought home at which a player can be thanked for it.</summary>
+    private const float PaidWithin = 30f;
 
     /// <summary>Ticks between two looks for a door in front of one of them.</summary>
     private const uint DoorEvery = 8;
@@ -290,7 +294,7 @@ public sealed partial class WGCathedralProcessionSystem
             ent.Comp.Astray ??= now;
 
         if ((_timing.CurTick.Value + (uint) ent.Owner.Id) % DoorEvery == 0)
-            _table.OpenDoors(ent);
+            _table.OpenDoors(ent, hymn.Leads);
         if (distance < (ent.Comp.Moving ? 0.15f : 0.45f))
         {
             Stand(ent);
@@ -379,7 +383,8 @@ public sealed partial class WGCathedralProcessionSystem
                 continue;
 
             ent.Comp.Ashore = now;
-            if (ent.Comp.By is { } led && !TerminatingOrDeleted(led))
+            LeaveFile(ent);
+            if (PaidFor(ent, ent.Comp.By) is { } led)
                 brought[led] = brought.GetValueOrDefault(led) + 1;
         }
 
@@ -408,7 +413,7 @@ public sealed partial class WGCathedralProcessionSystem
     private void Off(Entity<WGFollowsHerComponent> ent)
     {
         ent.Comp.Off = true;
-        ent.Comp.By = CompOrNull<WGProcessionComponent>(ent.Comp.Source)?.By;
+        ent.Comp.By = CompOrNull<WGProcessionComponent>(ent.Comp.Source)?.By ?? (HasComp<WGLeadsFileComponent>(ent.Comp.Source) ? ent.Comp.Source : null);
         if (TryComp<WGTimetableWalkerComponent>(ent, out var walker))
             _table.Release((ent, walker));
         _table.SetEyes(ent, true);
@@ -465,11 +470,51 @@ public sealed partial class WGCathedralProcessionSystem
         return false;
     }
 
+    /// <summary>One of them is ashore: they walk behind nobody any more, and hold nobody's place in the file.</summary>
+    private void LeaveFile(Entity<WGFollowsHerComponent> ent)
+    {
+        if (TryComp<WGProcessionComponent>(ent.Comp.Source, out var file))
+            file.Followers.Remove(ent);
+        _steering.Unregister(ent);
+    }
+
+    /// <summary>
+    /// Who is thanked for somebody who was brought home: whoever led them, or if they are gone the nearest player who
+    /// isn't of the Choir. Nobody, if it was one of the Shard's own who led them.
+    /// </summary>
+    public EntityUid? PaidFor(EntityUid uid, EntityUid? led)
+    {
+        if (led is { } by && !TerminatingOrDeleted(by))
+        {
+            if (_world.Belongs(by))
+                return null;
+
+            if (HasComp<ActorComponent>(by))
+                return by;
+        }
+
+        var at = _transform.GetMapCoordinates(uid);
+        EntityUid? nearest = null;
+        var best = PaidWithin;
+        var players = EntityQueryEnumerator<ActorComponent, TransformComponent>();
+        while (players.MoveNext(out var player, out _, out var xform))
+        {
+            var off = (_transform.GetWorldPosition(xform) - at.Position).Length();
+            if (xform.MapID != at.MapId || off >= best || !_mobs.IsAlive(player) || _world.Belongs(player))
+                continue;
+
+            (best, nearest) = (off, player);
+        }
+
+        return nearest;
+    }
+
     /// <summary>What there is for whoever led them off.</summary>
     private void Thank(EntityUid led, int count)
     {
         _contracts.GrantStanding(led, Thankful, count, Loc.GetString("wg-cathedral-follow-standing", ("count", count)));
-        _bank.TryBankDeposit(led, Worth * count);
+        using (_bankLedger.Reason(WGBankLedgerKind.Reward, Loc.GetString("wg-bank-ledger-note-cathedral-home")))
+            _bank.TryBankDeposit(led, Worth * count);
         if (TryComp<ActorComponent>(led, out var actor))
             _chats.DispatchServerMessage(actor.PlayerSession, Loc.GetString("wg-cathedral-follow-thanks", ("count", count), ("pay", Worth * count)));
     }

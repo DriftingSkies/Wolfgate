@@ -4,6 +4,7 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.RoundSetup;
 using Content.Server.Chat.Systems;
 using Content.Server.Radio.EntitySystems;
+using Content.Shared._WG.Cathedral.Rooms;
 using Content.Shared._WG.Cathedral.Strange;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
@@ -52,14 +53,22 @@ public sealed partial class WGCathedralCompanySystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var visitors = EntityQueryEnumerator<WGCathedralVisitorComponent>();
         while (visitors.MoveNext(out var uid, out var visitor))
         {
             if (TryComp<WGCathedralCompanyComponent>(uid, out var with))
                 HoldDoor(uid, now);
 
-            if (visitor.Nameless || with != null && with.Own == visitor.Own || with == null && !_uncanny.TrySpend(uid))
+            // Whoever has washed is nobody to be walked with.
+            if (HasComp<WGNamelessComponent>(uid))
+            {
+                if (with != null)
+                    RemCompDeferred<WGCathedralCompanyComponent>(uid);
+                continue;
+            }
+
+            if (with != null && with.Own == visitor.Own || with == null && !_uncanny.TrySpend(uid))
                 continue;
 
             with ??= AddComp<WGCathedralCompanyComponent>(uid);

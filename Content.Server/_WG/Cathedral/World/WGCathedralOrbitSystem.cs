@@ -92,7 +92,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
     private void OnPhase(ref WGCathedralPhaseEvent args)
     {
         var world = args.World.Comp;
-        if (world.PocketBody is not { } body || !TryComp<WGCathedralOrbitComponent>(Transform(body).MapUid, out var pocket))
+        if (world.PocketBody is not { } body || TerminatingOrDeleted(body) || !TryComp<WGCathedralOrbitComponent>(Transform(body).MapUid, out var pocket))
             return;
 
         switch (world.Phase)
@@ -110,7 +110,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
                 Burn(world, pocket);
                 Dirty(sector);
                 break;
-            case WGCathedralPhase.Sinking when world.SectorBody is { } up && TryComp<WGCathedralOrbitComponent>(Transform(up).MapUid, out var sinking):
+            case WGCathedralPhase.Sinking when world.SectorBody is { } up && !TerminatingOrDeleted(up) && TryComp<WGCathedralOrbitComponent>(Transform(up).MapUid, out var sinking):
                 Burn(world, sinking);
                 Burn(world, pocket);
                 Dirty(Transform(up).MapUid!.Value, sinking);
@@ -140,7 +140,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         var world = args.World.Comp;
         foreach (var body in new[] { world.PocketBody, world.SectorBody })
         {
-            if (body is not { } uid || Transform(uid).MapUid is not { } map || !TryComp<WGCathedralOrbitComponent>(map, out var sky))
+            if (body is not { } uid || TerminatingOrDeleted(uid) || Transform(uid).MapUid is not { } map || !TryComp<WGCathedralOrbitComponent>(map, out var sky))
                 continue;
 
             if (world.Phase == WGCathedralPhase.Up)
@@ -164,7 +164,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
     /// <summary>Puts it in the sky that a body of it hangs in.</summary>
     private Entity<WGCathedralOrbitComponent>? Hang(EntityUid? body)
     {
-        if (body is not { } uid || Transform(uid).MapUid is not { } map)
+        if (body is not { } uid || TerminatingOrDeleted(uid) || Transform(uid).MapUid is not { } map)
             return null;
 
         var sky = EnsureComp<WGCathedralOrbitComponent>(map);

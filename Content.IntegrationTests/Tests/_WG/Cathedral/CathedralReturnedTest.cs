@@ -178,6 +178,8 @@ public sealed class CathedralReturnedTest
         var layer = entMan.GetComponent<WGCathedralLayerComponent>(ground);
         await server.WaitPost(() =>
         {
+            // The song takes nobody with so few online.
+            server.CfgMan.SetCVar(WGChoirCVars.MinPlayers, 0);
             var died = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ground, layer.Centre + new Vector2(0.5f, -20.5f)));
             var mind = minds.CreateMind(pair.Player!.UserId, "Test Subject");
             minds.TransferTo(mind, died);

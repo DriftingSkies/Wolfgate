@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Folding;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
@@ -65,6 +66,7 @@ public sealed partial class WGOneRoomSystem
             if (!IsIn(room, xform.MapUid, _transform.GetWorldPosition(xform)))
                 continue;
 
+            EnsureComp<WGFoldExemptComponent>(chair);
             if (MetaData(chair).EntityPrototype?.ID == Nobody)
                 room.Comp.Head = chair;
             else
@@ -362,7 +364,9 @@ public sealed partial class WGOneRoomSystem
 
         foreach (var one in room.Comp.Guests.Concat(room.Comp.Beadles))
         {
-            QueueDel(one);
+            // One that was dragged out is somebody's to deal with.
+            if (!TerminatingOrDeleted(one) && Transform(one) is var xform && IsIn(room.Comp, xform.MapUid, _transform.GetWorldPosition(xform)))
+                QueueDel(one);
         }
 
         room.Comp.Guests.Clear();
@@ -381,8 +385,9 @@ public sealed partial class WGOneRoomSystem
 
     private void OnEaten(Entity<WGWarmBreadComponent> ent, ref AfterFullyEatenEvent args)
     {
-        _damage.TryChangeDamage(args.User, ent.Comp.Mends, true, false);
-        if (!_world.Belongs(args.User))
-            _drift.Add(args.User, ent.Comp.Drift, WGDriftFlavour.Unmooring);
+        var eater = ent.Comp.Eats is { } eats && !TerminatingOrDeleted(eats) ? eats : args.User;
+        _damage.TryChangeDamage(eater, ent.Comp.Mends, true, false);
+        if (!_world.Belongs(eater))
+            _drift.Add(eater, ent.Comp.Drift, WGDriftFlavour.Unmooring);
     }
 }

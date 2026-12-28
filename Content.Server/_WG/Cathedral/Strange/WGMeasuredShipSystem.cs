@@ -15,12 +15,14 @@ using Content.Server.Chat.Systems;
 using Content.Server.Hands.Systems;
 using Content.Server.Popups;
 using Content.Server.Shuttles.Components;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
+using Content.Shared._Mono.Ships.Components;
 using Robust.Server.Audio;
 using Robust.Shared.Audio;
 using Robust.Shared.Map;
@@ -125,6 +127,7 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGCathedralShipLogSystem _log = default!;
+    [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDissenterSystem _dissenters = default!;
     [Dependency] private WGPlayerShipSystem _ships = default!;
@@ -140,6 +143,7 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<WGMeasuredShipComponent, ComponentShutdown>(OnShipGone);
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         SubscribeLocalEvent<WGChalkNumberComponent, InteractHandEvent>(OnWiped);
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
@@ -163,10 +167,16 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
         QueueDel(ent);
     }
 
+    /// <summary>A ship that is taken apart under their hands leaves nobody standing there.</summary>
+    private void OnShipGone(Entity<WGMeasuredShipComponent> ent, ref ComponentShutdown args)
+    {
+        End((ent, ent.Comp), false);
+    }
+
     /// <summary>They are asked what they are doing.</summary>
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (args.Channel != null || !HasComp<ActorComponent>(args.Source) || !_world.OnWorld(Transform(args.Source).MapUid))
+        if (args.Channel != null || !HasComp<ActorComponent>(args.Source) || !_world.OnWorld(Transform(args.Source).MapUid) || _feasts.On?.Mute == true)
             return;
 
         var at = _transform.GetWorldPosition(args.Source);
@@ -225,7 +235,7 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
         var grids = EntityQueryEnumerator<ShuttleComponent, MapGridComponent, TransformComponent>();
         while (grids.MoveNext(out var uid, out _, out _, out var xform))
         {
-            if (xform.MapUid == ground && uid != ground && _ships.IsPlayerShip(uid) && !HasComp<WGMirrorShipComponent>(uid)
+            if (xform.MapUid == ground && uid != ground && _ships.IsPlayerShip(uid) && HasComp<VesselComponent>(uid) && !HasComp<WGMirrorShipComponent>(uid)
                 && (!TryComp<Robust.Shared.Physics.Components.PhysicsComponent>(uid, out var body) || body.LinearVelocity.Length() < Stands))
                 yield return uid;
         }
@@ -240,6 +250,8 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
             if (xform.GridUid is { } grid && !HasComp<GhostComponent>(uid) && _mobs.IsAlive(uid))
                 _crewed.Add(grid);
         }
+
+        _log.CountInVehicles(_crewed);
     }
 
     /// <inheritdoc/>
@@ -253,7 +265,7 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
         if (!rang && now < _next || !_world.TryGetGround(out var ground) || ground.Value.Comp.Plan is not { } plan)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         CountCrews();
         if (rang)
             Bell(ground.Value, plan);
@@ -264,6 +276,7 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
             if (Transform(uid).MapUid != ground.Value.Owner)
             {
                 End((uid, ship), false);
+                _log.TakenAway(uid);
                 RemCompDeferred<WGMeasuredShipComponent>(uid);
             }
             else if (ship.Left.Count > 0)

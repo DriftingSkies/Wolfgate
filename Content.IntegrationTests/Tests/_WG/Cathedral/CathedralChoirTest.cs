@@ -211,7 +211,9 @@ public sealed class CathedralChoirTest
             var next = world.Comp.Next;
             Assert.That(pews.Seat((ground, nave), WGPewKind.Old, "A"), Is.Not.Null);
             Assert.That(prays.Pray(pulpitUid, viewer), Is.EqualTo(TimeSpan.Zero), "Those who always sat there count.");
-            Assert.That(pews.Seat((ground, nave), WGPewKind.Taken, "B"), Is.Not.Null);
+            Assert.That(pews.Seat((ground, nave), WGPewKind.Taken, "Nobody"), Is.Not.Null);
+            Assert.That(prays.Brought(), Is.Zero, "Somebody who was never a player counts.");
+            Assert.That(pews.Seat((ground, nave), WGPewKind.Taken, "B", played: true), Is.Not.Null);
             Assert.That(prays.Brought(), Is.EqualTo(1));
             Assert.That(prays.Pray(pulpitUid, viewer).TotalMinutes, Is.EqualTo(5).Within(1.3));
             Assert.That(world.Comp.Next, Is.LessThan(next));
@@ -221,6 +223,8 @@ public sealed class CathedralChoirTest
             var since = typeof(WGCathedralAltarPrayerSystem).GetField("_prayed", BindingFlags.Instance | BindingFlags.NonPublic)!;
             var body = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(ground, centre + new Vector2(6.5f, 5.5f)));
             em.System<MobStateSystem>().ChangeMobState(body, MobState.Dead);
+            Assert.That(pews.TakeIn(body), Is.False, "Any body at all will do.");
+            em.EnsureComponent<WGCathedralVisitorComponent>(body);
             Assert.That(pews.TakeIn((ground, nave), null, body), Is.True);
             since.SetValue(prays, TimeSpan.Zero);
             Assert.That(prays.Brought(), Is.EqualTo(2));

@@ -13,6 +13,7 @@ using Content.Server._WG.Numob;
 using Content.Server.Chat.Managers;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
+using Content.Server._WG.BankLedger;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Procession;
@@ -66,6 +67,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
     private static readonly TimeSpan Settles = TimeSpan.FromMinutes(5), ShotFor = TimeSpan.FromSeconds(60), Forgets = TimeSpan.FromSeconds(20);
 
     [Dependency] private BankSystem _bank = default!;
+    [Dependency] private WGBankLedgerSystem _bankLedger = default!;
     [Dependency] private HTNSystem _htn = default!;
     [Dependency] private IChatManager _chats = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -127,7 +129,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         Hear(now);
         Mind(now);
     }

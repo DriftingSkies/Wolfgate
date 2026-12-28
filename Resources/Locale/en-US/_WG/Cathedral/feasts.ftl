@@ -39,7 +39,7 @@ wg-cathedral-feast-thanks-3 = You're kind. Nobody will ask you anything tonight.
 wg-cathedral-feast-thanks-4 = Thank you. Mind the step at the end.
 
 # What is left by the lamps.
-wg-cathedral-feast-gift = Somebody left this here as a gift.
+wg-cathedral-feast-gift = Somebody left this here for somebody else.
 
 wg-cathedral-feast-puts-down = They put { THE($item) } down beside them, carefully.
 

@@ -5,6 +5,7 @@ using Content.Server._WG.Cathedral.World;
 using Content.Shared.Explosion.Components;
 using Content.Shared.GameTicking;
 using Content.Server.Popups;
+using Content.Server._WG.Cathedral.Relics;
 using Content.Shared._WG.Cathedral;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
@@ -62,7 +63,7 @@ public sealed partial class WGLostPropertySystem : EntitySystem
     private void OnLetGo(Entity<WGCathedralVisitorComponent> ent, ref DidUnequipHandEvent args)
     {
         var item = args.Unequipped;
-        if (!HasComp<ItemComponent>(item) || HasComp<WGKeystoneComponent>(item) || HasComp<WGSultanIconComponent>(item) || HasComp<ActiveTimerTriggerComponent>(item))
+        if (!HasComp<ItemComponent>(item) || HasComp<WGKeystoneComponent>(item) || HasComp<WGSultanIconComponent>(item) || HasComp<WGRelicComponent>(item) || HasComp<ActiveTimerTriggerComponent>(item))
             return;
 
         _dropped.RemoveAll(one => one.Item == item);

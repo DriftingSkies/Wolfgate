@@ -1,9 +1,11 @@
+using System.Numerics;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
@@ -13,8 +15,17 @@ public sealed partial class WGCathedralAshSystem : EntitySystem
     /// <summary>Tiles from which a shot shakes it, and one with a silencer.</summary>
     private const float Shot = 60f, QuietShot = 15f;
 
+    /// <summary>Tiles to a side of the squares in which only one shot is heard at a time, and how many of them are kept.</summary>
+    private const float Square = 8f;
+    private const int Remembered = 128;
+
+    private static readonly TimeSpan Between = TimeSpan.FromSeconds(0.5);
+
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+
+    private readonly Dictionary<Vector2i, TimeSpan> _shots = new();
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -25,8 +36,19 @@ public sealed partial class WGCathedralAshSystem : EntitySystem
 
     private void OnShot(ref MobGunHeardEvent args)
     {
-        if (!TerminatingOrDeleted(args.User) && HasComp<WGCathedralLayerComponent>(Transform(args.User).MapUid))
-            Jump(Transform(args.User).Coordinates, WGAshJump.Knock, args.Quiet ? QuietShot : Shot);
+        if (TerminatingOrDeleted(args.User) || !HasComp<WGCathedralLayerComponent>(Transform(args.User).MapUid))
+            return;
+
+        // A whole squad that fires at once is one noise.
+        var now = _timing.CurTime;
+        var square = (_transform.GetWorldPosition(args.User) / Square).Floored();
+        if (_shots.TryGetValue(square, out var last) && now < last + Between)
+            return;
+
+        if (_shots.Count >= Remembered)
+            _shots.Clear();
+        _shots[square] = now;
+        Jump(Transform(args.User).Coordinates, WGAshJump.Knock, args.Quiet ? QuietShot : Shot);
     }
 
     /// <summary>Has the ash jump where something is heard, for everyone within so many tiles of it.</summary>

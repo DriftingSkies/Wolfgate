@@ -104,6 +104,9 @@
   id: WGCathedralHarbourDoor
   components:
   - type: FTLSmashImmune
+  - type: NoDeconstruct
+  - type: RCDDeconstructable
+    deconstructable: false
   - type: WGHarbourDoor
   - type: WGCellDoor
     shut: true

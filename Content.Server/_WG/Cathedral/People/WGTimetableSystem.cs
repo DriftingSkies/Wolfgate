@@ -2,11 +2,13 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Content.Server.Body.Components;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
+using Content.Server.Carrying;
 using Content.Server.Chat.Systems;
 using Content.Server.Doors.Systems;
 using Content.Server.Humanoid;
@@ -14,24 +16,35 @@ using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
 using Content.Server.Physics.Controllers;
 using Content.Server.Station.Systems;
+using Content.Server._WG.Cathedral.News;
+using Content.Shared.Body.Components;
+using Content.Shared.Body.Prototypes;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Prisoners;
 using Content.Shared.Damage;
 using Content.Shared.Doors.Components;
+using Content.Shared.FixedPoint;
 using Content.Shared.Ghost;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Nutrition.Components;
 using Content.Shared.Preferences;
 using Content.Shared.SSDIndicator;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -46,6 +59,12 @@ public sealed partial class WGTimetableSystem : EntitySystem
     /// <summary>Tiles from everybody at which a body is put away.</summary>
     public const float Far = 32f;
 
+    /// <summary>How long a body waits for somebody to come back to it before it is taken apart. Whoever has the line looks the same each time.</summary>
+    private static readonly TimeSpan KeptWaiting = TimeSpan.FromMinutes(3);
+
+    /// <summary>What the Shard's people have for a body. It has no lungs and no stomach.</summary>
+    private static readonly ProtoId<BodyPrototype> LightBody = "WGPilgrim";
+
     /// <summary>Most bodies brought between one look and the next, since each is a whole person.</summary>
     private const int MostAtOnce = 4;
 
@@ -56,12 +75,14 @@ public sealed partial class WGTimetableSystem : EntitySystem
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private HTNSystem _htn = default!;
     [Dependency] private HumanoidAppearanceSystem _humanoid = default!;
+    [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private NPCSystem _npc = default!;
     [Dependency] private RotateToFaceSystem _face = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -73,10 +94,15 @@ public sealed partial class WGTimetableSystem : EntitySystem
     /// <summary>Where the players on the ground are now, from its middle, and whether each is a ghost.</summary>
     private readonly List<(EntityUid Uid, Vector2 At, bool Ghost)> _near = new();
 
+    private EntityQuery<DoorComponent> _doorQuery;
+    private EntityQuery<MapGridComponent> _gridQuery;
+
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
+        _doorQuery = GetEntityQuery<DoorComponent>();
+        _gridQuery = GetEntityQuery<MapGridComponent>();
         UpdatesAfter.Add(typeof(NPCSteeringSystem));
         UpdatesBefore.Add(typeof(MoverController));
         SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
@@ -86,6 +112,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
         SubscribeLocalEvent<WGTimetableWalkerComponent, DamageChangedEvent>(OnDamaged);
         SubscribeLocalEvent<WGTimetableWalkerComponent, PullStartedMessage>(OnPulled);
         SubscribeLocalEvent<WGTimetableWalkerComponent, NPCStayAwakeEvent>(OnStayAwake);
+        SubscribeLocalEvent<WGTimetableWalkerComponent, PlayerAttachedEvent>((uid, walker, _) => Lose((uid, walker)));
     }
 
     private void OnBuilt(ref WGCathedralBuiltEvent args)
@@ -170,6 +197,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
         }
 
         var table = ground.Comp;
+        var cleared = false;
         table.Coming.Clear();
         foreach (var gone in table.KeptFor.Keys.Where(uid => TerminatingOrDeleted(uid)).ToArray())
         {
@@ -189,8 +217,14 @@ public sealed partial class WGTimetableSystem : EntitySystem
                 {
                     if (IsWanted(table, i, now))
                         table.Coming.Enqueue(i);
+                    else if (!cleared && IsSpare(body, now))
+                    {
+                        cleared = true;
+                        table.Bodies[i] = null;
+                        Del(body);
+                    }
                 }
-                else if (TryComp<WGTimetableWalkerComponent>(body, out var walker) && !walker.Lost
+                else if (TryComp<WGTimetableWalkerComponent>(body, out var walker) && !walker.Lost && IsLoose(ground, body)
                          && Nearest(_transform.GetWorldPosition(body) - layer.Centre) > Far)
                     PutAway(ground, body);
 
@@ -242,6 +276,18 @@ public sealed partial class WGTimetableSystem : EntitySystem
         return table.Coming.Count < MostAtOnce && !IsSent(table, line) && IsComing(Where(table, line, now).At);
     }
 
+    /// <summary>Whether whoever walks a line is alive and nowhere: they have no body yet, or it has been put away. False for one that was carried off.</summary>
+    public bool IsAway(Entity<WGTimetableComponent> ground, int line)
+    {
+        return !ground.Comp.Gone[line] && (ground.Comp.Bodies[line] is not { } body || !TerminatingOrDeleted(body) && Transform(body).MapUid == ground.Comp.Away);
+    }
+
+    /// <summary>Whether somebody stands on the ground itself, in nobody's arms and aboard no ship.</summary>
+    private bool IsLoose(EntityUid ground, EntityUid body)
+    {
+        return Transform(body).GridUid == ground && !HasComp<BeingCarriedComponent>(body);
+    }
+
     private bool IsComing(Vector2 at)
     {
         return Nearest(at) <= Near && Nearest(at, ghosts: false) >= Unseen;
@@ -250,8 +296,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
     private void TryBring(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, int line, TimeSpan now)
     {
         // It may have been brought by something else, sent off or killed since the look.
-        var known = ground.Comp.Bodies[line];
-        if (ground.Comp.Gone[line] || IsSent(ground.Comp, line) || known is { } body && !TerminatingOrDeleted(body) && Transform(body).MapUid != ground.Comp.Away)
+        if (!IsAway(ground, line) || IsSent(ground.Comp, line))
             return;
 
         var place = Where(ground, line, now);
@@ -323,10 +368,22 @@ public sealed partial class WGTimetableSystem : EntitySystem
     public EntityUid MakePilgrim(Entity<WGTimetableComponent> ground, int seed, EntityCoordinates at, EntProtoId? proto = null, int? number = null)
     {
         var body = SpawnAttachedTo(proto ?? ground.Comp.Body, at);
-        // Nobody plays them, so they never look like somebody who has lost their connection.
-        RemComp<SSDIndicatorComponent>(body);
+        Lighten(body);
         Dress(body, seed, ground.Comp, number);
         return body;
+    }
+
+    /// <summary>Takes off what only a player has a use for, and what a body without lungs or a stomach can't have.</summary>
+    public void Lighten(EntityUid body)
+    {
+        // Nobody plays them, so they never look like somebody who has lost their connection.
+        RemComp<SSDIndicatorComponent>(body);
+        if (CompOrNull<BodyComponent>(body)?.Prototype != LightBody)
+            return;
+
+        RemComp<RespiratorComponent>(body);
+        RemComp<HungerComponent>(body);
+        RemComp<ThirstComponent>(body);
     }
 
     /// <summary>Has so many squads of beadles walk their rounds. The dead stay dead, and none is ever sent home.</summary>
@@ -394,7 +451,21 @@ public sealed partial class WGTimetableSystem : EntitySystem
         }
 
         Halt(body);
+        if (TryComp<WGTimetableWalkerComponent>(body, out var walker))
+            walker.PutAway = _timing.CurTime;
         _transform.SetCoordinates(body, new EntityCoordinates(away, Vector2.Zero));
+    }
+
+    /// <summary>Whether a body that was put away is just as a new one would be, and has waited long enough.</summary>
+    private bool IsSpare(EntityUid body, TimeSpan now)
+    {
+        return TryComp<WGTimetableWalkerComponent>(body, out var walker) && walker.Squad < 0 && !walker.Lost && now - walker.PutAway > KeptWaiting
+               && CompOrNull<BodyComponent>(body)?.Prototype == LightBody
+               && CompOrNull<DamageableComponent>(body)?.TotalDamage == FixedPoint2.Zero
+               && CompOrNull<WGWatcherComponent>(body) is not { Known.Count: > 0 }
+               && CompOrNull<MindContainerComponent>(body)?.HasMind != true
+               && !_hands.EnumerateHeld(body).Any()
+               && _inventory.TryGetSlotEntity(body, "outerClothing", out _) && _inventory.TryGetSlotEntity(body, "head", out _);
     }
 
     /// <summary>Doors open for the Shard's own as they come up to them, the Toll's too.</summary>
@@ -407,15 +478,46 @@ public sealed partial class WGTimetableSystem : EntitySystem
         }
     }
 
-    /// <summary>Opens whatever door one of them is about to go through.</summary>
-    public void OpenDoors(EntityUid walker)
+    /// <summary>
+    /// Opens whatever door of the Shard's one of them is about to go through, but none of the Cells'. Aboard a ship it
+    /// has to open for whoever leads them.
+    /// </summary>
+    public void OpenDoors(EntityUid walker, EntityUid? leader = null)
     {
+        // On the ground every door is anchored to it, and looking at three tiles is far cheaper than asking physics.
+        if (leader == null && Transform(walker) is { } xform && _gridQuery.TryComp(xform.GridUid, out var grid))
+        {
+            var way = xform.LocalRotation.ToWorldVec();
+            var last = new Vector2i(int.MinValue, 0);
+            for (var i = 0; i < 3; i++)
+            {
+                var tile = _maps.LocalToTile(xform.GridUid.Value, grid, xform.Coordinates.Offset(way * (0.6f + i * 0.7f)));
+                if (tile == last)
+                    continue;
+
+                last = tile;
+                foreach (var stood in _maps.GetAnchoredEntities(xform.GridUid.Value, grid, tile))
+                {
+                    if (_doorQuery.TryComp(stood, out var one) && one.State == DoorState.Closed && CompOrNull<WGCellDoorComponent>(stood) is not { Cell: >= 0 }
+                        && _world.IsAshore(Transform(stood)))
+                        _doors.TryOpen(stood, one, quiet: true);
+                }
+            }
+
+            return;
+        }
+
         var at = _transform.GetMapCoordinates(walker);
         var ahead = at.Offset(_transform.GetWorldRotation(walker).ToWorldVec() * 1.3f);
         foreach (var door in _lookup.GetEntitiesInRange<DoorComponent>(ahead, 0.8f))
         {
-            if (door.Comp.State == DoorState.Closed)
+            if (door.Comp.State != DoorState.Closed || CompOrNull<WGCellDoorComponent>(door) is { Cell: >= 0 })
+                continue;
+
+            if (_world.IsAshore(Transform(door)))
                 _doors.TryOpen(door, door.Comp, quiet: true);
+            else if (leader != null)
+                _doors.TryOpen(door, door.Comp, leader, quiet: true);
         }
     }
 

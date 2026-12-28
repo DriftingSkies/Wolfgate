@@ -87,7 +87,7 @@ public sealed partial class WGRestSystem : EntitySystem
     /// <summary>Whether a map has been given its own Rests.</summary>
     public bool Settled(EntityUid map)
     {
-        return _settled.Contains(map);
+        return _settled.Contains(map) || _config.GetCVar(WGRestCVars.Count) <= 0;
     }
 
     /// <summary>

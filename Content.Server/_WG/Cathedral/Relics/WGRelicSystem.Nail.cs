@@ -23,6 +23,9 @@ public sealed partial class WGRelicSystem
     /// <summary>Tiles round it that it minds.</summary>
     private const float Minds = 5f;
 
+    /// <summary>How much it puts right before it has to be drawn and driven again.</summary>
+    private const int MostMends = 40;
+
     private static readonly TimeSpan MendEvery = TimeSpan.FromSeconds(30), Driving = TimeSpan.FromSeconds(4);
 
     [Dependency] private ITileDefinitionManager _tiles = default!;
@@ -72,6 +75,7 @@ public sealed partial class WGRelicSystem
         _appearance.SetData(ent, WGRelicVisuals.Driven, true);
         var nail = EnsureComp<WGDrivenNailComponent>(ent);
         nail.Next = _timing.CurTime + MendEvery;
+        nail.Left = MostMends;
         nail.Hull.Clear();
         foreach (var round in _maps.GetLocalTilesIntersecting(grid, grid, new Circle(tile + new Vector2(0.5f, 0.5f), Minds)))
         {
@@ -116,12 +120,15 @@ public sealed partial class WGRelicSystem
         var nails = EntityQueryEnumerator<WGDrivenNailComponent, WGRelicComponent, TransformComponent>();
         while (nails.MoveNext(out var uid, out var nail, out var relic, out var xform))
         {
-            if (now < nail.Next)
+            if (now < nail.Next || nail.Left <= 0)
                 continue;
 
             nail.Next = now + MendEvery;
             if (xform.GridUid is { } hull && TryComp<MapGridComponent>(hull, out var grid) && Mend((uid, nail), (hull, grid), _maps.TileIndicesFor(hull, grid, xform.Coordinates)) is { } mended)
+            {
+                nail.Left--;
                 _audio.PlayPvs(relic.Sound, _maps.GridTileToLocal(hull, grid, mended));
+            }
         }
     }
 

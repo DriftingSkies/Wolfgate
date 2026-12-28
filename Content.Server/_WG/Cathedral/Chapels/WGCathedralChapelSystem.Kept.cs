@@ -3,6 +3,7 @@ using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Mobs.Components;
+using Robust.Shared.Map;
 
 namespace Content.Server._WG.Cathedral.Chapels;
 
@@ -15,6 +16,9 @@ public sealed partial class WGCathedralChapelSystem
 {
     /// <summary>Tiles from the middle of a bier at which somebody lies on it.</summary>
     private const float OnBier = 0.8f;
+
+    /// <summary>Tiles from the middle of the chapel to its furthest bier.</summary>
+    private const float BiersWithin = 14f;
 
     private const string LanternPost = "ASF Lantern Post";
 
@@ -43,17 +47,16 @@ public sealed partial class WGCathedralChapelSystem
             {
                 foreach (var piece in part.Pieces)
                 {
-                    if (TerminatingOrDeleted(piece.Uid))
-                        continue;
-
-                    _onBier.Clear();
-                    _lookup.GetEntitiesInRange(piece.At, OnBier, _onBier);
-                    foreach (var body in _onBier)
-                    {
-                        if (_mobs.IsDead(body, body))
-                            _keptDead.Add(body);
-                    }
+                    if (!TerminatingOrDeleted(piece.Uid))
+                        Lying(piece.At);
                 }
+            }
+
+            var biers = EntityQueryEnumerator<WGCathedralBierComponent, TransformComponent>();
+            while (biers.MoveNext(out _, out _, out var xform))
+            {
+                if (_transform.InRange(xform.Coordinates, chapel.Centre, BiersWithin))
+                    Lying(xform.Coordinates);
             }
         }
 
@@ -67,6 +70,18 @@ public sealed partial class WGCathedralChapelSystem
         foreach (var body in _keptDead)
         {
             AddComp<WGKeptDeadComponent>(body);
+        }
+    }
+
+    /// <summary>Notes the dead who lie on a bier.</summary>
+    private void Lying(EntityCoordinates bier)
+    {
+        _onBier.Clear();
+        _lookup.GetEntitiesInRange(bier, OnBier, _onBier);
+        foreach (var body in _onBier)
+        {
+            if (_mobs.IsDead(body, body))
+                _keptDead.Add(body);
         }
     }
 

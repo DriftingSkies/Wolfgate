@@ -294,7 +294,8 @@ Five dead hulls in a line that go on when nobody looks.
   it, and there are two furrows in it all the way round. Whoever finds those can follow them either way.
 - **Every 20 s they go one place on,** if nobody on the ground has any of them, or where it would come to, within 16
   tiles, and no other ship stands in the way. It takes them about 90 minutes to come round.
-- They set out by the Slipway and pass it again each time round. They don't go in.
+- They set out by the Slipway and pass it again each time round. They don't go in, and keep off the landing fields where
+  there is any way round that does.
 - **Somebody aboard is taken along,** and told so by a creak and one line: "The deck shifts a little, and is still
   again." There is a page at each helm.
 - They are the shipyard's own files, wrecked like the ship at the Mirror Dock: separate grids, five and no more, since

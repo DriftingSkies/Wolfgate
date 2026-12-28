@@ -72,7 +72,7 @@ public sealed partial class WGPenitentSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         var ways = EntityQueryEnumerator<WGPenitentComponent>();
         while (ways.MoveNext(out var uid, out var walked))
         {

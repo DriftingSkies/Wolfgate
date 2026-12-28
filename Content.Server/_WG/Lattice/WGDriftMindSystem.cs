@@ -1,3 +1,4 @@
+using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.RaceSkrell.Dream;
 using Content.Server._WG.Remade.Conversion;
 using Content.Shared._WG.Cathedral.Land;
@@ -90,7 +91,7 @@ public sealed partial class WGDriftMindSystem : EntitySystem
                && !HasComp<GhostComponent>(mob)
                && !HasComp<WGRemadeComponent>(mob)
                && !HasComp<WGChoirMemberComponent>(mob)
-               && !HasComp<WGPilgrimComponent>(mob)
+               && !(HasComp<WGPilgrimComponent>(mob) && HasComp<WGCathedralLayerComponent>(Transform(mob).MapUid))
                && !_mobState.IsDead(mob);
     }
 

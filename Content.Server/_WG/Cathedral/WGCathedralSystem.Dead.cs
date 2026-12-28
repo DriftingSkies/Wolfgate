@@ -21,6 +21,7 @@ using Content.Shared.Silicons.Borgs.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral;
 
@@ -61,16 +62,22 @@ public sealed partial class WGCathedralSystem
     private readonly List<string> _wall = new();
     private readonly List<Death> _deaths = new();
 
+    /// <summary>Whom the database has been asked about this round.</summary>
+    private readonly Dictionary<string, Task<bool>> _looked = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Readers whose page is being read, and what each has asked for since.</summary>
+    private readonly Dictionary<EntityUid, (EntityUid Panel, int Page, string Query)?> _reading = new();
+
     /// <summary>The last thing that is being written to the Wall.</summary>
     private Task _writing = Task.CompletedTask;
 
     /// <summary>Deaths still settling: the body, its player, and the death that goes on the Wall once it has.</summary>
     private readonly List<(EntityUid Body, NetUserId User, Death Death)> _pending = new();
-    private readonly Dictionary<string, List<string>> _lines = new();
+    private readonly Dictionary<string, List<string>> _lines = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>What was last said aboard a station, and by whom.</summary>
     private readonly List<(string Name, string Line)> _aboard = new();
-    private readonly HashSet<string> _dead = new();
+    private readonly HashSet<string> _dead = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<WGJoinedVoice> _joined = new();
     private readonly List<(EntityUid Booth, TimeSpan At, string Speaker)> _confessions = new();
     private readonly List<(EntityUid Body, TimeSpan At)> _relics = new();
@@ -99,12 +106,14 @@ public sealed partial class WGCathedralSystem
     }
 
     /// <summary>Whether a character has died before, in this round or any other: whether their name is on the Wall.</summary>
-    public async Task<bool> IsOnTheWall(string name)
+    public Task<bool> IsOnTheWall(string name)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            return false;
+        if (string.IsNullOrWhiteSpace(name) || HasLost(name))
+            return Task.FromResult(!string.IsNullOrWhiteSpace(name));
 
-        return await _db.HasCathedralNameAsync(name);
+        if (!_looked.TryGetValue(name, out var found) || found.IsFaulted)
+            _looked[name] = found = _db.HasCathedralNameAsync(name);
+        return found;
     }
 
     /// <summary>Some of those who were on the Wall when the world was built, the latest first.</summary>
@@ -116,9 +125,10 @@ public sealed partial class WGCathedralSystem
     /// <summary>Somebody who was lost has come home. Their name is off the Wall for good, or for as long as they live.</summary>
     public void CameHome(string name)
     {
-        _wall.Remove(name);
-        _deaths.RemoveAll(death => death.Name == name);
+        _wall.RemoveAll(one => string.Equals(one, name, StringComparison.OrdinalIgnoreCase));
+        _deaths.RemoveAll(death => string.Equals(death.Name, name, StringComparison.OrdinalIgnoreCase));
         _dead.Remove(name);
+        _looked.Remove(name);
         Write(() => _db.SetCathedralHomeAsync(name));
         RefreshOpenWalls();
     }
@@ -157,12 +167,20 @@ public sealed partial class WGCathedralSystem
     public void ForgetWords(string name)
     {
         _lines.Remove(name);
-        _aboard.RemoveAll(said => said.Name == name);
-        _joined.RemoveAll(voice => voice.Name == name);
+        _aboard.RemoveAll(said => string.Equals(said.Name, name, StringComparison.OrdinalIgnoreCase));
+        _joined.RemoveAll(voice => string.Equals(voice.Name, name, StringComparison.OrdinalIgnoreCase));
     }
 
     private void ResetDead()
     {
+        // It ends with some of them not settled yet, and they died in it all the same.
+        foreach (var (_, _, death) in _pending)
+        {
+            if (!_kept.TornOut(death.Name))
+                Record(death);
+        }
+
+        _looked.Clear();
         _wall.Clear();
         _joined.Clear();
         _deaths.Clear();
@@ -217,11 +235,16 @@ public sealed partial class WGCathedralSystem
         if (death.Coda)
             _relics.Add((body, _timing.CurTime + TimeSpan.FromSeconds(30)));
 
+        Record(death);
+        RefreshOpenWalls();
+    }
+
+    private void Record(Death death)
+    {
         var (name, cause, fate, round) = (death.Name, death.Cause, death.Fate, _ticker.RoundId);
         Write(() => _db.RecordCathedralDeathAsync(name, round, cause));
         if (fate != WGFate.Fell)
             Write(() => _db.SetCathedralFateAsync(name, round, fate, cause));
-        RefreshOpenWalls();
     }
 
     /// <summary>Writes to the Wall one thing after the other: a fate has to find the death it belongs to.</summary>
@@ -275,6 +298,7 @@ public sealed partial class WGCathedralSystem
 
         var cause = Loc.GetString("wg-cathedral-cause-choir");
         _deaths.Add(new Death(name, _timing.CurTime, string.Empty, false, WGFate.Choir));
+        _looked.Remove(name);
         var round = _ticker.RoundId;
         Write(() => _db.SetCathedralFateAsync(name, round, WGFate.Choir, cause));
         RefreshOpenWalls();
@@ -299,7 +323,7 @@ public sealed partial class WGCathedralSystem
             return;
 
         // What was whispered was meant for one person.
-        if (HasComp<ActorComponent>(args.Source) && args.Channel == null && !args.IsWhisper && !HasComp<WGPilgrimComponent>(args.Source))
+        if (HasComp<ActorComponent>(args.Source) && args.Channel == null && !args.IsWhisper && args.InCommon() && !HasComp<WGPilgrimComponent>(args.Source))
         {
             var name = Name(args.Source);
             if (!_lines.TryGetValue(name, out var lines))
@@ -407,7 +431,7 @@ public sealed partial class WGCathedralSystem
     {
         var coda = _deaths.Where(d => d.Coda && d.Fate != WGFate.Choir).ToList();
         args.PushMarkup(ent.Comp.Index < coda.Count
-            ? Loc.GetString("wg-cathedral-skull-name", ("name", coda[ent.Comp.Index].Name))
+            ? Loc.GetString("wg-cathedral-skull-name", ("name", FormattedMessage.EscapeText(coda[ent.Comp.Index].Name)))
             : Loc.GetString("wg-cathedral-skull-worn"));
     }
 
@@ -423,7 +447,7 @@ public sealed partial class WGCathedralSystem
         args.PushMarkup(Loc.GetString("wg-cathedral-lectern-heading"));
         foreach (var death in dead.TakeLast(6))
         {
-            args.PushMarkup(Loc.GetString("wg-cathedral-lectern-line", ("name", death.Name), ("cause", death.Cause),
+            args.PushMarkup(Loc.GetString("wg-cathedral-lectern-line", ("name", FormattedMessage.EscapeText(death.Name)), ("cause", death.Cause),
                 ("minutes", (int) (death.When - _ticker.RoundStartTimeSpan).TotalMinutes)));
         }
     }
@@ -436,12 +460,19 @@ public sealed partial class WGCathedralSystem
     private void OnNamesPage(Entity<WGCathedralNamePanelComponent> ent, ref WGWallOfNamesPageMessage args)
     {
         var query = args.Query.Trim();
-        SendPage(ent, args.Actor, Math.Clamp(args.Page, 0, MostPages), query.Length > LongestQuery ? query[..LongestQuery] : query);
+        query = query.Length > LongestQuery ? query[..LongestQuery] : query;
+        var page = Math.Clamp(args.Page, 0, MostPages);
+        // One at a time for each of them: what they asked for last is read once this one is.
+        if (_reading.ContainsKey(args.Actor))
+            _reading[args.Actor] = (ent, page, query);
+        else
+            SendPage(ent, args.Actor, page, query);
     }
 
     /// <summary>Sends whoever asked one page of the Wall, read from the database.</summary>
     private async void SendPage(EntityUid panel, EntityUid reader, int page, string query)
     {
+        _reading[reader] = null;
         try
         {
             var (names, total) = await _db.GetCathedralNamesAsync(page, PageSize, query);
@@ -452,15 +483,16 @@ public sealed partial class WGCathedralSystem
                 (names, total) = await _db.GetCathedralNamesAsync(page, PageSize, query);
             }
 
-            if (TerminatingOrDeleted(panel) || TerminatingOrDeleted(reader))
-                return;
-
-            _ui.ServerSendUiMessage(panel, WGWallOfNamesUiKey.Key, new WGWallOfNamesPage(names, total, page, pages), reader);
+            if (!TerminatingOrDeleted(panel) && !TerminatingOrDeleted(reader))
+                _ui.ServerSendUiMessage(panel, WGWallOfNamesUiKey.Key, new WGWallOfNamesPage(names, total, page, pages), reader);
         }
         catch (Exception e)
         {
             Log.Error($"The Wall of Names could not be read: {e}");
         }
+
+        if (_reading.Remove(reader, out var next) && next is { } asked && !TerminatingOrDeleted(asked.Panel) && !TerminatingOrDeleted(reader))
+            SendPage(asked.Panel, reader, asked.Page, asked.Query);
     }
 
     /// <summary>This round's dead, newest first, one line each with how many times they died.</summary>

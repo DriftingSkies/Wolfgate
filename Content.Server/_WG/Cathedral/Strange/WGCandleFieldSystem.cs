@@ -28,6 +28,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
@@ -217,7 +218,7 @@ public sealed partial class WGCandleFieldSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         if (_places.Count == 0)
             return;
 
@@ -280,7 +281,7 @@ public sealed partial class WGCandleFieldSystem : EntitySystem
     private void OnExamined(Entity<WGLivingCandleComponent> ent, ref ExaminedEvent args)
     {
         if (Whose(ent) is { } place)
-            args.PushMarkup(Loc.GetString(place.Waits ? "wg-cathedral-candle-waits" : "wg-cathedral-candle-name", ("name", place.Name)));
+            args.PushMarkup(Loc.GetString(place.Waits ? "wg-cathedral-candle-waits" : "wg-cathedral-candle-name", ("name", FormattedMessage.EscapeText(place.Name))));
     }
 
     private void OnHand(Entity<WGLivingCandleComponent> ent, ref InteractHandEvent args)

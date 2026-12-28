@@ -9,6 +9,7 @@ using Content.Shared.Examine;
 using Content.Shared.Ghost;
 using Content.Shared.Popups;
 using Robust.Shared.Player;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Nave;
 
@@ -156,6 +157,6 @@ public sealed partial class WGCathedralPewSystem
     private void OnKeptExamined(Entity<WGKeptSeatComponent> ent, ref ExaminedEvent args)
     {
         var name = CompOrNull<WGCathedralVisitorComponent>(ent.Comp.For)?.Kept;
-        args.PushMarkup(string.IsNullOrEmpty(name) ? Loc.GetString("wg-cathedral-pew-plate-blank") : Loc.GetString("wg-cathedral-kept-plate", ("name", name)));
+        args.PushMarkup(string.IsNullOrEmpty(name) ? Loc.GetString("wg-cathedral-pew-plate-blank") : Loc.GetString("wg-cathedral-kept-plate", ("name", FormattedMessage.EscapeText(name))));
     }
 }

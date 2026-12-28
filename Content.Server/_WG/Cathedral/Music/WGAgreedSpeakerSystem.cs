@@ -39,7 +39,7 @@ public sealed partial class WGAgreedSpeakerSystem : EntitySystem
         if (!rang && now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         _all.Clear();
         var boxes = EntityQueryEnumerator<WGBoomboxComponent>();
         while (boxes.MoveNext(out var uid, out var box))

@@ -89,6 +89,10 @@
   - type: WGCathedralPost
     kind: CellDoor
   - type: WGCellDoor
+  # It can be broken down, but not taken apart by whoever has a wrench.
+  - type: NoDeconstruct
+  - type: RCDDeconstructable
+    deconstructable: false
 
 - type: entity
   parent: BaseCurtains
@@ -123,6 +127,17 @@
   - type: WGOneWayDoor
     inside: 0,1
     toll: true
+  - type: NoDeconstruct
+  - type: RCDDeconstructable
+    deconstructable: false
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 99999
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
   # Who it opens for is the server's to say.
   - type: WGCellDoor
     shut: true
@@ -138,6 +153,17 @@
     - state: closed
       map: ["enum.DoorVisualLayers.Base"]
   - type: WGOneWayDoor
+  - type: NoDeconstruct
+  - type: RCDDeconstructable
+    deconstructable: false
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 99999
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
   - type: WGCellDoor
     shut: true
 

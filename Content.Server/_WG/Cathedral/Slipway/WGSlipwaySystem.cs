@@ -134,12 +134,12 @@ public sealed partial class WGSlipwaySystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + LookEvery;
+        _next = WGCathedralTurns.Next(now, LookEvery);
         if (!TryGet(out var ground, out var slip) || !_chapels.TryGet(Kind, out _, out var chapel))
             return;
 
         // Whoever is flown away by somebody is theirs.
-        slip.Moored.RemoveAll(ship => TerminatingOrDeleted(ship.Grid) || !IsMoored(ship.Grid));
+        slip.Moored.RemoveAll(ship => TerminatingOrDeleted(ship.Grid) || !IsMoored(ground, ship.Grid));
         slip.Raiders.RemoveAll(raider => TerminatingOrDeleted(raider));
         Tie(ground, slip, now);
 

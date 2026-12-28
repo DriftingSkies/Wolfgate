@@ -71,6 +71,8 @@ public sealed partial class BiomeSystem
     /// <summary>Grows the rock that was left out round an opened tile, where its chunk is loaded.</summary>
     public void WgGrowRock(Entity<BiomeComponent, MapGridComponent> biome, Vector2i opened)
     {
+        var box = new Box2(opened - new Vector2i(WgRockDepth, WgRockDepth), opened + new Vector2i(WgRockDepth + 1, WgRockDepth + 1));
+        WgOccupiedTiles(biome, biome.Comp2, box);
         for (var x = -WgRockDepth; x <= WgRockDepth; x++)
         for (var y = -WgRockDepth; y <= WgRockDepth; y++)
         {
@@ -78,11 +80,12 @@ public sealed partial class BiomeSystem
             var chunk = SharedMapSystem.GetChunkIndices(index, ChunkSize) * ChunkSize;
             if (!biome.Comp1.LoadedEntities.TryGetValue(chunk, out var loaded)
                 || WgIsPinned(biome, index)
+                || _wgOccupied.Contains(index)
                 || HasAnchoredEntity(biome, biome.Comp2, index)
                 || !TryGetEntity(index, biome.Comp1, (biome, biome.Comp2), out var rock))
                 continue;
 
-            var ent = Spawn(rock, _mapSystem.GridTileToLocal(biome, biome.Comp2, index));
+            var ent = SpawnAttachedTo(rock, _mapSystem.GridTileToLocal(biome, biome.Comp2, index));
             if (_xformQuery.TryGetComponent(ent, out var xform) && !xform.Anchored)
                 _transform.AnchorEntity((ent, xform), (biome.Owner, biome.Comp2), index);
 

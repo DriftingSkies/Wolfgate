@@ -27,6 +27,12 @@ public sealed class WGPewSitter
     public required WGPewKind Kind;
     public required string Name;
     public NetUserId? User;
+
+    /// <summary>A player was in them. Nobody is brought in for the sake of anybody else.</summary>
+    public bool Played;
+
+    /// <summary>The body of a convert, who is out there somewhere.</summary>
+    public EntityUid? Mob;
     public TimeSpan Since;
 
     /// <summary>They have stood up, and this is who fights.</summary>

@@ -73,7 +73,7 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Every;
+        _next = WGCathedralTurns.Next(now, Every);
         _here.Clear();
         _seen.Clear();
         if (_world.TryGetGround(out var ground))

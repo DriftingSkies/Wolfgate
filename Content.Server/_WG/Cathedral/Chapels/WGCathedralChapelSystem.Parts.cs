@@ -193,21 +193,15 @@ public sealed partial class WGCathedralChapelSystem
         _nextAsk = now + TimeSpan.FromSeconds(Asks);
         foreach (var chapel in chapels.Chapels)
         {
-            if (_gave.Contains(chapel))
-                continue;
-
             foreach (var part in chapel.Parts)
             {
-                if (part.State != WGPartState.Through || !part.Pieces.Exists(piece => piece.Uid is { } uid && _eyes.On(uid)))
+                if (part.State != WGPartState.Through || !part.Pieces.Exists(piece => piece.Uid is { } uid && !TerminatingOrDeleted(uid) && _eyes.On(uid)))
                     continue;
 
+                // One gives on each stroke. The others stay cut for as long as somebody looks.
                 part.Seen += Asks;
-                if (part.Seen < Looked)
-                    continue;
-
-                _gave.Add(chapel);
-                Give(ground, chapel, part);
-                break;
+                if (part.Seen >= Looked && _gave.Add(chapel))
+                    Give(ground, chapel, part);
             }
         }
     }
@@ -387,7 +381,7 @@ public sealed partial class WGCathedralChapelSystem
             part.Healed = false;
             foreach (var piece in part.Pieces)
             {
-                if (piece.Uid != null)
+                if (piece.Uid is { } there && !TerminatingOrDeleted(there))
                     continue;
 
                 var uid = SpawnAttachedTo(piece.Proto, piece.At, rotation: piece.Turn);

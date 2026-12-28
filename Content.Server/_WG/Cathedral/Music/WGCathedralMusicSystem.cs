@@ -205,7 +205,7 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
         if (now < _next)
             return;
 
-        _next = now + Look;
+        _next = WGCathedralTurns.Next(now, Look);
         var players = EntityQueryEnumerator<WGMusicianComponent>();
         while (players.MoveNext(out var uid, out var musician))
         {

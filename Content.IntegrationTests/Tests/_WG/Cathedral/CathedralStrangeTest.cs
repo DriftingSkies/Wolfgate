@@ -17,6 +17,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Paper;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -222,6 +223,7 @@ public sealed class CathedralStrangeTest
             var aboard = PlanetFixture.Children(em, ship).ToList();
             Assert.That(aboard, Has.None.Matches<EntityUid>(em.HasComponent<ShuttleConsoleComponent>));
             Assert.That(aboard, Has.None.Matches<EntityUid>(em.HasComponent<ThrusterComponent>));
+            Assert.That(aboard, Has.None.Matches<EntityUid>(em.HasComponent<GunComponent>), "Her guns are there for the taking.");
             Assert.That(aboard.Count(em.HasComponent<OccluderComponent>), Is.GreaterThan(8), "There is no ship left.");
             var paper = aboard.Single(em.HasComponent<PaperComponent>);
             Assert.That(em.GetComponent<PaperComponent>(paper).Content, Does.Contain("R. Tamm").And.Contain("ISV Late Supper"));

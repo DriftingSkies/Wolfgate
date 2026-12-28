@@ -61,6 +61,7 @@ wg-cathedral-pulpit-sermon-text = For 60 seconds the whole sector hears what you
 wg-cathedral-pulpit-preach = Begin the Sermon
 wg-cathedral-pulpit-speak = The whole sector can hear you now.
 wg-cathedral-pulpit-left = The sector can hear you for another { $seconds } s.
+wg-cathedral-pulpit-soon = Wait { $seconds } s before the next line.
 wg-cathedral-pulpit-over = The sermon is over.
 wg-cathedral-pulpit-preached = No more sermons until the Shard next rises.
 wg-cathedral-sermon-sender = The Choir
@@ -69,6 +70,7 @@ wg-cathedral-sermon-begins = Somebody has gone up into the pulpit on the Monolit
 # Prayer.
 wg-cathedral-pray = Pray
 wg-cathedral-pray-up = The Shard has already risen.
+wg-cathedral-pray-enough = Prayer won't bring it up any sooner this time.
 wg-cathedral-pray-nobody = Nobody has been brought to the pews since the last prayer.
 wg-cathedral-prayed = { $minutes ->
         [0] It won't come any sooner than it is.

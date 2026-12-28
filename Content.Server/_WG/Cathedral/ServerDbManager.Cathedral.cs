@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Shared._WG.Cathedral;
@@ -28,6 +29,9 @@ public partial interface IServerDbManager
 
     /// <summary>What was written for the last round before one, if it was written since a date; empty otherwise.</summary>
     Task<List<(string Kind, string Value)>> GetCathedralMarksAsync(int before, DateTime since, CancellationToken cancel = default);
+
+    /// <summary>Drops what is remembered of one kind, in any round, that begins with a text, whatever its capitals.</summary>
+    Task RemoveCathedralMarksAsync(string kind, string start, CancellationToken cancel = default);
 
     /// <summary>Drops everything the Shard remembers.</summary>
     Task ClearCathedralMarksAsync(CancellationToken cancel = default);
@@ -77,6 +81,12 @@ public sealed partial class ServerDbManager
         return RunDbCommand(() => _db.GetCathedralMarksAsync(before, since, cancel));
     }
 
+    public Task RemoveCathedralMarksAsync(string kind, string start, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.RemoveCathedralMarksAsync(kind, start, cancel));
+    }
+
     public Task ClearCathedralMarksAsync(CancellationToken cancel = default)
     {
         DbWriteOpsMetric.Inc();
@@ -86,11 +96,29 @@ public sealed partial class ServerDbManager
 
 public abstract partial class ServerDbBase
 {
+    /// <summary>A text cut to what its column holds, without what Postgres refuses: a zero, or half of a character.</summary>
+    private static string CathedralText(string text, int most)
+    {
+        var builder = new StringBuilder();
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (rune.Value == 0)
+                continue;
+
+            if (builder.Length + rune.Utf16SequenceLength > most)
+                break;
+
+            builder.Append(rune.ToString());
+        }
+
+        return builder.ToString();
+    }
+
     public async Task RecordCathedralDeathAsync(string name, int round, string cause, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
-        name = name.Length > 64 ? name[..64] : name;
-        cause = cause.Length > 64 ? cause[..64] : cause;
+        name = CathedralText(name, 64);
+        cause = CathedralText(cause, 64);
 
         var entry = await db.DbContext.WolfgateCathedralName
             .SingleOrDefaultAsync(n => n.RoundId == round && n.CharacterName == name, cancel);
@@ -110,8 +138,8 @@ public abstract partial class ServerDbBase
     public async Task SetCathedralHomeAsync(string name, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
-        name = name.Length > 64 ? name[..64] : name;
-        foreach (var entry in await db.DbContext.WolfgateCathedralName.Where(n => n.CharacterName == name && n.CameHome == null).ToListAsync(cancel))
+        var lower = CathedralText(name, 64).ToLower();
+        foreach (var entry in await db.DbContext.WolfgateCathedralName.Where(n => n.CharacterName.ToLower() == lower && n.CameHome == null).ToListAsync(cancel))
         {
             entry.CameHome = DateTime.UtcNow;
         }
@@ -122,8 +150,8 @@ public abstract partial class ServerDbBase
     public async Task SetCathedralFateAsync(string name, int round, WGFate fate, string cause, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
-        name = name.Length > 64 ? name[..64] : name;
-        cause = cause.Length > 64 ? cause[..64] : cause;
+        name = CathedralText(name, 64);
+        cause = CathedralText(cause, 64);
 
         var entry = await db.DbContext.WolfgateCathedralName
             .SingleOrDefaultAsync(n => n.RoundId == round && n.CharacterName == name, cancel);
@@ -142,6 +170,7 @@ public abstract partial class ServerDbBase
     {
         await using var db = await GetDb(cancel);
         var names = db.DbContext.WolfgateCathedralName.Where(n => n.CameHome == null);
+        query = CathedralText(query, 64);
         if (!string.IsNullOrWhiteSpace(query))
             names = names.Where(n => n.CharacterName.ToLower().Contains(query.ToLower()));
 
@@ -160,7 +189,7 @@ public abstract partial class ServerDbBase
     public async Task<bool> HasCathedralNameAsync(string name, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
-        var lower = (name.Length > 64 ? name[..64] : name).ToLower();
+        var lower = CathedralText(name, 64).ToLower();
         return await db.DbContext.WolfgateCathedralName.AnyAsync(n => n.CameHome == null && n.CharacterName.ToLower() == lower, cancel);
     }
 
@@ -175,7 +204,7 @@ public abstract partial class ServerDbBase
         var now = DateTime.UtcNow;
         foreach (var (kind, value) in marks)
         {
-            table.Add(new WolfgateCathedralMark { RoundId = round, Saved = now, Kind = kind, Value = value.Length > 128 ? value[..128] : value });
+            table.Add(new WolfgateCathedralMark { RoundId = round, Saved = now, Kind = kind, Value = CathedralText(value, 128) });
         }
 
         await db.DbContext.SaveChangesAsync(cancel);
@@ -188,6 +217,15 @@ public abstract partial class ServerDbBase
         var last = await table.Where(mark => mark.RoundId < before).MaxAsync(mark => (int?) mark.RoundId, cancel);
         var marks = await table.Where(mark => mark.RoundId == last && mark.Saved >= since).OrderBy(mark => mark.Id).ToListAsync(cancel);
         return marks.Select(mark => (mark.Kind, mark.Value)).ToList();
+    }
+
+    public async Task RemoveCathedralMarksAsync(string kind, string start, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        var lower = CathedralText(start, 128).ToLower();
+        var table = db.DbContext.WolfgateCathedralMark;
+        table.RemoveRange(await table.Where(mark => mark.Kind == kind && mark.Value.ToLower().StartsWith(lower)).ToListAsync(cancel));
+        await db.DbContext.SaveChangesAsync(cancel);
     }
 
     public async Task ClearCathedralMarksAsync(CancellationToken cancel = default)

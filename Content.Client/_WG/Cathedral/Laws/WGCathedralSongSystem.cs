@@ -2,6 +2,7 @@ using Content.Client._WG.Cathedral.Feasts;
 using Content.Client._WG.Cathedral.Procession;
 using Content.Client._WG.CodaSong;
 using Content.Client.Audio;
+using Content.Client._WG.Audio;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Music;
@@ -16,6 +17,7 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Cathedral.Laws;
 
@@ -28,8 +30,11 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
     /// <summary>Seconds a voice takes to come up or fall away as the listener goes from place to place.</summary>
     private const float Cross = 2.5f;
 
-    /// <summary>Seconds between two stems being read for the first time, so that no frame has to read more than one.</summary>
-    private const float ReadEvery = 0.4f;
+    /// <summary>Seconds before a setting begins at which its stems are read, off the main thread and one after the other.</summary>
+    private const float ReadAhead = 25f;
+
+    /// <summary>Seconds before the end of a setting from which nothing is brought in any more.</summary>
+    private const float TooLate = 1f;
 
     private static readonly string[] Settings = { "first", "second", "third" };
     private static readonly string[] Names = { "soprano", "alto", "tenor", "bass", "profondo", "organ", "road", "wrath" };
@@ -38,17 +43,22 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _player = default!;
-    [Dependency] private IResourceCache _cache = default!;
-    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private AudioSystem _audio = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGAudioPreloadSystem _preload = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralHymnSystem _hymn = default!;
     [Dependency] private WGCodaSongSystem _coda = default!;
 
     private readonly EntityUid?[] _stems = new EntityUid?[WGCathedralSong.Stems];
+
+    /// <summary>What played each stem last. Its memory can't be freed before that has gone.</summary>
+    private readonly EntityUid?[] _stopped = new EntityUid?[WGCathedralSong.Stems];
     private readonly float[] _gains = new float[WGCathedralSong.Stems];
     private readonly float[] _asked = new float[WGCathedralSong.Stems];
-    private readonly HashSet<string> _read = new();
+
+    /// <summary>The stems of each setting that are read, or being read. Three settings whole are some 250 MB, so they are given back.</summary>
+    private readonly WGAudioLoad?[,] _loads = new WGAudioLoad?[Settings.Length, WGCathedralSong.Stems];
     private int _setting = -1;
     private long _turn = -1;
     private float _volume = 1f;
@@ -56,7 +66,7 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
 
     /// <summary>Seconds since the alarm was rung.</summary>
     private float _rung;
-    private TimeSpan _nextRead;
+    private TimeSpan _last;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -70,6 +80,7 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
     {
         base.Shutdown();
         Stop();
+        GiveBack();
     }
 
     /// <inheritdoc/>
@@ -82,6 +93,7 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
             {
                 _coda.Yields = false;
                 Stop();
+                GiveBack();
             }
 
             return;
@@ -91,6 +103,17 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
         _coda.Yields = true;
         _coda.Commands = layer.Alarm;
         var now = _timing.CurTime;
+        // A replay has been wound on or back, and every sound was stopped with it.
+        if (now < _last || (now - _last).TotalSeconds > frameTime + 1f)
+            Stop();
+        _last = now;
+        if (_volume <= 0f)
+        {
+            Stop();
+            GiveBack();
+            return;
+        }
+
         var (setting, into) = WGCathedralSong.At(now);
         var turn = (long) Math.Floor(now.TotalSeconds / WGCathedralSong.Length);
         if (_turn != turn)
@@ -98,12 +121,12 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
             Stop();
             _turn = turn;
             _setting = setting;
+            GiveBack(setting);
         }
 
-        Start(layer, into, now);
-        // The next setting is read while everything stands still for the bell.
-        if (into > WGCathedralSong.Length - (WGCathedralBreath.Length - WGCathedralBreath.Stroke))
-            Read(layer, (setting + 1) % Settings.Length, now);
+        Start(layer, into);
+        if (into > WGCathedralSong.Length - ReadAhead)
+            Read(layer, (setting + 1) % Settings.Length);
 
         Mix(me, layer, (_transform.GetWorldPosition(xform) - layer.Centre).Length(), now, frameTime);
     }
@@ -114,41 +137,45 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
     private static bool Wanted(WGCathedralLayerComponent layer, int stem) => stem != (int) WGSongStem.Wrath || layer.Alarm;
 
     /// <summary>Brings in the stems that aren't sounding yet, each at the bar the others have come to.</summary>
-    private void Start(WGCathedralLayerComponent layer, double into, TimeSpan now)
+    private void Start(WGCathedralLayerComponent layer, double into)
     {
+        Read(layer, _setting);
+        if (into > WGCathedralSong.Length - TooLate)
+            return;
+
         for (var i = 0; i < _stems.Length; i++)
         {
-            if (_stems[i] != null || !Wanted(layer, i))
+            // One may have ended by itself, where the server's clock runs slow.
+            if (_stems[i] is { } sounding && !Deleted(sounding) || !Wanted(layer, i) || _loads[_setting, i]?.Audio is not { } stream)
                 continue;
-
-            var path = Path(_setting, i);
-            if (!_read.Contains(path))
-            {
-                if (now < _nextRead)
-                    return;
-
-                _nextRead = now + TimeSpan.FromSeconds(ReadEvery);
-                _cache.GetResource<AudioResource>(path);
-                _read.Add(path);
-                return;
-            }
 
             _gains[i] = 0f;
             var param = AudioParams.Default.WithVolume(Silent).WithPlayOffset((float) into);
-            _stems[i] = _audio.PlayGlobal(new SoundPathSpecifier(path), Filter.Local(), false, param)?.Entity;
+            // Without a file name, so that nothing reads it again by one.
+            _stems[i] = _audio.PlayGlobal(stream, null, param)?.Entity;
         }
     }
 
-    private void Read(WGCathedralLayerComponent layer, int setting, TimeSpan now)
+    private void Read(WGCathedralLayerComponent layer, int setting)
     {
-        for (var i = 0; i < Names.Length && now >= _nextRead; i++)
+        for (var i = 0; i < Names.Length; i++)
         {
-            var path = Path(setting, i);
-            if (!Wanted(layer, i) || !_read.Add(path))
-                continue;
+            if (Wanted(layer, i))
+                _loads[setting, i] ??= _preload.Load(new ResPath(Path(setting, i)));
+        }
+    }
 
-            _nextRead = now + TimeSpan.FromSeconds(ReadEvery);
-            _cache.GetResource<AudioResource>(path);
+    /// <summary>Gives back the memory of every setting but one. Whatever played them has been stopped.</summary>
+    private void GiveBack(int keep = -1)
+    {
+        for (var setting = 0; setting < Settings.Length; setting++)
+        {
+            for (var i = 0; i < Names.Length && setting != keep; i++)
+            {
+                if (_loads[setting, i] is { } load)
+                    _preload.Release(load, _stopped[i]);
+                _loads[setting, i] = null;
+            }
         }
     }
 
@@ -180,7 +207,7 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
         var held = _music.WgMusicHeldElsewhere ? 0f : _music.WgCombatMusicPlaying && !layer.Alarm ? 0.35f : 1f;
         for (var i = 0; i < _stems.Length; i++)
         {
-            if (_stems[i] is not { } stem)
+            if (_stems[i] is not { } stem || Deleted(stem))
                 continue;
 
             var cross = layer.Alarm ? WGCathedralSong.BreaksOff : Cross;
@@ -219,6 +246,8 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
     {
         for (var i = 0; i < _stems.Length; i++)
         {
+            if (_stems[i] is { } stem)
+                _stopped[i] = stem;
             _audio.Stop(_stems[i]);
             _stems[i] = null;
             _gains[i] = 0f;

@@ -315,8 +315,16 @@ The live server often sits at 175 players, so the world gets a fixed allowance a
   clock ([The timetable](People.md#the-timetable)), and only those near somebody have a body: about 6 to a place, 21
   when a file goes by, so 100 with a dozen visitors spread over the world. What they cost is the mover's work for a
   walking mob. Measure it at step 6 before anything is built on it. If it is dear, draw the bodies in to 18 tiles.
+- Their body is light: `WGPilgrim` has a human's limbs and only a brain and a heart, and nobody on the roads eats,
+  drinks or breathes. That is about 18 entities instead of 25. Whoever might leave with somebody, a dissenter or a freed
+  prisoner, has a whole one. A body that was put away and hasn't been wanted for 3 minutes is deleted.
 - Nothing here runs every tick. Sweeps are on their own clocks of half a second or more, and each walks `Visitors` or a
-  kept list, never every entity.
+  kept list, never every entity. `WGCathedralTurns.Next` gives each its own place in the second, so that they don't all
+  fall on one tick.
+- **What nobody is near is not there.** Rock with rock on every side is no entity until something opens it (`Caverns`).
+  Walls, rails and furniture are put away when neither a player nor a hull is near, and laid again before anybody could
+  see them (`Folding`). Weeds, thorns and reeds are drawn by each client, and the server has none (`Undergrowth`).
+  `wgcathedral fold` shows how much is put away, and turns that off for the round.
 - **On clients,** the breath's work is only for what is in view: about 40 stones, 20 shadows and 250 flakes. The two
   sights cost one overlay for the ground and a second layer on each thing that has one. Together 1 ms a frame at most.
   Measure it at step 4 and again at 6, on a road by a village.

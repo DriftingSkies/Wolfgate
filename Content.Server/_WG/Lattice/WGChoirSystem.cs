@@ -16,6 +16,7 @@ using Content.Shared.Traits.Assorted;
 using Robust.Shared.Random;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Actions;
+using Content.Shared.Body.Systems;
 using Content.Shared.Chat;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
@@ -23,6 +24,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Popups;
+using Content.Shared._WG.Cathedral.Rooms;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Network;
@@ -43,6 +45,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedRoleSystem _roles = default!;
     [Dependency] private WGDeepRisingSystem _rising = default!;
@@ -93,12 +96,11 @@ public sealed partial class WGChoirSystem : EntitySystem
     public void Consider(ICommonSession session, EntityUid mob, float drift)
     {
         if (drift < _config.GetCVar(WGChoirCVars.MinDrift)
-            || !_config.GetCVar(WGChoirCVars.Enabled)
+            || !Open
             || _mobState.IsDead(mob)
             || HasComp<WGChoirMemberComponent>(mob)
             || HasComp<WGChoirOfferComponent>(mob)
             || _offered.Contains(session.UserId)
-            || _player.PlayerCount < _config.GetCVar(WGChoirCVars.MinPlayers)
             || Full())
             return;
 
@@ -108,6 +110,10 @@ public sealed partial class WGChoirSystem : EntitySystem
     /// <summary>Gives a player the offer and its action, whatever the caps say.</summary>
     public void Offer(ICommonSession session, EntityUid mob)
     {
+        // The song has no name to call them by.
+        if (HasComp<WGNamelessComponent>(mob))
+            return;
+
         _offered.Add(session.UserId);
         var offer = EnsureComp<WGChoirOfferComponent>(mob);
         offer.Expires = _timing.CurTime + OfferTime;
@@ -159,7 +165,8 @@ public sealed partial class WGChoirSystem : EntitySystem
         var query = EntityQueryEnumerator<WGChoirMemberComponent>();
         while (query.MoveNext(out var uid, out _))
         {
-            if (_player.TryGetSessionByEntity(uid, out _) && !(_mobState.IsDead(uid) && StaysDead(uid)))
+            var dead = _mobState.IsDead(uid);
+            if (_player.TryGetSessionByEntity(uid, out _) ? !dead || !StaysDead(uid) : dead && MayRise(uid))
                 count++;
         }
 
@@ -177,6 +184,9 @@ public sealed partial class WGChoirSystem : EntitySystem
     {
         return Room() <= 0;
     }
+
+    /// <summary>Whether the song looks for people by itself: it is on, and there are enough players online.</summary>
+    public bool Open => _config.GetCVar(WGChoirCVars.Enabled) && _player.PlayerCount >= _config.GetCVar(WGChoirCVars.MinPlayers);
 
     /// <summary>How many more players this round allows the Choir.</summary>
     public int Room()

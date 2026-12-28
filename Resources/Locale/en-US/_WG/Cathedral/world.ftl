@@ -5,6 +5,7 @@ wg-cathedral-world-entry = [color=#d8b48c][bold]{ $planet } is singing.[/bold] I
 wg-cathedral-world-climate = Cold and breathable. Always dusk, with ash falling all day
 wg-cathedral-world-hazard-song = You can hear the song everywhere, loudest near the church
 wg-cathedral-world-hazard-leaves = It leaves again. A ship is the only sure way off before it does
+wg-cathedral-ftl-dead = No drive works this close to the Shard.
 wg-cathedral-crypts-name = the crypts
 wg-cathedral-crypts-map = Monolithian Shard, the crypts
 wg-cathedral-world-deck = the steeple

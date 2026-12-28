@@ -84,6 +84,23 @@ public sealed class FoldTest
             Assert.That(maps.GetAnchoredEntities(grid, ent.GetComponent<MapGridComponent>(grid), new Vector2i(10, 0)).MoveNext(out _), Is.False, "They are walled in.");
         });
 
+        // A hull has what she might come down on, however far from everybody she is. What she stands on is only wanted once she has gone.
+        var hull = EntityUid.Invalid;
+        await server.WaitPost(() =>
+        {
+            var made = maps.CreateGridEntity(ent.GetComponent<TransformComponent>(map).MapID);
+            hull = made;
+            maps.SetTile(hull, made.Comp, Vector2i.Zero, new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId));
+            transform.SetWorldPosition(hull, new Vector2(100f, 6f));
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 2f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(maps.GetAnchoredEntities(grid, ent.GetComponent<MapGridComponent>(grid), new Vector2i(100, 0)).MoveNext(out _), Is.True, "She could land in a wall.");
+            Assert.That(maps.GetAnchoredEntities(grid, ent.GetComponent<MapGridComponent>(grid), new Vector2i(70, 0)).MoveNext(out _), Is.False);
+            ent.DeleteEntity(hull);
+        });
+
         // Once they have moved that one is laid as well.
         await server.WaitPost(() => transform.SetCoordinates(viewer, new EntityCoordinates(grid, new Vector2(11.5f, 1.5f))));
         await PlanetFixture.RunWorldSeconds(pair, 1f);

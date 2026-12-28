@@ -8,6 +8,7 @@ using Content.Server._WG.Numob;
 using Content.Server.Chat.Systems;
 using Content.Server.NPC.HTN;
 using Content.Shared.Ghost;
+using Content.Shared.Mobs;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
 using Robust.Shared.Map;
@@ -35,6 +36,7 @@ public sealed partial class WGChandlerSystem : IMobJob
     private void InitializeWalk()
     {
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        SubscribeLocalEvent<WGChandlerComponent, MobStateChangedEvent>(OnFell);
         SubscribeLocalEvent<MobOfferEvent>(OnOffer);
     }
 
@@ -104,7 +106,7 @@ public sealed partial class WGChandlerSystem : IMobJob
         if (!_mobs.IsAlive(uid))
         {
             // Whoever is only down gets no further tonight either.
-            if (chandler.State == WGKeeping.Keeps)
+            if (chandler.State == WGKeeping.Keeps && !chandler.ByChoir)
                 steeple.Back = now + Without;
             RemCompDeferred<WGChandlerComponent>(uid);
             return false;
@@ -140,6 +142,13 @@ public sealed partial class WGChandlerSystem : IMobJob
 
         Climb(ground, steeple, (uid, chandler));
         return true;
+    }
+
+    /// <summary>One that the Choir puts down themselves is followed by the next at once.</summary>
+    private void OnFell(Entity<WGChandlerComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.OldMobState == MobState.Alive)
+            ent.Comp.ByChoir = args.Origin is { } by && _world.IsChoir(by);
     }
 
     /// <summary>Somebody has the pole and stands at the next candle, once nobody would see them come.</summary>

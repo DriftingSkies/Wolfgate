@@ -29,7 +29,7 @@ namespace Content.Server._WG.Cathedral;
 [AdminCommand(AdminFlags.Fun)]
 public sealed partial class WGCathedralCommand : LocalizedEntityCommands
 {
-    private static readonly string[] Actions = { "status", "build", "goto", "gate", "rise", "sink", "feast", "alarm", "memory", "box", "book", "walk", "fold" };
+    private static readonly string[] Actions = { "status", "build", "goto", "gate", "rise", "sink", "feast", "alarm", "memory", "box", "book", "walk", "wall", "fold" };
 
     /// <summary>Outside the great doors, from the middle of the church.</summary>
     private static readonly Vector2 Doors = new(0.5f, -51.5f);
@@ -48,6 +48,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
+    [Dependency] private WGCathedralSystem _cathedral = default!;
     [Dependency] private WGCathedralWorldSystem _worlds = default!;
     [Dependency] private WGConvoySystem _convoy = default!;
     [Dependency] private WGKeptWalkSystem _walks = default!;
@@ -55,6 +56,26 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
     [Dependency] private WGFoldSystem _fold = default!;
 
     public override string Command => "wgcathedral";
+
+    /// <summary>Takes a name off the Wall of Names.</summary>
+    private async void Unwrite(IConsoleShell shell, string name)
+    {
+        try
+        {
+            if (!await _cathedral.IsOnTheWall(name))
+            {
+                shell.WriteError(Loc.GetString("cmd-wgcathedral-wall-none", ("name", name)));
+                return;
+            }
+
+            _cathedral.CameHome(name);
+            shell.WriteLine(Loc.GetString("cmd-wgcathedral-wall-removed", ("name", name)));
+        }
+        catch (Exception e)
+        {
+            shell.WriteError(e.Message);
+        }
+    }
 
     public override CompletionResult GetCompletion(IConsoleShell shell, string[] args)
     {
@@ -66,6 +87,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
             2 when args[0] == "alarm" => CompletionResult.FromHintOptions(new[] { "off" }, Loc.GetString("cmd-wgcathedral-alarm-help")),
             2 when args[0] == "memory" => CompletionResult.FromHint(Loc.GetString("cmd-wgcathedral-memory-help")),
             2 when args[0] == "box" => CompletionResult.FromHintOptions(new[] { "clear" }, Loc.GetString("cmd-wgcathedral-box-help")),
+            2 when args[0] == "wall" => CompletionResult.FromHintOptions(new[] { "remove" }, Loc.GetString("cmd-wgcathedral-wall-help")),
             2 when args[0] == "fold" => CompletionResult.FromHintOptions(new[] { "on", "off" }, Loc.GetString("cmd-wgcathedral-fold-help")),
             2 when args[0] == "goto" => CompletionResult.FromHintOptions(
                 Enum.GetNames<WGCathedralChapelKind>().Concat(Enum.GetNames<WGCathedralSiteKind>()).Append(Crypts).Append(Steeple).Append(Road).Append(Convoy),
@@ -123,6 +145,15 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
             }
 
             shell.WriteLine(Loc.GetString("cmd-wgcathedral-book-help"));
+            return;
+        }
+
+        if (args[0] == "wall")
+        {
+            if (args.Length > 2 && args[1] == "remove")
+                Unwrite(shell, string.Join(' ', args[2..]));
+            else
+                shell.WriteError(Loc.GetString("cmd-wgcathedral-wall-help"));
             return;
         }
 

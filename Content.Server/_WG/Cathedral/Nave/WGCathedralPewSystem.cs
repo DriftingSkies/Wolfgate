@@ -10,6 +10,9 @@ using Content.Server.Chat.Systems;
 using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Server.Popups;
+using Content.Server._NF.CryoSleep;
+using Content.Server._WG.Cathedral.News;
+using Content.Shared._WG.Cathedral;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
@@ -25,6 +28,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Robust.Server.GameObjects;
@@ -36,6 +40,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Nave;
 
@@ -73,7 +78,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     [Dependency] private WGChoirSystem _choir = default!;
 
     /// <summary>Players who answered the song before there was a nave to seat them in.</summary>
-    private readonly List<(NetUserId User, string Name)> _waiting = new();
+    private readonly List<(NetUserId User, string Name, EntityUid Mob)> _waiting = new();
 
     /// <summary>Who last put somebody into which seat; the event that follows doesn't say.</summary>
     private (EntityUid Seat, EntityUid Sits, EntityUid? By) _put;
@@ -184,9 +189,10 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
 
         nave.Successor = _memory.Last?.Precentor;
 
-        foreach (var (user, name) in _waiting)
+        foreach (var (user, name, mob) in _waiting)
         {
-            Seat((args.Ground, nave), WGPewKind.Convert, name, user);
+            if (Seat((args.Ground, nave), WGPewKind.Convert, name, user) is { } seat)
+                seat.Comp.Sitter!.Mob = mob;
         }
 
         _waiting.Clear();
@@ -200,15 +206,23 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     {
         try
         {
-            var (names, _) = await _db.GetCathedralNamesAsync(0, First, string.Empty);
+            // Some of those on the Wall are there twice, or were of the Choir.
+            var (rows, _) = await _db.GetCathedralNamesAsync(0, First * 2, string.Empty);
             if (TerminatingOrDeleted(nave))
                 return;
 
+            var names = rows.Where(row => row.Fate != WGFate.Choir).Select(row => row.Name).Distinct().ToList();
+            var precentor = CompOrNull<WGPrecentorComponent>(nave.Comp.Precentor);
             var next = 0;
             foreach (var seat in nave.Comp.Seats)
             {
-                if (next < names.Count && CompOrNull<WGCathedralPewComponent>(seat)?.Sitter is { Kind: WGPewKind.Old } sitter)
-                    sitter.Name = names[next++].Name;
+                if (next >= names.Count || CompOrNull<WGCathedralPewComponent>(seat)?.Sitter is not { Kind: WGPewKind.Old } sitter)
+                    continue;
+
+                // The Precentor may already have been named after them.
+                if (precentor?.Name == sitter.Name)
+                    precentor.Name = names[next];
+                sitter.Name = names[next++];
             }
         }
         catch (Exception e)
@@ -223,7 +237,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     }
 
     /// <summary>Gives somebody a seat, any that is free. In a full church the one who has sat longest gives theirs up.</summary>
-    public Entity<WGCathedralPewComponent>? Seat(Entity<WGCathedralNaveComponent> nave, WGPewKind kind, string name, NetUserId? user = null)
+    public Entity<WGCathedralPewComponent>? Seat(Entity<WGCathedralNaveComponent> nave, WGPewKind kind, string name, NetUserId? user = null, bool played = false)
     {
         var free = nave.Comp.Seats.Where(seat => CompOrNull<WGCathedralPewComponent>(seat) is { Sitter: null }).ToList();
         EntityUid? at = free.Count > 0 ? _random.Pick(free) : null;
@@ -233,7 +247,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
             return null;
 
         Hide(pew);
-        pew.Sitter = new WGPewSitter { Kind = kind, Name = name, User = user, Since = _timing.CurTime };
+        pew.Sitter = new WGPewSitter { Kind = kind, Name = name, User = user, Played = played || user != null, Since = _timing.CurTime };
         Show((found, pew));
         Count(nave);
         return (found, pew);
@@ -245,14 +259,14 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
         var user = _minds.TryGetMind(body, out _, out var mind) ? mind.OriginalOwnerUserId ?? mind.UserId : null;
         if (seat is not { } found)
         {
-            if (Seat(nave, WGPewKind.Body, Name(body), user) is not { } given)
+            if (Seat(nave, WGPewKind.Body, Name(body), user, WasPlayer(body)) is not { } given)
                 return false;
 
             found = given;
         }
         else
         {
-            found.Comp.Sitter = new WGPewSitter { Kind = WGPewKind.Body, Name = Name(body), User = user, Since = _timing.CurTime };
+            found.Comp.Sitter = new WGPewSitter { Kind = WGPewKind.Body, Name = Name(body), User = user, Played = WasPlayer(body), Since = _timing.CurTime };
             Show(found);
             Count(nave);
         }
@@ -262,6 +276,12 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
 
         Clear(nave, found);
         return false;
+    }
+
+    /// <summary>Sits a dead visitor in any seat that is free. False if they aren't one of those the pews are for.</summary>
+    public bool TakeIn(EntityUid body)
+    {
+        return IsTheirs(body) && TryGet(out var nave) && TakeIn(nave.Value, null, body);
     }
 
     /// <summary>Empties a seat for good. A body that is in it comes out beside whoever took it, or falls out where it is.</summary>
@@ -397,10 +417,17 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
         Count(nave.Value);
     }
 
+    /// <summary>Whether a player is or was in a body.</summary>
+    public bool WasPlayer(EntityUid body)
+    {
+        return HasComp<ActorComponent>(body) || HasComp<PlayerJobComponent>(body) || HasComp<WGCathedralVisitorComponent>(body)
+               || CompOrNull<MindContainerComponent>(body)?.HasMind == true;
+    }
+
     /// <summary>Whether somebody is one of those the pews are for: not one of the Shard's own, and not one of the Choir, who get up again.</summary>
     private bool IsTheirs(EntityUid body)
     {
-        return HasComp<HumanoidAppearanceComponent>(body) && !HasComp<WGPilgrimComponent>(body) && !HasComp<WGChoirMemberComponent>(body);
+        return WasPlayer(body) && HasComp<HumanoidAppearanceComponent>(body) && !HasComp<WGPilgrimComponent>(body) && !HasComp<WGChoirMemberComponent>(body);
     }
 
     /// <summary>Tells everyone when it rises more nearly full than they last heard, a quarter at a time.</summary>
@@ -425,12 +452,12 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
         if (!TryGet(out var nave))
         {
             if (!_waiting.Exists(one => one.User == user))
-                _waiting.Add((user, WasCalled(args.Mob)));
+                _waiting.Add((user, WasCalled(args.Mob), args.Mob));
             return;
         }
 
-        if (SeatOf(nave.Value, user) == null)
-            Seat(nave.Value, WGPewKind.Convert, WasCalled(args.Mob), user);
+        if ((SeatOf(nave.Value, user) ?? Seat(nave.Value, WGPewKind.Convert, WasCalled(args.Mob), user)) is { } seat)
+            seat.Comp.Sitter!.Mob = args.Mob;
     }
 
     /// <summary>What goes on somebody's plate: the name they lived under, if they have another now.</summary>
@@ -438,12 +465,20 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
 
     private void OnLeft(ref WGChoirLeftEvent args)
     {
-        if (!_minds.TryGetMind(args.Mob, out _, out var mind) || (mind.OriginalOwnerUserId ?? mind.UserId) is not { } user)
+        // By the body: whoever lived in it may be a ghost by now.
+        var mob = args.Mob;
+        _waiting.RemoveAll(one => one.Mob == mob);
+        if (!TryGet(out var nave))
             return;
 
-        _waiting.RemoveAll(one => one.User == user);
-        if (TryGet(out var nave) && SeatOf(nave.Value, user) is { } seat)
-            Clear(nave.Value, seat);
+        foreach (var seat in nave.Value.Comp.Seats)
+        {
+            if (!TryComp<WGCathedralPewComponent>(seat, out var pew) || pew.Sitter is not { Kind: WGPewKind.Convert } sitter || sitter.Mob != mob)
+                continue;
+
+            Clear(nave.Value, (seat, pew));
+            return;
+        }
     }
 
     /// <summary>The seat of a player who has answered the song.</summary>
@@ -490,7 +525,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     private void Read(WGCathedralPewComponent pew, ExaminedEvent args)
     {
         args.PushMarkup(pew.Sitter is { } sitter
-            ? Loc.GetString(sitter.Kind == WGPewKind.Convert ? "wg-cathedral-pew-plate-convert" : "wg-cathedral-pew-plate", ("name", sitter.Name))
+            ? Loc.GetString(sitter.Kind == WGPewKind.Convert ? "wg-cathedral-pew-plate-convert" : "wg-cathedral-pew-plate", ("name", FormattedMessage.EscapeText(sitter.Name)))
             : Loc.GetString("wg-cathedral-pew-plate-blank"));
     }
 

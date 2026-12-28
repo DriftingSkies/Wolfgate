@@ -37,15 +37,17 @@ public sealed partial class WGRelicSystem
 
     private bool StartLaying(Entity<WGRelicComponent> ent, EntityUid user, EntityUid body)
     {
-        if (HasComp<WGShroudedComponent>(body) || !_mobs.IsDead(body) && !HasComp<SleepingComponent>(body))
+        if (!CanLay(body))
             return false;
 
         return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, Laying, new WGLayShroudDoAfterEvent(), ent, body, ent) { BreakOnMove = true, NeedHand = true });
     }
 
+    private bool CanLay(EntityUid body) => !HasComp<WGShroudedComponent>(body) && (_mobs.IsDead(body) || HasComp<SleepingComponent>(body));
+
     private void OnLaid(Entity<WGRelicComponent> ent, ref WGLayShroudDoAfterEvent args)
     {
-        if (args.Cancelled || args.Handled || args.Target is not { } body || HasComp<WGShroudedComponent>(body))
+        if (args.Cancelled || args.Handled || args.Target is not { } body || !CanLay(body))
             return;
 
         args.Handled = true;
@@ -66,7 +68,7 @@ public sealed partial class WGRelicSystem
 
     private void OnShroudVerbs(Entity<WGShroudedComponent> ent, ref GetVerbsEvent<InteractionVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || args.Hands == null || args.User == ent.Owner)
+        if (!args.CanAccess || !args.CanInteract || args.Hands == null)
             return;
 
         var user = args.User;

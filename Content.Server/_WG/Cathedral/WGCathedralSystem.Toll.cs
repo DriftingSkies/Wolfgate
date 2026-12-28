@@ -1,14 +1,20 @@
 using Robust.Shared.Random;
 using System.Linq;
+using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.Rooms;
+using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Doors;
 using Content.Shared.Doors.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Prying.Components;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Cathedral;
 
@@ -16,12 +22,39 @@ namespace Content.Server._WG.Cathedral;
 public sealed partial class WGCathedralSystem
 {
     [Dependency] private WGPenitentSystem _penitents = default!;
+    [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralPewSystem _pews = default!;
+    [Dependency] private WGTornDoorwaySystem _doorway = default!;
 
     private TimeSpan _nextToll;
 
     private void InitializeToll()
     {
         SubscribeLocalEvent<WGOneWayDoorComponent, BeforeDoorOpenedEvent>(OnOneWayOpen);
+        SubscribeLocalEvent<WGOneWayDoorComponent, BeforePryEvent>(OnOneWayPry);
+    }
+
+    /// <summary>A crowbar pays no toll. The Shard's own may still force their way after somebody.</summary>
+    private void OnOneWayPry(Entity<WGOneWayDoorComponent> ent, ref BeforePryEvent args)
+    {
+        if (args.Cancelled || !HasComp<ActorComponent>(args.User) || Passes(ent, args.User))
+            return;
+
+        args.Cancelled = true;
+        args.Message = ent.Comp.Toll ? "wg-cathedral-toll-unpaid" : "wg-cathedral-door-shut";
+    }
+
+    /// <summary>Whether a one-way door opens for somebody: from the inside, or once it is paid for.</summary>
+    private bool Passes(Entity<WGOneWayDoorComponent> ent, EntityUid user)
+    {
+        var door = _transform.GetWorldPosition(ent);
+        var toUser = _transform.GetWorldPosition(user) - door;
+        var inside = _transform.GetWorldRotation(Transform(ent).GridUid ?? ent).RotateVec(new System.Numerics.Vector2(ent.Comp.Inside.X, ent.Comp.Inside.Y));
+        var fromInside = System.Numerics.Vector2.Dot(toUser, inside) > 0f;
+        var cathedral = Transform(ent).GridUid is { } grid ? CompOrNull<WGCathedralGridComponent>(grid) : null;
+        // Once the Lattice is unstrung, the Cathedral's doors stand open to all.
+        return fromInside || cathedral != null && (cathedral.Vigil >= WGCathedralVigil.Open
+            || ent.Comp.Toll && (_feasts.On?.TollFree == true || cathedral.TollPaidUntil > _timing.CurTime || _penitents.IsPenitent(user)));
     }
 
     private void OnOneWayOpen(Entity<WGOneWayDoorComponent> ent, ref BeforeDoorOpenedEvent args)
@@ -29,16 +62,7 @@ public sealed partial class WGCathedralSystem
         if (args.User is not { } user)
             return;
 
-        var door = _transform.GetWorldPosition(ent);
-        var toUser = _transform.GetWorldPosition(user) - door;
-        var inside = _transform.GetWorldRotation(Transform(ent).GridUid ?? ent).RotateVec(new System.Numerics.Vector2(ent.Comp.Inside.X, ent.Comp.Inside.Y));
-        var fromInside = System.Numerics.Vector2.Dot(toUser, inside) > 0f;
-        var cathedral = Transform(ent).GridUid is { } grid ? CompOrNull<WGCathedralGridComponent>(grid) : null;
-        // Once the Lattice is unstrung, the Cathedral's doors stand open to all.
-        var paid = cathedral != null && (cathedral.Vigil >= WGCathedralVigil.Open
-                                         || ent.Comp.Toll && (_feasts.On?.TollFree == true || cathedral.TollPaidUntil > _timing.CurTime || _penitents.IsPenitent(user)));
-
-        if (!fromInside && !paid)
+        if (!Passes(ent, user))
         {
             args.Cancel();
             _popup.PopupEntity(Loc.GetString(ent.Comp.Toll ? "wg-cathedral-toll-unpaid" : "wg-cathedral-door-shut"), ent, user);
@@ -89,8 +113,10 @@ public sealed partial class WGCathedralSystem
 
                 if (mob.CurrentState == MobState.Dead)
                 {
-                    // The toll is taken in: the body is laid out in the Charnel House.
-                    if (Charnel(grid, uid) is { } charnel)
+                    // The toll is taken in: the body is laid out in the Charnel House, or sat in a pew once that is broken.
+                    _doorway.Loose(ent);
+                    var broken = _chapels.TryGet(WGCathedralChapelKind.CharnelHouse, out _, out var chapel) && chapel.State == WGChapelState.Broken;
+                    if ((!broken || !_pews.TakeIn(ent)) && OtherBier(grid, uid) is { } charnel)
                         _transform.SetCoordinates(ent, charnel);
                     cathedral.TollPaidUntil = now + bier.PaidFor;
                     _popup.PopupCoordinates(Loc.GetString("wg-cathedral-toll-taken"), xform.Coordinates);
@@ -104,8 +130,8 @@ public sealed partial class WGCathedralSystem
         }
     }
 
-    /// <summary>A bier in the Charnel House to lay the toll on: any bier on the grid but the Toll's own.</summary>
-    private EntityCoordinates? Charnel(EntityUid grid, EntityUid tollBier)
+    /// <summary>A bier to lay the toll on: any on the grid but the Toll's own.</summary>
+    private EntityCoordinates? OtherBier(EntityUid grid, EntityUid tollBier)
     {
         var biers = EntityQueryEnumerator<WGCathedralBierComponent, TransformComponent>();
         var found = new List<EntityCoordinates>();

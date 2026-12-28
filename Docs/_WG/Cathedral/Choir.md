@@ -113,7 +113,8 @@ through `WGFragmentText`, sender "The Choir". Players write their own words. The
 
 See the Chapter House in [Rooms](Rooms.md). The altar itself: a member who prays 20 s there, with a pew's worth to give
 (a prisoner or a body brought in since the last prayer), gets 5 minutes off the time to the next rise. 20 minutes at
-most each time. A body that has been prayed over is worth nothing again, wherever it is set down.
+most each time, and 30 in one wait. Only somebody a player was in counts. A body that has been prayed over is worth
+nothing again, wherever it is set down.
 
 ### Raids
 
