@@ -59,43 +59,43 @@ wg-cathedral-chandler-3 = That one's always slow to go.
 wg-cathedral-chandler-4 = It's more steps down than up. Don't run, that's all.
 wg-cathedral-chandler-5 = I don't look out. I've seen it.
 wg-cathedral-chandler-6 = They'll all be home by the time I'm down.
-wg-cathedral-chandler-7 = People ask me how many are left. Nobody asks me to stop.
-wg-cathedral-chandler-8 = You'll want to be away before the bottom one. Or you won't.
-wg-cathedral-chandler-9 = Somebody has to do the last one. It's me, so that's all right.
+wg-cathedral-chandler-7 = People ask me how many are left. I'd tell them if I knew. I just count.
+wg-cathedral-chandler-8 = You'll want to be away before I get to the bottom one.
+wg-cathedral-chandler-9 = Somebody has to do the last one. I don't mind.
 
 wg-cathedral-chandler-not-yet = Not yet, that one.
 wg-cathedral-chandler-done = That one's done.
 wg-cathedral-chandler-what = What was I at?
 wg-cathedral-chandler-somebody = Somebody's in.
-wg-cathedral-chandler-stops = They sit down with the pole across their knees. No more candles go out for now.
-wg-cathedral-chandler-given = They sit down to look at it. No more candles go out for now.
+wg-cathedral-chandler-stops = They sit down with the pole across their knees. No more candles will go out for now.
+wg-cathedral-chandler-given = They sit down to look at it. No more candles will go out for now.
 
 ent-WGChandlerPole = snuffer
-    .desc = A pole taller than whoever carries it, with a brass cap on the end for putting out candles.
+    .desc = A long pole with a brass cap on the end for putting out candles.
 
 ent-WGCathedralSteepleCandle = window candle
-    .desc = It stands in the window of the steeple, where it can be seen from outside.
+    .desc = It stands in the steeple window, where you can see it from outside.
 ent-WGCathedralSteepleCandleOut = window candle
-    .desc = It has been put out. The wick is still warm.
+    .desc = Somebody has put it out. The wick is still warm.
 ent-WGCathedralSteepleFloorCandle = candles
     .desc = They stand on the floor under the steeple.
 ent-WGCathedralSteepleFloorCandleOut = candles
-    .desc = They have been put out.
+    .desc = Somebody has put them out.
 
-wg-cathedral-candle-number = It has a number cut into the wax: { $number }.
+wg-cathedral-candle-number = There's a number cut into the wax: { $number }.
 wg-cathedral-candle-verb-out = Put Out
 wg-cathedral-candle-verb-light = Light
 wg-cathedral-candle-out = { CAPITALIZE(THE($user)) } puts out the candle.
 wg-cathedral-candle-lit = { CAPITALIZE(THE($user)) } lights the candle.
-wg-cathedral-candle-choir = That is the Chandler's work.
+wg-cathedral-candle-choir = Leave that to the Chandler.
 
 # The stair, the moorings and the top.
 wg-cathedral-steeple-walk = Walk.
-wg-cathedral-steeple-shut = It doesn't open to your hand.
-wg-cathedral-steeple-pry = There is no edge to get hold of.
+wg-cathedral-steeple-shut = It won't open for you.
+wg-cathedral-steeple-pry = There's no edge to get hold of.
 wg-cathedral-steeple-seat = The straps are still warm.
 
 ent-WGCathedralHarbourDoor = harbour door
-    .desc = It leads down into the steeple. There is a plate for a hand on this side, worn smooth.
+    .desc = It leads down into the steeple. There's a hand plate on this side, worn smooth.
 ent-WGCathedralNinthSeat = empty seat
-    .desc = It is turned a little, as a chair is when somebody has just got up.
+    .desc = It's turned to one side, as if somebody just got up.

@@ -1,13 +1,13 @@
 # What the recorders in the crypts have on them, and what comes of playing one. The things are in Prototypes/_WG/Cathedral/crypts.yml.
 
 ent-WGCryptRecorder = old recorder
-    .desc = A ship's recorder, orange once. It is small, and heavy for it, and has an amber light. Use it in your hand and it plays its next line.
+    .desc = A small ship's recorder with faded orange paint and an amber light. Heavier than it looks. Use it in your hand to play the next line.
 ent-WGCryptRecorderShip = ship's recorder
-    .desc = It was aboard a ship when she set out. Use it in your hand and it plays its next line.
+    .desc = It was aboard a ship when she set out. Use it in your hand to play the next line.
 ent-WGCryptLastRecorder = recorder
-    .desc = Its light is red. There is a plate on it where a ship has her name, and the name has been filed off. Under that are nine tally marks, scratched by nine different hands.
+    .desc = Its light is red. The ship's name has been filed off the plate, and there are 9 tally marks scratched under it, each in a different hand.
 
-wg-cathedral-recorder-name = There is a strip of tape on it with a name: [color=white]{ $name }[/color].
+wg-cathedral-recorder-name = There's a strip of tape on it with a name: [color=white]{ $name }[/color].
 wg-cathedral-recorder-white = Its light is white.
 
 # The six from the roads: three lines on the box, and what they say when they hear it.

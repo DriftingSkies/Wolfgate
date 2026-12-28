@@ -1,36 +1,36 @@
 # The feasts of the Shard: what each is called, the sentence that goes with the warning, and what whoever lands is told.
 wg-cathedral-feast-silence = the Feast of Silence
-wg-cathedral-feast-silence-announce = It keeps the Feast of Silence. Nobody there speaks, and any word aloud carries a long way.
+wg-cathedral-feast-silence-announce = It's the Feast of Silence. Nobody there is talking, and anything you say out loud will carry a long way.
 wg-cathedral-feast-silence-arrive = Nobody makes a sound.
 
 wg-cathedral-feast-lamps = the Feast of Lamps Out
-wg-cathedral-feast-lamps-announce = It keeps the Feast of Lamps Out. Every light there is out, and yours will be seen from far off.
+wg-cathedral-feast-lamps-announce = It's the Feast of Lamps Out. All the lights are off, so yours will be seen from a long way away.
 wg-cathedral-feast-lamps-arrive = Every lamp is out.
 
 wg-cathedral-feast-masks = the Feast of Masks
-wg-cathedral-feast-masks-announce = It keeps the Feast of Masks. A masked face is let be there.
+wg-cathedral-feast-masks-announce = It's the Feast of Masks. Nobody bothers you while your face is covered.
 wg-cathedral-feast-masks-arrive = Everyone has a paper face.
 
 wg-cathedral-feast-graves = the Feast of Open Graves
-wg-cathedral-feast-graves-announce = It keeps the Feast of Open Graves. Every grave there stands open, and half the beadles are off the roads.
+wg-cathedral-feast-graves-announce = It's the Feast of Open Graves. All the graves are open, and half the beadles are off the roads.
 wg-cathedral-feast-graves-arrive = Every grave is open.
 
 wg-cathedral-feast-ashes = the Feast of Ashes
-wg-cathedral-feast-ashes-announce = It keeps the Feast of Ashes. The ash falls thick there and stays where it falls. Nobody sees far.
-wg-cathedral-feast-ashes-arrive = The ash lies where it falls.
+wg-cathedral-feast-ashes-announce = It's the Feast of Ashes. The ash is falling thick, and nobody can see far.
+wg-cathedral-feast-ashes-arrive = The ash is ankle deep.
 
 wg-cathedral-feast-alms = the Feast of Alms
-wg-cathedral-feast-alms-announce = It keeps the Feast of Alms. The doors ask nothing, a gift is worth a good turn, and nobody there forgives a thief.
+wg-cathedral-feast-alms-announce = It's the Feast of Alms. The doors open for free and people remember a gift. They won't forgive a thief.
 wg-cathedral-feast-alms-arrive = Everyone carries a light in a bowl.
 
 wg-cathedral-feast-names = the Feast of Names
-wg-cathedral-feast-names-announce = It keeps the Feast of Names. The beadles will ask who walks, and they want your own name.
-wg-cathedral-feast-names-arrive = Every stone has a name alight on it.
+wg-cathedral-feast-names-announce = It's the Feast of Names. The beadles will ask who you are, and they want your real name.
+wg-cathedral-feast-names-arrive = Every headstone has a name lit up on it.
 
 # A paper face is somebody's, and not always somebody else's.
-wg-cathedral-feast-mask = A paper face. It is meant to be { $name }.
-wg-cathedral-feast-mask-nobody = A paper face, made with care. It is a little too large.
-wg-cathedral-feast-mask-you = A paper face. It is meant to be you.
+wg-cathedral-feast-mask = A paper mask. It's meant to be { $name }.
+wg-cathedral-feast-mask-nobody = A paper mask, a little too big.
+wg-cathedral-feast-mask-you = A paper mask. It's meant to be you.
 
 # What is said for something given.
 wg-cathedral-feast-thanks-1 = For me? Thank you. I haven't seen you.
@@ -39,12 +39,12 @@ wg-cathedral-feast-thanks-3 = You're kind. Nobody will ask you anything tonight.
 wg-cathedral-feast-thanks-4 = Thank you. Mind the step at the end.
 
 # What is left by the lamps.
-wg-cathedral-feast-gift = It was left here for somebody.
+wg-cathedral-feast-gift = Somebody left this here as a gift.
 
 wg-cathedral-feast-puts-down = They put { THE($item) } down beside them, carefully.
 
 # Holding a hand to the mouth.
-wg-cathedral-emote-hush = Cover your mouth
+wg-cathedral-emote-hush = Cover Your Mouth
 wg-cathedral-emote-hushes = holds a hand over { POSS-ADJ($entity) } mouth.
 
 cmd-wgcathedral-feast = The feast is now { $feast }.

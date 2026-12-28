@@ -1,17 +1,17 @@
 # What stands in the scenes beside the roads.
 
 ent-WGCathedralHelmetPost = helmet on a post
-    .desc = There is a candle where the head would be. The visor is toward the church.
+    .desc = A suit helmet on a post, facing the church, with a candle inside.
 ent-WGCathedralHelmetPostRound = { ent-WGCathedralHelmetPost }
     .desc = { ent-WGCathedralHelmetPost.desc }
 ent-WGCathedralHelmetPostOld = { ent-WGCathedralHelmetPost }
     .desc = { ent-WGCathedralHelmetPost.desc }
 ent-WGCathedralViewport = viewport
-    .desc = It was a ship's. Somebody has set it up straight and cleaned the glass.
+    .desc = A ship's viewport. Somebody has stood it up here and cleaned the glass.
 ent-WGCathedralStarfield = bank of ash
-    .desc = It has been swept into a heap. There is nothing behind it.
+    .desc = A heap of swept-up ash.
 ent-WGCathedralGloveRack1 = rack of gloves
-    .desc = Four gloves, hung up to dry. They are all left hands.
+    .desc = Four gloves, hung up to dry. They're all left hands.
 ent-WGCathedralGloveRack2 = { ent-WGCathedralGloveRack1 }
     .desc = { ent-WGCathedralGloveRack1.desc }
 ent-WGCathedralGloveRack3 = { ent-WGCathedralGloveRack1 }
@@ -31,17 +31,17 @@ ent-WGCathedralGloveRack9 = { ent-WGCathedralGloveRack1 }
 ent-WGCathedralGloveRack10 = { ent-WGCathedralGloveRack1 }
     .desc = { ent-WGCathedralGloveRack1.desc }
 ent-WGCathedralDinghy = dinghy
-    .desc = It has been filled with earth to the gunwales and raked level.
+    .desc = It's been filled to the top with earth and raked level.
 ent-WGCathedralWatchBill = watch bill
     .desc = A list of who stands which watch.
 ent-WGCathedralLetters = bundle of letters
-    .desc = About forty, squared off and tied with string. There is a year on a slip under the knot. None of them has been opened.
+    .desc = About 40 letters tied up with string, with a year on a slip under the knot. None of them have been opened.
 ent-WGCathedralLetterCrate = crate of letters
-    .desc = The label says who they are for. The name has been written over so often that it can't be read.
+    .desc = The name on the label has been written over so many times that you can't read it.
 ent-WGCathedralSuitLockerOpen = suit locker
-    .desc = The door is ajar. The hook is empty.
+    .desc = The door is open and there's nothing on the hook.
 ent-WGCathedralSuitLockerKept = suit locker
-    .desc = The last in the row, and the only one that is shut.
+    .desc = It's the only one in the row that's shut.
 
 # The watch bill. Thirty names follow, and some of them are aboard this round.
 wg-cathedral-page-watch = [head=3]Middle watch[/head]

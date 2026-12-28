@@ -44,23 +44,23 @@ wg-cathedral-pulpit-stands = { $left ->
 wg-cathedral-pulpit-turned = Turned by a crew
 wg-cathedral-pulpit-broken = Broken
 wg-cathedral-pulpit-people = The People
-wg-cathedral-pulpit-people-text = Everyone on the roads goes home for 5 minutes. Until they come out again, a robe hides nobody.
+wg-cathedral-pulpit-people-text = Everyone on the roads goes home for 5 minutes. A robe hides nobody until they come out again.
 wg-cathedral-pulpit-call-in = Call Them In
 wg-cathedral-pulpit-let-them-out = Let Them Out
-wg-cathedral-pulpit-in-for = They stay in for { $time } more.
+wg-cathedral-pulpit-in-for = They stay in for another { $time }.
 wg-cathedral-pulpit-call-again = They can be called in again in { $time }.
-wg-cathedral-pulpit-called-in = They are going home. Whoever is still on the road isn't one of them.
-wg-cathedral-pulpit-let-out = They come out again.
+wg-cathedral-pulpit-called-in = They're going home. Anyone still on the road isn't one of them.
+wg-cathedral-pulpit-let-out = They're coming out again.
 wg-cathedral-pulpit-heard = What Has Been Heard
 wg-cathedral-pulpit-quiet = Nothing has been heard.
 wg-cathedral-pulpit-noise-some = { $place }: something
 wg-cathedral-pulpit-noise-more = { $place }: a good deal
 wg-cathedral-pulpit-noise-most = { $place }: shots, or as loud
 wg-cathedral-pulpit-sermon = Sermon
-wg-cathedral-pulpit-sermon-text = For 60 seconds, what you say at the pulpit is heard by everyone in the sector. You can do this once each time the Shard rises.
+wg-cathedral-pulpit-sermon-text = For 60 seconds the whole sector hears what you say at the pulpit. Once each time the Shard rises.
 wg-cathedral-pulpit-preach = Begin the Sermon
-wg-cathedral-pulpit-speak = The whole sector hears you. Speak.
-wg-cathedral-pulpit-left = The sector hears you for { $seconds } s more.
+wg-cathedral-pulpit-speak = The whole sector can hear you now.
+wg-cathedral-pulpit-left = The sector can hear you for another { $seconds } s.
 wg-cathedral-pulpit-over = The sermon is over.
 wg-cathedral-pulpit-preached = No more sermons until the Shard next rises.
 wg-cathedral-sermon-sender = The Choir
@@ -68,10 +68,10 @@ wg-cathedral-sermon-begins = Somebody has gone up into the pulpit on the Monolit
 
 # Prayer.
 wg-cathedral-pray = Pray
-wg-cathedral-pray-up = It has risen. There is nothing left to ask for.
+wg-cathedral-pray-up = The Shard has already risen.
 wg-cathedral-pray-nobody = Nobody has been brought to the pews since the last prayer.
 wg-cathedral-prayed = { $minutes ->
-        [0] It can't come any sooner than it will.
+        [0] It won't come any sooner than it is.
         [1] It will rise a minute sooner.
        *[other] It will rise { $minutes } minutes sooner.
     }
@@ -81,15 +81,15 @@ wg-cathedral-chapter-title = Chart of the Sector
 wg-cathedral-chapter-feast = The feast it keeps
 wg-cathedral-chapter-any-feast = whichever feast comes
 wg-cathedral-chapter-anywhere = wherever the dead are
-wg-cathedral-chapter-unplanned = Nothing is settled for its next rising.
+wg-cathedral-chapter-unplanned = Nothing is planned for the next rising.
 wg-cathedral-chapter-plan = Next rising: { $world }, { $feast }.
-wg-cathedral-chapter-is-up = It is not under. The next rising can be planned once it is.
+wg-cathedral-chapter-is-up = The Shard is up. You can plan the next rising once it's down.
 wg-cathedral-chapter-is-torn = The chart has been torn in two.
 wg-cathedral-chapter-chosen = Your choice: { $world }, { $feast }.
 wg-cathedral-chapter-put-forward = Put This Forward
 wg-cathedral-chapter-proposed = { $name }: { $world }, { $feast } ({ $seconds } s)
 wg-cathedral-chapter-agree = Agree
-wg-cathedral-chapter-forward = A plan lies on the table. Another of you has to agree to it.
-wg-cathedral-chapter-settled = It is settled.
+wg-cathedral-chapter-forward = Another Choir member has to agree to this plan.
+wg-cathedral-chapter-settled = The next rising is settled.
 wg-cathedral-chapter-tear = Tear the Chart Up
-wg-cathedral-chapter-torn = It tears right across.
+wg-cathedral-chapter-torn = You tear the chart in two.

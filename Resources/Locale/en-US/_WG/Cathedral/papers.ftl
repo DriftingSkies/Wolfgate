@@ -11,14 +11,14 @@ wg-cathedral-page-log-2 = 0415. Engines stopped. I have asked three times, and e
 wg-cathedral-page-log-3 = 0800. Breakfast for nine. We are eight. It was all eaten.
 wg-cathedral-page-log-4 = 1130. A light to port, low down, keeping pace with us.
 wg-cathedral-page-log-5 = 1200. The light is a lamp on a post. There is a road under it.
-wg-cathedral-page-log-6 = 1600. Set down. The air is cold and fit to breathe.
+wg-cathedral-page-log-6 = 1600. Set down. Cold out, but the air is good.
 wg-cathedral-page-log-7 = 1800. The mate has gone to look at the road, and left their boots.
 wg-cathedral-page-log-8 = 2000. I can hear the mate singing.
 wg-cathedral-page-log-9 = 2200. Shut the lights off to save the cells. It is as bright as it was.
 wg-cathedral-page-log-10 = 0000. Everyone is ashore but me. Somebody has made my bed.
 wg-cathedral-page-log-11 = Day 2. Sat down to write up the log. It was written up already, as far as tomorrow.
-wg-cathedral-page-log-12 = Day 9. I still write this. It gives my hands something to do.
-wg-cathedral-page-log-13 = Day 40. They have had the port engine for a bell. It has a good voice.
+wg-cathedral-page-log-12 = Day 9. I still write this up. It's something to do.
+wg-cathedral-page-log-13 = Day 40. They have taken the port engine for a bell. It sounds well.
 wg-cathedral-page-log-14 = Day 300. Came by to see that she was shut up properly. She is a wall now, and this was on a shelf.
 
 # One page, that a book lies open at.
@@ -27,7 +27,7 @@ wg-cathedral-page-open-1 = [head=3]Bread[/head]
 wg-cathedral-page-open-2 = [head=3]Second voice[/head]
     Rest. Rest. Rest. Rest.
     Here somebody comes in. If they don't, leave room for them and go on.
-wg-cathedral-page-open-3 = When the bell goes, stop. When it has gone by, go on. Nobody has needed telling twice, so it is only written here once.
+wg-cathedral-page-open-3 = When the bell goes, stop. When it has gone by, go on.
 wg-cathedral-page-open-4 = [head=3]Lamps, the Alpha road[/head]
     One to nine: lit.
     Ten: lit.
@@ -38,7 +38,7 @@ wg-cathedral-page-open-6 = [head=3]Beds[/head]
     Slept in: none.
     Turned down for tonight: one, by the door.
 
-wg-cathedral-page-chart = Every star is where it should be. There is one more of them than there are.
+wg-cathedral-page-chart = Every star is where it should be, and there is one too many.
 
 # Found papers. Each is in one hand, and each is found once.
 ent-WGCathedralPaperLetter = { ent-WGLostWorldsScrap }
@@ -65,9 +65,13 @@ wg-cathedral-paper-mason = [italic]A page from a mason's book.[/italic]
 
     North wall, courses 1 to 9: [bold]Perdita[/bold]. Courses 10 to 14: [bold]Long Acre[/bold], port side only. Lintel: a keel, no name found. Door: cargo hatch, [bold]Sixpence[/bold]. Well: airlock, inner. We have had to stop at course 20 until something else is lost.
 wg-cathedral-paper-fare = [italic]A bill of fare.[/italic]
+    
+    Bread. Bread for those coming. Bread for the one who isn't here. Lay one place more than there are people, and if someone sits at it, lay another.
 
     Bread. Bread for those coming. Bread for the one who isn't here. The table is laid for one more than there are, and if someone sits there it is laid again.
 wg-cathedral-paper-washer = [italic]The washer's register.[/italic]
+    
+    Forty-one today. Thirty-eight gave no trouble. Two asked for the time. One thanked me, and I keep thinking about it. I have asked to be moved to the lamps.
 
     Forty-one today. Thirty-eight were quiet. Two asked for the time. One thanked me, and I have thought about it since, and I have asked to be moved to the lamps.
 wg-cathedral-paper-stone = [italic]A note, damp, that has been under something heavy.[/italic]

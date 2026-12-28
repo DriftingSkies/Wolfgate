@@ -2,28 +2,28 @@
 
 # The font.
 wg-cathedral-font-someone = Someone
-wg-cathedral-font-washed = The water is warm. You can't think what they call you.
+wg-cathedral-font-washed = The water is warm. You can't remember your name.
 wg-cathedral-font-own = The water is warm.
-wg-cathedral-font-named = You have your name again.
+wg-cathedral-font-named = You remember your name.
 
 # The Penitent's Way.
 wg-cathedral-penitent-mark = { $left ->
-        [1] The chapel has marked you. There is one more.
-       *[other] The chapel has marked you. There are { $left } more.
+        [1] The chapel has marked you. One more to go.
+       *[other] The chapel has marked you. { $left } more to go.
     }
 wg-cathedral-penitent-all = All six chapels have marked you. The church's doors will open for you.
-wg-cathedral-penitent-ran = You ran. The last chapel has forgotten you.
+wg-cathedral-penitent-ran = You ran, and lost the last chapel's mark.
 wg-cathedral-penitent-alert-name = The Penitent's Way
-wg-cathedral-penitent-alert-desc = One candle for each chapel you have stood still in. With all six, the church's doors open for you without a toll. Running puts the last one out. While any of them burns, the beadles are slower to take you for a threat.
+wg-cathedral-penitent-alert-desc = You get a candle for each chapel you stand still in. With all 6 the church's doors open for you without a toll. Running puts the last one out. Beadles are slower to treat you as a threat while any of them are lit.
 
 # What you dropped.
 wg-cathedral-lost-nobody = Nobody
-wg-cathedral-lost-none = There is nothing in the hole marked { $name }.
-wg-cathedral-lost-yours = Somebody has wiped it all clean.
+wg-cathedral-lost-none = There's nothing in the hole marked { $name }.
+wg-cathedral-lost-yours = Somebody has wiped it clean.
 wg-cathedral-lost-take = Take What Is Under { $name } ({ $count })
 
 # The Chapel of Ships.
-wg-cathedral-ship-blank = It has no name on it. There is room for one.
+wg-cathedral-ship-blank = There's no name on it yet.
 wg-cathedral-ship-name = { $ship }
 wg-cathedral-ship-line = { $name }: { $line }
 
@@ -33,6 +33,6 @@ wg-cathedral-open-book-entry = [bold]{ $name }[/bold]
 wg-cathedral-open-book-nobody = Nobody
 
 # The torn chapel's doorway.
-wg-cathedral-torn-open = There is a draught from the doorway, and it smells of fuel and coffee.
-wg-cathedral-torn-wall = There is only the wall behind it, for as long as you carry that stone.
-wg-cathedral-torn-through = You are out. A long way behind you a bell rings, once.
+wg-cathedral-torn-open = There's a draught from the doorway. It smells of fuel and coffee.
+wg-cathedral-torn-wall = There's just a wall behind it. It won't open while you carry that stone.
+wg-cathedral-torn-through = You're out. A bell rings once, a long way behind you.

@@ -1,28 +1,28 @@
   # The Monolithian Shard
 
-  A world that is on no chart. It lies behind a rift deep in the Coda, and now and then it rises into the sector. The Choir live there.
+  The Shard isn't on any chart. It sits behind a rift deep in the Coda, and every so often it rises into the sector for a while. The Choir live there.
 
   ## When it rises
 
   - An announcement gives the distance and bearing 5 minutes ahead, and says how long it will stay.
-  - While it is up, any ship can enter its orbit and land, as on any other planet.
-  - Contractors post work there as it comes. The offers go when it does.
-  - When it sinks, whoever is still on it goes too.
+  - While it's up, any ship can enter its orbit and land, the same as any other planet.
+  - Contracts for work there go up on the boards as it arrives, and come down when it leaves.
+  - When it sinks, everyone still on it goes with it.
 
   ## On the ground
 
-  - The air is cold and can be breathed. There is one great church, six chapels on six roads, and a lot of graves.
-  - Most of the people are pilgrims, who fight nobody. The beadles do.
-  - They hear you before they see you. Running, shouting and shooting bring them. Walking doesn't.
-  - Each chapel gives the Choir something. It can be broken, or its altar can be turned.
-  - The church's great doors ask a toll.
-  - With anything sharp in hand you can scratch a sign into the ground for whoever comes after you.
+  - The air is cold but breathable. There's one great church, 6 chapels on 6 roads, and a lot of graves.
+  - Most of the people are pilgrims, and they won't fight you. The beadles will.
+  - They hear you before they see you. Running, shouting and shooting will bring them. Walking won't.
+  - Each chapel gives the Choir something. You can break it, or turn its altar to your side.
+  - You have to pay a toll to get through the church's great doors.
+  - Hold anything sharp and you can scratch a sign into the ground for other crews.
 
   ## The way back
 
-  - Once it has sunk, the way out is the rift in the deep Coda. Any ship can leave by it.
-  - Going in by the rift takes a member of the Choir at the helm.
+  - Once it has sunk, the way out is the rift in the deep Coda. Any ship can leave through it.
+  - To go in through the rift, you need a member of the Choir at the helm.
 
   ## After you die
 
-  While the Shard exists, a ghost can ask to come back on it, as a pilgrim or as one of the Choir. The button is with the other ghost options.
+  While the Shard exists, ghosts can come back on it as a pilgrim or a member of the Choir. The button is with the other ghost options.

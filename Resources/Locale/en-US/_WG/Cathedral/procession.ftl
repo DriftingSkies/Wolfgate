@@ -1,23 +1,23 @@
 # The Sultan's icon, and what the Shard's people say once they have heard her hymn.
 ent-WGSultanIcon = icon of the Sultan
-    .desc = The purple sun of the Phaethon Dynasty on gold, with a lamp hung before it. It takes two hands, and it sings while the lamp burns.
+    .desc = The purple sun of the Phaethon Dynasty on gold, with a lamp hung in front of it. You need both hands to carry it. It sings while the lamp is lit.
 
 wg-cathedral-icon-light = Light the Lamp
 wg-cathedral-icon-put-out = Put Out the Lamp
 wg-cathedral-icon-no-flame = You need a flame in your hand.
 wg-cathedral-icon-broken = The lamp is broken.
 wg-cathedral-icon-breaks = The lamp breaks, and the hymn stops.
-wg-cathedral-icon-examine = Its lamp is out. A flame will light it.
-wg-cathedral-icon-examine-lit = Its lamp is lit, and it sings.
-wg-cathedral-icon-examine-broken = Its lamp is broken. It won't sing again.
+wg-cathedral-icon-examine = The lamp is out. You can light it with a flame.
+wg-cathedral-icon-examine-lit = The lamp is lit, and it's singing.
+wg-cathedral-icon-examine-broken = The lamp is broken. It won't sing again.
 
 wg-cathedral-icon-borrow = Borrow Her Icon
-wg-cathedral-icon-borrow-desc = One is lent to go down to the Shard. It takes a deposit of ${ $deposit }, which you get back if you return it whole.
+wg-cathedral-icon-borrow-desc = Take an icon down to the Shard. The deposit is ${ $deposit }, and you get it back if you return the icon in one piece.
 wg-cathedral-icon-borrow-poor = The deposit is ${ $deposit }.
 wg-cathedral-icon-borrowed = You leave ${ $deposit } and take the icon.
-wg-cathedral-icon-returned = The icon is back in its place, and so is your ${ $deposit }.
+wg-cathedral-icon-returned = You return the icon and get your ${ $deposit } back.
 wg-cathedral-icon-return-later = Your account can't take the deposit right now. Try again in a moment.
-wg-cathedral-icon-return-broken = It is broken. The deposit stays here.
+wg-cathedral-icon-return-broken = It's broken, so you don't get the deposit back.
 
 wg-cathedral-follow-standing = Brought { $count ->
     [one] somebody
@@ -38,5 +38,5 @@ wg-cathedral-follow-7 = Is that a lamp?
 wg-cathedral-follow-8 = I had shoes.
 wg-cathedral-follow-9 = Are you going to the ships?
 wg-cathedral-follow-10 = Who are all these people?
-wg-cathedral-follow-11 = I could hear my mother. Just now, I could hear her.
+wg-cathedral-follow-11 = I could hear my mother just now.
 wg-cathedral-follow-12 = Don't let it stop.

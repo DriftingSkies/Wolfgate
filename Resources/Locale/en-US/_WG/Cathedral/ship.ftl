@@ -1,12 +1,12 @@
 # The ship on the slipway, and what is still where it was in the steeple.
 
 ent-WGCathedralShipLength = ship's hull
-    .desc = It is being taken apart, plate by plate, and every plate is numbered.
+    .desc = It's being taken apart plate by plate. All the plates have numbers on them.
 ent-WGCathedralShipNozzle = ship's engine
-    .desc = It has been swept out, and something sleeps in it.
+    .desc = Somebody has made a bed inside.
 ent-WGCathedralShipConsole = dead console
-    .desc = The keys have been cleaned one by one.
+    .desc = It has no power. Somebody still cleans the keys.
 ent-WGCathedralShipConsoleHooded = dead console
-    .desc = It is bolted to the deck. The deck is that wall.
+    .desc = It's bolted to the deck, but the deck is a wall now.
 ent-WGCathedralConduit = conduit
-    .desc = There is nothing in it now but cold.
+    .desc = The cables have been pulled out.

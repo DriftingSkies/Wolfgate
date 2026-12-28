@@ -1,7 +1,7 @@
 # The Kennel's hounds, their names and the cat.
 wg-cathedral-hound = hound
 ent-WGMobCathedralHound = hound
-    .desc = It is thin, and it doesn't make a sound. It has a collar on.
+    .desc = It's thin and doesn't make a sound. It has a collar on.
 ent-WGMobCathedralHound2 = { ent-WGMobCathedralHound }
     .desc = { ent-WGMobCathedralHound.desc }
 ent-WGMobCathedralHound3 = { ent-WGMobCathedralHound }
@@ -9,19 +9,19 @@ ent-WGMobCathedralHound3 = { ent-WGMobCathedralHound }
 ent-WGMobCathedralHound4 = { ent-WGMobCathedralHound }
     .desc = { ent-WGMobCathedralHound.desc }
 ent-WGCathedralCat = cat
-    .desc = It is watching the road. The tag on its collar says HARROW.
+    .desc = It's watching the road. The tag on its collar says HARROW.
 
 wg-cathedral-hound-collar = The tag on its collar says [color=white]{ $name }[/color].
-wg-cathedral-hound-bed = There is a name burnt into the rim: [color=white]{ $name }[/color].
-wg-cathedral-hound-bed-yours = There is a name burnt into the rim: [color=white]{ $name }[/color]. It is yours, and the bed is your size.
+wg-cathedral-hound-bed = There's a name burnt into the rim: [color=white]{ $name }[/color].
+wg-cathedral-hound-bed-yours = There's a name burnt into the rim: [color=white]{ $name }[/color]. That's your name, and the bed is your size.
 wg-cathedral-hound-collars = { $count ->
     [one] The one on top is new. The tag says { $names }.
    *[other] Those on top are new. The tags say { $names }.
 }
 wg-cathedral-hound-sits = { $name } sits down and looks at you.
-wg-cathedral-hound-knows = { $name } knows you. It comes and stands by your leg.
+wg-cathedral-hound-knows = { $name } knows you. It comes over and stands by your leg.
 wg-cathedral-hound-eats = { $name } takes it through the bars, very gently.
-wg-cathedral-hound-eaten = { $name } eats, and then licks your hand. All of them are on their feet.
+wg-cathedral-hound-eaten = { $name } eats it and licks your hand. The rest of them are on their feet.
 wg-cathedral-hound-given = Two of the hounds are standing next to you. The gates are still shut.
 
 wg-cathedral-hound-name-1 = Biscuit
