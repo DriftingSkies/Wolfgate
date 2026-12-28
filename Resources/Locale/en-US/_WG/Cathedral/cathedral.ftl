@@ -39,7 +39,7 @@ wg-cathedral-cause-unknown = something unseen
 wg-cathedral-cause-choir = the song
 
 wg-cathedral-wall-title = The Wall of Names
-wg-cathedral-wall-this-round = Fallen this round
+wg-cathedral-wall-this-round = Fallen This Round
 wg-cathedral-wall-all = All Who Have Fallen
 wg-cathedral-wall-search = Search for a name
 wg-cathedral-wall-find = Find

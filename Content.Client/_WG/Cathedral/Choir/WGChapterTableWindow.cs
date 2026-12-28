@@ -39,7 +39,7 @@ public sealed partial class WGChapterTableWindow : FancyWindow
     {
         IoCManager.InjectDependencies(this);
         Title = Loc.GetString("wg-cathedral-chapter-title");
-        SetSize = new Vector2(440, 700);
+        SetSize = new Vector2(440, 640);
         var body = new PanelContainer { VerticalExpand = true, PanelOverride = WGMonolithTheme.Panel(WGMonolithTheme.Stone, WGMonolithTheme.Seam) };
         var column = Column();
         column.Margin = new Thickness(12, 8, 12, 10);
@@ -91,10 +91,10 @@ public sealed partial class WGChapterTableWindow : FancyWindow
             _feasts.Clear();
             _feast.Clear();
             _feasts.Add(null);
-            _feast.AddItem(Loc.GetString("wg-cathedral-chapter-any-feast"), 0);
+            _feast.AddItem(Loc.GetString("wg-cathedral-chapter-any-feast.menu"), 0);
             foreach (var feast in state.Feasts)
             {
-                _feast.AddItem(FeastName(feast), _feasts.Count);
+                _feast.AddItem(Loc.GetString("wg-cathedral-chapter-feast-item", ("feast", FeastName(feast))), _feasts.Count);
                 _feasts.Add(feast);
             }
         }

@@ -455,18 +455,23 @@ public sealed partial class WGCathedralSystem
     private void OnNamesOpened(Entity<WGCathedralNamePanelComponent> ent, ref BoundUIOpenedEvent args)
     {
         _ui.SetUiState(ent.Owner, WGWallOfNamesUiKey.Key, new WGWallOfNamesState { ThisRound = ThisRound() });
+        // Their window asks for it too, but it can ask before it counts as open here.
+        Ask(ent, args.Actor, 0, string.Empty);
     }
 
     private void OnNamesPage(Entity<WGCathedralNamePanelComponent> ent, ref WGWallOfNamesPageMessage args)
     {
         var query = args.Query.Trim();
-        query = query.Length > LongestQuery ? query[..LongestQuery] : query;
-        var page = Math.Clamp(args.Page, 0, MostPages);
-        // One at a time for each of them: what they asked for last is read once this one is.
-        if (_reading.ContainsKey(args.Actor))
-            _reading[args.Actor] = (ent, page, query);
+        Ask(ent, args.Actor, Math.Clamp(args.Page, 0, MostPages), query.Length > LongestQuery ? query[..LongestQuery] : query);
+    }
+
+    /// <summary>One page at a time for each reader: what they asked for last is read once this one is.</summary>
+    private void Ask(EntityUid panel, EntityUid reader, int page, string query)
+    {
+        if (_reading.ContainsKey(reader))
+            _reading[reader] = (panel, page, query);
         else
-            SendPage(ent, args.Actor, page, query);
+            SendPage(panel, reader, page, query);
     }
 
     /// <summary>Sends whoever asked one page of the Wall, read from the database.</summary>

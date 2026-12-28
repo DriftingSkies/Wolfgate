@@ -9,7 +9,7 @@ wg-cathedral-order-beadle = Lead on.
 wg-cathedral-order-beadle-hold = We'll stand here.
 
 # Places.
-wg-cathedral-place-church = The church
+wg-cathedral-place-church = The Church
 wg-cathedral-place-belfry = Belfry
 wg-cathedral-place-organloft = Organ Loft
 wg-cathedral-place-charnelhouse = Charnel House
@@ -80,8 +80,10 @@ wg-cathedral-prayed = { $minutes ->
 
 # The Chapter House.
 wg-cathedral-chapter-title = Chart of the Sector
-wg-cathedral-chapter-feast = The feast it keeps
+wg-cathedral-chapter-feast = The Feast It Keeps
+wg-cathedral-chapter-feast-item = { CAPITALIZE($feast) }
 wg-cathedral-chapter-any-feast = whichever feast comes
+    .menu = Whichever Feast Comes
 wg-cathedral-chapter-anywhere = wherever the dead are
 wg-cathedral-chapter-unplanned = Nothing is planned for the next rising.
 wg-cathedral-chapter-plan = Next rising: { $world }, { $feast }.

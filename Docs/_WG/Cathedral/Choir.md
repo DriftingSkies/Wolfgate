@@ -92,7 +92,9 @@ SubscribeLocalEvent<MobOrderAuthorityEvent>(OnAuthority);   // broadcast, so WGS
 - Up to 6 followers to a member, 12 with the Precentor dead. More than that is one player holding the whole garrison.
 - An order lasts 5 minutes. It has priority Director, and until it runs out the garrison's sharing out
   ([People](People.md)) goes round whoever has one.
-- Beadles are in NpcSquads: an order to one is `_squads.Command` to the squad, `Follow` being `Move` renewed each 2 s.
+- Beadles are in NpcSquads: an order to one is `_squads.Command` to the squad, `Follow` being `Move` renewed each 3 s.
+- They walk, and whoever leads them may run. One who is more than 26 tiles behind, with nobody near enough to see, is
+  brought up to 17 tiles behind. The ground round them is put away once no player is near, and they'd find no way over it.
 
 ### The pulpit
 

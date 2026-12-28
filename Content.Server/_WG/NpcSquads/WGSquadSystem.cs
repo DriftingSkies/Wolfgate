@@ -232,6 +232,18 @@ public sealed partial class WGSquadSystem : EntitySystem
             return;
 
         member.MoveOrder = null;
+        Rethink(uid);
+    }
+
+    /// <summary>Puts a man somewhere else, and has him look for his way from there.</summary>
+    public void Bring(EntityUid uid, EntityCoordinates to)
+    {
+        _transform.SetCoordinates(uid, to);
+        Rethink(uid);
+    }
+
+    private void Rethink(EntityUid uid)
+    {
         if (!TryComp<HTNComponent>(uid, out var htn))
             return;
 

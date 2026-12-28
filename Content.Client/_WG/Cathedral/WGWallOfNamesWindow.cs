@@ -5,6 +5,7 @@ using Content.Client._WG.Remade;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._WG.Cathedral;
 using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Maths;
 
@@ -13,7 +14,8 @@ namespace Content.Client._WG.Cathedral;
 /// <summary>The Wall of Names: this round's dead first, then every name by round, with a search.</summary>
 public sealed class WGWallOfNamesWindow : FancyWindow
 {
-    private const string Glyphs = "ᚦ ᛟ ᚹ ᛞ ᛉ ᛗ ᚾ ᛏ ᛇ ᛒ ᚱ ᛜ ᚦ ᛟ ᚹ ᛞ ᛉ ᛗ ᚾ ᛏ ᛇ ᛒ";
+    /// <summary>One line in the Monolith's own script. Its font has only capitals, and W to Z are crosses.</summary>
+    private const string Script = "GTKR AVNJ LEPU FTOG RKVA MJ";
 
     /// <summary>Asks for a page of the Wall, with the search text.</summary>
     public event Action<int, string>? OnPage;
@@ -150,7 +152,15 @@ public sealed class WGWallOfNamesWindow : FancyWindow
 
     private static Label Glyph()
     {
-        return new Label { Text = Glyphs, HorizontalExpand = true, Align = Label.AlignMode.Center, ClipText = true, FontColorOverride = WGMonolithTheme.DeadGlyph };
+        return new Label
+        {
+            Text = Script,
+            HorizontalExpand = true,
+            Align = Label.AlignMode.Center,
+            ClipText = true,
+            FontOverride = WGMonolithTheme.Glyphs(IoCManager.Resolve<IResourceCache>(), 14),
+            FontColorOverride = WGMonolithTheme.DeadGlyph,
+        };
     }
 
     private static Label Heading(string text, Color colour)

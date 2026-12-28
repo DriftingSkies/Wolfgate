@@ -66,6 +66,7 @@ public sealed partial class WGChapterTableSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<WGChapterTableComponent, BoundUIOpenedEvent>(OnOpened);
         SubscribeLocalEvent<WGChapterTableComponent, WGChapterReadMessage>(OnRead);
         SubscribeLocalEvent<WGChapterTableComponent, WGChapterPlanMessage>(OnPlan);
         SubscribeLocalEvent<WGChapterTableComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
@@ -111,6 +112,12 @@ public sealed partial class WGChapterTableSystem : EntitySystem
             Look((uid, table));
             Show((uid, table));
         }
+    }
+
+    /// <summary>Their window asks for the chart too, but it can ask before it counts as open here.</summary>
+    private void OnOpened(Entity<WGChapterTableComponent> ent, ref BoundUIOpenedEvent args)
+    {
+        Show(ent);
     }
 
     private void OnRead(Entity<WGChapterTableComponent> ent, ref WGChapterReadMessage args)

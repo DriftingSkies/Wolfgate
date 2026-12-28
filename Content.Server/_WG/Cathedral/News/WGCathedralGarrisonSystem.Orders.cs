@@ -21,6 +21,9 @@ public sealed partial class WGCathedralGarrisonSystem
     /// <summary>Tiles from whoever leads them within which they stand where they are: the middle of them, and every one.</summary>
     private const float Beside = 3.5f, Trails = 6f;
 
+    /// <summary>Tiles behind whoever leads them past which one is brought up, and how far behind he then comes into view.</summary>
+    private const float Lost = 26f, Rejoins = 17f;
+
     /// <summary>The number of the squad a beadle is of, if it has one that can be led.</summary>
     public int? SquadNumber(EntityUid beadle) => SquadOf(beadle)?.Index;
 
@@ -94,6 +97,8 @@ public sealed partial class WGCathedralGarrisonSystem
 
         squad.NextLed = now + LedAgain;
         var to = squad.Holds ?? At(leader);
+        if (squad.Holds == null)
+            CatchUp(ground, men, to);
         if ((Middle(men) - to).Length() <= Beside && men.All(man => (At(man) - to).Length() <= Trails))
             return true;
 
@@ -104,6 +109,24 @@ public sealed partial class WGCathedralGarrisonSystem
         (squad.LedTo, squad.LedSince) = (to, now);
         _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, to), new List<EntityCoordinates>(), together: true);
         return true;
+    }
+
+    /// <summary>
+    /// Brings up everybody who has been left behind and whom nobody sees. The ground round them is put away once no
+    /// player is near, and they would find no way over it.
+    /// </summary>
+    private void CatchUp(Entity<WGTimetableComponent> ground, List<EntityUid> men, Vector2 to)
+    {
+        foreach (var man in men)
+        {
+            var way = At(man) - to;
+            if (way.Length() <= Lost || _table.IsNear(man, WGTimetableSystem.Unseen))
+                continue;
+
+            var place = _squads.Footing(ground, to + Vector2.Normalize(way) * Rejoins);
+            if (!_table.IsNear(ground, _transform.ToMapCoordinates(place).Position, WGTimetableSystem.Unseen))
+                _squads.Bring(man, place);
+        }
     }
 
     /// <summary>Sends every squad that has nothing else to do somewhere, to look for whoever is there. How many went.</summary>
