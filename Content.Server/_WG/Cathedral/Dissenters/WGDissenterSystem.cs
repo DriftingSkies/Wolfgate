@@ -40,6 +40,11 @@ public sealed partial class WGDissenterSystem : EntitySystem
 
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(0.5), Thinks = TimeSpan.FromSeconds(1.5), CallsAgain = TimeSpan.FromSeconds(20);
 
+    /// <summary>How long the beadle who called out comes after them.</summary>
+    private static readonly TimeSpan Fetches = TimeSpan.FromSeconds(12);
+
+    private const string Fetching = "astray";
+
     /// <summary>How long they are seen about a station, when they tell what they know, and how much of a while is told at a time.</summary>
     private static readonly TimeSpan StayFor = TimeSpan.FromMinutes(5), TellsAfter = TimeSpan.FromSeconds(7), Told = TimeSpan.FromMinutes(5);
 
@@ -61,6 +66,7 @@ public sealed partial class WGDissenterSystem : EntitySystem
     [Dependency] private WGCathedralProcessionSystem _procession = default!;
     [Dependency] private WGGoesAlongSystem _along = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGLongWalkSystem _walks = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 
     private TimeSpan _next;
@@ -260,6 +266,7 @@ public sealed partial class WGDissenterSystem : EntitySystem
 
             ent.Comp.NextSeen = now + CallsAgain;
             _table.Say(uid, Loc.GetString("wg-cathedral-beadle-astray"));
+            _commands.Command(uid, MobCommand.Follow(ent, Takes / 2f, Fetches, Fetching, MobCommand.Encounter));
             if (_garrison.SquadNumber(uid) is { } squad)
                 _garrison.Tell(squad, at);
         }
@@ -269,7 +276,10 @@ public sealed partial class WGDissenterSystem : EntitySystem
     public void TakeBack(Entity<WGDissenterComponent> ent, EntityUid? by)
     {
         if (by is { } beadle)
+        {
+            _commands.Clear(beadle, Fetching);
             _table.Say(beadle, Loc.GetString("wg-cathedral-beadle-found"));
+        }
 
         _table.Say(ent, Loc.GetString("wg-cathedral-answer-3"));
         if (ent.Comp.By is { } led && TryComp<ActorComponent>(led, out var actor))
@@ -288,7 +298,7 @@ public sealed partial class WGDissenterSystem : EntitySystem
     {
         EnsureComp<WGTakenBackComponent>(uid).Since = _timing.CurTime;
         if (HomeOf(uid) is { } home)
-            _commands.Command(uid, MobCommand.Retreat(home, issuer: MobOrdersSystem.OrderIssuer, priority: MobCommand.Encounter));
+            _walks.Send(uid, _transform.ToWorldPosition(home), 1.5f);
     }
 
     /// <summary>Somebody, or the vehicle they are in, whose inside is a map of its own.</summary>

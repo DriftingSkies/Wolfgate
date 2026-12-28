@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.Server.Body.Components;
+using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
@@ -323,6 +324,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
 
         if (TryComp<WGTimetableWalkerComponent>(body, out var walker))
             walker.Behind = 0;
+        RemComp<CleanupImmuneComponent>(body);
         _transform.SetCoordinates(body, at);
         return body;
     }
@@ -450,6 +452,8 @@ public sealed partial class WGTimetableSystem : EntitySystem
             ground.Comp.Away = away;
         }
 
+        // The server's cleanup deletes mobs that are on no grid with nobody near, and the dead aren't replaced.
+        EnsureComp<CleanupImmuneComponent>(body);
         Halt(body);
         if (TryComp<WGTimetableWalkerComponent>(body, out var walker))
             walker.PutAway = _timing.CurTime;

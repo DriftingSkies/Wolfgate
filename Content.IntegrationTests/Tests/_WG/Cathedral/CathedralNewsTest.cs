@@ -168,14 +168,52 @@ public sealed class CathedralNewsTest
         var (_, ground) = await CathedralWorldTest.Build(pair, seed, radius: radius);
         var entMan = pair.Server.EntMan;
         var table = entMan.GetComponent<WGTimetableComponent>(ground);
-        for (var attempt = 0; attempt < 600 && table.Mustered == 0; attempt++)
+        await CathedralTestGround.Done(pair, () => table.Mustered > 0);
+        Assert.That(table.Mustered, Is.GreaterThanOrEqualTo(5), "No beadles were ever mustered.");
+        return new Watch(pair, ground, table, entMan.GetComponent<WGCathedralGarrisonComponent>(ground), entMan.GetComponent<WGCathedralLayerComponent>(ground).Centre);
+    }
+
+    /// <summary>A squad that notices somebody while the bell rings stands as still as the others, and asks once it is over.</summary>
+    [Test]
+    public async Task NoticedOnTheStroke()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var watch = await Build(pair, 3);
+        // Shortly before a bell, or they have walked on by then or noticed somebody already.
+        EntityUid viewer = default;
+        var men = new List<EntityUid>();
+        var squad = -1;
+        for (var tries = 0; tries < 6; tries++)
         {
-            await Task.Delay(20);
+            Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) is > 58 and < 61, 80), Is.True);
+            (viewer, men, squad) = await watch.MeetSquad();
+            if (WGCathedralBreath.At(watch.Now) is > 58 and < WGCathedralBreath.Stroke)
+                break;
+        }
+
+        for (var ticks = 0; ticks < 3000 && !WGCathedralBreath.Held(WGCathedralBreath.At(watch.Now)); ticks++)
+        {
             await pair.RunTicksSync(1);
         }
 
-        Assert.That(table.Mustered, Is.GreaterThanOrEqualTo(5), "No beadles were ever mustered.");
-        return new Watch(pair, ground, table, entMan.GetComponent<WGCathedralGarrisonComponent>(ground), entMan.GetComponent<WGCathedralLayerComponent>(ground).Centre);
+        var stood = new List<Vector2>();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(watch.Garrison.Squads[squad].Order, Is.Null, "They have noticed somebody already.");
+            men = watch.Men(squad);
+            watch.News.Raise(men[0], (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer)), 40f);
+            stood = men.Select(watch.At).ToList();
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 2.5f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(watch.Garrison.Squads[squad].Order, Is.Not.Null, "They haven't noticed.");
+            Assert.That(men.Zip(stood, (man, at) => (watch.At(man) - at).Length()), Has.All.LessThan(0.2f), "They walk while the bell rings.");
+            Assert.That(watch.Garrison.Squads[squad].Question, Is.Null, "They speak while the bell rings.");
+        });
+        Assert.That(await watch.Until(() => watch.Garrison.Squads[squad].Question != null, 10), Is.True, "They never ask.");
+        await pair.CleanReturnAsync();
     }
 
     /// <summary>Giving the kept name satisfies a challenge. Another is asked for again, then attacked. Choir members are never asked.</summary>

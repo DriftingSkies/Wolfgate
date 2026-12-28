@@ -113,18 +113,14 @@ public sealed class CathedralMusicTest
             {
                 watch.News.Put(one, viewer, 0f);
             }
-
-            for (var i = 0; i < 2; i++)
-            {
-                fresh.Add(ent.SpawnAttachedTo("WGMobPilgrim", new EntityCoordinates(watch.Ground, watch.Centre + from + new Angle(i * 3f + 0.7f).ToVec() * 7f)));
-            }
         });
         Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) is > 50 and < 60, 80), Is.True);
         await server.WaitPost(() =>
         {
-            foreach (var one in fresh)
+            for (var i = 0; i < 2; i++)
             {
-                watch.News.Put(one, viewer, 25f);
+                fresh.Add(ent.SpawnAttachedTo("WGMobPilgrim", new EntityCoordinates(watch.Ground, watch.Centre + from + new Angle(i * 3f + 0.7f).ToVec() * 7f)));
+                watch.News.Put(fresh[i], viewer, 25f);
             }
         });
         while (!WGCathedralBreath.Held(WGCathedralBreath.At(watch.Now)))
@@ -134,7 +130,7 @@ public sealed class CathedralMusicTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(Listening(), Is.SupersetOf(fresh));
+            Assert.That(Listening(), Is.SupersetOf(fresh), string.Join("\n", fresh.Select(one => watch.Doing(one, viewer))));
             Assert.That(Listening().Intersect(pilgrims), Is.Empty, "They come for one they know.");
         });
         await PlanetFixture.RunWorldSeconds(pair, 3f);

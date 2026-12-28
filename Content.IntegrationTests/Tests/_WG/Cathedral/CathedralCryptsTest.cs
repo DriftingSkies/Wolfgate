@@ -52,12 +52,7 @@ public sealed class CathedralCryptsTest
         var table = em.GetComponent<WGTimetableComponent>(ground);
         var below = land.Below!.Value;
         var middle = land.Origin + new Vector2(0.5f, 0.5f);
-        for (var attempt = 0; attempt < 600 && table.Table == null; attempt++)
-        {
-            await Task.Delay(20);
-            await pair.RunTicksSync(1);
-        }
-
+        await CathedralTestGround.Done(pair, () => table.Table != null);
         Assert.That(table.Table, Is.Not.Null, "The timetable was never drawn.");
         var viewer = await PlanetFixture.AttachViewer(pair, below, middle + land.Plan!.RoundRoom + new Vector2(2f, 0f));
         await PlanetFixture.RunWorldSeconds(pair, 2.5f);

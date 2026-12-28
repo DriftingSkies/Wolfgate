@@ -93,9 +93,7 @@ public sealed class CathedralSteepleTest
         });
 
         var land = em.GetComponent<WGCathedralLandComponent>(ground);
-        for (var attempt = 0; attempt < 3000 && !land.Built; attempt++)
-            await pair.RunTicksSync(5);
-
+        await CathedralTestGround.Done(pair, () => land.Built, 5);
         Assert.That(land.Built, Is.True, "The Shard never stood.");
         var place = new Place(pair, world, (ground, land), em.GetComponent<WGSteepleComponent>(ground));
         await server.WaitAssertion(() =>

@@ -368,7 +368,7 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
     {
         if (!_mobs.IsAlive(uid) || HasComp<WGListeningComponent>(uid) || HasComp<WGCathedralKeeperComponent>(uid) || HasComp<WGHoundComponent>(uid) || HasComp<WGRunnerComponent>(uid)
             || HasComp<WGKeptWalkerComponent>(uid) || HasComp<WGTakenBackComponent>(uid) || _dissenters.IsAwake(uid) || _procession.Covers(uid)
-            || watcher.Known.Values.Any(value => value >= WGSuspicion.Hunted) || _commands.Kind(uid) != MobCommandKind.None)
+            || watcher.Known.Values.Any(value => value >= WGSuspicion.Hunted) || _commands.TryGetCommand(uid, out _, out var issuer) && issuer != WGCathedralGarrisonSystem.Posted)
             return false;
 
         return !TryComp<WGTimetableWalkerComponent>(uid, out var walker)

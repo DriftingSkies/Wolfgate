@@ -62,7 +62,7 @@ What gives a player away, and what is done:
 | Status icons, crew HUD, medical HUD | The same set for both. No job icon |
 | Name | Both from one list, and both "a pilgrim" until they speak |
 | Nobody else says anything clever | **NPC pilgrims murmur what this round's dead really said** (below) |
-| Movement | NPCs already pause, look round and kneel. Tell players in the briefing: walk with them. "Fall in" on their action bar gives their legs to the nearest file, or to a line of [the timetable](People.md#the-timetable) nobody walks any more, until they press a key |
+| Movement | NPCs already pause, look round and kneel. Tell players in the briefing: walk with them. "Fall in" on their action bar gives their legs to the nearest file, or to a line of [the timetable](People.md#the-timetable) nobody walks any more, until they press a key. Held up on the way, they walk up to 1.4 times as fast until they are back in their place |
 | **They don't come round again** | Whoever walks the roads passes the same lamp every seven minutes. A returned player doesn't, unless they have fallen in. Left as it is: those who keep to a place, dissenters and anyone who has been disturbed don't either, so it is a reason to look twice and no more |
 | **Missing the stroke** | "Keep time," a toggle on their action bar, on from the start: it holds them still for the four seconds and puts their steps on the beat, as an NPC's are. It is theirs to switch off, and somebody who watches the road on the bell will see who has |
 | **Not saying "Here"** | Said for them, with the others, while "Keep time" is on ([Laws](Laws.md#the-word)). Their hood turns too, as it does in the nave. They get a line of small text: "You said it with the others." |

@@ -63,9 +63,7 @@ public sealed class CathedralWorldTest
             alter?.Invoke(entMan.GetComponent<WGCathedralLandComponent>(ground));
         });
 
-        for (var attempt = 0; attempt < 3000 && !entMan.GetComponent<WGCathedralLandComponent>(ground).Built; attempt++)
-            await pair.RunTicksSync(5);
-
+        await CathedralTestGround.Done(pair, () => entMan.GetComponent<WGCathedralLandComponent>(ground).Built, 5);
         Assert.That(entMan.GetComponent<WGCathedralLandComponent>(ground).Built, Is.True, "The Shard never stood.");
         return (network, ground);
     }

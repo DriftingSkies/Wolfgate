@@ -57,6 +57,7 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<ActiveNPCComponent, ComponentAdd>(OnWoken);
         SubscribeLocalEvent<WGHeldComponent, AttackAttemptEvent>((_, _, args) => args.Cancel());
         SubscribeLocalEvent<WGHeldComponent, ShotAttemptedEvent>(OnShot);
     }
@@ -66,6 +67,14 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
     {
         _holds.Add((map, at, range, _timing.CurTime + time));
         Refresh();
+    }
+
+    /// <summary>Whoever wakes while the bell rings stands still for the rest of it.</summary>
+    private void OnWoken(Entity<ActiveNPCComponent> ent, ref ComponentAdd args)
+    {
+        if ((_held || _naveHeld || _holds.Count > 0) && (HasComp<WGPilgrimComponent>(ent) || HasComp<WGHoundComponent>(ent))
+            && HasComp<WGCathedralLayerComponent>(Transform(ent).MapUid) && HeldAt(ent))
+            EnsureComp<WGHeldComponent>(ent);
     }
 
     private void OnShot(Entity<WGHeldComponent> ent, ref ShotAttemptedEvent args)

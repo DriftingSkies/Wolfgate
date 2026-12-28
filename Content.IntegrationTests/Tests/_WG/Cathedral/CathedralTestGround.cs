@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
@@ -21,6 +22,19 @@ public static class CathedralTestGround
     public static async Task NewRound(TestPair pair)
     {
         await pair.Server.WaitPost(() => pair.Server.EntMan.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent()));
+    }
+
+    /// <summary>
+    /// Runs ticks until work that goes on beside them is done: a plan drawn on another thread, a name written to the
+    /// database. A busy runner gets three minutes for it.
+    /// </summary>
+    public static async Task Done(TestPair pair, Func<bool> done, int ticks = 1)
+    {
+        for (var clock = Stopwatch.StartNew(); !done() && clock.Elapsed < TimeSpan.FromMinutes(3);)
+        {
+            await Task.Delay(10);
+            await pair.RunTicksSync(ticks);
+        }
     }
 
     /// <summary>Lays one unbroken floor, 60 tiles by 9, from (0, -4).</summary>

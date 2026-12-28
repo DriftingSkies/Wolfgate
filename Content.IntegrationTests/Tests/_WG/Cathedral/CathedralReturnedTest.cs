@@ -251,8 +251,9 @@ public sealed class CathedralReturnedTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.TryGetComponent<WGFallenInComponent>(body, out var fallen), Is.True, "They have lost their line.");
-            var place = tables.Where(table, fallen!.Line, timing.CurTime - System.TimeSpan.FromSeconds(fallen.Behind)).At;
-            Assert.That((transform.GetWorldPosition(body) - layer.Centre - place).Length(), Is.LessThan(1.5f), "They don't keep up.");
+            var place = tables.Where(table, fallen!.Line, timing.CurTime, fallen.Behind).At;
+            Assert.That((transform.GetWorldPosition(body) - layer.Centre - place).Length(), Is.LessThan(1.5f),
+                $"They don't keep up: line {fallen.Line} is at {place}, they are at {transform.GetWorldPosition(body) - layer.Centre} and are walked {fallen.Way}.");
             var own = pair.Client.EntMan.GetEntity(entMan.GetNetEntity(body));
             var there = pair.Client.EntMan.System<SharedTransformSystem>().GetWorldPosition(own);
             Assert.That((there - transform.GetWorldPosition(body)).Length(), Is.LessThan(1.5f), "Their own screen has them somewhere else.");

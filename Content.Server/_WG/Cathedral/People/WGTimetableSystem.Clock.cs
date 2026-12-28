@@ -32,16 +32,16 @@ public sealed partial class WGTimetableSystem
         return (WGTimetableLine.Walked(when) + ahead + WGTimetableLine.Moving - table.Late) % WGTimetableLine.Moving;
     }
 
-    /// <summary>Where a line is at a time.</summary>
-    public WGTimetablePlace Where(WGTimetableComponent table, int line, TimeSpan when)
+    /// <summary>Where a line is at a time, or somebody who walks so many seconds behind it.</summary>
+    public WGTimetablePlace Where(WGTimetableComponent table, int line, TimeSpan when, double behind = 0)
     {
-        return table.Table!.Lines[line].WhereWalked(Walked(table, when));
+        return table.Table!.Lines[line].WhereWalked((Walked(table, when) - behind + WGTimetableLine.Moving) % WGTimetableLine.Moving);
     }
 
     /// <summary>Where somebody would be at a time who is as late as they are now.</summary>
     private WGTimetablePlace Where(WGTimetableComponent table, WGTimetableWalkerComponent walker, TimeSpan when)
     {
-        return table.Table!.Lines[walker.Line].WhereWalked((Walked(table, when) - walker.Behind + WGTimetableLine.Moving) % WGTimetableLine.Moving);
+        return Where(table, walker.Line, when, walker.Behind);
     }
 
     /// <summary>Has everyone go down on their knees where they are. From then on all of them are late by as long.</summary>

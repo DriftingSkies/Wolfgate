@@ -72,7 +72,12 @@ public sealed class CathedralLawsTest
         var again = new List<EntityUid>();
         var heard = new List<(EntityUid Who, string Words)>();
         var there = Vector2.Zero;
-        Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) is > 3 and < 50, 40), Is.True);
+
+        // Who walks far enough out a breath from now, with time to go there first. There may be nobody for a while.
+        IEnumerable<Vector2> Walking() => Enumerable.Range(0, watch.Table.Table!.Lines.Length).Where(one => watch.Table.Table.SquadOf(one) < 0)
+            .Select(one => watch.Table.Table.Lines[one].Where(watch.Now + breath)).Where(place => place.Doing == WGDoing.Walk && place.At.Length() is > 78f and < 105f)
+            .Select(place => place.At);
+        Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) is > 3 and < 50 && Walking().Any(), (int) WGTimetableLine.Turn), Is.True, "Nobody walks that far out.");
         await server.WaitAssertion(() =>
         {
             entMan.System<WGChatStyleObserver>().Spoke = said =>
@@ -82,10 +87,7 @@ public sealed class CathedralLawsTest
                 if (entMan.HasComponent<WGPilgrimComponent>(said.Source) && said.Message.Contains(line))
                     again.Add(said.Source);
             };
-            var table = watch.Table.Table!;
-            var then = watch.Now + breath;
-            there = Enumerable.Range(0, table.Lines.Length).Where(one => table.SquadOf(one) < 0).Select(one => table.Lines[one].Where(then))
-                .First(place => place.Doing == WGDoing.Walk && place.At.Length() is > 78f and < 105f).At;
+            there = Walking().First();
             watch.Put(viewer, -there);
             watch.Speak(viewer, line);
             Assert.That(canon.Waiting, Is.EqualTo(1));

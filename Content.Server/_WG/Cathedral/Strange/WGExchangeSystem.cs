@@ -19,11 +19,14 @@ using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
 using Content.Server._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Lattice;
 using Content.Shared.GameTicking;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Preferences;
 using Content.Shared.Roles;
@@ -67,6 +70,10 @@ public sealed partial class WGExchangedComponent : Component
 
     [ViewVariables]
     public TimeSpan NextAsk;
+
+    /// <summary>The pace they had, while they go slowly by themselves.</summary>
+    [ViewVariables]
+    public (float Walk, float Run)? Pace;
 }
 
 /// <summary>Taking your kept place and accepting the song frees whoever had it. They walk to your ship and ask for a berth.</summary>
@@ -83,6 +90,9 @@ public sealed partial class WGExchangeSystem : EntitySystem
 
     /// <summary>How near to where they are going is there, and how far from a hull they walk round it. The second has to be the larger.</summary>
     private const float Reaches = 1.2f, Clearance = 1.8f;
+
+    /// <summary>Whose command it is that keeps them by a ship.</summary>
+    private const string Issuer = "exchange";
 
     /// <summary>The looks somebody can have, by their clothes in <c>dissenters.yml</c>.</summary>
     private static readonly ProtoId<StartingGearPrototype>[] Clothes = { "WGFreedGear1", "WGFreedGear2", "WGFreedGear3" };
@@ -101,6 +111,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
     [Dependency] private MobCommandSystem _commands = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private MovementSpeedModifierSystem _speed = default!;
     [Dependency] private RotateToFaceSystem _face = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -111,6 +122,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChoirSystem _choir = default!;
     [Dependency] private WGDissenterSystem _dissenters = default!;
+    [Dependency] private WGLongWalkSystem _walks = default!;
     [Dependency] private WGPlayerShipSystem _ships = default!;
     [Dependency] private WGSquadSystem _squads = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -227,7 +239,9 @@ public sealed partial class WGExchangeSystem : EntitySystem
         {
             if (!TryComp<WGDissenterComponent>(uid, out var free))
                 RemCompDeferred<WGExchangedComponent>(uid);
-            else if (_mobs.IsAlive(uid) && free is { Says: null, By: null, Ashore: null } && _world.OnWorld(xform.MapUid))
+            else if (free.By != null)
+                Hurry((uid, freed));
+            else if (_mobs.IsAlive(uid) && free is { Says: null, Ashore: null } && _world.OnWorld(xform.MapUid))
                 GoOn((uid, freed), xform, now);
         }
     }
@@ -260,6 +274,12 @@ public sealed partial class WGExchangeSystem : EntitySystem
         Dress(one, name, whole);
         var freed = EnsureComp<WGExchangedComponent>(one);
         (freed.Whole, freed.Ship, freed.Rose) = (whole, ship, _timing.CurTime);
+        if (TryComp<MovementSpeedModifierComponent>(one, out var speed))
+        {
+            freed.Pace = (speed.BaseWalkSpeed, speed.BaseSprintSpeed);
+            _speed.ChangeBaseSpeed(one, WGTimetableLine.Pace, WGTimetableLine.Pace, speed.BaseAcceleration, speed);
+        }
+
         _dissenters.Free(one, null, null);
         Log.Info($"{ToPrettyString(one)} gets up, and makes for {(ship is { } s ? ToPrettyString(s) : "nobody's ship")}.");
         return one;
@@ -286,6 +306,17 @@ public sealed partial class WGExchangeSystem : EntitySystem
         _hands.TryPickupAnyHand(uid, SpawnAttachedTo(Shoes, Transform(uid).Coordinates), checkActionBlocker: false);
     }
 
+    /// <summary>With somebody to go with they go at their own pace again.</summary>
+    private void Hurry(Entity<WGExchangedComponent> ent)
+    {
+        if (ent.Comp.Pace is not { } pace)
+            return;
+
+        ent.Comp.Pace = null;
+        if (TryComp<MovementSpeedModifierComponent>(ent, out var speed))
+            _speed.ChangeBaseSpeed(ent, pace.Walk, pace.Run, speed.BaseAcceleration, speed);
+    }
+
     private bool Lies(EntityUid ship, EntityUid ground) => !TerminatingOrDeleted(ship) && Transform(ship).MapUid == ground && ship != ground;
 
     private EntityUid? FirstShip(EntityUid ground)
@@ -297,20 +328,34 @@ public sealed partial class WGExchangeSystem : EntitySystem
     {
         var there = ent.Comp.Ship is { } ship && xform.MapUid is { } map && Lies(ship, map) ? Airlock(ship, ent) : null;
         var at = _transform.GetWorldPosition(xform);
-        var here = there is not { } spot || (spot.At - at).Length() < 1.6f;
+        var aboard = ent.Comp.Ship is { } hers && xform.GridUid == hers;
+        var here = aboard || there is not { } spot || (spot.At - at).Length() < 1.6f;
+        // What a player tells them comes first.
+        var idle = !_commands.TryGetCommand(ent, out _, out var issuer) && !HasComp<WGLongWalkComponent>(ent);
         if (!here)
         {
             // Nobody sees them come, so it doesn't matter how. They don't walk where nobody is.
             if (now - ent.Comp.Rose > Late && !_table.IsNear(xform.MapUid!.Value, at, FromEyes) && !_table.IsNear(xform.MapUid.Value, there!.Value.At, FromEyes))
-                _transform.SetCoordinates(ent, _squads.Footing(xform.MapUid.Value, there.Value.At));
-            else if (_commands.Kind(ent) == MobCommandKind.None)
             {
-                var next = new EntityCoordinates(xform.MapUid!.Value, Round(ent.Comp.Ship!.Value, at, there!.Value.At));
-                _commands.Command(ent, MobCommand.Retreat(next, Reaches, issuer: MobOrdersSystem.OrderIssuer, priority: MobCommand.Encounter));
+                _walks.Stop(ent);
+                _transform.SetCoordinates(ent, _squads.Footing(xform.MapUid.Value, there.Value.At));
+            }
+            else if (idle || issuer == Issuer)
+            {
+                var hull = ent.Comp.Ship!.Value;
+                _walks.Send(ent, Round(hull, at, there!.Value.At), Reaches, _transform.GetWorldMatrix(hull).TransformBox(Comp<MapGridComponent>(hull).LocalAABB));
             }
         }
         else if (there is { } door)
-            _face.TryFaceCoordinates(ent, door.Door);
+        {
+            // Told nothing, they would stroll off again.
+            if (aboard && issuer == WGLongWalkSystem.Issuer)
+                _walks.Stop(ent);
+            else if (idle)
+                _commands.Command(ent, MobCommand.Hold(aboard ? xform.Coordinates : new EntityCoordinates(xform.MapUid!.Value, door.At), Reaches, issuer: Issuer, priority: MobCommand.Encounter));
+            if (!aboard)
+                _face.TryFaceCoordinates(ent, door.Door);
+        }
 
         if (now < ent.Comp.NextAsk || !here && ent.Comp.Ship != null && there != null)
             return;

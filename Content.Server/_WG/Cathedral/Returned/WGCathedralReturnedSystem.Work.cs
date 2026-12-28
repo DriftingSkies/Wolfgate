@@ -24,6 +24,9 @@ public sealed partial class WGCathedralReturnedSystem
     /// <summary>Seconds ahead of their place that they are walked toward, as the others are.</summary>
     private const float Lead = 0.3f;
 
+    /// <summary>The most of their own walking pace that they are walked at, to make up what something in the way cost them.</summary>
+    private const float Hurries = 1.4f;
+
     private static readonly EntProtoId FallIn = "WGActionFallIn", TakePost = "WGActionTakePost";
 
     [Dependency] private RotateToFaceSystem _face = default!;
@@ -116,9 +119,8 @@ public sealed partial class WGCathedralReturnedSystem
                 continue;
             }
 
-            var when = now - TimeSpan.FromSeconds(fallen.Behind);
             var at = _transform.GetWorldPosition(xform) - layer.Centre;
-            var place = _table.Where(ground.Value, fallen.Line, when);
+            var place = _table.Where(ground.Value, fallen.Line, now, fallen.Behind);
             var off = (place.At - at).Length();
             if (off > Loses + Gap * fallen.Behind && off <= layer.Radius)
             {
@@ -132,7 +134,7 @@ public sealed partial class WGCathedralReturnedSystem
                 _transform.SetWorldPosition(uid, layer.Centre + place.At);
 
             _table.Pose(uid, place.Doing == WGDoing.Kneel && off < 0.8f);
-            var way = _table.Where(ground.Value, fallen.Line, when + TimeSpan.FromSeconds(Lead)).At - at;
+            var way = _table.Where(ground.Value, fallen.Line, now + TimeSpan.FromSeconds(Lead), fallen.Behind).At - at;
             if (place.Doing != WGDoing.Walk && way.Length() < 0.15f)
             {
                 _face.TryFaceAngle(uid, place.Facing.ToWorldAngle(), xform);
@@ -140,7 +142,7 @@ public sealed partial class WGCathedralReturnedSystem
             }
 
             var pace = CompOrNull<MovementSpeedModifierComponent>(uid)?.CurrentWalkSpeed ?? WGTimetableLine.Pace;
-            var share = pace > 0f ? Math.Min(1f, way.Length() / Lead / pace) : 0f;
+            var share = pace > 0f ? Math.Min(Hurries, way.Length() / Lead / pace) : 0f;
             // In tenths, so that it is only sent when it changes.
             way = share < 0.05f ? Vector2.Zero : Vector2.Normalize(way) * MathF.Ceiling(share * 10f) / 10f;
             if ((way - fallen.Way).LengthSquared() < 0.0025f)

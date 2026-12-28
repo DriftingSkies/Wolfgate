@@ -144,6 +144,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/News/WGVolleySystem.cs`](News/WGVolleySystem.cs)
 - [`Content.Server/_WG/Cathedral/News/WGWatcherComponent.cs`](News/WGWatcherComponent.cs)
 - [`Content.Server/_WG/Cathedral/People/WGCathedralTimetable.cs`](People/WGCathedralTimetable.cs)
+- [`Content.Server/_WG/Cathedral/People/WGLongWalkSystem.cs`](People/WGLongWalkSystem.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableBuilder.cs`](People/WGTimetableBuilder.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableBuilder.Patrols.cs`](People/WGTimetableBuilder.Patrols.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableBuilder.Ways.cs`](People/WGTimetableBuilder.Ways.cs)

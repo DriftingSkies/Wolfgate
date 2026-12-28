@@ -47,20 +47,26 @@ public sealed partial class WGTimetableBuilder
         _room = new byte[_size * _size];
         foreach (var (tile, cell) in _plan.Cells)
         {
-            this[tile] = cell switch
-            {
-                WGCathedralCell.Road or WGCathedralCell.Path or WGCathedralCell.Bridge or WGCathedralCell.Walk => 10,
-                WGCathedralCell.Yard or WGCathedralCell.Candles or WGCathedralCell.Mirror => 14,
-                WGCathedralCell.Verge => 16,
-                WGCathedralCell.Close => 25,
-                _ => 0,
-            };
+            this[tile] = Cost(cell);
         }
 
         foreach (var fitting in _plan.Fittings)
         {
             this[fitting.Tile] = 0;
         }
+    }
+
+    /// <summary>What it costs to cross a tile of the plan, 0 where nobody can or should.</summary>
+    public static byte Cost(WGCathedralCell cell)
+    {
+        return cell switch
+        {
+            WGCathedralCell.Road or WGCathedralCell.Path or WGCathedralCell.Bridge or WGCathedralCell.Walk => 10,
+            WGCathedralCell.Yard or WGCathedralCell.Candles or WGCathedralCell.Mirror => 14,
+            WGCathedralCell.Verge => 16,
+            WGCathedralCell.Close => 25,
+            _ => 0,
+        };
     }
 
     private byte this[Vector2i tile]

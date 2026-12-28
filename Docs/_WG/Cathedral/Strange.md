@@ -215,7 +215,8 @@ When a visitor takes the place that was kept for them, by sitting in it or by an
 
 At the next bell a person gets up from the grave with that name on it. Their eyes are open. They are in the clothes they
 came in, holding their shoes. They walk, slowly, by the shortest road, to the nearest ship of the crew who lost someone,
-and they stand by its airlock. If that is on the far side of her they go round.
+and they stand by its airlock. If that is on the far side of her they go round. With somebody to follow they go as fast
+as anyone. Finding themselves aboard already, they ask from where they stand.
 
 > I think somebody's taken my place. Is there room?
 
@@ -224,8 +225,12 @@ and they stand by its airlock. If that is on the far side of her they go round.
 - Taken home alive: 40,000 to the crew, and at the end of the round, by the count of the pews: "{ $name } came home."
   **The name is off the Wall for good.** Somebody lost that character, some other night.
 - Left behind, or caught: they go back to the road. The Wall keeps them.
+- They wait at the airlock however long nobody comes. 100 s after they got up they are put there, if they still aren't
+  and nobody can see it done.
 - If the place was your own, nobody gets up. There was nobody else it could be.
 - It is what a crew has to bring back when they come back one short, and it isn't who they went for.
+- They go by `WGLongWalkSystem`: a way over the plan, by the roads where there are any, 8 tiles at a time, because the
+  pathfinder gives up after some 30. Whoever is taken back is sent home by it too.
 - `WGExchangeSystem` on the join. The Wall's table (`WolfgateCathedralNames`) gets a `CameHome` date. It hasn't been
   merged yet, so the migration can be remade with it.
 

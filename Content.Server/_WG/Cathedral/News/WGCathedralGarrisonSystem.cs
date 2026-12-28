@@ -48,6 +48,11 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
     /// <summary>How long after its time a question is still open: longer than a stroke, in which nobody presses it.</summary>
     private static readonly TimeSpan StillOpen = TimeSpan.FromSeconds(6);
 
+    /// <summary>Whose command it is that keeps them at their posts, and how long it lasts when it isn't given again.</summary>
+    public const string Posted = "garrison";
+
+    private static readonly TimeSpan PostedFor = TimeSpan.FromSeconds(3);
+
     private static readonly ProtoId<WGCrewRolePrototype> Role = "WGCrewMarine";
     private static readonly ProtoId<WGCrewProfilePrototype> Profile = "WGCrewProfileBeadle";
     private static readonly ProtoId<NpcFactionPrototype> Faction = "WGChoir";
@@ -60,6 +65,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private MobCommandSystem _commands = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
@@ -160,6 +166,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
             return;
         }
 
+        KeepPosts(squad, men);
         if (GoWith(ground, squad, men, now) || Takes(ground, layer, squad, men, now))
             return;
 
@@ -233,6 +240,22 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
             _squads.Command((uid, order), WGSquadOrder.Hold, posts: men.Select(man => Transform(man).Coordinates).ToList());
     }
 
+    /// <summary>Has a squad that holds a place stand there. Left to themselves they stroll off, whoever they are watching.</summary>
+    private void KeepPosts(WGBeadleSquad squad, List<EntityUid> men)
+    {
+        if (!TryComp<WGSquadComponent>(squad.Order, out var order))
+            return;
+
+        var stand = order.Order == WGSquadOrder.Hold && !men.Any(man => _senses.InContact(man));
+        foreach (var man in men)
+        {
+            if (stand && CompOrNull<WGCrewComponent>(man)?.Post is { } post && order.Posts.Contains(post))
+                _commands.Command(man, MobCommand.Hold(post, 1f, PostedFor, Posted));
+            else
+                _commands.Clear(man, Posted);
+        }
+    }
+
     /// <summary>A calm squad rejoins its lines together, or at once if nobody is there to see.</summary>
     private void GoBack(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, WGBeadleSquad squad, List<EntityUid> men, TimeSpan now)
     {
@@ -303,6 +326,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
         {
             foreach (var man in comp.Members.ToArray())
             {
+                _commands.Clear(man, Posted);
                 RemComp<WGSquadMemberComponent>(man);
             }
         }

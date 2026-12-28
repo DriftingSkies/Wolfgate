@@ -9,6 +9,7 @@ using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Strangers;
@@ -131,10 +132,11 @@ public sealed class CathedralDissenterTest
             }
         });
 
-        // A beadle who sees them wants them back.
+        // A beadle who sees them comes for them. He has nothing against whoever leads them.
         var (other, men, _) = await watch.MeetSquad();
         await server.WaitPost(() =>
         {
+            ent.EnsureComponent<WGChoirMemberComponent>(other);
             dissenters.Follow(who, other);
             transform.SetCoordinates(who, new EntityCoordinates(watch.Ground, transform.GetWorldPosition(men[0]) + Vector2.Normalize(watch.At(other) - watch.At(men[0])) * 3f));
         });
@@ -199,7 +201,7 @@ public sealed class CathedralDissenterTest
             }
         });
 
-        // Whoever it is walks to the ship, and stands before her airlock.
+        // Whoever it is walks to the ship, and stands before her airlock. After 100 s they would be put there.
         viewer = await PlanetFixture.AttachViewer(pair, watch.Ground, landing + new Vector2(0f, 20f));
         EntityUid freed = default;
         await server.WaitAssertion(() =>
@@ -212,8 +214,24 @@ public sealed class CathedralDissenterTest
         });
         var airlock = Vector2.Zero;
         await server.WaitPost(() => airlock = ent.EntityQuery<DoorComponent, TransformComponent>().Where(one => one.Item2.GridUid == ship).Select(one => transform.GetWorldPosition(one.Item2)).First());
-        Assert.That(await watch.Until(() => (transform.GetWorldPosition(freed) - airlock).Length() < 3.6f && transform.GetWorldPosition(freed).Y < airlock.Y, 130), Is.True,
+        Assert.That(await watch.Until(() => (transform.GetWorldPosition(freed) - airlock).Length() < 3.6f && transform.GetWorldPosition(freed).Y < airlock.Y, 80), Is.True,
             $"They never get to her: {watch.At(freed)}, she is at {airlock - watch.Centre}. {watch.Doing(freed, viewer)}");
+
+        // There they wait, however long nobody comes.
+        await PlanetFixture.RunWorldSeconds(pair, 12f);
+        await server.WaitAssertion(() => Assert.That((transform.GetWorldPosition(freed) - airlock).Length(), Is.LessThan(3.6f), $"They stroll off: {watch.Doing(freed, viewer)}, she is at {airlock - watch.Centre}"));
+
+        // Somebody who is aboard already asks from there.
+        EntityUid early = default;
+        await server.WaitPost(() => early = exchange.Rise("Early", string.Empty, ship)!.Value);
+        Assert.That(await watch.Until(() => ent.HasComponent<WGLongWalkComponent>(early), 10), Is.True, $"They never set out: {watch.Doing(early, viewer)}");
+        await server.WaitPost(() =>
+        {
+            transform.SetCoordinates(early, new EntityCoordinates(ship, new Vector2(3.5f, 3.5f)));
+            transform.SetCoordinates(viewer, new EntityCoordinates(ship, new Vector2(3.5f, 5.5f)));
+        });
+        Assert.That(await watch.Until(() => ent.GetComponent<WGExchangedComponent>(early).Asked != null, 20), Is.True, $"They don't ask aboard: {watch.Doing(early, viewer)}");
+        await server.WaitPost(() => ent.DeleteEntity(early));
 
         // They ask whoever comes. Anything that is said to them is yes.
         await server.WaitPost(() => transform.SetCoordinates(viewer, new EntityCoordinates(watch.Ground, transform.GetWorldPosition(freed) + Vector2.Normalize(transform.GetWorldPosition(freed) - airlock) * 2f)));
@@ -247,7 +265,7 @@ public sealed class CathedralDissenterTest
         });
         await PlanetFixture.RunWorldSeconds(pair, 3f);
         await server.WaitAssertion(() => Assert.That(ent.GetComponent<WGDissenterComponent>(freed).Ashore, Is.Not.Null, "They never come home."));
-        for (var attempt = 0; attempt < 100 && await db.HasCathedralNameAsync(lost); attempt++)
+        for (var attempt = 0; attempt < 3000 && await db.HasCathedralNameAsync(lost); attempt++)
         {
             await Task.Delay(20);
             await pair.RunTicksSync(1);

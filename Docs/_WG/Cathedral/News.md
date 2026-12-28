@@ -153,6 +153,8 @@ Pilgrims have been calling you by it all along the road. Say it aloud, in any se
   name for them, and it counts.
 - A nameless visitor is never asked. A penitent with a mark is asked and may answer "Penitent."
 - One challenge at a time for each squad. They don't ask twice in 5 minutes.
+- A squad that has noticed somebody stands at its posts, where it was when it did, until it fights, is sent off or goes
+  back to its round. Noticed on the stroke, it stays as it stands and asks when that is over.
 
 ### Who isn't judged
 
@@ -265,6 +267,7 @@ Players must be able to read why. No bars, no icons.
   - `RunnersAreHeard`: eyes open within 3 s, shut again 10 s after the visitor stands still in a robe.
   - `BarefootIsQuieter`, `GunsAreHeard`.
   - `WhoWalks`: the right name, the wrong one, none, a crewmate's answer, moving off.
+  - `NoticedOnTheStroke`: a squad that is woken by somebody in mid-stroke stands still for the rest of it, then asks.
   - `NewsTravels`: seen, pointed at, told, and the squad's report is where the runner saw them.
   - `TheRunnerCanBeStopped`: held for 2 s, the squad never hears.
   - `NoBellNoAlarm`.

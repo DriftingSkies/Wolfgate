@@ -553,6 +553,8 @@ Pilgrims who want to leave. One in each crypt passage, behind a loose panel, and
   isn't the world), they pay 40,000 to the crew who brought them and tell you **one true thing**: when it rises next to
   within 5 minutes, or the spot if the Chapter House chose it, or the feast.
 - They are cowards, not traitors. None of them ever turns you in.
+- A beadle who sees one within 8 tiles calls out and comes for them, at a walk, for 12 s. One he reaches is taken back:
+  they shut their eyes and go home. 20 s after the first call there may be another.
 - **They have opened their eyes and can't get them shut again.** So they see the world as it is and nobody else they
   know does. They walk a little out of step, they say "I", and at the bell they stop because they are afraid to go on.
 - Where they live the song doesn't carry ([Laws](Laws.md#where-the-song-doesnt-carry)), and their marks show the way

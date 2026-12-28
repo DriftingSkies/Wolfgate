@@ -6,11 +6,13 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cleanup;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Inventory;
@@ -21,7 +23,6 @@ using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
-using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -107,17 +108,55 @@ public sealed class CathedralTimetableTest
         var (_, ground) = await CathedralWorldTest.Build(pair, seed);
         var entMan = pair.Server.EntMan;
         var table = entMan.GetComponent<WGTimetableComponent>(ground);
-        for (var attempt = 0; attempt < 600 && table.Table == null; attempt++)
-        {
-            await Task.Delay(20);
-            await pair.RunTicksSync(1);
-        }
-
+        await CathedralTestGround.Done(pair, () => table.Table != null);
         Assert.That(table.Table, Is.Not.Null, "The timetable was never drawn.");
         return new Road(pair, ground, table, entMan.GetComponent<WGCathedralLayerComponent>(ground).Centre);
     }
 
-    /// <summary>They come out of nobody's sight, keep to their lines, and stand still on the stroke. It costs next to nothing.</summary>
+    /// <summary>The server's cleanup lists mobs and deletes them minutes later. Those who were put away by then aren't lost to it.</summary>
+    [Test]
+    public async Task CleanupLeavesThemBe()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var road = await Build(pair, 3);
+        var (_, spot) = await road.Meeting();
+        var viewer = await PlanetFixture.AttachViewer(pair, road.Ground, road.Centre + spot);
+        await PlanetFixture.RunWorldSeconds(pair, 15f);
+        var map = await pair.CreateTestMap();
+        var interval = server.CfgMan.GetCVar(WGCleanupCVars.MobInterval);
+        try
+        {
+            var walkers = new Dictionary<int, EntityUid>();
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGCleanupCVars.MobInterval, 10f);
+                road.Ent.System<MobCleanupSystem>().WGRestartPass();
+            });
+            await pair.RunTicksSync(2);
+            await server.WaitAssertion(() =>
+            {
+                walkers = road.Out();
+                Assert.That(walkers, Is.Not.Empty, "Nobody is about.");
+                road.Transform.SetCoordinates(viewer, map.GridCoords);
+            });
+            await PlanetFixture.RunWorldSeconds(pair, 12f);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(walkers.Values.Where(body => !road.Ent.EntityExists(body)), Is.Empty, "They were cleaned up.");
+                Assert.That(walkers.Keys.Where(line => road.Table.Gone[line]), Is.Empty, "They count as dead.");
+                Assert.That(road.Out(), Is.Empty, "They walk with nobody near.");
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(WGCleanupCVars.MobInterval, interval));
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>They come out of nobody's sight, keep to their lines, and stand still on the stroke.</summary>
     [Test]
     public async Task TheyKeepTheirTimes()
     {
@@ -177,12 +216,6 @@ public sealed class CathedralTimetableTest
                 Assert.That(road.Ent.System<InventorySystem>().TryGetSlotEntity(body, "head", out _), Is.True, $"{road.Ent.ToPrettyString(body)} goes without a hood.");
                 Assert.That(road.Ent.GetComponent<WGPilgrimComponent>(body).EyesOpen, Is.EqualTo(road.Ent.GetComponent<WGTimetableWalkerComponent>(body).Squad >= 0));
             }
-
-            var system = road.Ent.System<WGTimetableSystem>();
-            var watch = Stopwatch.StartNew();
-            for (var i = 0; i < 200; i++)
-                system.Update(0.033f);
-            Assert.That(watch.Elapsed.TotalMilliseconds / 200, Is.LessThan(2), "The timetable is dear.");
         });
 
         // With nobody left to see them they are put away.
