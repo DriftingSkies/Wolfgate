@@ -1,0 +1,234 @@
+using System.Numerics;
+using Content.Client._WG.Cathedral.Feasts;
+using Content.Client._WG.Cathedral.Procession;
+using Content.Client._WG.Cathedral.Sight;
+using Content.Client._WG.WolfWeather;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared.CCVar;
+using Content.Shared.Light.Components;
+using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Components;
+using Robust.Shared.Audio.Systems;
+using Robust.Shared.Configuration;
+using Robust.Shared.Map;
+using Robust.Shared.Player;
+using Robust.Shared.Timing;
+
+namespace Content.Client._WG.Cathedral.Laws;
+
+/// <summary>
+/// The Shard's breath as it is seen and heard: the wind and the ash it carries, the light from below, the shadows that
+/// point at the church, the hand and the bell. All of it comes from the clock, so the server sends none of it.
+/// </summary>
+public sealed partial class WGCathedralBreathSystem : EntitySystem
+{
+    /// <summary>Tiles a second the ash blows at the wind's strongest, so that it goes out as far as <see cref="WGCathedralBreath.Drift"/>.</summary>
+    private const float Blow = 3f;
+
+    /// <summary>The length of a shadow in tiles with the world open, and shut.</summary>
+    private const float ShadowOpen = 1.4f, ShadowShut = 3f;
+
+    private const float ShadowAlpha = 0.5f;
+
+    /// <summary>What the ash is as it is sung, on an ordinary evening: chaff, from a harvest.</summary>
+    private static readonly Color Chaff = Color.FromHex("#e2cf96");
+
+    /// <summary>Seconds for which the ash in the air drops as a chapel loses a part, and how fast at first.</summary>
+    private const float Falls = 1.2f, Drops = 14f;
+
+    /// <summary>Tiles from the church within which there is no telling which way it lies.</summary>
+    private const float Near = 12f;
+
+    /// <summary>The sounds of one breath: when each starts, and how loud it is on the ground, above it and in the crypts.</summary>
+    private static readonly (double At, double Length, string Path, float Ground, float Above, float Under)[] Sounds =
+    {
+        (1, 26, "/Audio/_WG/Cathedral/Shard/wind_out.ogg", -7f, -10f, -22f),
+        (46, 21, "/Audio/_WG/Cathedral/Shard/wind_in.ogg", -7f, -10f, -22f),
+        (WGCathedralBreath.Stroke, 11, "/Audio/_WG/Cathedral/Shard/stroke.ogg", -3f, -6f, -8f),
+    };
+
+    [Dependency] private IConfigurationManager _config = default!;
+    [Dependency] private IEyeManager _eyes = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IOverlayManager _overlays = default!;
+    [Dependency] private PointLightSystem _lights = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private WGCathedralAshSystem _ash = default!;
+    [Dependency] private WGCathedralFeastSystem _feasts = default!;
+    [Dependency] private WGCathedralHymnSystem _hymn = default!;
+    [Dependency] private WGCathedralSightSystem _sight = default!;
+    [Dependency] private WGShardLightSystem _shardLights = default!;
+    [Dependency] private WolfWeatherSystem _weather = default!;
+
+    private readonly EntityUid?[] _playing = new EntityUid?[Sounds.Length];
+    private readonly long[] _played = new long[Sounds.Length];
+    private EntityUid? _map;
+
+    /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        _overlays.AddOverlay(new WGCathedralStoneOverlay());
+        _overlays.AddOverlay(new WGCathedralHandOverlay());
+        _overlays.AddOverlay(new WGCathedralEdgeOverlay());
+    }
+
+    /// <inheritdoc/>
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _overlays.RemoveOverlay<WGCathedralStoneOverlay>();
+        _overlays.RemoveOverlay<WGCathedralHandOverlay>();
+        _overlays.RemoveOverlay<WGCathedralEdgeOverlay>();
+    }
+
+    /// <inheritdoc/>
+    public override void FrameUpdate(float frameTime)
+    {
+        base.FrameUpdate(frameTime);
+
+        var eye = _eyes.CurrentEye.Position;
+        if (!_maps.TryGetMap(eye.MapId, out var map) || !TryComp<WGCathedralLayerComponent>(map, out var layer))
+        {
+            Leave();
+            return;
+        }
+
+        if (_map != map)
+        {
+            Leave();
+            _map = map;
+        }
+
+        var now = _timing.CurTime;
+        var t = WGCathedralBreath.At(now);
+        var out_ = eye.Position - layer.Centre;
+        var distance = out_.Length();
+        var way = distance < 0.01f ? Vector2.Zero : out_ / distance * Math.Min(1f, distance / Near);
+
+        var still = _config.GetCVar(CCVars.ReducedMotion);
+        // Two people at a bellows. Each pipe that is gone takes a little of it.
+        var wind = layer.Keeps(WGCathedralChapelKind.OrganLoft) ? layer.Left(WGCathedralChapelKind.OrganLoft) : 0f;
+        // At the loss of a part all that hangs in the air drops, down the screen.
+        var fell = (float) (_timing.RealTime - _ash.Fell).TotalSeconds;
+        var drop = fell < Falls ? _eyes.CurrentEye.Rotation.Opposite().RotateVec(Vector2.UnitY) * (Drops * (1f - fell / Falls)) : Vector2.Zero;
+        var feast = _feasts.On;
+        var blows = WGCathedralBreath.Wind(t);
+        // On one evening the ash isn't called home.
+        if (feast?.AshStays == true)
+            blows = Math.Max(0f, blows);
+        // Where her hymn is heard it comes straight down.
+        var world = 1f - _hymn.Amount;
+        _weather.SetHue(map.Value, feast?.AshSung ?? Chaff, _sight.Amount);
+        _weather.SetBlow(map.Value, still ? Vector2.Zero : (way * (Blow * wind * blows) + drop) * world);
+
+        var open = WGCathedralBreath.Open(t);
+        if (layer.Ground && TryComp<SunShadowComponent>(map, out var shadow))
+        {
+            // As it is sung they point away from it, as if it were the sun.
+            var side = 1f - 2f * _sight.Amount;
+            shadow.Direction = -way * (ShadowShut + (ShadowOpen - ShadowShut) * open) * side;
+            shadow.Alpha = layer.Still ? 0f : ShadowAlpha * Math.Abs(side) * world;
+        }
+
+        Light(map.Value, layer, open, now);
+        Sound(layer, t, now, feast?.Mute == true || _hymn.Amount > 0.5f);
+    }
+
+    /// <summary>Brings the light from below up and down, and turns the gap in every lamp's light to where the hand lies.</summary>
+    private void Light(EntityUid map, WGCathedralLayerComponent layer, float open, TimeSpan now)
+    {
+        if (!layer.Keeps(WGCathedralChapelKind.CharnelHouse))
+            open = 0f;
+
+        // Shut your eyes, and every lamp that was put out is lit.
+        var dark = _feasts.Dark;
+        open *= dark ? 0f : layer.Left(WGCathedralChapelKind.CharnelHouse);
+        var below = EntityQueryEnumerator<WGBreathLightComponent, PointLightComponent>();
+        while (below.MoveNext(out var uid, out var breath, out var light))
+        {
+            _lights.SetEnergy(uid, breath.Energy * open, light);
+        }
+
+        var lanterns = EntityQueryEnumerator<WGBeadleLanternComponent, PointLightComponent>();
+        while (lanterns.MoveNext(out var uid, out var lantern, out var light))
+        {
+            _lights.SetEnergy(uid, dark ? 0f : lantern.Energy * WGVolley.Lantern(now), light);
+        }
+
+        if (layer.Bearings.Count == 0)
+            return;
+
+        // The gap is drawn to the east of its mask.
+        var hand = new Angle(WGCathedralBreath.Hand(now, layer.Bearings));
+        var lamps = EntityQueryEnumerator<WGHandLampComponent, PointLightComponent, TransformComponent>();
+        while (lamps.MoveNext(out var uid, out _, out var light, out var xform))
+        {
+            if (xform.MapUid != map)
+                continue;
+
+            // Every third one runs off the cell of some lost ship.
+            var at = xform.LocalPosition.Floored();
+            var cell = ((at.X * 5 + at.Y * 11) % 3 + 3) % 3 == 0;
+            _shardLights.SetRed((uid, light), dark || cell && !layer.Keeps(WGCathedralChapelKind.Slipway) ? 0f : layer.Alarm ? 0.5f : null);
+#pragma warning disable RA0002 // The light system has no method for a mask's turn.
+            light.Rotation = hand - xform.LocalRotation;
+#pragma warning restore RA0002
+        }
+    }
+
+    /// <summary>Starts each sound of the breath at its time; for whoever comes in the middle of one, in the middle.</summary>
+    private void Sound(WGCathedralLayerComponent layer, double t, TimeSpan now, bool mute)
+    {
+        var count = WGCathedralBreath.Count(now);
+        for (var i = 0; i < Sounds.Length; i++)
+        {
+            var sound = Sounds[i];
+            var breath = count;
+            var into = t - sound.At;
+            // The bell goes on ringing into the next breath.
+            if (into < 0)
+            {
+                into += WGCathedralBreath.Length;
+                breath--;
+            }
+
+            if (into >= sound.Length || _played[i] == breath + 1)
+                continue;
+
+            _played[i] = breath + 1;
+            var by = sound.At >= WGCathedralBreath.Stroke ? WGCathedralChapelKind.Belfry : WGCathedralChapelKind.OrganLoft;
+            // The bell is struck on every evening, and on one of them nothing is heard of it.
+            if (!layer.Keeps(by) || mute && by == WGCathedralChapelKind.Belfry)
+                continue;
+
+            var volume = layer.Ground ? sound.Ground : layer.Under ? sound.Under : sound.Above;
+            // The bell hangs crooked and rings flat once a chain is gone, and the wind is weaker for every pipe.
+            var left = layer.Left(by);
+            var param = AudioParams.Default.WithVolume(volume - (by == WGCathedralChapelKind.OrganLoft ? 6f * (1f - left) : 0f))
+                .WithPitchScale(by == WGCathedralChapelKind.Belfry ? 1f - 0.12f * (1f - left) : 1f)
+                .WithPlayOffset((float) into);
+            _playing[i] = _audio.PlayGlobal(new SoundPathSpecifier(sound.Path), Filter.Local(), false, param)?.Entity;
+        }
+    }
+
+    private void Leave()
+    {
+        if (_map == null)
+            return;
+
+        _map = null;
+        for (var i = 0; i < _playing.Length; i++)
+        {
+            if (_playing[i] is { } playing && TryComp<AudioComponent>(playing, out var audio))
+                _audio.Stop(playing, audio);
+
+            _playing[i] = null;
+            _played[i] = 0;
+        }
+    }
+}

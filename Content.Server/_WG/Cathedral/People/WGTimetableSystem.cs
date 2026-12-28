@@ -1,0 +1,467 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
+using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.Numob;
+using Content.Server.Chat.Systems;
+using Content.Server.Doors.Systems;
+using Content.Server.Humanoid;
+using Content.Server.NPC.HTN;
+using Content.Server.NPC.Systems;
+using Content.Server.Physics.Controllers;
+using Content.Server.Station.Systems;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.People;
+using Content.Shared.Damage;
+using Content.Shared.Doors.Components;
+using Content.Shared.Ghost;
+using Content.Shared.Humanoid;
+using Content.Shared.Interaction;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Pulling.Events;
+using Content.Shared.Movement.Systems;
+using Content.Shared.Preferences;
+using Content.Shared.SSDIndicator;
+using Robust.Shared.Enums;
+using Robust.Shared.Map;
+using Robust.Shared.Physics.Systems;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
+
+namespace Content.Server._WG.Cathedral.People;
+
+/// <summary>
+/// Everyone who walks the Shard's roads by the timetable. A line costs nothing until somebody comes near it: then it
+/// gets a body, whose own mind sleeps while this system walks it to where the line says it is.
+/// </summary>
+public sealed partial class WGTimetableSystem : EntitySystem
+{
+    /// <summary>Tiles from the nearest player at which a line gets a body, and the least there may be so that nobody sees it come.</summary>
+    public const float Near = 24f, Unseen = 14f;
+
+    /// <summary>Tiles from everybody at which a body is put away.</summary>
+    public const float Far = 32f;
+
+    /// <summary>Most bodies made in one look, since each is a whole person.</summary>
+    private const int MostAtOnce = 4;
+
+    private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(0.5);
+
+    [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private DoorSystem _doors = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private HTNSystem _htn = default!;
+    [Dependency] private HumanoidAppearanceSystem _humanoid = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private MobSensesSystem _senses = default!;
+    [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private NPCSystem _npc = default!;
+    [Dependency] private RotateToFaceSystem _face = default!;
+    [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private StationSpawningSystem _gear = default!;
+    [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralStrokeSystem _stroke = default!;
+    [Dependency] private WGCathedralWorldSystem _world = default!;
+
+    /// <summary>Where the players on the ground are now, from its middle, and whether each is a ghost.</summary>
+    private readonly List<(EntityUid Uid, Vector2 At, bool Ghost)> _near = new();
+
+    /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        UpdatesAfter.Add(typeof(NPCSteeringSystem));
+        UpdatesBefore.Add(typeof(MoverController));
+        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent<WGCathedralStillEvent>(OnStill);
+        SubscribeLocalEvent<WGTimetableComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<WGTimetableWalkerComponent, MobStateChangedEvent>(OnMobState);
+        SubscribeLocalEvent<WGTimetableWalkerComponent, DamageChangedEvent>(OnDamaged);
+        SubscribeLocalEvent<WGTimetableWalkerComponent, PullStartedMessage>(OnPulled);
+        SubscribeLocalEvent<WGTimetableWalkerComponent, NPCStayAwakeEvent>(OnStayAwake);
+    }
+
+    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    {
+        if (!TryComp<WGTimetableComponent>(args.Ground, out var table) || args.Ground.Comp.Plan is not { } plan)
+            return;
+
+        var seed = args.Ground.Comp.Seed ?? 0;
+        table.Drawing = Task.Run(() => WGTimetableBuilder.Build(plan, seed));
+    }
+
+    private void OnShutdown(Entity<WGTimetableComponent> ent, ref ComponentShutdown args)
+    {
+        if (ent.Comp.Away is { } away)
+            QueueDel(away);
+    }
+
+    /// <inheritdoc/>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        var now = _timing.CurTime;
+        var grounds = EntityQueryEnumerator<WGTimetableComponent, WGCathedralLayerComponent>();
+        while (grounds.MoveNext(out var uid, out var table, out var layer))
+        {
+            if (table.Table == null)
+            {
+                if (table.Drawing is { IsCompleted: true })
+                    TakeUp((uid, table));
+                continue;
+            }
+
+            Keep(table, now);
+            if (now >= table.NextLook)
+            {
+                table.NextLook = now + LookEvery;
+                Look((uid, table), layer, now);
+                Murmur((uid, table), layer, now);
+            }
+
+            Meet((uid, table), layer, now);
+        }
+
+        WalkThem(now, frameTime);
+        Answer(now);
+    }
+
+    private void TakeUp(Entity<WGTimetableComponent> ground)
+    {
+        var drawing = ground.Comp.Drawing!;
+        ground.Comp.Drawing = null;
+        if (drawing.IsFaulted)
+        {
+            Log.Error($"The timetable of {ToPrettyString(ground)} could not be drawn: {drawing.Exception}");
+            RemComp<WGTimetableComponent>(ground);
+            return;
+        }
+
+#pragma warning disable RA0004 // It is done.
+        var table = drawing.Result;
+#pragma warning restore RA0004
+        ground.Comp.Table = table;
+        ground.Comp.Bodies = new EntityUid?[table.Lines.Length];
+        ground.Comp.Gone = new bool[table.Lines.Length];
+        // Beadles aren't there until they are mustered, nor hounds until they are let out.
+        Array.Fill(ground.Comp.Gone, true, table.Beadles, table.Lines.Length - table.Beadles);
+        ground.Comp.Met = Walked(ground, _timing.CurTime);
+        Log.Info($"{table.Lines.Length} people walk {ToPrettyString(ground)}, and {table.Meets.Length} pairs of them meet in each turn.");
+    }
+
+    /// <summary>Gives a body to each line that has come near somebody, and puts away those that nobody is near any more.</summary>
+    private void Look(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, TimeSpan now)
+    {
+        _near.Clear();
+        foreach (var (_, mob) in _world.Visitors())
+        {
+            var xform = Transform(mob);
+            if (xform.MapUid == ground.Owner)
+                _near.Add((mob, _transform.GetWorldPosition(xform) - layer.Centre, HasComp<GhostComponent>(mob)));
+        }
+
+        var made = 0;
+        var table = ground.Comp;
+        foreach (var gone in table.KeptFor.Keys.Where(uid => TerminatingOrDeleted(uid)).ToArray())
+        {
+            table.KeptFor.Remove(gone);
+        }
+
+        for (var i = 0; i < table.Bodies.Length; i++)
+        {
+            if (KeepIn(ground, layer, i, now))
+                continue;
+
+            if (table.Bodies[i] is { } body)
+            {
+                if (TerminatingOrDeleted(body))
+                    table.Gone[i] = true;
+                else if (Transform(body).MapUid == table.Away)
+                {
+                    if (!IsSent(table, i))
+                        TryBring(ground, layer, i, body, now, ref made);
+                }
+                else if (TryComp<WGTimetableWalkerComponent>(body, out var walker) && !walker.Lost
+                         && Nearest(_transform.GetWorldPosition(body) - layer.Centre) > Far)
+                    PutAway(ground, body);
+
+                if (table.Gone[i])
+                    table.Bodies[i] = null;
+                continue;
+            }
+
+            if (!table.Gone[i] && _near.Count > 0 && !IsSent(table, i))
+                TryBring(ground, layer, i, null, now, ref made);
+        }
+
+        OpenDoors(ground);
+    }
+
+    private static bool IsSent(WGTimetableComponent table, int line)
+    {
+        return table.Sent.Count > 0 && table.Sent.Contains(table.Table!.SquadOf(line));
+    }
+
+    /// <summary>Tiles from a place to the nearest player.</summary>
+    public float Nearest(Vector2 at, bool ghosts = true)
+    {
+        var best = float.MaxValue;
+        foreach (var (_, player, ghost) in _near)
+        {
+            if (ghosts || !ghost)
+                best = Math.Min(best, (player - at).LengthSquared());
+        }
+
+        return MathF.Sqrt(best);
+    }
+
+    /// <summary>Whether any player on the ground is within so many tiles of a place on it.</summary>
+    public bool IsNear(EntityUid ground, Vector2 at, float range)
+    {
+        return TryComp<WGCathedralLayerComponent>(ground, out var layer) && Nearest(at - layer.Centre, false) <= range;
+    }
+
+    /// <summary>Whether any player on the ground is within so many tiles of somebody there.</summary>
+    public bool IsNear(EntityUid uid, float range)
+    {
+        return Transform(uid).MapUid is { } map && IsNear(map, _transform.GetWorldPosition(uid), range);
+    }
+
+    private void TryBring(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, int line, EntityUid? body, TimeSpan now, ref int made)
+    {
+        if (made >= MostAtOnce)
+            return;
+
+        var place = Where(ground, line, now);
+        if (Nearest(place.At) > Near || Nearest(place.At, ghosts: false) < Unseen)
+            return;
+
+        made++;
+        if (Bring(ground, line, new EntityCoordinates(ground, layer.Centre + place.At)) is { } brought)
+            _transform.SetLocalRotation(brought, place.Facing.ToWorldAngle());
+    }
+
+    /// <summary>Puts whoever walks a line on the ground somewhere, and makes their body if this is the first time.</summary>
+    public EntityUid? Bring(Entity<WGTimetableComponent> ground, int line, EntityCoordinates at)
+    {
+        if (ground.Comp.Bodies[line] is not { } body || TerminatingOrDeleted(body))
+        {
+            if (ground.Comp.Gone[line] || MakeBody(ground, line, at) is not { } made)
+            {
+                ground.Comp.Gone[line] = true;
+                return null;
+            }
+
+            return ground.Comp.Bodies[line] = made;
+        }
+
+        if (TryComp<WGTimetableWalkerComponent>(body, out var walker))
+            walker.Behind = 0;
+        _transform.SetCoordinates(body, at);
+        return body;
+    }
+
+    /// <summary>Someone who walks a line: the same person in every round, by its seed.</summary>
+    private EntityUid? MakeBody(Entity<WGTimetableComponent> ground, int line, EntityCoordinates at)
+    {
+        var table = ground.Comp.Table!;
+        var squad = table.SquadOf(line);
+        EntityUid body;
+        if (squad < 0)
+        {
+            body = MakePilgrim(ground, table.Lines[line].Seed, at);
+        }
+        else if (WGCathedralTimetable.IsPack(squad))
+        {
+            var ev = new WGHoundBodyEvent(ground, squad - WGCathedralTimetable.Squads, line - table.LineOf(squad), at);
+            RaiseLocalEvent(ref ev);
+            if (ev.Body is not { } hound)
+                return null;
+
+            body = hound;
+        }
+        else
+        {
+            var ev = new WGBeadleBodyEvent(ground, squad, line - table.LineOf(squad), at);
+            RaiseLocalEvent(ref ev);
+            if (ev.Body is not { } beadle)
+                return null;
+
+            body = beadle;
+        }
+
+        var walker = EnsureComp<WGTimetableWalkerComponent>(body);
+        walker.Ground = ground;
+        walker.Line = line;
+        walker.Squad = squad;
+        Settle((body, walker));
+        return body;
+    }
+
+    /// <summary>One of the Shard's people, always the same for the same seed.</summary>
+    /// <param name="ground">The Shard's ground.</param>
+    /// <param name="seed">Who it is.</param>
+    /// <param name="at">Where they stand.</param>
+    /// <param name="proto">What they are, if not one of those who walk the roads.</param>
+    /// <param name="number">Which of the folk they are, if the seed isn't to say.</param>
+    public EntityUid MakePilgrim(Entity<WGTimetableComponent> ground, int seed, EntityCoordinates at, EntProtoId? proto = null, int? number = null)
+    {
+        var body = SpawnAttachedTo(proto ?? ground.Comp.Body, at);
+        // Nobody plays them, so they never look like somebody who has lost their connection.
+        RemComp<SSDIndicatorComponent>(body);
+        Dress(body, seed, ground.Comp, number);
+        return body;
+    }
+
+    /// <summary>Has so many squads of beadles walk their rounds. The dead stay dead, and none is ever sent home.</summary>
+    public void Muster(Entity<WGTimetableComponent> ground, int squads)
+    {
+        if (ground.Comp.Table is not { } table)
+            return;
+
+        for (; ground.Comp.Mustered < Math.Min(squads, WGCathedralTimetable.Squads); ground.Comp.Mustered++)
+        {
+            Array.Fill(ground.Comp.Gone, false, table.LineOf(ground.Comp.Mustered), WGCathedralTimetable.SquadSize);
+        }
+    }
+
+    /// <summary>Has a pack of hounds walk its round. False while there is no timetable yet.</summary>
+    public bool LetOut(Entity<WGTimetableComponent> ground, int pack)
+    {
+        if (ground.Comp.Table is not { } table)
+            return false;
+
+        Array.Fill(ground.Comp.Gone, false, table.LineOf(WGCathedralTimetable.Squads + pack), WGCathedralTimetable.PackSize);
+        return true;
+    }
+
+    private static Random Looks(int seed) => new(seed * 7919 + 13);
+
+    /// <summary>The sex of whoever has a seed, whether or not there is a body yet.</summary>
+    public static Sex SexOf(int seed) => Looks(seed).Next(2) == 0 ? Sex.Male : Sex.Female;
+
+    private void Dress(EntityUid body, int seed, WGTimetableComponent table, int? number)
+    {
+        if (!_proto.TryIndex(table.Folk, out var set) || set.Folk.Count == 0)
+            return;
+
+        // The first of these numbers is what SexOf goes by, and their voice may have been heard before anybody sees them.
+        var random = Looks(seed);
+        var sex = random.Next(2) == 0 ? Sex.Male : Sex.Female;
+        var who = WGFolk.Of(number ?? random.Next(set.Folk.Count), set.Folk.Count);
+        for (var i = 0; number == null && i < set.Folk.Count && Profile(set, who).Sex != sex; i++)
+        {
+            who = WGFolk.Of(who + 1, set.Folk.Count);
+        }
+
+        _humanoid.LoadProfile(body, WGFolk.Shaved(Profile(set, who)).WithAge(random.Next(22, 71)));
+        _gear.EquipStartingGear(body, _proto.Index(set.Folk[who]).Robe);
+
+        var folk = EnsureComp<WGFolkComponent>(body);
+        (folk.Set, folk.As, folk.Number) = (table.Folk, WGFolkAs.Body, who);
+        Dirty(body, folk);
+    }
+
+    private HumanoidCharacterProfile Profile(WGFolkSetPrototype set, int who)
+    {
+        return _proto.Index(_proto.Index(set.Folk[who]).Profile).Profile;
+    }
+
+    /// <summary>Takes a body off the ground, to wait where nothing runs until somebody is near its line again.</summary>
+    public void PutAway(Entity<WGTimetableComponent> ground, EntityUid body)
+    {
+        if (ground.Comp.Away is not { } away || TerminatingOrDeleted(away))
+        {
+            away = _maps.CreateMap(out _, runMapInit: false);
+            _maps.SetPaused(away, true);
+            ground.Comp.Away = away;
+        }
+
+        Halt(body);
+        _transform.SetCoordinates(body, new EntityCoordinates(away, Vector2.Zero));
+    }
+
+    /// <summary>Doors open for the Shard's own as they come up to them, the Toll's too.</summary>
+    private void OpenDoors(Entity<WGTimetableComponent> ground)
+    {
+        foreach (var body in ground.Comp.Bodies)
+        {
+            if (body is { } walker && TryComp<WGTimetableWalkerComponent>(walker, out var comp) && comp.Moving)
+                OpenDoors(walker);
+        }
+    }
+
+    /// <summary>Opens whatever door one of them is about to go through.</summary>
+    public void OpenDoors(EntityUid walker)
+    {
+        var at = _transform.GetMapCoordinates(walker);
+        var ahead = at.Offset(_transform.GetWorldRotation(walker).ToWorldVec() * 1.3f);
+        foreach (var door in _lookup.GetEntitiesInRange<DoorComponent>(ahead, 0.8f))
+        {
+            if (door.Comp.State == DoorState.Closed)
+                _doors.TryOpen(door, door.Comp, quiet: true);
+        }
+    }
+
+    private void OnMobState(Entity<WGTimetableWalkerComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.NewMobState != MobState.Dead)
+        {
+            if (args.NewMobState == MobState.Critical)
+                Lose(ent);
+            return;
+        }
+
+        if (TryComp<WGTimetableComponent>(ent.Comp.Ground, out var table) && ent.Comp.Line < table.Gone.Length)
+        {
+            table.Gone[ent.Comp.Line] = true;
+            table.Bodies[ent.Comp.Line] = null;
+        }
+
+        RemCompDeferred<WGTimetableWalkerComponent>(ent);
+    }
+
+    private void OnDamaged(Entity<WGTimetableWalkerComponent> ent, ref DamageChangedEvent args)
+    {
+        if (args.DamageIncreased)
+            Lose(ent);
+    }
+
+    private void OnPulled(Entity<WGTimetableWalkerComponent> ent, ref PullStartedMessage args)
+    {
+        if (args.PulledUid == ent.Owner)
+            Lose(ent);
+    }
+
+    private void OnStayAwake(Entity<WGTimetableWalkerComponent> ent, ref NPCStayAwakeEvent args)
+    {
+        args.StaysAwake |= ent.Comp.Lost;
+    }
+
+    /// <summary>The timetable that is up, and the ground it is on.</summary>
+    public bool TryGetTable([NotNullWhen(true)] out Entity<WGTimetableComponent>? ground)
+    {
+        var grounds = EntityQueryEnumerator<WGTimetableComponent>();
+        while (grounds.MoveNext(out var uid, out var comp))
+        {
+            if (comp.Table == null)
+                continue;
+
+            ground = (uid, comp);
+            return true;
+        }
+
+        ground = null;
+        return false;
+    }
+}

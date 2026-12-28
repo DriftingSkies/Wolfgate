@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Nave;
+using NUnit.Framework;
+
+namespace Content.Tests._WG.Cathedral;
+
+/// <summary>The clock of the nave: its strokes, whom those in the pews turn to and for how long, and which voices are led.</summary>
+[TestFixture]
+[TestOf(typeof(WGCathedralNave))]
+public sealed class WGCathedralNaveTest
+{
+    private static readonly WGSongPart[] Parts = Enum.GetValues<WGSongPart>();
+
+    private static IEnumerable<TimeSpan> Breath(double step = 0.25)
+    {
+        for (var at = 0.0; at < WGCathedralBreath.Length; at += step)
+            yield return TimeSpan.FromSeconds(WGCathedralBreath.Length * 7 + at);
+    }
+
+    /// <summary>Three strokes to a breath of four seconds each, and the last is the world's.</summary>
+    [Test]
+    public void ThreeStrokes()
+    {
+        var held = Breath().Where(WGCathedralNave.Held).ToList();
+        Assert.That(held, Has.Count.EqualTo(3 * 4 * 4));
+        foreach (var now in Breath().Where(now => WGCathedralBreath.Held(WGCathedralBreath.At(now))))
+        {
+            Assert.That(held, Does.Contain(now), "The world holds its breath and the nave doesn't.");
+        }
+    }
+
+    /// <summary>They turn to whoever has the part that comes now, for as long as it lasts, and to nobody else.</summary>
+    [TestCase(-5f, WGLook.Left)]
+    [TestCase(5f, WGLook.Right)]
+    public void HeadsTurn(float x, WGLook way)
+    {
+        foreach (var part in Parts)
+        {
+            var visitors = new List<WGNaveVisitor> { new(new Vector2(x, -3f), part, false, -1) };
+            var turned = 0;
+            foreach (var now in Breath())
+            {
+                var look = WGCathedralNave.Look(new Vector2(0f, -10f), visitors, now, 0.5f);
+                if (look == WGLook.Ahead)
+                    continue;
+
+                turned++;
+                Assert.That(look, Is.EqualTo(way));
+                // Each takes a moment to look away again.
+                Assert.That(WGCathedralBreath.Turn(now - TimeSpan.FromSeconds(0.1)), Is.EqualTo(part), "They look at somebody whose turn it isn't.");
+            }
+
+            Assert.That(turned, Is.GreaterThan(4 * 10), $"They hardly look at the {part}.");
+        }
+    }
+
+    /// <summary>Nobody is waited for who has come in this breath, or who hears the whole of it already.</summary>
+    [Test]
+    public void TheyStopWaiting()
+    {
+        var now = Breath().First(at => WGCathedralBreath.Turn(at) == Parts[1] && WGCathedralBreath.Turn(at - TimeSpan.FromSeconds(3)) == Parts[1]);
+        var breath = WGCathedralBreath.Count(now);
+        var at = new Vector2(-5f, -3f);
+        WGLook Look(bool whole, long hummed) => WGCathedralNave.Look(new Vector2(0f, -10f), new[] { new WGNaveVisitor(at, Parts[1], whole, hummed) }, now, 0f);
+        Assert.That(Look(false, breath - 1), Is.EqualTo(WGLook.Left));
+        Assert.That(Look(false, breath), Is.EqualTo(WGLook.Ahead));
+        Assert.That(Look(true, breath - 1), Is.EqualTo(WGLook.Ahead));
+    }
+
+    /// <summary>Each side of the choir has two of the four parts, and with both gone there is nobody to be heard there at all.</summary>
+    [Test]
+    public void SidesFallSilent()
+    {
+        Span<float> gains = stackalloc float[WGCathedralSong.Stems];
+        WGCathedralSong.Levels(gains, WGCathedralPlace.Church, 0, 0f, 0.5f, WGChoirSides.Left);
+        Assert.That(gains[(int) WGSongStem.Tenor] + gains[(int) WGSongStem.Soprano], Is.Zero);
+        Assert.That(gains[(int) WGSongStem.Bass], Is.GreaterThan(0f));
+        Assert.That(gains[(int) WGSongStem.Alto], Is.GreaterThan(0f));
+
+        WGCathedralSong.Levels(gains, WGCathedralPlace.Church, 0, 0f, 0.5f, WGChoirSides.Both);
+        Assert.That(gains.ToArray(), Has.All.Zero);
+
+        WGCathedralSong.Levels(gains, WGCathedralPlace.Road, 0, 200f, 0.5f, WGChoirSides.Both);
+        Assert.That(gains[(int) WGSongStem.Road], Is.GreaterThan(0f), "The road hums by itself.");
+    }
+
+    /// <summary>The fuller the church, the further it is heard.</summary>
+    [Test]
+    public void ItCarriesFurther()
+    {
+        Span<float> few = stackalloc float[WGCathedralSong.Stems];
+        Span<float> many = stackalloc float[WGCathedralSong.Stems];
+        WGCathedralSong.Levels(few, WGCathedralPlace.Fields, 0, 150f, 0.25f);
+        WGCathedralSong.Levels(many, WGCathedralPlace.Fields, 0, 150f, 1f);
+        Assert.That(many[(int) WGSongStem.Bass], Is.GreaterThan(few[(int) WGSongStem.Bass] * 1.5f));
+    }
+
+    /// <summary>The pews and the choir are inside it, the chapels, the porch and the vestry aren't.</summary>
+    [Test]
+    public void WhatTheNaveIs()
+    {
+        foreach (var at in new Vector2[] { new(0f, 8f), new(-8f, -3f), new(9f, -33f), new(0f, 30f), new(-9f, 18f), new(8f, 24f) })
+            Assert.That(WGCathedralNave.Contains(at), Is.True, $"{at}");
+        foreach (var at in new Vector2[] { new(0f, -38f), new(-22f, -30f), new(12f, -25f), new(19f, 14f), new(-7f, 31f), new(0f, 40f), new(-15f, 10f) })
+            Assert.That(WGCathedralNave.Contains(at), Is.False, $"{at}");
+    }
+}

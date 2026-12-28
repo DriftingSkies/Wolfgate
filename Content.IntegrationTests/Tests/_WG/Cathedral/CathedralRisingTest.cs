@@ -1,0 +1,195 @@
+#nullable enable
+using System.Linq;
+using System.Numerics;
+using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._FarHorizons.StarSystem;
+using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.Lattice;
+using Content.Server._WG.Planets;
+using Content.Server._WG.Planets.Hop;
+using Content.Shared._FarHorizons.StarSystem;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.World;
+using Content.Shared._WG.CCVar;
+using Content.Shared._WG.Planets;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+
+namespace Content.IntegrationTests.Tests._WG.Cathedral;
+
+/// <summary>The Shard's rising into the sector and its sinking back, with everything on it.</summary>
+[TestFixture]
+[TestOf(typeof(WGCathedralWorldSystem))]
+public sealed class CathedralRisingTest
+{
+    /// <summary>
+    /// It tolls, rises where it may, answers to its place in the sector and sinks again; whoever is on it goes with it,
+    /// and every client's own chart of the sector gains a world and loses it.
+    /// </summary>
+    [Test]
+    public async Task RisesAndSinksWithEveryoneOnIt()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await CathedralTestGround.NewRound(pair);
+        var server = pair.Server;
+        var client = pair.Client;
+        var em = server.EntMan;
+        await PlanetFixture.EnableFeature(pair);
+        await server.WaitPost(() => server.CfgMan.SetCVar(CavernCVars.Caverns, true));
+        var map = await pair.CreateTestMap();
+        var worlds = server.System<WGCathedralWorldSystem>();
+        var transform = server.System<SharedTransformSystem>();
+        Entity<WGCathedralWorldComponent> world = default;
+        EntityUid walker = default, digger = default, pocketBody = default, pocketMap = default, body = default;
+
+        await server.WaitAssertion(() =>
+        {
+            // The sector: a star with one world of its own.
+            server.System<StarSystemMapSystem>().SetSystem((map.MapUid, em.EnsureComponent<StarSystemMapComponent>(map.MapUid)), "WGSystemPallor");
+            server.System<WGLatticeSystem>().Setup(map.MapUid);
+            world = worlds.OpenGate(map.MapUid, new Vector2(110000f, 0f));
+            Assert.That(worlds.EnsureGround(world), Is.True);
+            Assert.That(worlds.GroundReady(world), Is.True);
+            pocketBody = world.Comp.PocketBody!.Value;
+            pocketMap = em.GetComponent<TransformComponent>(pocketBody).MapUid!.Value;
+            var sky = em.GetComponent<WGCathedralOrbitComponent>(pocketMap);
+            Assert.That(sky.Steeple, Is.True);
+            Assert.That(sky.Burns, Is.False);
+            Assert.That(em.HasComponent<WGCathedralOrbitComponent>(map.MapUid), Is.False);
+            server.System<WGCathedralOrbitSystem>().SetChapel(2, WGChapelState.Broken, 0f);
+        });
+        await PlanetFixture.AttachViewer(pair, map.MapUid, new Vector2(60f, 60f));
+        await pair.RunTicksSync(30);
+        var before = em.GetComponent<StarSystemMapComponent>(map.MapUid).StarSystem!.Planets.Count;
+        var clientMap = pair.ToClientUid(map.MapUid);
+        Assert.That(client.EntMan.GetComponent<StarSystemMapComponent>(clientMap).StarSystem!.Planets, Has.Count.EqualTo(before));
+
+        var network = em.GetComponent<WGPlanetNetworkComponent>(world.Comp!.Network!.Value);
+        var orbit = em.GetComponent<WGOrbitLayerComponent>(network.OrbitMap);
+        await server.WaitAssertion(() =>
+        {
+            walker = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(network.GroundMap, network.Centre + new Vector2(0.5f, 0.5f)));
+            digger = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(network.LowerLayers[0], network.Centre + new Vector2(0.5f, 0.5f)));
+            Assert.That(orbit.Planet, Is.EqualTo(em.GetNetEntity(pocketBody)));
+            Assert.That(worlds.SectorPosition(walker), Is.Null, "Under, it is nowhere in the sector.");
+
+            // Four bells, a breath apart, and it is there at the last.
+            Assert.That(worlds.TollNow(), Is.True);
+            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Tolling));
+            for (var bell = 1; bell <= 4; bell++)
+            {
+                Assert.That(WGCathedralBreath.At(world.Comp.Next), Is.EqualTo(WGCathedralBreath.Stroke).Within(1e-3), "It moves off the stroke.");
+                Assert.That(world.Comp.SectorBody, Is.Null);
+                worlds.Step(world, world.Comp.Next);
+                Assert.That(world.Comp.Bells, Is.EqualTo(bell));
+            }
+
+            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Up));
+            body = world.Comp.SectorBody!.Value;
+            var at = transform.GetWorldPosition(body);
+            var planet = em.GetComponent<WGSectorPlanetComponent>(body);
+            Assert.Multiple(() =>
+            {
+                Assert.That(em.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(map.MapUid));
+                Assert.That(at.Length(), Is.InRange(19990f, 34010f));
+                Assert.That(planet.OrbitMap, Is.EqualTo(em.GetNetEntity(network.OrbitMap)));
+                Assert.That(planet.Network, Is.EqualTo(em.GetNetEntity(world.Comp.Network!.Value)));
+                Assert.That(orbit.Planet, Is.EqualTo(em.GetNetEntity(body)));
+                Assert.That(network.Planet, Is.EqualTo(body));
+                Assert.That((worlds.SectorPosition(digger)!.Value - at).Length(), Is.LessThan(1f));
+                Assert.That((world.Comp.Sinks - world.Comp.Rose).TotalMinutes, Is.EqualTo(30).Within(0.01));
+            });
+        });
+        // What its disc shows goes with it, in both skies, and changes in both.
+        await server.WaitPost(() =>
+        {
+            var disc = server.System<WGCathedralOrbitSystem>();
+            disc.SetChapel(0, WGChapelState.Stands, 0.5f);
+            disc.SetChapel(4, WGChapelState.Turned, 1f);
+            disc.SetLamps(42);
+            disc.SetAlarm(true);
+        });
+        await pair.RunTicksSync(30);
+        Assert.That(client.EntMan.GetComponent<StarSystemMapComponent>(clientMap).StarSystem!.Planets, Has.Count.EqualTo(before + 1));
+        var seen = client.EntMan.GetComponent<WGCathedralOrbitComponent>(clientMap);
+        var under = em.GetComponent<WGCathedralOrbitComponent>(pocketMap);
+        Assert.Multiple(() =>
+        {
+            Assert.That((seen.At - world.Comp.Spot!.Value).Length(), Is.LessThan(1f));
+            Assert.That(seen.Chapels, Is.EqualTo(new[] { WGChapelState.Stands, WGChapelState.Stands, WGChapelState.Broken, WGChapelState.Stands, WGChapelState.Turned, WGChapelState.Stands }));
+            Assert.That(seen.Parts[0], Is.EqualTo(0.5f));
+            Assert.That(seen.Lamps, Is.EqualTo(42));
+            Assert.That(seen.Alarm, Is.True);
+            Assert.That(seen.Burns, Is.True);
+            Assert.That(seen.Until, Is.EqualTo(world.Comp.Sinks));
+            Assert.That(under.Chapels, Is.EqualTo(seen.Chapels));
+            Assert.That(under.Goes, Is.EqualTo(world.Comp.Rose), "The world is still under its steeple in the pocket.");
+        });
+
+        // A ship leaving its orbit comes out by the place it hangs now, though its levels were built elsewhere; and one
+        // coming in from there arrives on the bearing it left by.
+        var leaver = await PlanetFixture.BuildLander(pair, em.GetComponent<TransformComponent>(network.OrbitMap).MapID, network.Centre + new Vector2(60f, 0f));
+        var arriver = await PlanetFixture.BuildLander(pair, map.MapId, transform.GetWorldPosition(body) + new Vector2(0f, 90f));
+        await server.WaitAssertion(() =>
+        {
+            var orbits = server.System<WGOrbitEntrySystem>();
+            var at = transform.GetWorldPosition(body);
+            Assert.That(orbits.TryLeaveOrbit(PlanetFixture.FindShuttleConsole(em, leaver), out var reason), Is.True, $"Refused: {reason}");
+            var hop = em.GetComponent<WGPlanetHopComponent>(leaver);
+            Assert.That(hop.TargetMap, Is.EqualTo(map.MapUid));
+            Assert.That((hop.Target - at).Length(), Is.LessThan(orbit.Range), "She comes out nowhere near it.");
+
+            Assert.That(orbits.TryEnterOrbit(PlanetFixture.FindShuttleConsole(em, arriver), body, out reason), Is.True, $"Refused: {reason}");
+            hop = em.GetComponent<WGPlanetHopComponent>(arriver);
+            Assert.That(hop.TargetMap, Is.EqualTo(network.OrbitMap));
+            Assert.That((hop.Target - network.Centre - new Vector2(0f, 90f)).Length(), Is.LessThan(40f), "She arrives on the wrong side of it.");
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            // Told, then gone; nothing on it is touched.
+            worlds.Step(world, world.Comp.Next);
+            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Sinking));
+            Assert.That(world.Comp.Next, Is.EqualTo(world.Comp.Sinks));
+            worlds.Step(world, world.Comp.Next);
+            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Under));
+        });
+        await pair.RunTicksSync(30);
+        await server.WaitAssertion(() => Assert.Multiple(() =>
+        {
+            Assert.That(em.EntityExists(body), Is.False, "It still hangs in the sector.");
+            Assert.That(em.HasComponent<WGCathedralOrbitComponent>(map.MapUid), Is.False);
+            Assert.That(em.GetComponent<WGCathedralOrbitComponent>(pocketMap).Goes, Is.Null);
+            Assert.That(em.GetComponent<WGCathedralOrbitComponent>(pocketMap).Burns, Is.False);
+            Assert.That(em.EntityExists(world.Comp.Network), Is.True, "Sinking deleted the world.");
+            Assert.That(em.GetComponent<TransformComponent>(walker).MapUid, Is.EqualTo(network.GroundMap));
+            Assert.That(em.GetComponent<TransformComponent>(digger).MapUid, Is.EqualTo(network.LowerLayers[0]));
+            Assert.That(orbit.Planet, Is.EqualTo(em.GetNetEntity(pocketBody)));
+            Assert.That(network.Planet, Is.EqualTo(pocketBody));
+            Assert.That(worlds.SectorPosition(walker), Is.Null);
+            Assert.That(world.Comp.Rises, Is.EqualTo(1));
+            Assert.That(em.GetComponent<StarSystemMapComponent>(map.MapUid).StarSystem!.Planets, Has.Count.EqualTo(before));
+        }));
+        Assert.That(client.EntMan.GetComponent<StarSystemMapComponent>(clientMap).StarSystem!.Planets, Has.Count.EqualTo(before));
+
+        // And up again, and sent home early. It comes up beside no ship, and those two may lie near the place.
+        await server.WaitAssertion(() =>
+        {
+            em.DeleteEntity(leaver);
+            em.DeleteEntity(arriver);
+            Assert.That(worlds.TollNow(new Vector2(0f, -24000f)), Is.True);
+            for (var bell = 1; bell <= 4; bell++)
+                worlds.Step(world, world.Comp.Next);
+            Assert.That(world.Comp.Spot, Is.EqualTo(new Vector2(0f, -24000f)), "A chosen place that is clear is where it rises.");
+            var sinks = world.Comp.Sinks;
+            Assert.That(worlds.Hurry(System.TimeSpan.FromMinutes(2)), Is.True);
+            Assert.That(world.Comp.Sinks, Is.LessThan(sinks));
+            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Sinking));
+            worlds.Step(world, world.Comp.Next);
+            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Under));
+            Assert.That(em.EntityExists(world.Comp.Network), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+}

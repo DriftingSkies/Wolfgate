@@ -1,0 +1,212 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Content.IntegrationTests.Pair;
+using Content.Server._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Planets;
+using Content.Shared.Doors.Components;
+using Content.Shared.Physics;
+using Content.Shared.Tag;
+using Robust.Shared.EntitySerialization.Systems;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
+
+namespace Content.IntegrationTests.Tests._WG.Cathedral;
+
+/// <summary>The map files of the Shard's buildings, before any of them is laid on a world.</summary>
+[TestFixture]
+[TestOf(typeof(WGCathedralBuildingPrototype))]
+public sealed class CathedralMapTest
+{
+    /// <summary>One marked place on a map, and which storey it is on.</summary>
+    internal readonly record struct Mark(int Storey, WGCathedralPostKind Kind, int Number, Vector2i Tile, string Proto);
+
+    /// <summary>A building's maps with the storey each one is.</summary>
+    internal static IEnumerable<(int Storey, ResPath Map)> Maps(WGCathedralBuildingPrototype building)
+    {
+        return building.Storeys.Select((map, storey) => (storey, map));
+    }
+
+    /// <summary>Loads one of the maps by itself, looks at it and deletes it again.</summary>
+    internal static async Task Look(TestPair pair, ResPath path, Action<Entity<MapGridComponent>> look)
+    {
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var maps = server.System<SharedMapSystem>();
+            var map = maps.CreateMap(out var id, runMapInit: false);
+            Assert.That(server.System<MapLoaderSystem>().TryLoadGrid(id, path, out var grid), Is.True, $"{path} is no grid.");
+            look(grid!.Value);
+            server.EntMan.DeleteEntity(map);
+        });
+    }
+
+    /// <summary>Every marked place of a building.</summary>
+    internal static async Task<List<Mark>> Marks(TestPair pair, WGCathedralBuildingPrototype building)
+    {
+        var marks = new List<Mark>();
+        var entMan = pair.Server.EntMan;
+        foreach (var (storey, path) in Maps(building))
+        {
+            await Look(pair, path, grid =>
+            {
+                var children = entMan.GetComponent<TransformComponent>(grid).ChildEnumerator;
+                while (children.MoveNext(out var child))
+                {
+                    if (entMan.TryGetComponent<WGCathedralPostComponent>(child, out var post))
+                        marks.Add(new Mark(storey, post.Kind, post.Number, entMan.GetComponent<TransformComponent>(child).LocalPosition.Floored(), entMan.GetComponent<MetaDataComponent>(child).EntityPrototype!.ID));
+                }
+            });
+        }
+
+        return marks;
+    }
+
+    /// <summary>What the Shard's ground is made of.</summary>
+    internal static WGCathedralLandComponent Land(IPrototypeManager proto)
+    {
+        var ground = proto.Index<WGPlanetSurfacePrototype>("WGSurfaceCathedral").GroundComponents!;
+        return (WGCathedralLandComponent) ground.Values.Select(entry => entry.Component).First(comp => comp is WGCathedralLandComponent);
+    }
+
+    /// <summary>
+    /// Every map keeps inside its building's box, stands on floors that share the world's air, has nothing on a tile that
+    /// isn't there and no two walls on one that is.
+    /// </summary>
+    [Test]
+    public async Task MapsKeepToTheirBoxes()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var proto = server.ResolveDependency<IPrototypeManager>();
+        var tiles = server.ResolveDependency<ITileDefinitionManager>();
+        var maps = server.System<SharedMapSystem>();
+        var tags = server.System<TagSystem>();
+        List<WGCathedralBuildingPrototype> buildings = new();
+        HashSet<string> open = new();
+        await server.WaitPost(() =>
+        {
+            buildings = proto.EnumeratePrototypes<WGCathedralBuildingPrototype>().ToList();
+            var land = Land(proto);
+            open = land.Tiles.Values.Concat(land.OpenTiles).Select(id => id.Id).ToHashSet();
+        });
+
+        Assert.That(buildings, Is.Not.Empty);
+        foreach (var building in buildings)
+        {
+            Assert.That(building.Size.X % 2 == 1 && building.Size.Y % 2 == 1, Is.True, $"{building.ID} has no middle tile.");
+            var half = building.Size / 2;
+            foreach (var (_, path) in Maps(building))
+            {
+                await Look(pair, path, grid =>
+                {
+                    var wrong = new List<string>();
+                    foreach (var tile in maps.GetAllTiles(grid, grid.Comp))
+                    {
+                        if (Math.Abs(tile.X) > half.X || Math.Abs(tile.Y) > half.Y)
+                            wrong.Add($"the tile {tile.GridIndices} is outside the box");
+                        var kind = tiles[tile.Tile.TypeId].ID;
+                        if (!open.Contains(kind))
+                            wrong.Add($"{kind} at {tile.GridIndices} would hold air of its own");
+                    }
+
+                    var walls = new HashSet<Vector2i>();
+                    var children = entMan.GetComponent<TransformComponent>(grid).ChildEnumerator;
+                    while (children.MoveNext(out var child))
+                    {
+                        var at = entMan.GetComponent<TransformComponent>(child).LocalPosition.Floored();
+                        if (maps.GetTileRef(grid, grid.Comp, at).Tile.IsEmpty)
+                            wrong.Add($"{entMan.ToPrettyString(child)} at {at} stands on nothing");
+                        if (tags.HasTag(child, "Wall") && !walls.Add(at))
+                            wrong.Add($"two walls on {at}");
+                    }
+
+                    Assert.That(wrong, Is.Empty, $"{path}: {string.Join("; ", wrong.Distinct().Take(12))}");
+                });
+            }
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The floor is open over every way down to the crypts, and there is floor to come out on.</summary>
+    [Test]
+    public async Task WaysDownAreOpen()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var maps = server.System<SharedMapSystem>();
+        var stairs = new List<(WGCathedralBuildingPrototype Building, Vector2i Stair, Vector2i Out)>();
+        await server.WaitPost(() =>
+        {
+            foreach (var building in server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGCathedralBuildingPrototype>())
+            {
+                if (building.Stair is { } stair)
+                    stairs.Add((building, stair, building.StairOut));
+            }
+        });
+
+        foreach (var (building, stair, way) in stairs)
+        {
+            await Look(pair, building.Storeys[0], grid =>
+            {
+                Assert.That(maps.GetTileRef(grid, grid.Comp, stair).Tile.IsEmpty, Is.True, $"{building.ID} has floor over its stair at {stair}.");
+                Assert.That(maps.GetTileRef(grid, grid.Comp, stair + way).Tile.IsEmpty, Is.False, $"The stair of {building.ID} comes out over nothing at {stair + way}.");
+                Assert.That(maps.GetAnchoredEntities(grid, grid.Comp, stair + way), Is.Empty, $"Something stands where the stair of {building.ID} comes out, at {stair + way}.");
+            });
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Where the faithful walk in a village or a graveyard, and where a way of theirs ends, there is floor and nothing in the way.</summary>
+    [Test]
+    public async Task WalksAreClear()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var maps = server.System<SharedMapSystem>();
+        List<WGCathedralBuildingPrototype> buildings = new();
+        await server.WaitPost(() => buildings = server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGCathedralBuildingPrototype>()
+            .Where(building => building.Walks.Count > 0).ToList());
+        Assert.That(buildings, Is.Not.Empty);
+        foreach (var building in buildings)
+        {
+            var clear = building.Homes.ToHashSet();
+            foreach (var walk in building.Walks)
+            {
+                for (var x = walk.Left; x <= walk.Right; x++)
+                for (var y = walk.Bottom; y <= walk.Top; y++)
+                {
+                    clear.Add(new Vector2i(x, y));
+                }
+            }
+
+            await Look(pair, building.Storeys[0], grid =>
+            {
+                var wrong = clear.Where(tile => maps.GetTileRef(grid, grid.Comp, tile).Tile.IsEmpty).Select(tile => $"no floor at {tile}").ToList();
+                var children = entMan.GetComponent<TransformComponent>(grid).ChildEnumerator;
+                while (children.MoveNext(out var child))
+                {
+                    var at = entMan.GetComponent<TransformComponent>(child).LocalPosition.Floored();
+                    if (clear.Contains(at) && !entMan.HasComponent<DoorComponent>(child) && entMan.TryGetComponent<PhysicsComponent>(child, out var body)
+                        && body is { CanCollide: true, Hard: true } && (body.CollisionLayer & (int) CollisionGroup.MobMask) != 0)
+                        wrong.Add($"{entMan.ToPrettyString(child)} at {at}");
+                }
+
+                Assert.That(wrong, Is.Empty, $"{building.ID}: {string.Join("; ", wrong.Take(12))}");
+            });
+        }
+
+        await pair.CleanReturnAsync();
+    }
+}

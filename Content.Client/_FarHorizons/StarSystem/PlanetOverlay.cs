@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Client.Parallax;
+using Content.Client._WG.Cathedral.World; // WOLFGATE(Cathedral)
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._FarHorizons.StarSystem.Helpers;
 using Robust.Client.Graphics;
@@ -58,8 +59,10 @@ public sealed class PlanetOverlay : Overlay
         var handle = args.WorldHandle;
         var viewportBounds = args.WorldAABB;
         var parallaxCenter = args.Viewport.Eye?.Position.Position ?? viewportBounds.Center;
-        foreach (var (_, shader) in _shaders)
+        var cathedral = _entMan.System<WGCathedralOrbitSystem>(); // WOLFGATE(Cathedral): the Shard's disc shows its state, live
+        foreach (var (planet, shader) in _shaders) // WOLFGATE(Cathedral): the planet is named here to feed its shader
         {
+            cathedral.FeedSky(in args, planet, shader); // WOLFGATE(Cathedral): it does nothing for any other world
             shader.SetParameter("viewportMin", viewportBounds.BottomLeft);
             shader.SetParameter("viewportSize", viewportBounds.Size);
             shader.SetParameter("parallaxCenter", parallaxCenter);

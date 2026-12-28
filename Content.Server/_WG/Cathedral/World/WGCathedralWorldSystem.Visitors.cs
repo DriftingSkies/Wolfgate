@@ -1,0 +1,85 @@
+using Content.Shared._WG.Cathedral.People;
+using Content.Shared.Ghost;
+using Content.Shared.Mobs.Components;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
+
+namespace Content.Server._WG.Cathedral.World;
+
+/// <summary>Who is on the Shard, and who has ever stood on it this round.</summary>
+public sealed partial class WGCathedralWorldSystem
+{
+    private static readonly TimeSpan CountEvery = TimeSpan.FromSeconds(1);
+
+    /// <summary>Everyone who has stood on its ground this round, and those who have since they last came to it.</summary>
+    private readonly HashSet<NetUserId> _setFoot = new();
+    private readonly HashSet<NetUserId> _ashore = new();
+    private readonly HashSet<NetUserId> _here = new();
+    private TimeSpan _nextCount;
+
+    /// <summary>Whether a player has stood on the Shard's ground this round.</summary>
+    public bool HasSetFoot(NetUserId user)
+    {
+        return _setFoot.Contains(user);
+    }
+
+    /// <summary>Tells the rest of the module of whoever has stepped off a ship onto the Shard, and of whoever has gone.</summary>
+    private void CountVisitors(Entity<WGCathedralWorldComponent> world, TimeSpan now)
+    {
+        if (now < _nextCount || world.Comp.Network == null)
+            return;
+
+        _nextCount = now + CountEvery;
+        _here.Clear();
+        foreach (var (session, mob) in Visitors())
+        {
+            if (HasComp<GhostComponent>(mob) || HasComp<WGPilgrimComponent>(mob) || !HasComp<MobStateComponent>(mob))
+                continue;
+
+            _here.Add(session.UserId);
+            // Aboard a hull that has landed is not on the ground yet.
+            var xform = Transform(mob);
+            if (!IsAshore(xform) || !_ashore.Add(session.UserId))
+                continue;
+
+            var arrived = new WGCathedralArrivedEvent(world, session, mob, _setFoot.Add(session.UserId));
+            RaiseLocalEvent(ref arrived);
+        }
+
+        if (_ashore.Count == 0)
+            return;
+
+        foreach (var user in _ashore)
+        {
+            if (_here.Contains(user))
+                continue;
+
+            var left = new WGCathedralLeftEvent(world, user);
+            RaiseLocalEvent(ref left);
+        }
+
+        _ashore.IntersectWith(_here);
+    }
+
+    /// <summary>Whether somebody stands on the Shard itself, its upper storeys and crypts among it, and not aboard a hull that is there.</summary>
+    public bool IsAshore(TransformComponent xform)
+    {
+        return xform.GridUid is { } grid && (grid == xform.MapUid
+            || TryGetGround(out var ground) && ground.Value.Comp.Decks.ContainsValue(grid));
+    }
+
+    private void ForgetVisitors()
+    {
+        _setFoot.Clear();
+        _ashore.Clear();
+        _here.Clear();
+    }
+}
+
+/// <summary>Raised broadcast as a player steps onto the Shard's ground, once for each visit.</summary>
+[ByRefEvent]
+public readonly record struct WGCathedralArrivedEvent(Entity<WGCathedralWorldComponent> World, ICommonSession Session, EntityUid Mob, bool FirstTime);
+
+/// <summary>Raised broadcast once a player who had set foot on the Shard is no longer on it.</summary>
+[ByRefEvent]
+public readonly record struct WGCathedralLeftEvent(Entity<WGCathedralWorldComponent> World, NetUserId User);

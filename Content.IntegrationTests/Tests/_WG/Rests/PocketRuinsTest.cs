@@ -50,8 +50,10 @@ public sealed class PocketRuinsTest
             {
                 foreach (var world in proto.Index(pocket.System).Planets)
                 {
-                    // Vallum's ground is all trenches and its own war (TrenchWar); it rolls no sites.
-                    if (!surfaces.TryGetValue(world.Planet.Id, out var surface) || surface.ID == "WGSurfaceVallum")
+                    // Vallum's ground is all trenches and its own war (TrenchWar), and the Monolithian Shard's is planned
+                    // whole (Cathedral); neither rolls sites.
+                    if (!surfaces.TryGetValue(world.Planet.Id, out var surface)
+                        || surface.ID is "WGSurfaceVallum" or "WGSurfaceCathedral")
                         continue;
 
                     Assert.That(surface.Pois, Is.Not.Null, $"{surface.ID} has no ruins.");

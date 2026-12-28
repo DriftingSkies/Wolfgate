@@ -1,0 +1,254 @@
+# The people of the Shard. Names are in Locale/en-US/_WG/Cathedral/voices.ftl.
+
+# What they wear. Anyone can put it on, and from a little way off anyone in it is a pilgrim.
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: WGCathedralRobe
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_ash.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_ash.rsi
+  - type: Tag
+    tags:
+    - WGCathedralRobe
+
+- type: entity
+  parent: WGCathedralRobe
+  id: WGCathedralRobePeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_peat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_peat.rsi
+
+- type: entity
+  parent: WGCathedralRobe
+  id: WGCathedralRobeClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_clay.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_clay.rsi
+
+- type: entity
+  parent: WGCathedralRobe
+  id: WGCathedralRobeWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_wool.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_wool.rsi
+
+# Those who are awake wear soot, and nobody else does.
+- type: entity
+  parent: WGCathedralRobe
+  id: WGCathedralRobeSoot
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_soot.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_soot.rsi
+
+- type: entity
+  parent: ClothingHeadBase
+  id: WGCathedralHood
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_ash.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_ash.rsi
+  - type: HideLayerClothing
+    slots:
+    - Hair
+  - type: Tag
+    tags:
+    - WGCathedralHood
+
+- type: entity
+  parent: WGCathedralHood
+  id: WGCathedralHoodPeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_peat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_peat.rsi
+
+- type: entity
+  parent: WGCathedralHood
+  id: WGCathedralHoodClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_clay.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_clay.rsi
+
+- type: entity
+  parent: WGCathedralHood
+  id: WGCathedralHoodWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_wool.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_wool.rsi
+
+- type: entity
+  parent: WGCathedralHood
+  id: WGCathedralHoodSoot
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_soot.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_soot.rsi
+
+- type: startingGear
+  id: WGPilgrimGearAsh
+  equipment:
+    outerClothing: WGCathedralRobe
+    head: WGCathedralHood
+
+- type: startingGear
+  id: WGPilgrimGearPeat
+  equipment:
+    outerClothing: WGCathedralRobePeat
+    head: WGCathedralHoodPeat
+
+- type: startingGear
+  id: WGPilgrimGearClay
+  equipment:
+    outerClothing: WGCathedralRobeClay
+    head: WGCathedralHoodClay
+
+- type: startingGear
+  id: WGPilgrimGearWool
+  equipment:
+    outerClothing: WGCathedralRobeWool
+    head: WGCathedralHoodWool
+
+# Friends of the Choir and of the Remade. They fight nobody.
+- type: npcFaction
+  id: WGPilgrim
+  friendly:
+  - WGChoir
+  - WGRemade
+
+- type: entity
+  parent: BaseMobHuman
+  id: WGMobPilgrim
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: NpcFactionMember
+    factions: [ WGPilgrim ]
+  - type: InputMover
+  - type: MobMover
+  # No footfall of their own: they walk in step, and each client plays the one sound of it.
+  - type: FootstepModifier
+  - type: HTN
+    rootTask:
+      task: WGPilgrimCompound
+  - type: Numob
+    family: WGCathedralPilgrims
+  # Nobody is in there, and nothing says so.
+  - type: MindContainer
+    showExamineInfo: false
+  - type: WGPilgrim
+  - type: WGWatcher
+  # The candle in the bowl that each carries on one evening. Clients light it.
+  - type: PointLight
+    enabled: false
+    netsync: false
+    radius: 2.5
+    energy: 1.6
+    softness: 1
+    castShadows: false
+    color: "#f0b060"
+
+# Their own minds are asleep while they keep to the timetable (WGTimetableSystem). This is what they do awake.
+- type: mobFamily
+  id: WGCathedralPilgrims
+  desc: The Shard's faithful. They walk its roads, fight nobody, and go back to their place when they are left alone.
+  priority: 150
+  parents:
+  - WGMobPilgrim
+  root: WGPilgrimCompound
+  always: true
+  expectedJobs: [ FallIn, Tell, Keep, Snuff ]
+  traits:
+  - WGPilgrimBody
+  - WGShelter
+
+- type: mobTrait
+  id: WGPilgrimBody
+  layer: Body
+  components:
+  - type: MobSenses
+  - type: MobHazard
+  - type: MobRules
+    engagement: Never
+
+- type: htnCompound
+  id: WGPilgrimCompound
+  branches:
+  - tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobOpeningCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobDutyCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobJobCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobQuietCompound
+
+# Somebody who has died and came back as one of them (WGCathedralReturnedSystem). To look at there is no difference.
+- type: entity
+  parent: BaseMobHuman
+  id: WGMobReturned
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: NpcFactionMember
+    factions: [ WGPilgrim ]
+  - type: FootstepModifier
+  - type: MindContainer
+    showExamineInfo: false
+  - type: WGPilgrim
+  # The candle in the bowl that each carries on one evening. Clients light it.
+  - type: PointLight
+    enabled: false
+    netsync: false
+    radius: 2.5
+    energy: 1.6
+    softness: 1
+    castShadows: false
+    color: "#f0b060"
+
+- type: entity
+  id: WGActionKeepTime
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: { sprite: _WG/Cathedral/Structures/bell.rsi, state: bell }
+    event: !type:WGKeepTimeActionEvent
+    useDelay: 1
+    checkCanInteract: false
+    checkConsciousness: false
+
+- type: entity
+  id: WGActionFallIn
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: /Textures/_WG/FontAwesome/Solid/people-group.svg.192dpi.png
+    event: !type:WGFallInActionEvent
+    useDelay: 1
+
+- type: entity
+  id: WGActionTakePost
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: /Textures/_WG/FontAwesome/Solid/thumbtack.svg.192dpi.png
+    event: !type:WGTakePostActionEvent
+    useDelay: 1

@@ -1,0 +1,274 @@
+#nullable enable
+using System;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._FarHorizons.StarSystem;
+using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Steeple;
+using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.Lattice;
+using Content.Server._WG.Planets;
+using Content.Shared._CE.ZLevels.Core.EntitySystems;
+using Content.Shared._FarHorizons.StarSystem;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.World;
+using Content.Shared._WG.CCVar;
+using Content.Shared._WG.Lattice;
+using Content.Shared._WG.Planets;
+using Content.Shared.Buckle;
+using Content.Shared.Doors.Systems;
+using Content.Shared.Movement.Pulling.Systems;
+using Robust.Server.GameObjects;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Timing;
+
+namespace Content.IntegrationTests.Tests._WG.Cathedral;
+
+/// <summary>The steeple in a world that has risen: its candles, the Chandler, its stairs, its harbour and its ninth seat.</summary>
+[TestFixture]
+[TestOf(typeof(WGChandlerSystem))]
+[TestOf(typeof(WGSteepleSystem))]
+public sealed class CathedralSteepleTest
+{
+    private sealed record Place(TestPair Pair, Entity<WGCathedralWorldComponent> World, Entity<WGCathedralLandComponent> Ground, WGSteepleComponent Steeple)
+    {
+        public IEntityManager Ent => Pair.Server.EntMan;
+        public TimeSpan Now => Pair.Server.ResolveDependency<IGameTiming>().CurTime;
+        public SharedTransformSystem Transform => Ent.System<SharedTransformSystem>();
+        public WGChandlerComponent? Chandler => Ent.GetComponentOrNull<WGChandlerComponent>(Steeple.Chandler);
+
+        /// <summary>Half a second at a time until something is so, for at most so long.</summary>
+        public async Task<bool> Until(Func<bool> so, float seconds)
+        {
+            for (var waited = 0f; waited < seconds; waited += 0.5f)
+            {
+                var done = false;
+                await Pair.Server.WaitPost(() => done = so());
+                if (done)
+                    return true;
+
+                await PlanetFixture.RunWorldSeconds(Pair, 0.5f);
+            }
+
+            return false;
+        }
+
+        /// <summary>Which candles are lit, going by what stands there.</summary>
+        public int[] Lit()
+        {
+            return Steeple.Places.Select((place, index) => (place, index)).Where(one => one.place.Uid is { } uid && Ent.EntityExists(uid)
+                && Ent.HasComponent<PointLightComponent>(uid)).Select(one => one.index + 1).ToArray();
+        }
+    }
+
+    /// <summary>Opens the Shard's gate, has its world made as a rise would, and hangs it in a sector as of now.</summary>
+    private static async Task<Place> Rise(TestPair pair)
+    {
+        await CathedralTestGround.NewRound(pair);
+        var server = pair.Server;
+        var em = server.EntMan;
+        await PlanetFixture.EnableFeature(pair);
+        var map = await pair.CreateTestMap();
+        var worlds = server.System<WGCathedralWorldSystem>();
+        Entity<WGCathedralWorldComponent> world = default;
+        EntityUid ground = default;
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(PlanetCVars.Bounds, true);
+            server.CfgMan.SetCVar(PlanetCVars.Preload, true);
+            server.CfgMan.SetCVar(PlanetCVars.Radius, CathedralWorldTest.Radius);
+            server.CfgMan.SetCVar(CavernCVars.Caverns, true);
+            server.System<StarSystemMapSystem>().SetSystem((map.MapUid, em.EnsureComponent<StarSystemMapComponent>(map.MapUid)), "WGSystemPallor");
+            server.System<WGLatticeSystem>().Setup(map.MapUid);
+            world = worlds.OpenGate(map.MapUid, new Vector2(110000f, 0f));
+            Assert.That(worlds.EnsureGround(world), Is.True);
+            ground = em.GetComponent<WGPlanetNetworkComponent>(world.Comp.Network!.Value).GroundMap;
+            em.GetComponent<WGCathedralLandComponent>(ground).Seed = 3;
+        });
+
+        var land = em.GetComponent<WGCathedralLandComponent>(ground);
+        for (var attempt = 0; attempt < 3000 && !land.Built; attempt++)
+            await pair.RunTicksSync(5);
+
+        Assert.That(land.Built, Is.True, "The Shard never stood.");
+        var place = new Place(pair, world, (ground, land), em.GetComponent<WGSteepleComponent>(ground));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(place.Steeple.Places, Has.Count.EqualTo(WGSteepleClock.Candles));
+            Assert.That(place.Steeple.Burns, Is.False);
+            Assert.That(worlds.TollNow(), Is.True);
+            Assert.That(worlds.Rise(world, world.Comp!.Spot!.Value, WGCathedralClock.OnStroke(place.Now) - TimeSpan.FromSeconds(WGCathedralBreath.Length)), Is.True);
+        });
+        return place;
+    }
+
+    [Test]
+    public async Task TheSteeple()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var place = await Rise(pair);
+        await TheyGoOutByThemselves(place);
+        var viewer = await SomebodyPutsThemOut(place);
+        await SomebodyIsMadeLate(place, viewer);
+        await NobodyRunsUp(place, viewer);
+        await ADoorAndASeat(place, viewer);
+
+        // Sent back before its time, they go from the top down until there are as many as the time that is left.
+        await pair.Server.WaitAssertion(() => Assert.That(place.Ent.System<WGCathedralWorldSystem>().Hurry(TimeSpan.FromSeconds(20)), Is.True));
+        Assert.That(await place.Until(() => place.Steeple.Burning <= 3, 40), Is.True, $"{place.Steeple.Burning} are still lit.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>All 48 are lit as it rises, twelve to a storey, and with nobody there they go by the clock.</summary>
+    private static async Task TheyGoOutByThemselves(Place place)
+    {
+        await place.Pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(place.Steeple.Burns, Is.True);
+            Assert.That(place.Steeple.Places.GroupBy(one => one.Storey).Select(storey => storey.Count()), Is.EqualTo(new[] { 12, 12, 12, 12 }));
+            Assert.That(place.Steeple.Every.TotalSeconds, Is.EqualTo((place.World.Comp.Sinks - place.World.Comp.Rose).TotalSeconds / WGSteepleClock.Candles).Within(0.1));
+            Assert.That(place.Chandler, Is.Null);
+        });
+        Assert.That(await place.Until(() => place.Steeple.Burning < WGSteepleClock.Candles, 80), Is.True, "None goes out.");
+        await place.Pair.RunTicksSync(3);
+        await place.Pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(place.Lit(), Is.EqualTo(Enumerable.Range(1, place.Steeple.Burning)));
+            Assert.That(place.Steeple.Burning, Is.EqualTo(WGSteepleClock.Burning(place.Now, place.World.Comp.Sinks, place.Steeple.Every)).Within(1));
+        });
+    }
+
+    /// <summary>As soon as anybody is in the church there is a Chandler up there, who goes to each as its time comes.</summary>
+    private static async Task<EntityUid> SomebodyPutsThemOut(Place place)
+    {
+        var steeple = place.Steeple;
+        var viewer = await PlanetFixture.AttachViewer(place.Pair, place.Ground, place.Transform.ToMapCoordinates(steeple.Places[5].Stand).Position);
+        Assert.That(await place.Until(() => steeple.Chandler != null, 5), Is.True, "There is no Chandler.");
+        await place.Pair.Server.WaitAssertion(() =>
+        {
+            var next = steeple.Places[steeple.Burning - 1];
+            Assert.That(next.Storey, Is.EqualTo(3), "They begin with the berths.");
+            Assert.That(place.Ent.GetComponent<TransformComponent>(steeple.Chandler!.Value).MapUid, Is.EqualTo(place.Transform.GetMap(next.At)));
+            // Up to them, across the deck.
+            place.Transform.SetCoordinates(viewer, steeple.Places[(steeple.Burning + 5) % 12 + 36].Stand);
+        });
+
+        for (var i = 0; i < 2; i++)
+        {
+            var (before, from) = (steeple.Burning, Where(steeple.Chandler));
+            Assert.That(await place.Until(() => steeple.Burning < before, 50), Is.True, "They have stopped.");
+            await place.Pair.Server.WaitAssertion(() =>
+            {
+                Assert.That(steeple.Burning, Is.EqualTo(before - 1));
+                var stood = steeple.Places[before - 1].Stand;
+                Assert.That(place.Transform.InRange(place.Ent.GetComponent<TransformComponent>(steeple.Chandler!.Value).Coordinates, stood, 1.6f), Is.True,
+                    $"Candle {before} went out with nobody at it: they are at {Where(steeple.Chandler)}, it is at {stood.Position}, and they came from {from}.");
+            });
+        }
+
+        return viewer;
+
+        Vector2 Where(EntityUid? uid) => place.Transform.GetWorldPosition(uid!.Value);
+    }
+
+    /// <summary>One put out before its time is lit again, one that is lit behind them is put out, and held by the arm they sit down. All of it is time.</summary>
+    private static async Task SomebodyIsMadeLate(Place place, EntityUid viewer)
+    {
+        var steeple = place.Steeple;
+        var server = place.Pair.Server;
+        var chandlers = place.Ent.System<WGChandlerSystem>();
+        var sinks = place.World.Comp.Sinks;
+        await server.WaitAssertion(() =>
+        {
+            chandlers.Change(steeple, 20, false);
+            chandlers.Change(steeple, 48, true);
+            Assert.That(steeple.Wrong, Is.EqualTo(new[] { 20, 48 }));
+            chandlers.Change(steeple, 48, false);
+            Assert.That(steeple.Wrong, Is.EqualTo(new[] { 20 }), "It was put right by hand.");
+        });
+        var burning = steeple.Burning;
+        Assert.That(await place.Until(() => steeple.Wrong.Count == 0, 40), Is.True, "It is never lit again.");
+        await place.Pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(place.Lit(), Does.Contain(20));
+            Assert.That(steeple.Burning, Is.InRange(burning - 1, burning));
+            Assert.That(steeple.Won.TotalSeconds, Is.EqualTo(WGSteepleClock.Fetch.TotalSeconds).Within(3));
+            Assert.That((place.World.Comp.Sinks - sinks).TotalSeconds, Is.EqualTo(WGCathedralBreath.Length).Within(0.01), "It sinks when it was to.");
+            Assert.That(place.World.Comp.Later, Is.EqualTo(place.World.Comp.Sinks - sinks));
+            var sky = place.Ent.GetComponent<WGCathedralOrbitComponent>(place.Ent.GetComponent<TransformComponent>(place.World.Comp.SectorBody!.Value).MapUid!.Value);
+            Assert.That(sky.Until, Is.EqualTo(place.World.Comp.Sinks));
+            Assert.That(sky.Until - sky.Since, Is.EqualTo(sinks - place.World.Comp.Rose), "From orbit more of it is lit than was.");
+        });
+
+        // By the arm.
+        var chandler = steeple.Chandler!.Value;
+        await server.WaitAssertion(() =>
+        {
+            place.Transform.SetCoordinates(viewer, place.Ent.GetComponent<TransformComponent>(chandler).Coordinates.Offset(new Vector2(0.6f, 0f)));
+            Assert.That(place.Ent.System<PullingSystem>().TryStartPull(viewer, chandler), Is.True);
+        });
+        Assert.That(await place.Until(() => steeple.Back != null, 9), Is.True, "They go on as if nobody had hold of them.");
+        var (left, won) = (steeple.Burning, steeple.Won);
+        await server.WaitAssertion(() => Assert.That(place.Chandler!.State, Is.EqualTo(WGKeeping.Sits)));
+        await PlanetFixture.RunWorldSeconds(place.Pair, 45f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(steeple.Burning, Is.EqualTo(left), "They go out with nobody to do it.");
+            Assert.That((steeple.Won - won).TotalSeconds, Is.EqualTo(45).Within(3));
+            place.Ent.System<PullingSystem>().TryStopPull(chandler, place.Ent.GetComponent<Content.Shared.Movement.Pulling.Components.PullableComponent>(chandler));
+        });
+    }
+
+    /// <summary>Whoever takes a stair at a run is where they were, across the well.</summary>
+    private static async Task NobodyRunsUp(Place place, EntityUid viewer)
+    {
+        var steeple = place.Steeple;
+        EntityUid hold = place.Ground.Comp.Decks[1], mess = place.Ground.Comp.Decks[2];
+        await place.Pair.Server.WaitAssertion(() =>
+        {
+            var stair = steeple.Stairs[1];
+            place.Transform.SetCoordinates(viewer, new EntityCoordinates(mess, Vector2.Transform(stair, place.Transform.GetInvWorldMatrix(mess)) + new Vector2(1.2f, 0f)));
+            var climbed = new CEZLevelMapMoveEvent(1, 2);
+            place.Ent.EventBus.RaiseLocalEvent(viewer, ref climbed);
+        });
+        await place.Pair.RunTicksSync(3);
+        await place.Pair.Server.WaitAssertion(() =>
+        {
+            var xform = place.Ent.GetComponent<TransformComponent>(viewer);
+            Assert.That(xform.MapUid, Is.EqualTo(place.Ent.GetComponent<TransformComponent>(hold).MapUid), "Running gets them up.");
+            Assert.That((place.Transform.GetWorldPosition(viewer) - steeple.Stairs[1]).Length(), Is.GreaterThan(7f), "They are at the foot of the stair.");
+        });
+    }
+
+    /// <summary>The top door lets a visitor out and not in, and a member in. Whoever sits in the ninth seat is asked.</summary>
+    private static async Task ADoorAndASeat(Place place, EntityUid viewer)
+    {
+        var server = place.Pair.Server;
+        var doors = place.Ent.System<SharedDoorSystem>();
+        await server.WaitAssertion(() =>
+        {
+            var (door, _) = place.Ent.AllEntities<WGHarbourDoorComponent>().Single();
+            var at = place.Ent.GetComponent<TransformComponent>(door).Coordinates;
+            place.Transform.SetCoordinates(viewer, at.Offset(new Vector2(0f, -1.2f)));
+            Assert.That(doors.CanOpen(door, user: viewer), Is.True, "They can't get out.");
+            place.Transform.SetCoordinates(viewer, at.Offset(new Vector2(0f, 1.2f)));
+            Assert.That(doors.CanOpen(door, user: viewer), Is.False, "Anybody can come in by the harbour.");
+            var member = place.Ent.SpawnAttachedTo("MobHuman", at.Offset(new Vector2(0f, 1.2f)));
+            place.Ent.EnsureComponent<WGChoirMemberComponent>(member);
+            Assert.That(doors.CanOpen(door, user: member), Is.True, "The Choir can't come in by the harbour.");
+            place.Ent.DeleteEntity(member);
+
+            var (seat, _) = place.Ent.AllEntities<WGNinthSeatComponent>().Single();
+            place.Transform.SetCoordinates(viewer, place.Ent.GetComponent<TransformComponent>(seat).Coordinates);
+            Assert.That(place.Ent.System<SharedBuckleSystem>().TryBuckle(viewer, viewer, seat, popup: false), Is.True, "It isn't a seat.");
+        });
+        Assert.That(await place.Until(() => place.Ent.HasComponent<WGChoirOfferComponent>(viewer), 20), Is.True, "Nobody asks them.");
+    }
+}

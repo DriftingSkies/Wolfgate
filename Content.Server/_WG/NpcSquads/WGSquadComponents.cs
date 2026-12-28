@@ -116,6 +116,10 @@ public sealed partial class WGSquadComponent : Component
     /// <summary>Whether it has reached its objective.</summary>
     public bool Arrived;
 
+    /// <summary>Whether it is there only once every man is, and not as soon as most are.</summary>
+    [ViewVariables]
+    public bool Together;
+
     public TimeSpan NextIdle;
 
     /// <summary>When each kind of line was last said by anyone in the squad.</summary>

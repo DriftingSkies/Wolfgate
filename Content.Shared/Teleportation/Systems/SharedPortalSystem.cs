@@ -283,6 +283,12 @@ public abstract partial class SharedPortalSystem : EntitySystem
             }
         }
 
+        // WOLFGATE(Cathedral) START: nothing is left to chance on the Shard, they land straight across it
+        var wgThrown = new Content.Shared._WG.Cathedral.Laws.WGThrownAtRandomEvent(subject);
+        RaiseLocalEvent(ref wgThrown);
+        newCoords = wgThrown.To ?? newCoords;
+        // WOLFGATE END
+
         TeleportEntity(portal, subject, newCoords);
     }
 

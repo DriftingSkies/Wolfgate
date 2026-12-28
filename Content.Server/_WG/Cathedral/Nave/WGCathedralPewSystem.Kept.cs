@@ -1,0 +1,161 @@
+using Content.Server._WG.Cathedral.News;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Nave;
+using Content.Shared._WG.Lattice;
+using Content.Shared.Buckle.Components;
+using Content.Shared.Cuffs.Components;
+using Content.Shared.Examine;
+using Content.Shared.Ghost;
+using Content.Shared.Popups;
+using Robust.Shared.Player;
+
+namespace Content.Server._WG.Cathedral.Nave;
+
+/// <summary>The seat that is kept for you: at the aisle end of a row, with a name on it, and nobody is ever in it.</summary>
+public sealed partial class WGCathedralPewSystem
+{
+    /// <summary>How long somebody sits there before the song asks, and between two times it does.</summary>
+    private static readonly TimeSpan AsksAfter = TimeSpan.FromSeconds(15), AsksAgain = TimeSpan.FromSeconds(WGCathedralBreath.Length);
+
+    /// <summary>The Drift from which nothing is missing any more, and nobody waits for them to come in.</summary>
+    private const float Whole = 90f;
+
+    private readonly HashSet<EntityUid> _here = new();
+    private TimeSpan _nextKept;
+
+    private void InitializeKept()
+    {
+        SubscribeLocalEvent<WGKeptSeatComponent, ExaminedEvent>(OnKeptExamined);
+        SubscribeLocalEvent<WGKeptSeatComponent, StrapAttemptEvent>((Entity<WGKeptSeatComponent> ent, ref StrapAttemptEvent args) => _put = (ent, args.Buckle, args.User));
+        SubscribeLocalEvent<WGKeptSeatComponent, StrappedEvent>(OnKeptStrapped);
+        SubscribeLocalEvent<WGKeptSeatComponent, UnstrappedEvent>((Entity<WGKeptSeatComponent> ent, ref UnstrappedEvent _) => ent.Comp.Sits = null);
+    }
+
+    /// <summary>Whether somebody sits in the seat that is kept for them. For as long as they do nobody on the world wonders about them.</summary>
+    public bool Sits(EntityUid mob)
+    {
+        return TryComp<BuckleComponent>(mob, out var buckle) && TryComp<WGKeptSeatComponent>(buckle.BuckledTo, out var seat) && seat.Sits == mob;
+    }
+
+    private void UpdateKept(TimeSpan now)
+    {
+        if (now < _nextKept || !TryGet(out var nave) || !TryComp<WGCathedralLayerComponent>(nave, out var layer))
+            return;
+
+        _nextKept = now + TimeSpan.FromSeconds(1);
+        _here.Clear();
+        foreach (var (session, mob) in _world.Visitors())
+        {
+            var xform = Transform(mob);
+            if (xform.MapUid != nave.Value.Owner || HasComp<GhostComponent>(mob) || _mobs.IsDead(mob) || _world.Belongs(mob)
+                || !WGCathedralNave.Contains(_transform.GetWorldPosition(xform) - layer.Centre) || _procession.Covers(mob))
+                continue;
+
+            _here.Add(mob);
+            Listen(mob);
+            KeepFor(nave.Value, mob);
+        }
+
+        var others = EntityQueryEnumerator<WGNaveVisitorComponent>();
+        while (others.MoveNext(out var uid, out _))
+        {
+            if (!_here.Contains(uid))
+                RemCompDeferred<WGNaveVisitorComponent>(uid);
+        }
+
+        foreach (var uid in nave.Value.Comp.Kept)
+        {
+            if (!TryComp<WGKeptSeatComponent>(uid, out var seat))
+                continue;
+
+            if (seat.For is { } kept && !HasComp<WGCathedralVisitorComponent>(kept))
+                seat.For = null;
+
+            if (seat.Sits is { } sits)
+                Ask(seat, sits, now);
+        }
+    }
+
+    /// <summary>Lets everyone know which part somebody in the nave has, so that all see the heads turn to them.</summary>
+    private void Listen(EntityUid mob)
+    {
+        if (CompOrNull<WGCathedralPlaceComponent>(mob)?.Part is not { } part)
+            return;
+
+        var visitor = EnsureComp<WGNaveVisitorComponent>(mob);
+        var whole = (CompOrNull<WGDriftComponent>(mob)?.Mind ?? 0f) >= Whole;
+        if (visitor.Part == part && visitor.Whole == whole)
+            return;
+
+        visitor.Part = part;
+        visitor.Whole = whole;
+        Dirty(mob, visitor);
+    }
+
+    /// <summary>Finds somebody the nearest seat that isn't kept for another who is here.</summary>
+    private void KeepFor(Entity<WGCathedralNaveComponent> nave, EntityUid mob)
+    {
+        var at = _transform.GetWorldPosition(mob);
+        WGKeptSeatComponent? best = null;
+        var nearest = float.MaxValue;
+        foreach (var uid in nave.Comp.Kept)
+        {
+            if (!TryComp<WGKeptSeatComponent>(uid, out var seat))
+                continue;
+
+            if (seat.For == mob)
+                return;
+
+            var distance = (_transform.GetWorldPosition(uid) - at).LengthSquared();
+            if (seat.For != null || seat.Sits != null || distance >= nearest)
+                continue;
+
+            nearest = distance;
+            best = seat;
+        }
+
+        if (best != null)
+            best.For = mob;
+    }
+
+    private void OnKeptStrapped(Entity<WGKeptSeatComponent> ent, ref StrappedEvent args)
+    {
+        var mob = args.Buckle.Owner;
+        if (!HasComp<WGCathedralVisitorComponent>(mob))
+            return;
+
+        // The seat somebody sits down in was always theirs.
+        if (TryGet(out var nave))
+        {
+            foreach (var uid in nave.Value.Comp.Kept)
+            {
+                if (TryComp<WGKeptSeatComponent>(uid, out var other) && other.For == mob)
+                    other.For = null;
+            }
+        }
+
+        ent.Comp.For = ent.Comp.Sits = mob;
+        ent.Comp.Since = _timing.CurTime;
+        ent.Comp.Asks = _timing.CurTime + AsksAfter;
+        ent.Comp.Willing = _put.Seat == ent.Owner && _put.Sits == mob && (_put.By == null || _put.By == mob);
+        _popup.PopupEntity(Loc.GetString("wg-cathedral-kept-sit"), mob, mob, PopupType.Medium);
+    }
+
+    /// <summary>The song asks only those who sat down by themselves and are free to get up, and never while it still waits for an answer.</summary>
+    private void Ask(WGKeptSeatComponent seat, EntityUid mob, TimeSpan now)
+    {
+        if (!seat.Willing || now < seat.Asks || !_mobs.IsAlive(mob) || _world.IsChoir(mob) || HasComp<WGChoirOfferComponent>(mob)
+            || TryComp<CuffableComponent>(mob, out var cuffs) && !cuffs.CanStillInteract || !TryComp<ActorComponent>(mob, out var actor))
+            return;
+
+        seat.Asks = now + AsksAgain;
+        _choir.Offer(actor.PlayerSession, mob);
+    }
+
+    private void OnKeptExamined(Entity<WGKeptSeatComponent> ent, ref ExaminedEvent args)
+    {
+        var name = CompOrNull<WGCathedralVisitorComponent>(ent.Comp.For)?.Kept;
+        args.PushMarkup(string.IsNullOrEmpty(name) ? Loc.GetString("wg-cathedral-pew-plate-blank") : Loc.GetString("wg-cathedral-kept-plate", ("name", name)));
+    }
+}

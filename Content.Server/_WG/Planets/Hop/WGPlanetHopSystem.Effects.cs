@@ -114,6 +114,13 @@ public sealed partial class WGPlanetHopSystem
         var comp = EnsureComp<WGPlanetApproachComponent>(grid);
         comp.System = system;
         comp.PlanetPosition = _transform.GetWorldPosition(body);
+        comp.Added = null;
+        foreach (var extra in starMap.WgExtraPlanets)
+        {
+            if ((extra.Position - comp.PlanetPosition).LengthSquared() < 1f)
+                comp.Added = extra.Type;
+        }
+
         comp.ShipPosition = shipPosition;
         comp.Arriving = hop.Arriving;
         comp.Start = hop.PhaseEnd;

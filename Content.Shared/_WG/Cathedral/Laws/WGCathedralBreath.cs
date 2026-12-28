@@ -1,0 +1,183 @@
+using System.Numerics;
+
+namespace Content.Shared._WG.Cathedral.Laws;
+
+/// <summary>One of the four voices of the Shard's song.</summary>
+public enum WGSongPart : byte
+{
+    Soprano,
+    Alto,
+    Tenor,
+    Bass,
+}
+
+/// <summary>
+/// The breath of the Monolithian Shard: pure functions of the time, the same on both sides, so nothing is sent and
+/// nothing drifts.
+/// </summary>
+public static class WGCathedralBreath
+{
+    /// <summary>Seconds in one breath.</summary>
+    public const double Length = 72;
+
+    /// <summary>When in the breath the bell is struck and everyone stands still, until it ends.</summary>
+    public const double Stroke = 68;
+
+    /// <summary>Breaths the hand takes to go once round, one for each chapel.</summary>
+    public const int Round = 6;
+
+    /// <summary>Seconds the world waits before it opens, and the length of its opening and its closing.</summary>
+    private const double OpensAt = 2, Opening = 24, ClosesAt = 47, Closing = 21;
+
+    /// <summary>The steepest the opening ever is, so <see cref="Wind"/> is 1 at its strongest going out.</summary>
+    private const double Steepest = 0.078;
+
+    /// <summary>Rank after rank of stones waits this long, and stones of one rank are spread over this long.</summary>
+    private const double RankDelay = 2.5, PlaceDelay = 5, Lift = 9;
+
+    /// <summary>Tiles a flake of ash is carried out from the church as the world opens, and home as it closes.</summary>
+    public const float Drift = 38.46f;
+
+    /// <summary>Half the width of the hand by the church, and at the edge of the world.</summary>
+    private const float HandNear = 7f, HandFar = 3f;
+
+    /// <summary>Seconds into the breath, 0 to 72.</summary>
+    public static double At(TimeSpan now)
+    {
+        var at = now.TotalSeconds % Length;
+        return at < 0 ? at + Length : at;
+    }
+
+    /// <summary>Which breath it is.</summary>
+    public static long Count(TimeSpan now)
+    {
+        return (long) Math.Floor(now.TotalSeconds / Length);
+    }
+
+    /// <summary>How far the world stands open: 0 shut, 1 open.</summary>
+    public static float Open(double t)
+    {
+        return (float) (Ease((t - OpensAt) / Opening) - Ease((t - ClosesAt) / Closing));
+    }
+
+    /// <summary>The wind: 1 at its strongest out from the church, about -1.1 at its strongest home.</summary>
+    public static float Wind(double t)
+    {
+        return (float) ((Slope((t - OpensAt) / Opening) / Opening - Slope((t - ClosesAt) / Closing) / Closing) / Steepest);
+    }
+
+    /// <summary>How far a stone has gone from its grave, 0 to 1.</summary>
+    /// <param name="t">Seconds into the breath.</param>
+    /// <param name="rank">0 nearest the church to 4 furthest; the nearest go first and come home last.</param>
+    /// <param name="place">Where in its rank the stone comes, 0 to 1.</param>
+    public static float Out(double t, int rank, float place)
+    {
+        var gone = Ease((t - 4 - RankDelay * rank - PlaceDelay * place) / Lift);
+        var home = Ease((t - 45 - 2 * (4 - rank) - PlaceDelay * place) / Lift);
+        return (float) Math.Clamp(gone - home, 0, 1);
+    }
+
+    /// <summary>Whether this is the stroke, when all that belong here stand still.</summary>
+    public static bool Held(double t)
+    {
+        return t is >= Stroke and < Length;
+    }
+
+    /// <summary>When the next bell is struck; the one just struck while it is still held.</summary>
+    public static TimeSpan NextStroke(TimeSpan now)
+    {
+        return TimeSpan.FromSeconds(Count(now) * Length + Stroke);
+    }
+
+    /// <summary>Whose turn it is to have the tune. The even breath is sung out and the odd one backwards.</summary>
+    public static WGSongPart? Turn(TimeSpan now)
+    {
+        var t = At(now);
+        if (Count(now) % 2 == 0)
+        {
+            return t switch
+            {
+                < 16 => WGSongPart.Tenor,
+                < 32 => WGSongPart.Alto,
+                < 48 => WGSongPart.Bass,
+                < 64 => WGSongPart.Soprano,
+                _ => null,
+            };
+        }
+
+        return t switch
+        {
+            < 4 => null,
+            < 20 => WGSongPart.Soprano,
+            < 36 => WGSongPart.Bass,
+            < 52 => WGSongPart.Alto,
+            < 68 => WGSongPart.Tenor,
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// The bearing of the steeple's shadow, in radians: over chapel <c>n % 6</c> while breath n is held, and on its way
+    /// there before.
+    /// </summary>
+    /// <param name="now">The time.</param>
+    /// <param name="chapels">The chapels' bearings from the church, going round one way.</param>
+    public static float Hand(TimeSpan now, IReadOnlyList<float> chapels)
+    {
+        if (chapels.Count == 0)
+            return 0f;
+
+        var to = Over(now, chapels.Count);
+        var from = (to + chapels.Count - 1) % chapels.Count;
+        var way = (chapels[to] - chapels[from]) % MathF.Tau;
+        if (way <= 0f)
+            way += MathF.Tau;
+
+        return chapels[from] + way * (float) Math.Min(1, At(now) / Stroke);
+    }
+
+    /// <summary>The chapel the hand rests on at the end of this breath.</summary>
+    public static int Over(TimeSpan now, int chapels)
+    {
+        return (int) (((Count(now) % chapels) + chapels) % chapels);
+    }
+
+    /// <summary>Whether a place, measured from the church, lies in the hand.</summary>
+    public static bool InHand(Vector2 at, TimeSpan now, IReadOnlyList<float> chapels, float radius = 320f)
+    {
+        var bearing = Hand(now, chapels);
+        var along = new Vector2(MathF.Cos(bearing), MathF.Sin(bearing));
+        var distance = Vector2.Dot(at, along);
+        return distance > 0f && MathF.Abs(at.X * along.Y - at.Y * along.X) <= HandWidth(distance, radius);
+    }
+
+    /// <summary>Half the hand's width at a distance from the church.</summary>
+    public static float HandWidth(float distance, float radius = 320f)
+    {
+        return HandNear + (HandFar - HandNear) * Math.Clamp(distance / radius, 0f, 1f);
+    }
+
+    /// <summary>When the hand next rests over a chapel; the rest it is in, if it is there now.</summary>
+    public static TimeSpan OverNext(int chapel, TimeSpan now, int chapels = Round)
+    {
+        var wait = ((chapel - Over(now, chapels)) % chapels + chapels) % chapels;
+        return TimeSpan.FromSeconds((Count(now) + wait) * Length + Stroke);
+    }
+
+    /// <summary>The five ranks of stones: even bands of distance from the church.</summary>
+    public static int Rank(float distance, float radius = 320f)
+    {
+        return Math.Clamp((int) (distance / radius * 5f), 0, 4);
+    }
+
+    private static double Ease(double x)
+    {
+        x = Math.Clamp(x, 0, 1);
+        return x * x * x * (x * (6 * x - 15) + 10);
+    }
+
+    private static double Slope(double x)
+    {
+        return x is <= 0 or >= 1 ? 0 : 30 * x * x * (x - 1) * (x - 1);
+    }
+}

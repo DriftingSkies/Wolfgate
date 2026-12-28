@@ -1,0 +1,165 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Nave;
+using Content.Server._WG.Cathedral.News;
+using Content.Server.Chat.Systems;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Nave;
+using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Lattice;
+using Content.Shared.Buckle;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Robust.Shared.Containers;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Timing;
+
+namespace Content.IntegrationTests.Tests._WG.Cathedral;
+
+/// <summary>The pews of the great church: who sits in them, how they fill and empty, and the seat that is kept for you.</summary>
+[TestFixture]
+[TestOf(typeof(WGCathedralPewSystem))]
+public sealed class CathedralPewTest
+{
+    [Test]
+    public async Task TheyFill()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var pews = entMan.System<WGCathedralPewSystem>();
+        var (_, ground) = await CathedralWorldTest.Build(pair, 3);
+        var layer = entMan.GetComponent<WGCathedralLayerComponent>(ground);
+        var viewer = await PlanetFixture.AttachViewer(pair, ground, layer.Centre + new Vector2(0.5f, -20.5f));
+        await PlanetFixture.RunWorldSeconds(pair, 2.5f);
+
+        Entity<WGCathedralNaveComponent> nave = default;
+        var body = EntityUid.Invalid;
+        var coat = EntityUid.Invalid;
+        var began = 0;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(pews.TryGet(out var found), Is.True, "It has no nave.");
+            nave = found!.Value;
+            Assert.That(nave.Comp.Seats, Has.Count.EqualTo(WGCathedralNave.Seats));
+            Assert.That(nave.Comp.Kept, Has.Count.EqualTo(WGCathedralNave.Seats / 5));
+            // A player who answered the song before there was a nave has a seat as well.
+            began = nave.Comp.Count;
+            Assert.That(nave.Comp.Seats.Count(seat => entMan.GetComponent<WGCathedralPewComponent>(seat).Sitter is { Kind: WGPewKind.Old }), Is.EqualTo(WGCathedralNave.AtFirst));
+            Assert.That(layer.Filled, Is.EqualTo(began / (float) WGCathedralNave.Seats).Within(0.001f));
+            Assert.That(nave.Comp.Seats.Count(seat => entMan.GetComponent<WGCathedralPewComponent>(seat).Left), Is.EqualTo(WGCathedralNave.Seats / 2));
+            foreach (var seat in nave.Comp.Seats)
+            {
+                var pew = entMan.GetComponent<WGCathedralPewComponent>(seat);
+                Assert.That(pew.Shown != null, Is.EqualTo(pew.Sitter != null), "A seat doesn't show who has it.");
+                Assert.That(pew.Sitter?.Name, pew.Sitter == null ? Is.Null : Is.Not.Empty);
+                // Whoever has a seat is always the same, and faces as it does.
+                var folk = entMan.GetComponent<WGFolkComponent>(seat);
+                Assert.That((folk.As, folk.Number, folk.Away), Is.EqualTo((WGFolkAs.Seat, nave.Comp.Seats.IndexOf(seat), false)));
+                if (pew.Shown is not { } shown || !entMan.TryGetComponent<WGFolkComponent>(shown, out var sitter))
+                    continue;
+
+                Assert.That((sitter.As, sitter.Number), Is.EqualTo((WGFolkAs.Drawn, folk.Number)));
+                Assert.That(entMan.GetComponent<TransformComponent>(shown).LocalRotation, Is.EqualTo(entMan.GetComponent<TransformComponent>(seat).LocalRotation));
+            }
+
+            // Somebody in the nave has a part, and one seat is kept for them.
+            Assert.That(entMan.HasComponent<WGNaveVisitorComponent>(viewer), Is.True, "Nobody in the pews knows who is there.");
+            Assert.That(nave.Comp.Kept.Count(uid => entMan.GetComponent<WGKeptSeatComponent>(uid).For == viewer), Is.EqualTo(1));
+
+            // Somebody dead is taken in whole, and lifted out again with everything they had.
+            body = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ground, layer.Centre + new Vector2(0.5f, -24.5f)));
+            entMan.System<MobStateSystem>().ChangeMobState(body, MobState.Dead);
+            Assert.That(pews.TakeIn(nave, null, body), Is.True);
+            Assert.That(nave.Comp.Count, Is.EqualTo(began + 1));
+            Assert.That(entMan.System<SharedContainerSystem>().IsEntityInContainer(body), Is.True);
+            coat = nave.Comp.Seats.First(seat => entMan.GetComponent<WGCathedralPewComponent>(seat).Body.ContainedEntity == body);
+        });
+
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            pews.Clear(nave, (coat, entMan.GetComponent<WGCathedralPewComponent>(coat)));
+            Assert.That(entMan.EntityExists(body), Is.True);
+            Assert.That(entMan.System<SharedContainerSystem>().IsEntityInContainer(body), Is.False);
+            Assert.That(nave.Comp!.Count, Is.EqualTo(began));
+
+            // The church fills, and more of those who keep it are about. In a full one somebody gives up their seat.
+            var few = pews.Garrison;
+            for (var i = 0; i < WGCathedralNave.Seats; i++)
+                Assert.That(pews.Seat(nave, WGPewKind.Taken, $"Prisoner {i}"), Is.Not.Null, $"There is no room for the {i}th.");
+            Assert.That(nave.Comp.Count, Is.EqualTo(WGCathedralNave.Seats));
+            Assert.That(layer.Filled, Is.EqualTo(1f));
+            Assert.That(pews.Garrison, Is.GreaterThan(few));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whoever sits down in their place isn't wondered about, and is asked. Whoever comes in on their turn has said the right thing.</summary>
+    [Test]
+    public async Task APlaceKept()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var timing = server.ResolveDependency<IGameTiming>();
+        var pews = entMan.System<WGCathedralPewSystem>();
+        var (_, ground) = await CathedralWorldTest.Build(pair, 4);
+        var layer = entMan.GetComponent<WGCathedralLayerComponent>(ground);
+        var viewer = await PlanetFixture.AttachViewer(pair, ground, layer.Centre + new Vector2(0.5f, -20.5f));
+        await PlanetFixture.RunWorldSeconds(pair, 2.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(pews.TryGet(out var nave), Is.True);
+            var seat = nave!.Value.Comp.Kept.OrderBy(uid => (entMan.System<SharedTransformSystem>().GetWorldPosition(uid)
+                - entMan.System<SharedTransformSystem>().GetWorldPosition(viewer)).Length()).First();
+            entMan.System<SharedTransformSystem>().SetCoordinates(viewer, entMan.GetComponent<TransformComponent>(seat).Coordinates);
+            Assert.That(entMan.System<SharedBuckleSystem>().TryBuckle(viewer, viewer, seat), Is.True, "Nobody can sit there.");
+            Assert.That(pews.Sits(viewer), Is.True);
+            Assert.That(entMan.GetComponent<WGKeptSeatComponent>(seat).For, Is.EqualTo(viewer));
+        });
+
+        await PlanetFixture.RunWorldSeconds(pair, 17f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGChoirOfferComponent>(viewer), Is.True, "The song never asks.");
+            entMan.System<SharedBuckleSystem>().Unbuckle(viewer, null);
+            Assert.That(pews.Sits(viewer), Is.False);
+        });
+
+        // They hum out of turn, and nothing comes of it; then on it.
+        var part = WGSongPart.Tenor;
+        var wait = 0f;
+        await server.WaitAssertion(() =>
+        {
+            part = entMan.GetComponent<WGCathedralPlaceComponent>(viewer).Part!.Value;
+            Assert.That(entMan.GetComponent<WGNaveVisitorComponent>(viewer).Part, Is.EqualTo(part));
+            while (WGCathedralBreath.Turn(timing.CurTime + System.TimeSpan.FromSeconds(wait)) != part
+                   || WGCathedralBreath.Turn(timing.CurTime + System.TimeSpan.FromSeconds(wait + 3f)) != part)
+                wait += 0.5f;
+
+            if (WGCathedralBreath.Turn(timing.CurTime) == part)
+                return;
+
+            entMan.System<ChatSystem>().TryEmoteWithChat(viewer, "WGHum", ignoreActionBlocker: true);
+            Assert.That(entMan.GetComponent<WGNaveVisitorComponent>(viewer).Hummed, Is.Not.EqualTo(WGCathedralBreath.Count(timing.CurTime)));
+        });
+
+        await PlanetFixture.RunWorldSeconds(pair, wait + 1f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(WGCathedralBreath.Turn(timing.CurTime), Is.EqualTo(part));
+            entMan.System<ChatSystem>().TryEmoteWithChat(viewer, "WGHum", ignoreActionBlocker: true);
+            Assert.That(entMan.GetComponent<WGNaveVisitorComponent>(viewer).Hummed, Is.EqualTo(WGCathedralBreath.Count(timing.CurTime)), "They come in, and nobody hears.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+}

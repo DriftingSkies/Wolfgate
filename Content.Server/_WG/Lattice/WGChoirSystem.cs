@@ -11,8 +11,6 @@ using Content.Shared.Examine;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
-using Content.Shared.Mobs.Components;
-using Content.Shared.Rejuvenate;
 using Content.Shared.Roles;
 using Content.Shared.Traits.Assorted;
 using Robust.Shared.Random;
@@ -36,7 +34,7 @@ namespace Content.Server._WG.Lattice;
 /// <summary>
 /// The Choir, as players. Someone whose Drift runs very high hears the song once a round and gets an action to answer
 /// it; nobody joins without using it. A Choir player takes the Choir's faction, stops hallucinating, is briefed on
-/// what the Choir wants, and counts towards DEFCON. Admins are told of each offer and each join. Population and member
+/// what the Choir wants, counts towards DEFCON, and gets up again after dying. Admins are told of each offer and each join. Population and member
 /// caps keep it out of quiet rounds.
 /// </summary>
 public sealed partial class WGChoirSystem : EntitySystem
@@ -57,6 +55,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private Content.Server._WG.Ghost.GhostNoticeSystem _ghostNotice = default!;
 
@@ -67,8 +66,11 @@ public sealed partial class WGChoirSystem : EntitySystem
     /// <summary>Chance that answering the song turns the player Remade instead.</summary>
     private const float AbominationChance = 0.5f;
 
-    /// <summary>How long a dead Choir member lies before the body turns.</summary>
-    private static readonly TimeSpan TurnAfter = TimeSpan.FromSeconds(30);
+    /// <summary>One Choir player is allowed for this many online.</summary>
+    private const int PlayersPerMember = 10;
+
+    /// <summary>How many Choir players even a small round allows.</summary>
+    private const int FewestMembers = 3;
 
     /// <summary>How long the offer stays open.</summary>
     private static readonly TimeSpan OfferTime = TimeSpan.FromMinutes(5);
@@ -97,7 +99,7 @@ public sealed partial class WGChoirSystem : EntitySystem
             || HasComp<WGChoirOfferComponent>(mob)
             || _offered.Contains(session.UserId)
             || _player.PlayerCount < _config.GetCVar(WGChoirCVars.MinPlayers)
-            || Members() >= _config.GetCVar(WGChoirCVars.MaxMembers))
+            || Full())
             return;
 
         Offer(session, mob);
@@ -110,8 +112,12 @@ public sealed partial class WGChoirSystem : EntitySystem
         var offer = EnsureComp<WGChoirOfferComponent>(mob);
         offer.Expires = _timing.CurTime + OfferTime;
         offer.Action = _actions.AddAction(mob, ActionPrototype);
+        var home = AtHome(mob);
+        if (home && offer.Action is { } action)
+            _meta.SetEntityDescription(action, Loc.GetString("wg-choir-action-home"));
+
         _popup.PopupEntity(Loc.GetString("wg-choir-offer-popup"), mob, session, PopupType.LargeCaution);
-        Tell(session, Loc.GetString("wg-choir-offer"));
+        Tell(session, Loc.GetString(home ? "wg-choir-offer-home" : "wg-choir-offer"));
         _chat.SendAdminAlert(mob, Loc.GetString("wg-choir-admin-offered"));
         _ghostNotice.Notify(mob, Content.Server._WG.Ghost.GhostNoticeKind.Choir, Loc.GetString("wg-ghost-notice-choir-offered", ("player", mob)));
     }
@@ -123,25 +129,20 @@ public sealed partial class WGChoirSystem : EntitySystem
         if (HasComp<WGChoirMemberComponent>(mob))
             return;
 
-        // The song gets its new voice back on its feet; members can't be revived, so one left down would just die.
-        // Healed before the Unrevivable mark goes on, in case a rejuvenate clears it. The heal leaves loose body parts
-        // alone, which may be anyone's, and switches revives off, which is put back when they leave.
+        // The song gets its new voice back on its feet. Healed before the Unrevivable mark goes on, in case a
+        // rejuvenate clears it.
         var member = EnsureComp<WGChoirMemberComponent>(mob);
         if (_mobState.IsCritical(mob) || HasComp<WolfmedDownedComponent>(mob))
-        {
-            var thresholds = CompOrNull<MobThresholdsComponent>(mob);
-            member.AllowRevivesBefore = thresholds?.AllowRevives;
-            RaiseLocalEvent(mob, new RejuvenateEvent { WGCleanupLooseParts = false });
-        }
+            Mend((mob, member));
 
         _factions.AddFaction((mob, null), Faction);
-        var unrevivable = EnsureComp<UnrevivableComponent>(mob);
-        unrevivable.ReasonMessage = "wg-choir-unrevivable";
-        Dirty(mob, unrevivable);
+        MarkUnrevivable(mob);
         if (_mind.TryGetMind(mob, out var mindId, out var mind) && !_roles.MindHasRole<WGChoirRoleComponent>(mindId))
             _roles.MindAddRole(mindId, MindRole, mind, true);
 
         MarkPda(mob);
+        var joined = new WGChoirJoinedEvent(mob);
+        RaiseLocalEvent(ref joined);
         _adminLog.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(mob):player} joined the Choir");
         _chat.SendAdminAlert(mob, Loc.GetString("wg-choir-admin-joined"));
         _ghostNotice.Notify(mob, Content.Server._WG.Ghost.GhostNoticeKind.Choir, Loc.GetString("wg-ghost-notice-choir-joined", ("player", mob)));
@@ -152,18 +153,39 @@ public sealed partial class WGChoirSystem : EntitySystem
         }
     }
 
-    /// <summary>How many living Choir members a player still controls; dead bodies and abandoned ones don't count.</summary>
+    /// <summary>
+    /// How many Choir members a player still controls. The dead who are about to get up count; abandoned bodies and
+    /// those past the song's reach don't.
+    /// </summary>
     public int Members()
     {
         var count = 0;
         var query = EntityQueryEnumerator<WGChoirMemberComponent>();
         while (query.MoveNext(out var uid, out _))
         {
-            if (!_mobState.IsDead(uid) && _player.TryGetSessionByEntity(uid, out _))
+            if (_player.TryGetSessionByEntity(uid, out _) && !(_mobState.IsDead(uid) && StaysDead(uid)))
                 count++;
         }
 
         return count;
+    }
+
+    /// <summary>How many Choir players a round with this many online allows, up to a most.</summary>
+    public static int Cap(int players, int most)
+    {
+        return Math.Min(most, Math.Max(FewestMembers, players / PlayersPerMember));
+    }
+
+    /// <summary>Whether the Choir has all the players this round allows.</summary>
+    private bool Full()
+    {
+        return Room() <= 0;
+    }
+
+    /// <summary>How many more players this round allows the Choir.</summary>
+    public int Room()
+    {
+        return Math.Max(0, Cap(_player.PlayerCount, _config.GetCVar(WGChoirCVars.MaxMembers)) - Members());
     }
 
     public override void Update(float frameTime)
@@ -178,25 +200,7 @@ public sealed partial class WGChoirSystem : EntitySystem
                 RemCompDeferred<WGChoirOfferComponent>(uid);
         }
 
-        // The song keeps its dead: a member who dies turns Remade, and the player goes with the body.
-        var members = EntityQueryEnumerator<WGChoirMemberComponent>();
-        while (members.MoveNext(out var uid, out var member))
-        {
-            if (!_mobState.IsDead(uid))
-            {
-                member.DiedAt = null;
-                member.Turning = false;
-                continue;
-            }
-
-            member.DiedAt ??= now;
-            // A conversion that was stopped can start again.
-            if (member.Turning && !HasComp<WGRemadeConvertingComponent>(uid))
-                member.Turning = false;
-
-            if (now - member.DiedAt >= TurnAfter && !member.Turning)
-                member.Turning = _rising.Raise(uid, false);
-        }
+        UpdateFallen(now);
     }
 
     /// <summary>Scrawls glyphs on the PDA a new member carries, so it reads as Choir to anyone who looks.</summary>
@@ -214,7 +218,7 @@ public sealed partial class WGChoirSystem : EntitySystem
             return;
 
         // Several offers can be open at once, so the cap is checked again on answering.
-        if (Members() >= _config.GetCVar(WGChoirCVars.MaxMembers))
+        if (Full())
         {
             if (_player.TryGetSessionByEntity(ent.Owner, out var session))
                 _popup.PopupEntity(Loc.GetString("wg-choir-full"), ent.Owner, session, PopupType.Medium);
@@ -226,11 +230,12 @@ public sealed partial class WGChoirSystem : EntitySystem
         if (!_player.TryGetSessionByEntity(ent.Owner, out var answering))
             return;
 
-        // Two asks, both plain about the cost.
+        // Two asks, both plain about the cost. Where the first was read decides it, so nobody walks into the toss.
         var mob = ent.Owner;
+        var home = AtHome(mob);
         _eui.OpenEui(new WolfmedChoiceEui(new WolfmedChoiceEuiState(
             Loc.GetString("wg-choir-confirm-title"),
-            Loc.GetString("wg-choir-confirm-text"),
+            Loc.GetString(home ? "wg-choir-confirm-text-home" : "wg-choir-confirm-text"),
             Loc.GetString("wg-choir-confirm-accept"),
             Loc.GetString("wg-choir-confirm-deny")), first =>
         {
@@ -239,7 +244,7 @@ public sealed partial class WGChoirSystem : EntitySystem
 
             _eui.OpenEui(new WolfmedChoiceEui(new WolfmedChoiceEuiState(
                 Loc.GetString("wg-choir-confirm-final-title"),
-                Loc.GetString("wg-choir-confirm-final-text"),
+                Loc.GetString(home ? "wg-choir-confirm-final-text-home" : "wg-choir-confirm-final-text"),
                 Loc.GetString("wg-choir-confirm-final-accept"),
                 Loc.GetString("wg-choir-confirm-deny")), second =>
             {
@@ -247,26 +252,21 @@ public sealed partial class WGChoirSystem : EntitySystem
                     return;
 
                 // Others may have joined while the dialogs were open.
-                if (Members() >= _config.GetCVar(WGChoirCVars.MaxMembers))
+                if (Full())
                 {
                     _popup.PopupEntity(Loc.GetString("wg-choir-full"), mob, mob, PopupType.Medium);
                     RemComp<WGChoirOfferComponent>(mob);
                     return;
                 }
 
-                Answer(mob);
+                Answer(mob, !home && _random.Prob(AbominationChance));
             }), answering);
         }), answering);
     }
 
-    /// <summary>Rolls the answer: half join the Choir, half die where they stand and rise as Remade.</summary>
-    public void Answer(EntityUid mob)
-    {
-        Answer(mob, _random.Prob(AbominationChance));
-    }
-
     /// <summary>
-    /// Answers with a known outcome. A body that can never turn Remade, such as a cyborg's, always joins; one only
+    /// Answers with a known outcome: half join the Choir and half die where they stand and rise as Remade, but on the
+    /// Choir's own world everyone joins. A body that can never turn Remade, such as a cyborg's, always joins; one only
     /// necrotoxin keeps from turning loses the offer instead.
     /// </summary>
     public void Answer(EntityUid mob, bool abomination)
@@ -322,11 +322,14 @@ public sealed partial class WGChoirSystem : EntitySystem
             _factions.RemoveFaction((ent.Owner, member), Faction);
 
         // Taken out of the Choir, they can be revived again.
-        if (TryComp<UnrevivableComponent>(ent.Owner, out var unrevivable) && unrevivable.ReasonMessage == "wg-choir-unrevivable")
+        if (TryComp<UnrevivableComponent>(ent.Owner, out var unrevivable) && unrevivable.ReasonMessage == UnrevivableReason)
             RemComp<UnrevivableComponent>(ent.Owner);
 
         if (ent.Comp.AllowRevivesBefore is { } allowRevives)
             _thresholds.SetAllowRevives(ent.Owner, allowRevives);
+
+        var left = new WGChoirLeftEvent(ent.Owner);
+        RaiseLocalEvent(ref left);
     }
 
     private void OnMarkExamined(Entity<WGChoirMarkComponent> ent, ref ExaminedEvent args)
@@ -347,3 +350,11 @@ public sealed partial class WGChoirSystem : EntitySystem
         _chat.ChatMessageToOne(ChatChannel.Server, message, wrapped, EntityUid.Invalid, false, session.Channel);
     }
 }
+
+/// <summary>Raised broadcast once somebody has joined the Choir.</summary>
+[ByRefEvent]
+public readonly record struct WGChoirJoinedEvent(EntityUid Mob);
+
+/// <summary>Raised broadcast once somebody has been taken out of the Choir and is still there.</summary>
+[ByRefEvent]
+public readonly record struct WGChoirLeftEvent(EntityUid Mob);

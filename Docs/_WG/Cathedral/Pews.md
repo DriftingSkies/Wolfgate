@@ -1,0 +1,140 @@
+# The pews
+
+How the Choir keep score. Step 10 of [Plan](Plan.md).
+
+**Decided:** the pews are the score.
+
+## What players meet
+
+120 seats in the nave. Early in the round most are empty. Every prisoner, body and convert the Choir bring home has a
+seat, with a name on it. How full it is decides how strong the world is, and anyone who walks in can see it.
+
+At the end of every row is one more seat, on the aisle, and nobody is ever in that one. One of them has a plate with the
+name the pilgrims have been calling you.
+
+## The seat
+
+```csharp
+[RegisterComponent] public sealed partial class WGCathedralPewComponent : Component
+{
+    public WGPewSitter? Sitter;     // null: empty
+    public ContainerSlot Body;      // a player's body, kept whole
+}
+public sealed record WGPewSitter(WGPewKind Kind, string Name, NetUserId? User, TimeSpan Since);
+public enum WGPewKind : byte { Old, Taken, Body, Convert }
+```
+
+- `Old`: the congregation the round starts with, 30 of them.
+- `Taken`: an NPC prisoner who joined.
+- `Body`: somebody dead. A player's body goes in the slot whole, gear and all.
+- `Convert`: a player who answered the song. The seat is theirs, empty with their name on it, and a candle on it burns.
+
+A sitter that is Old, Taken or Body is shown by a `WGCathedralCongregant` on the seat. Those can still wake as Remade: a
+player's body never does (`Rises` empty).
+
+## Who they are
+
+48 people, each of them somebody: a face, hair or fur, a height, a robe, their best and what they worked in (`folk.yml`,
+`wgFolk`). 19 are human. The rest are reptilians, vulpkanins, tajarans, dwarves and moths. A seat has a number
+(`WGFolkComponent.Number`) and the number says who sits there, so the same person is in the same seat all round. Whoever
+sits beside, behind or before them is another, and no two neighbours share both a species and a colour of robe.
+
+- **They are drawn as the game draws anybody.** `WGFolkSystem` dresses a body on the client once, with the clothes'
+  own prototypes, and everyone with that number wears a copy. No picture of a person is kept as a file.
+- **As it is,** all of them are shaved, washed white in the face, and in a robe and hood of undyed cloth: ash, clay, peat
+  or wool. Soot is the beadles'.
+- **As it is sung,** the same person sits in the same seat in their best, with their own hair and colours. Empty seats have
+  theirs too: that is who is still to come.
+- **They sit as players sit.** Facing up the screen the back of the bench is drawn over them. Facing the other three ways
+  they are drawn over it. Which it is goes by the screen, since a player's view may lie any of four ways.
+- **When heads turn** it is the head alone, with the hood on it, for those who sleep, and the whole body for those in the
+  song.
+- One that stands up keeps its number, its face and its robe, whether it wakes as Remade or joins the procession.
+- Those who walk the roads, stand in the close and mind the candles are the same 48.
+
+## The seat that is kept for you
+
+Law 4 ([Laws](Laws.md#4-there-is-always-a-place-kept)). 24 of them, `WGKeptSeatComponent { For }`, one at the aisle end
+of every row. They don't count.
+
+- A visitor who comes into the nave gets the nearest one that isn't somebody else's. Its plate has the name kept for
+  them. When they leave the world it is free again. With more than 24 in the nave the plate reads for whoever is
+  closest.
+- As it is sung its plate shines, and the candles on the pew ends burn white all the way to it from the doors, as the
+  lamps do on the road.
+- **Sit down in it** (buckle) and it is comfortable. Everyone in the row shifts to make room. For as long as you sit
+  there no one on the world suspects you of anything. After 15 s the song asks (`WGChoirSystem.Offer`), and here a yes
+  is a yes. Say no and you may go on sitting; it asks again after a breath. Get up whenever you like.
+- **It asks only who sat down by themselves.** Someone buckled in by another (`BuckleAttemptEvent.User`), cuffed or
+  unconscious is never asked. An offer stands for 5 minutes, and `Offer` would add a second one: ask only when none
+  stands.
+- Say yes, and you move one along. Then the seat on the aisle is empty again, with another name on it, and [someone else
+  gets up](Strange.md#the-exchange).
+- **It is also a way in.** A crew that needs four minutes near the Precentor with nobody looking has four minutes, and
+  each of them has to say no four times.
+
+## Filling and emptying
+
+| Fills one | |
+|---|---|
+| A player joins the Choir anywhere in the sector | `WGChoirMemberComponent` startup |
+| An NPC prisoner joins in the Cells | [Chapels](Chapels.md) |
+| A body is brought home | Carried to a pew by a member or a pilgrim |
+| A visitor dies on the world and nobody takes them away before it sinks | Pilgrims carry them in |
+| Somebody who stands [outside](Land.md#the-close) is asked in | By a member at the great doors, once in each rising. `Old` |
+
+| Empties one | |
+|---|---|
+| A body is lifted out: 5 s, empty hand | Quiet. The visitor has the body |
+| A Taken sitter is woken by the Sultan's hymn or shaken for 10 s | They follow you out like a dissenter |
+| A player leaves the Choir (excision, admin) | |
+| An Old sitter is woken by the hymn | [Procession](Procession.md) |
+
+**Killing one that sits doesn't empty the seat for long:** it is filled again as soon as the world is under. Waking and
+taking them is what counts. That is the punishment for violence where it matters most.
+
+## What it does
+
+`Filled` is a share from 0 to 1. One number, read by others:
+
+| What | At 0 | At 1 |
+|---|---|---|
+| Garrison ([People](People.md)) | × 0.75 | × 1.25 |
+| Hymn's reach from the church | 60 tiles | 140 |
+| Choir raiders at once | 1 | 4 |
+| Each rise lasts | as the clock says | + 10 min |
+| Who stands up in [the Precentor's fight](People.md#the-precentor) | nobody | 20 at each verse, and 13 more at each stroke |
+
+And three marks everyone hears about, once a round each: a quarter, half, three quarters full. An announcement when it
+next rises, plain: "The pews are half full."
+
+**It doesn't run away with the round.** A fuller church sends out more raiders, stays up longer and kills more visitors,
+and all of that together brings in three to five more in a rising for every 30 seats already filled. One good procession
+takes out a dozen. Left alone the church ends a round at 40 to 80, by how many are online; fought over, at 20 to 50.
+
+**All 120** does nothing special and ends nothing. **Decided:** there is no ending. In practice the last seats are the
+hardest: 30 at the start, and with 17 converts and a good night of raids, 70 to 80 is a very strong round.
+
+## Where it is shown
+
+- In the nave, by looking.
+- From space: one lamp lit on the world's ring for every two seats filled ([Orbit](Orbit.md)). Everyone sees it.
+- A slate in the porch with the count in chalk.
+- To Choir members in the round-end summary and on their action's tooltip.
+- `wgcathedral status`.
+- At round end, one line: how many, and the names of players' seats.
+
+## Edge cases
+
+- **A player's body in a pew while they're a ghost:** they can be revived as usual once taken out. The seat doesn't stop
+  decay by itself; the church is cold, 275 K. If they return as a pilgrim or a member, the seat stays as Body.
+- **Deleted bodies** (gibs) don't fill.
+- **Full:** the oldest `Old` sitter gives up the seat and joins the garrison.
+- **The round's Wall** already names them; the seat's plate uses the same name.
+
+## Tests
+
+- `CathedralPewTest`: the kept seat asks after 15 s and not before, takes a no, and a yes fills a seat that counts and
+  not itself; each row of both tables, by event; a player's body comes out whole with its bag; a killed Old sitter is
+  back after sinking, a woken one isn't.
+- `WGCathedralGarrisonTest` covers the share.

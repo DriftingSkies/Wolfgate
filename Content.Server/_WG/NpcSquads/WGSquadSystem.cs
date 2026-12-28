@@ -86,11 +86,15 @@ public sealed partial class WGSquadSystem : EntitySystem
         }
     }
 
-    /// <summary>Gives a squad its order. Posts are where it stands while holding; the objective is where it goes.</summary>
+    /// <summary>
+    /// Gives a squad its order. Posts are where it stands while holding; the objective is where it goes, and with
+    /// <paramref name="together"/> it isn't there until every man is.
+    /// </summary>
     public void Command(Entity<WGSquadComponent> squad, WGSquadOrder order, EntityCoordinates? objective = null,
-        List<EntityCoordinates>? posts = null, EntityCoordinates? rally = null)
+        List<EntityCoordinates>? posts = null, EntityCoordinates? rally = null, bool together = false)
     {
         squad.Comp.Order = order;
+        squad.Comp.Together = together;
         squad.Comp.Objective = objective;
         squad.Comp.Arrived = false;
         if (posts != null)
@@ -170,7 +174,7 @@ public sealed partial class WGSquadSystem : EntitySystem
     /// <summary>
     /// A tile a man can stand on at or near a point of a map: its own, else the nearest clear one within two tiles.
     /// </summary>
-    private EntityCoordinates Footing(EntityUid map, Vector2 world)
+    public EntityCoordinates Footing(EntityUid map, Vector2 world)
     {
         var at = new EntityCoordinates(map, Vector2.Transform(world, _transform.GetInvWorldMatrix(map)));
         if (!TryComp<MapGridComponent>(map, out var grid))
@@ -195,6 +199,18 @@ public sealed partial class WGSquadSystem : EntitySystem
         }
 
         return at;
+    }
+
+    /// <summary>Whether a man can stand on the very tile at a point of a map.</summary>
+    public bool IsClear(EntityUid map, Vector2 world)
+    {
+        if (!TryComp<MapGridComponent>(map, out var grid))
+            return false;
+
+        var at = new EntityCoordinates(map, Vector2.Transform(world, _transform.GetInvWorldMatrix(map)));
+        var tile = _maps.CoordinatesToTile(map, grid, at);
+        return _maps.TryGetTileRef(map, grid, tile, out var turf) && !turf.Tile.IsEmpty
+            && !_turf.IsTileBlocked(map, tile, CollisionGroup.Impassable | CollisionGroup.MidImpassable, grid);
     }
 
     /// <summary>Sends a man somewhere at once, ahead of his fight, for at most so long.</summary>

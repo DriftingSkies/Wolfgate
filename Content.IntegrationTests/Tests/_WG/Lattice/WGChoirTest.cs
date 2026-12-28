@@ -1,6 +1,12 @@
 using System.Linq;
+using Content.IntegrationTests.Tests._WG.Wolfmed.Scenarios;
 using Content.Server._WG.Lattice;
+using Content.Server._WG.Remade.Conversion;
+using Content.Server._WG.Wolfmed.Life;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Cuffs;
+using Content.Shared.Cuffs.Components;
+using Content.Shared.Damage;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -8,10 +14,13 @@ using Content.Shared.Traits.Assorted;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Lattice;
 
-/// <summary>The song is offered only deep in Drift and within the caps, and answering it makes someone Choir.</summary>
+/// <summary>
+/// The song is offered only deep in Drift and within the caps, answering it makes someone Choir, and it raises its dead.
+/// </summary>
 public sealed class WGChoirTest
 {
     [Test]
@@ -119,36 +128,135 @@ public sealed class WGChoirTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// A dead member gets up in the same body with the same player: hurt but on their feet out in the sector, whole on the
+    /// Choir's own world. Nothing turns them Remade while they lie there, and rising doesn't free them of handcuffs.
+    /// </summary>
     [Test]
-    public async Task DeadMembersTurnAndTakeThePlayer()
+    public async Task DeadMembersRise([Values] bool home)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
         var entities = server.ResolveDependency<IEntityManager>();
         var players = server.ResolveDependency<IPlayerManager>();
+        var timing = server.ResolveDependency<IGameTiming>();
         var choir = entities.System<WGChoirSystem>();
+        var mobState = entities.System<MobStateSystem>();
+        var scenario = new WolfmedScenario(entities);
 
         EntityUid mob = default;
-        await server.WaitAssertion(() =>
+        await server.WaitPost(() =>
         {
-            var session = players.Sessions.Single();
+            scenario.SetAir(map.MapUid, true);
+            if (home)
+                entities.EnsureComponent<WGChoirHomeComponent>(map.MapUid);
+
             mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             var minds = entities.System<Content.Shared.Mind.SharedMindSystem>();
-            var mind = minds.CreateMind(session.UserId);
-            minds.TransferTo(mind, mob);
+            minds.TransferTo(minds.CreateMind(players.Sessions.Single().UserId), mob);
             choir.Join(mob);
-            entities.System<MobStateSystem>().ChangeMobState(mob, MobState.Dead);
         });
-
-        await pair.RunSeconds(50f);
+        await pair.RunSeconds(1f);
         await server.WaitAssertion(() =>
         {
-            var body = players.Sessions.Single().AttachedEntity;
-            Assert.That(body, Is.Not.Null);
-            Assert.That(body, Is.Not.EqualTo(mob), "a dead Choir member's body never turned.");
-            Assert.That(entities.HasComponent<Content.Server._WG.Remade.Conversion.WGRemadeComponent>(body!.Value), Is.True,
-                "the player didn't go with the risen Remade.");
+            entities.System<WolfmedLifeSystem>().Kill(mob);
+            var cuffs = entities.SpawnAttachedTo("Handcuffs", map.GridCoords);
+            Assert.That(entities.System<SharedCuffableSystem>().TryAddNewCuffs(mob, mob, cuffs), Is.True, "the cuffs didn't go on.");
+        });
+        await pair.RunSeconds(1f);
+
+        var member = entities.GetComponent<WGChoirMemberComponent>(mob);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(mobState.IsDead(mob), Is.True, "the fixture never died.");
+            Assert.That(entities.System<WGRemadeConversionSystem>().TryStartConversion(mob), Is.False,
+                "a dead member can still be turned Remade.");
+            Assert.That(member.DiedAt, Is.Not.Null, "the song didn't notice the death.");
+            Assert.That(member.NextRise - member.DiedAt, Is.EqualTo(WGChoirSystem.RiseAfter));
+            member.NextRise = timing.CurTime;
+        });
+        await pair.RunSeconds(1f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(mobState.IsAlive(mob), Is.True, "a dead member never got up.");
+            Assert.That(players.Sessions.Single().AttachedEntity, Is.EqualTo(mob), "the player isn't in the body that rose.");
+            Assert.That(entities.HasComponent<WGChoirMemberComponent>(mob), Is.True, "rising took them out of the Choir.");
+            Assert.That(entities.HasComponent<UnrevivableComponent>(mob), Is.True, "rising let medicine revive them.");
+            Assert.That(entities.GetComponent<CuffableComponent>(mob).CuffedHandCount, Is.GreaterThan(0), "rising freed them of their handcuffs.");
+
+            var hurt = entities.GetComponent<DamageableComponent>(mob).TotalDamage.Float();
+            TestContext.Out.WriteLine($"home {home}: damage {hurt}, blood {scenario.Blood(mob)}, {scenario.State(mob)}, {scenario.Analyzer(mob)}");
+            if (home)
+                Assert.That(hurt, Is.LessThan(1f), "they didn't rise whole at home.");
+            else
+            {
+                Assert.That(hurt, Is.GreaterThan(60f), "they rose barely hurt away from home.");
+                Assert.That(scenario.Blood(mob), Is.LessThan(0.8f), "they rose with most of their blood.");
+            }
+        });
+
+        // Badly hurt, but not raised only to drop again.
+        await pair.RunSeconds(20f);
+        await server.WaitAssertion(() =>
+        {
+            TestContext.Out.WriteLine($"later: blood {scenario.Blood(mob)}, {scenario.State(mob)}, {scenario.Analyzer(mob)}");
+            Assert.That(mobState.IsAlive(mob), Is.True, "a raised member went down again on their own.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A member whose head is gone, or whose player is, stays dead; both would keep the song trying.</summary>
+    [Test]
+    public async Task HeadlessAndEmptyMembersStayDead()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.ResolveDependency<IEntityManager>();
+        var players = server.ResolveDependency<IPlayerManager>();
+        var timing = server.ResolveDependency<IGameTiming>();
+        var choir = entities.System<WGChoirSystem>();
+        var life = entities.System<WolfmedLifeSystem>();
+        var mobState = entities.System<MobStateSystem>();
+
+        EntityUid headless = default;
+        EntityUid empty = default;
+        await server.WaitPost(() =>
+        {
+            headless = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            empty = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var minds = entities.System<Content.Shared.Mind.SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(players.Sessions.Single().UserId), headless);
+            choir.Join(headless);
+            choir.Join(empty);
+        });
+        await pair.RunSeconds(1f);
+        await server.WaitAssertion(() =>
+        {
+            var brain = life.GetBrainOrgan(headless);
+            Assert.That(brain, Is.Not.Null);
+            entities.DeleteEntity(brain!.Value);
+            life.Kill(headless);
+            life.Kill(empty);
+        });
+        await pair.RunSeconds(1f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(choir.StaysDead(headless), Is.True, "a body with no brain is still in the song's reach.");
+            Assert.That(choir.Members(), Is.Zero, "a member who can't come back still takes a place.");
+            foreach (var body in new[] { headless, empty })
+            {
+                entities.GetComponent<WGChoirMemberComponent>(body).NextRise = timing.CurTime;
+            }
+        });
+        await pair.RunSeconds(2f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(mobState.IsDead(headless), Is.True, "a body with no brain got up.");
+            Assert.That(mobState.IsDead(empty), Is.True, "a body with nobody to come back to it got up.");
         });
 
         await pair.CleanReturnAsync();

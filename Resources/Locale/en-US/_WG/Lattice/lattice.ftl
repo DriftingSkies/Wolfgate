@@ -134,10 +134,12 @@ ent-WGChoirActionAnswer = Answer the song
 
 wg-choir-wrap = [color=#d070ff][bold]{$message}[/bold][/color]
 wg-choir-offer-popup = Out here, something is singing. It knows your name.
-wg-choir-offer = A song reaches you from past the Lattice. It's beautiful, and it wants you. Use the "Answer the song" action within five minutes to join the Choir, an antagonist faction. Ignore it and it fades. Answering is a coin toss: half join the Choir, half die and rise as Remade. Choir members can't be revived. Server rules for antagonists apply.
+wg-choir-offer = A song reaches you from past the Lattice. It's beautiful, and it wants you. Use the "Answer the song" action within five minutes to join the Choir, an antagonist faction. Ignore it and it fades. Answering is a coin toss: half join the Choir, half die and rise as Remade. Choir members can't be revived by medicine; the song gets them up again itself. Server rules for antagonists apply.
+wg-choir-offer-home = This is the song's own world, and it knows your name. Use the "Answer the song" action within five minutes to join the Choir, an antagonist faction. Nobody who answers here turns Remade. Ignore it and it fades. Server rules for antagonists apply.
+wg-choir-action-home = Answer the Choir and join it as an antagonist. On this world nobody who answers turns Remade. There's no going back.
 wg-choir-full = The song fades. It has all the voices it wants for now.
 wg-choir-joined-popup = You answer. The noise in your head turns into music.
-wg-choir-briefing = You are Choir now. The Lattice keeps the song out of the sector; you want it in. Break the anchors, carry Scions inward, and keep the Coda for the song. Out here nothing you see frightens you, and the Choir's ships and the Remade won't harm you. You can't be revived: when you die, your body turns Remade and you go with it. You're an antagonist: follow the server's antagonist rules.
+wg-choir-briefing = You are Choir now. The Lattice keeps the song out of the sector; you want it in. Break the anchors, carry Scions inward, and keep the Coda for the song. Out here nothing you see frightens you, and the Choir's ships and the Remade won't harm you. When you die, stay in your body: about a minute later the song gets you up again, badly hurt. Medicine can't revive you, and the song can't either if your head is gone, your body is destroyed or a surgeon cuts it out of you. You're an antagonist: follow the server's antagonist rules.
 wg-choir-admin-offered = was offered the Choir (high Drift).
 wg-choir-admin-joined = joined the Choir.
 wg-choir-defcon-reason = { $count ->
@@ -192,14 +194,24 @@ wg-choir-confirm-text = The song wants you. Answering is a coin toss. 50% chance
 wg-choir-confirm-accept = I want to answer
 wg-choir-confirm-deny = Let it fade
 wg-choir-confirm-final-title = Are you sure?
-wg-choir-confirm-final-text = Last chance. Half of those who answer die and come back as Remade. If you join the Choir instead, you can never be revived: when you die, your body turns Remade and you go with it.
+wg-choir-confirm-final-text = Last chance. Half of those who answer die and come back as Remade. If you join the Choir instead, only the song can bring you back from death, and it brings you back badly hurt.
+wg-choir-confirm-text-home = The song wants you. Answer it here and you join the Choir, an antagonist. On this world nobody who answers turns Remade. There's no going back.
+wg-choir-confirm-final-text-home = Last chance. If you join the Choir, you are an antagonist until a surgeon cuts the song out of you, and only the song can bring you back from death.
 wg-choir-confirm-final-accept = Answer the song
 wg-choir-abomination-popup = The song pours in, and there's too much of it. Your body breaks open and something else stands up.
 wg-choir-admin-abomination = answered the Choir and lost the coin toss: turning Remade.
 wg-choir-withdrawn-popup = The song reaches for you, tastes the necrotoxin and lets go.
 wg-choir-withdrawn = The song wanted your body, and the necrotoxin in it won't let it turn. The offer is gone, and you are still yourself.
 wg-choir-admin-withdrawn = answered the Choir and lost the coin toss, but necrotoxin stopped the change: offer withdrawn.
-wg-choir-unrevivable = The Choir has this one. The body won't take a heartbeat, and it is already changing.
+wg-choir-unrevivable = The Choir has this one. The body won't take a heartbeat from you, and something in it is still humming.
+wg-choir-stir = {CAPITALIZE(THE($body))} is humming.
+wg-choir-rise-others = {CAPITALIZE(THE($body))} gets up. The song isn't finished with {OBJECT($body)}.
+wg-choir-rise-self = The song gets you up. It doesn't mend everything.
+wg-choir-rise-self-home = The song gets you up. You are whole again.
+wg-choir-rise-title = The song wants you back
+wg-choir-rise-text = You died Choir, and the song is getting your body up. Go back to it? You'll wake where it lies, badly hurt unless it lies on the Choir's own world. If you say no, the body stays dead.
+wg-choir-rise-accept = Go back
+wg-choir-rise-deny = Stay dead
 wg-choir-pda-mark = [color=#c43434]Red glyphs are scratched over the casing:[/color] [color=#c43434][font="WGLoreGlyphs" size=10]THESONGHASME[/font][/color]
 wg-choir-antag-name = Choir
 wg-choir-antag-objective = Bring the song into the sector: break the anchors and carry Scions inward.
@@ -207,7 +219,7 @@ wg-choir-antag-objective = Bring the song into the sector: break the anchors and
 wg-song-excision-tool-name = a shard of exotic matter
 wg-song-excision-freed = The song goes quiet. For the first time in a long while, your head is your own. You are no longer Choir.
 wg-song-excision-freed-surgeon = The glyphs on the brain fade. The song is out.
-wg-song-excision-failed = The song screams through the open skull, and the body on the table stops breathing. Something else is waking up in it.
+wg-song-excision-failed = The song screams through the open skull, and the body on the table stops breathing. The humming doesn't stop.
 
 wg-lattice-relay-loaded = You feed { $count ->
     [one] a shard

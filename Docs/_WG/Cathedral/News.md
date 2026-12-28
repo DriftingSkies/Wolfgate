@@ -1,0 +1,271 @@
+# News, haste and violence
+
+What the world notices and how word gets round. Step 7 of [Plan](Plan.md).
+
+**Decided:** it punishes haste and violence, and it is still a thing people can fight. Nobody on it knows what they
+haven't seen, heard or been told.
+
+## What players meet
+
+A file of people comes toward you along the road with their eyes shut. You stand aside, and they go past close enough to
+touch. Nobody turns. So you go on, a little faster, and behind you a step breaks its time. You look back. One of the
+hoods has two points of light in it.
+
+You can stop where you are, and wait, and they go out. If you run there are six. Then one of them lifts an arm and
+points at you, and another one turns and starts to run, the only person on this world who is allowed to. You can catch
+that one. If you don't, a bell rings, and then everybody knows.
+
+## Ears and eyes
+
+**Pilgrims hear. Beadles see.** ([Laws](Laws.md#3-they-walk-with-their-eyes-shut))
+
+- A pilgrim walks with shut eyes. To them you are what you sound like. No robe, a rifle, a hardsuit's lights: nothing.
+- When one has heard enough, their eyes open. From then on they see you like anyone. If there is nothing wrong to see,
+  they shut them again.
+- Beadles have theirs open all the time, and the Precentor. So does the ringer, whose window looks down two roads.
+- So **a crew that walks and doesn't talk needs no disguise on the road,** only somewhere to be when a lantern comes.
+  That is the first thing to be learnt here and the thing the world wants to teach.
+
+## Suspicion
+
+Each watcher holds a number from 0 to 100 for each visitor it has noticed.
+
+```csharp
+[RegisterComponent] public sealed partial class WGWatcherComponent : Component   // pilgrims, beadles, the Precentor
+{
+    public bool EyesOpen;                                 // networked by itself, as an appearance
+    public Dictionary<EntityUid, WGSuspicion> Known;      // visitor -> value, last heard or seen where and when
+}
+[RegisterComponent] public sealed partial class WGCathedralVisitorComponent : Component   // on each visitor
+{
+    public WGConduct Conduct;        // flags, worked out once every half second
+    public float Loud;               // how far off they are heard now, in tiles
+    public TimeSpan LastRan, LastShot, LastHurt, LastSpoke;
+    public int Marks;                // the Penitent's Way
+}
+```
+
+`WGCathedralNewsSystem` runs every 0.5 s and walks visitors, not watchers. For each visitor: the watchers within `Loud`
+hear them, and those with open eyes see them if `_senses.SeesVisitor(watcher, visitor, reach, 0.5f)` says so. **A
+beadle's reach is 10 tiles, and that of a pilgrim whose eyes have opened 7;** while the world is shut, 7 and 5. That is
+no further than a player sees ([Plan](Plan.md#what-a-player-can-see)). That call is Numob's own way to notice someone
+without making them an enemy; stealth, light and walls are in it. Through a wall `Loud` is halved. In [the
+crypts](Crypts.md#below-it-is-the-other-way-round), while the shelves are talking, it is a quarter: a crew can speak
+there.
+
+### What is heard
+
+By everyone, eyes shut or open.
+
+| What you do | How far | How much |
+|---|---|---|
+| Walk | Not at all | |
+| Run in shoes | 10 tiles | 12 a second |
+| Run barefoot | 5 | 12 a second |
+| Walk in a hardsuit, magboots or armour that clanks | 8 | 4 a second |
+| Speak | 8 | 15 a line, one line in 3 s at most: a word is let pass, the third line isn't. A right answer counts the other way ([below](#what-helps)) |
+| Whisper, or talk on the crew channel | 2 | 5 a line |
+| Move on the stroke | 14 | 35, at once: every eye near opens |
+| Drive | 30 | 15 a second |
+| Break a window, a door, a lock | 14 | 60, at once |
+| Fire a gun | The gun's own reach (`MobGunHeardEvent`: 60 tiles, 15 if `Quiet`) | 100, at once, for whoever fired |
+| Break a chapel | The whole world | 100, at once, for everyone seen near it |
+| Hurt somebody of the world | 14 | 100, at once |
+
+### What is seen
+
+Only by those whose eyes are open.
+
+| Conduct | A second | Notes |
+|---|---|---|
+| Robe and hood, barefoot, walking | −4 | As if they weren't there |
+| Robe and hood over shoes, walking | −4 beyond 6 tiles, +2 nearer | Somebody looks down |
+| Robe and hood without what [the feast](Feasts.md#what-you-see) has everyone wear | −4 beyond 6 tiles, +2 nearer | A hand to the mouth, a mask, a light in a bowl |
+| **Eyes shut,** walking, more than 6 tiles off | −4 | Whatever they wear ([Sight](Sight.md)) |
+| In a procession, robed | −10 | [People](People.md#the-procession). In the gap, robe or none |
+| In the line that is kept for you, at its time | −10 | [People](People.md#the-timetable). Robe or none. A beadle nods |
+| A light of its own colour, not amber | | Seen from 14 tiles ([What you bring](Brought.md#your-light)) |
+| No robe, walking | +3 | 10 s to a stranger, 23 s to hunted. 0 in the dark beyond 6 tiles, and [the hand](Laws.md#the-hand) is dark |
+| **Standing still,** nothing in the hands | −2 to a pilgrim, +1 to a beadle | Robe or none. A pilgrim whose eyes have just opened shuts them again in 10 s |
+| Running | +12, robed or not | `InputMover.Sprinting` and moving |
+| Weapon in hand | +17 | Any gun, any melee weapon of 10 damage or more. A stave or a lantern is fine |
+| Hardsuit or armour | +6 | |
+| Bleeding | +5 | |
+| Carrying a body | 0 | The faithful do |
+| Penitent with a mark, walking, unarmed | Never above 60 | [Rooms](Rooms.md) |
+| Nameless | Never above 30 | [Rooms](Rooms.md) |
+| Known face | Never below 40 | [Faces](Faces.md) |
+
+Out of sight and hearing it falls 2 a second, 4 in Alms ([Feasts](Feasts.md)). A dead pilgrim found is 40 on whoever is
+nearest.
+
+### What helps
+
+| | For each one in earshot |
+|---|---|
+| A right answer ([Voices](Voices.md#call-and-answer)) | −30 |
+| Kneeling when they call | −15 |
+| Standing still through a stroke with someone who heard you | −15 |
+| A tune that ends on the bell ([What you bring](Brought.md#your-music)) | −30 |
+| Something handed over (`MobOfferEvent`: food, a candle, a flower) | −40, once each |
+
+### What it comes to on the road
+
+The rates were chosen for these sums. A patrol met head on has you in sight for four seconds. Whoever stands by a
+chapel's door has you for eight as you walk up to it and in.
+
+| At a walk, while the world is open | Past a patrol | In at a chapel's door | So |
+|---|---|---|---|
+| Empty hands, no robe | 12 | 24 | Nobody asks, unless you dawdle at the door. **A crew that puts its guns on its backs can walk to the church as it is** |
+| In a hardsuit | 36 | 72 | Asked who walks. In the door, hunted |
+| Bleeding | 32 | 64 | Asked, both times |
+| A gun in the hand | 80 | 100 | One patrol is enough |
+| Robe over shoes | 5 | 10 | Somebody looks down, and up again |
+| Running past a pilgrim | 34, and barefoot 16 | | One pair of eyes for each one you pass |
+
+A crew who are asked have been told the answer all the way there. What spoils a quiet evening is a gun in the hand, and
+it takes seconds to learn.
+
+### What they do
+
+| Value | A pilgrim | A beadle |
+|---|---|---|
+| Under 30, unnoticed | Eyes shut, singing | Walks on |
+| 30 to 70, a stranger | **Eyes open.** Stops singing, turns, looks. Shut again under 15 | Comes over and [challenges](#the-challenge) |
+| 70 and over, hunted | Points, and the news starts | Attacks |
+
+### The challenge
+
+"Stand. Who walks?"
+
+There is a right answer, and it is the name of the place kept for you ([Laws](Laws.md#4-there-is-always-a-place-kept)).
+Pilgrims have been calling you by it all along the road. Say it aloud, in any sentence, within 8 s.
+
+| Answer | What happens |
+|---|---|
+| The name kept for you, or your own if it is on the Wall | "Walk on, { $name }." Suspicion to 0, and this squad won't rise above 30 over you for 5 minutes |
+| Anything else said | "There's nobody called that." +30 |
+| Nothing | "You have a name. Say it." +20, and 8 s more. After that, "This one isn't kept," and they are on you |
+| You move off | +30, and they come after you |
+| You run | Hunted |
+
+- One name for each. A crew where one has listened and the rest haven't can be told: anyone may call out somebody else's
+  name for them, and it counts.
+- A nameless visitor is never asked. A penitent with a mark is asked and may answer "Penitent."
+- One challenge at a time for each squad. They don't ask twice in 5 minutes.
+
+### Who isn't judged
+
+Choir members, returned players and natives are never in `Known`. A Choir player who hits a pilgrim isn't hunted, but
+the beadles near them turn and stare, and other Choir see it on their radio.
+
+## From suspicion to a fight
+
+Numob decides who is an enemy; this only rules on it.
+
+- Beadles and hounds have `MobRules` with `OnSight`, and players are hostile to their faction.
+- `SubscribeLocalEvent<MobJudgeHostileEvent>`: if the mob is garrison and the target a visitor: under 30 `Ignore`, 30 to
+  70 `Hold`, 70 and over nothing (it engages). Not a visitor (Choir, returned): `Ignore`. On the stroke everyone `Hold`s
+  ([Laws](Laws.md#2-on-the-stroke-everyone-stands-still)).
+- When a watcher's number crosses 70: `_senses.Report(mob, visitor, at, seenAt, keepUntil: now + 60 s, alert: true)`,
+  for beadles. Pilgrims start the news.
+
+## How it travels
+
+1. **Point.** The pilgrim stops, turns, and points (a pointing arrow at the visitor; `PointingSystem.TryPoint` needs a
+   player's session, so spawn `PointingArrow` the same way it does). Everyone of the world within 4 tiles opens their
+   eyes and gets that value and place.
+2. **Tell.** One of those who know, the one furthest from the visitor, takes the job `Tell`. The target is the nearest
+   beadle within 60 tiles, else the Belfry. They run at sprint speed. The rest scatter for 60 s, then go back to what
+   they did. One runner for each visitor and 32-tile square at a time.
+3. **Told.** A beadle: the whole squad gets a `Report` at the place the runner **saw** them, not where they are now.
+   Noise at that place rises by 10. They come at a walk. Whoever they find there starts at 50 with them: enough to be
+   [asked](#the-challenge), not enough to be struck.
+4. **The bell.** The ringer takes the job `Ring`: 8 s to climb, then three blows as hard as it will take, two stopped by
+   hand and the third let ring, and not in time. The stroke at the end of each breath is the same bell, struck softly.
+   **The alarm is the only thing on this world that is off the beat.** Then for 5 minutes:
+   - every squad knows the places told, noise 30 at each;
+   - **every eye on the world is open;**
+   - every watcher that sees any visitor without a robe starts them at 50;
+   - the office stops and [the alarm is sung in its place](Sound.md#the-alarm), processions break up, sleepers' ranges
+     double;
+   - **every light of the world's own is red and at half its strength,** lamps, windows and wells, so it is seen by
+     whoever didn't hear it, and from space as well ([Orbit](Orbit.md)).
+
+   No second alarm for 5 minutes after. If the ringer is dead, a beadle rings it. If the bell is down, the alarm reaches
+   nobody.
+
+**Catching the runner.** Hurting or killing one ends the news but is itself seen. Standing in their way for 2 s, or
+taking hold of them, stops them without a sound: they sit down and shake for 5 minutes. Hand them something
+(`MobOfferEvent`: food, a candle, cash) and they forget you.
+
+Runners cry out as they go, at speech range: "Awake! One awake on the Zeta road!" Other visitors hear it too. Awake is
+the worst word there is here.
+
+**On the stroke the runner stops as well,** in the middle of the road, for four seconds, with the word in their mouth.
+
+## Blood
+
+`FootPrintsSystem` and puddles are here already. What is new is reading them.
+
+- `WGCathedralScentSystem`: for each bleeding visitor (`Bloodstream.BleedAmount > 0`), a point every 3 tiles on the
+  ground, kept 5 minutes, at most 60 to a visitor. Points under water (the marsh) aren't kept.
+- A pack within 20 tiles of a point follows them newest-ward, 6 points at a time (`MobCommand.MoveTo`, priority
+  Director), without a sound, and is as any pack when it sees them ([People](People.md#hounds)).
+- Bandaged, the trail stops where they did it. Bleeding into the marsh loses the hounds.
+- No Kennel, no trails read.
+
+## Ways to fight all the same
+
+This must not be a stealth level with a failure state. Loud is a plan:
+
+- Beadles come to the noise, so noise somewhere else empties a chapel.
+- The garrison is finite and doesn't refill. A crew that kills forty has forty fewer in the way of everyone.
+- The alarm lasts 5 minutes and then they have to see you again.
+- With the Belfry down and the runners stopped, a firefight at one chapel stays there.
+- **The dark comes round to every road** once in seven minutes, and lies across the close as it does.
+- **They stop for the bell and you needn't.** Four seconds in every breath to reload, cross, or be gone.
+- **They come in on the bell too** ([People](People.md#the-garrison)). Each squad sets its lantern down with a knock,
+  just out of sight, and stands. You can count the knocks, and you know when. Be gone by then, or be ready.
+- **They never run, and they fire together,** every four seconds. You can walk away from any of it but the hounds.
+- **Every shot is heard again** across the world a breath later ([Laws](Laws.md#6-what-is-done-here-is-done-again)).
+  Fire at one side, then attack the other.
+
+## Showing it
+
+Players must be able to read why. No bars, no icons.
+
+- **Eyes.** Two points of light in a hood. Each is one person who has heard you, and they can be counted to the edge of
+  the screen. `WGEyes` is a layer of its own, unshaded, on every pilgrim and beadle, by `AppearanceSystem`.
+- Before that: a pilgrim about to open theirs (20 and over) stops singing. The road goes quieter round you.
+- **Your own torch.** Amber while nobody minds you, its own colour while anyone does ([What you
+  bring](Brought.md#your-light)). The rest of your crew see it too.
+- Hunted: the point, the cry. Popup once: "They know you're awake."
+- Robes that stop working say why: "You ran.", "They saw the gun."
+- To the Choir, who see faces, an open-eyed pilgrim is one who has stopped smiling ([Sight](Sight.md)).
+
+## Edge cases
+
+- **Turrets, drones, mechs and vehicles** from visitors: vehicles are +15 and heard at 30 tiles. A mech is hunted on
+  sight.
+- **Shots from orbit or a ship's guns** count at the place they land, blamed on the ship's pilot.
+- **A visitor is freed or converted:** drop them from every `Known` when they join the Choir.
+- **Mobs the server has put to sleep** (nobody near) notice nothing. Runners stay awake: `NPCStayAwakeEvent`. The
+  pilgrims of [the timetable](People.md#the-timetable) hear and count although their brains are asleep, since this
+  system does it for them. Their eyes opening is what wakes the brain.
+- **Known is trimmed** when a visitor leaves the world.
+
+## Tests
+
+- `WGSuspicionTest` (unit): both tables of rates, the caps, the thresholds; eyes open at 30 and shut under 15.
+- `CathedralNewsTest` on the test ground with 3 pilgrims, 1 squad, 1 bell:
+  - `QuietWalkersPass`: 60 s beside a pilgrim with no robe, walking, and their eyes stay shut; past a beadle they don't.
+  - `OnTheRoad`: the table of sums, row by row. A patrol met head on ends under 30 with empty hands and at 70 or over
+    with a gun in one.
+  - `RunnersAreHeard`: eyes open within 3 s, shut again 10 s after the visitor stands still in a robe.
+  - `BarefootIsQuieter`, `GunsAreHeard`.
+  - `WhoWalks`: the right name, the wrong one, none, a crewmate's answer, moving off.
+  - `NewsTravels`: seen, pointed at, told, and the squad's report is where the runner saw them.
+  - `TheRunnerCanBeStopped`: held for 2 s, the squad never hears.
+  - `NoBellNoAlarm`.
+  - `ChoirWalksFree`: a member with a gun in hand running past a beadle is never a target.

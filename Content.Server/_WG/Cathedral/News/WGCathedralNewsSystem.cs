@@ -1,0 +1,464 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using System.Numerics;
+using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Faces;
+using Content.Server._WG.Cathedral.Feasts;
+using Content.Server._WG.Cathedral.Hounds;
+using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Music;
+using Content.Server._WG.Cathedral.Laws;
+using Content.Server._WG.Cathedral.Nave;
+using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Prisoners;
+using Content.Server._WG.Cathedral.Procession;
+using Content.Server._WG.Cathedral.Rooms;
+using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.NpcCrew.Systems;
+using Content.Server._WG.Numob;
+using Content.Server.Chat.Systems;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Rooms;
+using Content.Shared.Damage;
+using Content.Shared.Bed.Sleep;
+using Content.Shared.Ghost;
+using Content.Shared.Interaction;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Events;
+using Content.Shared.Popups;
+using Robust.Shared.Map;
+using Robust.Shared.Random;
+using Robust.Shared.Timing;
+
+namespace Content.Server._WG.Cathedral.News;
+
+/// <summary>
+/// What the Shard's people notice of visitors, and how word of it gets about. Nobody knows what they haven't seen, heard
+/// or been told: pilgrims hear with shut eyes, beadles see, and one who runs carries it from the one to the other.
+/// </summary>
+public sealed partial class WGCathedralNewsSystem : EntitySystem
+{
+    /// <summary>Seconds between two looks at every visitor.</summary>
+    private const float Every = 0.5f;
+
+    /// <summary>How long somebody has to have been away from the world for it to be another visit.</summary>
+    private static readonly TimeSpan Away = TimeSpan.FromSeconds(10);
+
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private MobSensesSystem _senses = default!;
+    [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private RotateToFaceSystem _face = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralAlarmSystem _alarm = default!;
+    [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralFacesSystem _faces = default!;
+    [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
+    [Dependency] private WGCathedralHoundSystem _hounds = default!;
+    [Dependency] private WGCathedralLightSystem _light = default!;
+    [Dependency] private WGCathedralCellSystem _cells = default!;
+    [Dependency] private WGCathedralPewSystem _pews = default!;
+    [Dependency] private WGCathedralProcessionSystem _procession = default!;
+    [Dependency] private WGCathedralStrokeSystem _stroke = default!;
+    [Dependency] private WGCathedralSystem _cathedral = default!;
+    [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGCrewSystem _crew = default!;
+    [Dependency] private WGPenitentSystem _penitents = default!;
+    [Dependency] private WGTimetableSystem _table = default!;
+
+    private readonly List<(EntityUid Mob, WGCathedralVisitorComponent Comp, Vector2 At)> _visitors = new();
+    private readonly List<EntityUid> _drop = new();
+    private TimeSpan _next;
+
+    /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<MobJudgeHostileEvent>(OnJudge);
+        SubscribeLocalEvent<MobGunHeardEvent>(OnShot);
+        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        SubscribeLocalEvent<WGCathedralFeastEvent>(OnFeast);
+        SubscribeLocalEvent<WGWatcherComponent, DamageChangedEvent>(OnHurt);
+        SubscribeLocalEvent<WGCathedralVisitorComponent, EmoteEvent>(OnEmote);
+        SubscribeLocalEvent<WGRunnerComponent, MobStateChangedEvent>(OnRunnerDown);
+        SubscribeLocalEvent<WGRunnerComponent, PullStartedMessage>(OnRunnerHeld);
+    }
+
+    /// <inheritdoc/>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        var now = _timing.CurTime;
+        Run(now);
+        if (now < _next)
+            return;
+
+        _next = now + TimeSpan.FromSeconds(Every);
+        Gather(now);
+        if (_visitors.Count == 0 || !_world.TryGetGround(out var ground))
+        {
+            // There is nobody left to mind.
+            var watchers = EntityQueryEnumerator<WGWatcherComponent>();
+            while (watchers.MoveNext(out _, out var watcher))
+            {
+                Forget(watcher);
+            }
+
+            return;
+        }
+
+        Notice(ground.Value, now);
+        Challenge(now);
+        Greet(now);
+    }
+
+    /// <summary>Everyone on the ground who isn't of the Choir, dead or a ghost, and what each of them is doing.</summary>
+    private void Gather(TimeSpan now)
+    {
+        _visitors.Clear();
+        foreach (var (_, mob) in _world.Visitors())
+        {
+            var xform = Transform(mob);
+            if (TryComp<WGPlaceKeptComponent>(mob, out var place))
+            {
+                if (now - place.Last > Away)
+                    place.Came = now;
+                place.Last = now;
+            }
+
+            if (!TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer) || !layer.Ground || HasComp<GhostComponent>(mob) || !_mobs.IsAlive(mob)
+                || _world.Belongs(mob))
+            {
+                RemComp<WGCathedralVisitorComponent>(mob);
+                continue;
+            }
+
+            if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor))
+            {
+                visitor = AddComp<WGCathedralVisitorComponent>(mob);
+                (visitor.Kept, visitor.Own) = PlaceKept(mob);
+                (visitor.Came, visitor.Called) = (place?.Came ?? now, now);
+            }
+
+            var at = _transform.GetWorldPosition(xform);
+            visitor.Conduct = Look(mob, at - layer.Centre, layer, now);
+            visitor.Worst = 0f;
+            visitor.Least = _faces.Least(mob, at);
+            visitor.Hymn = _procession.Covers(mob);
+            visitor.Behind = _cells.IsBehind(mob);
+            visitor.Spared = visitor.Hymn && _procession.Spares(mob);
+            Unname((mob, visitor), HasComp<WGNamelessComponent>(mob));
+            visitor.Cap = visitor.Nameless ? WGSuspicion.NamelessMost : _penitents.OnTheWay(mob) ? WGSuspicion.PenitentMost : WGSuspicion.Most;
+            _visitors.Add((mob, visitor, at));
+        }
+
+        // Whoever flew away, or has nobody in them any more, isn't there to be minded.
+        var known = EntityQueryEnumerator<WGCathedralVisitorComponent>();
+        while (known.MoveNext(out var uid, out _))
+        {
+            if (!_visitors.Exists(one => one.Mob == uid))
+                RemCompDeferred<WGCathedralVisitorComponent>(uid);
+        }
+    }
+
+    /// <summary>One look: everybody near enough to notice a visitor makes a little more or less of them.</summary>
+    private void Notice(Entity<WGCathedralLandComponent> ground, TimeSpan now)
+    {
+        var t = WGCathedralBreath.At(now);
+        var open = WGCathedralBreath.Open(t);
+        var held = _stroke.Held;
+        var breath = WGCathedralBreath.Count(now);
+        var fades = WGSuspicion.Fades * (_feasts.On?.Fades ?? 1f);
+        var (sight, lightSeen) = (_feasts.On?.Sight ?? 1f, _feasts.On?.LightSeen ?? 0f);
+        var watchers = EntityQueryEnumerator<WGWatcherComponent, TransformComponent>();
+        while (watchers.MoveNext(out var uid, out var watcher, out var xform))
+        {
+            if (xform.MapUid != ground.Owner || !_mobs.IsAlive(uid) || HasComp<WGFollowsHerComponent>(uid) || HasComp<WGListeningComponent>(uid))
+                continue;
+
+            Forget(watcher);
+            // Behind a gate, or with somebody of its own, a hound makes nothing of anybody.
+            var hound = CompOrNull<WGHoundComponent>(uid);
+            if (hound?.Mood is WGHoundMood.Pen or WGHoundMood.With)
+                continue;
+
+            var woken = !watcher.Beadle && _procession.Woken(uid);
+            var here = _transform.GetWorldPosition(xform);
+            var eyes = watcher.Beadle || _alarm.Rung || TryComp<WGPilgrimComponent>(uid, out var pilgrim) && pilgrim.EyesOpen;
+            foreach (var (mob, visitor, at) in _visitors)
+            {
+                var distance = (at - here).Length();
+                var known = watcher.Known.TryGetValue(mob, out var value);
+                var knew = value;
+                if (distance > Math.Max(WGSuspicion.StrokeReach, lightSeen) && !known)
+                    continue;
+
+                var rate = 0f;
+                var noticed = false;
+                var (reach, loud) = WGSuspicion.Heard(visitor.Conduct);
+                if (loud > 0f && distance <= reach && Hears(uid, mob, distance, reach))
+                {
+                    rate += loud;
+                    noticed = true;
+                }
+
+                var sees = WGSuspicion.Reach(watcher.Beadle, open) * sight;
+                if ((visitor.Conduct & WGConduct.Lit) != 0)
+                    sees = Math.Max(sees, lightSeen);
+                if (_light.ShowsOwn(mob))
+                    sees = Math.Max(sees, WGSuspicion.OwnLight);
+
+                if (eyes && distance <= sees && _senses.CanSeeEntity(uid, mob, distance + 0.5f))
+                {
+                    // What is both seen and heard counts as the worse of the two.
+                    rate = noticed ? Math.Max(rate, WGSuspicion.Seen(visitor.Conduct, distance, watcher.Beadle)) : WGSuspicion.Seen(visitor.Conduct, distance, watcher.Beadle);
+                    noticed = true;
+                    if ((visitor.Conduct & WGConduct.Robed) == 0 && (_alarm.Rung || watcher.Beadle && _garrison.WasTold(uid, at)))
+                        value = Math.Max(value, WGSuspicion.Told);
+                }
+
+                // One who has asked waits for the answer, whatever is in the other's hands.
+                if (rate > 0f && (visitor.Conduct & WGConduct.Runs) == 0 && watcher.Beadle && _garrison.Waits(uid, mob))
+                    rate = 0f;
+
+                // One who is awake looks at whoever walks with the hymn, and thinks nothing of it.
+                if (woken && visitor.Spared)
+                    rate = Math.Min(rate, 0f);
+
+                value = WGSuspicion.After(value, noticed ? rate : -fades, Every);
+                if (noticed && eyes)
+                    value = Math.Max(value, visitor.Least);
+                if (now < visitor.Vouched && value < WGSuspicion.Hunted)
+                    value = 0f;
+                // Whoever sits in the seat that is kept for them belongs there, and so does whoever is in a cell.
+                if ((visitor.Conduct & WGConduct.Armed) == 0 && (visitor.Behind || _pews.Sits(mob)))
+                    value = 0f;
+
+                // Nobody touches anybody who is asleep. Those who know them wait until they are up, and forget nothing meanwhile.
+                if (HasComp<SleepingComponent>(mob))
+                    value = knew >= WGSuspicion.Hunted ? knew : 0f;
+
+                if (held && !visitor.Hymn && visitor.Stroke != breath && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) != 0 && distance <= WGSuspicion.StrokeReach)
+                    value = Math.Min(WGSuspicion.Most, value + WGSuspicion.OnTheStroke);
+
+                if ((visitor.Conduct & (WGConduct.Armed | WGConduct.Runs)) == 0)
+                    value = Math.Min(value, visitor.Cap);
+                Set((uid, watcher), (mob, visitor), value, now);
+            }
+        }
+
+        foreach (var (mob, visitor, _) in _visitors)
+        {
+            if (held && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) != 0)
+                visitor.Stroke = breath;
+
+            if (visitor.Worst < WGSuspicion.Hunted || visitor.Told)
+                continue;
+
+            visitor.Told = true;
+            _popup.PopupEntity(Loc.GetString("wg-cathedral-news-hunted"), mob, mob, PopupType.MediumCaution);
+        }
+    }
+
+    /// <summary>Drops visitors who have gone, or died, or joined the Choir.</summary>
+    private void Forget(WGWatcherComponent watcher)
+    {
+        if (watcher.Known.Count == 0)
+            return;
+
+        _drop.Clear();
+        foreach (var known in watcher.Known.Keys)
+        {
+            if (!HasComp<WGCathedralVisitorComponent>(known))
+                _drop.Add(known);
+        }
+
+        foreach (var gone in _drop)
+        {
+            watcher.Known.Remove(gone);
+            watcher.Pointed.Remove(gone);
+        }
+    }
+
+    /// <summary>Whether a sound gets to somebody: through a wall only half as far.</summary>
+    private bool Hears(EntityUid watcher, EntityUid source, float distance, float reach)
+    {
+        return distance <= reach * 0.5f || distance <= reach && _senses.CanSeeEntity(watcher, source, reach + 1f);
+    }
+
+    /// <summary>Puts a watcher's number for a visitor, and has it do whatever comes of that.</summary>
+    private void Set(Entity<WGWatcherComponent> watcher, Entity<WGCathedralVisitorComponent> visitor, float value, TimeSpan now)
+    {
+        if (value <= 0f)
+        {
+            watcher.Comp.Known.Remove(visitor);
+            watcher.Comp.Pointed.Remove(visitor);
+            return;
+        }
+
+        watcher.Comp.Known[visitor] = value;
+        visitor.Comp.Worst = Math.Max(visitor.Comp.Worst, value);
+        if (watcher.Comp.Beadle)
+        {
+            // What makes their blows count: a crew hurts nobody it has nothing against.
+            if (value >= WGSuspicion.Hunted)
+                _crew.Grudge(watcher, visitor);
+
+            if (TryComp<WGHoundComponent>(watcher, out var hound))
+                _hounds.Notices((watcher, hound), visitor, value);
+            else
+                _garrison.Notices(watcher, visitor, value);
+            return;
+        }
+
+        if (!TryComp<WGTimetableWalkerComponent>(watcher, out var walker))
+            return;
+
+        if (value >= WGSuspicion.Stranger)
+            _table.Lose((watcher, walker));
+        else if (value >= WGSuspicion.Settled && walker.Lost)
+            _table.Trouble((watcher, walker));
+
+        if (walker.Lost && value >= WGSuspicion.Settled && !HasComp<WGRunnerComponent>(watcher))
+            Face(watcher, visitor);
+
+        if (value >= WGSuspicion.Hunted && watcher.Comp.Pointed.Add(visitor))
+            Point(watcher, visitor, now);
+    }
+
+    /// <summary>Raises what everybody within reach of something loud makes of whoever did it.</summary>
+    /// <param name="mob">The visitor who did it.</param>
+    /// <param name="amount">How much it adds.</param>
+    /// <param name="reach">Tiles from which it is heard.</param>
+    /// <param name="walls">Whether walls take half of that.</param>
+    public void Heard(EntityUid mob, float amount, float reach, bool walls = true)
+    {
+        if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor))
+            return;
+
+        var now = _timing.CurTime;
+        var map = Transform(mob).MapUid;
+        var at = _transform.GetWorldPosition(mob);
+        var watchers = EntityQueryEnumerator<WGWatcherComponent, TransformComponent>();
+        while (watchers.MoveNext(out var uid, out var watcher, out var xform))
+        {
+            // Over a tune they hear a gun, and nothing less.
+            if (xform.MapUid != map || !_mobs.IsAlive(uid) || amount < WGSuspicion.Shot && HasComp<WGListeningComponent>(uid))
+                continue;
+
+            var distance = (_transform.GetWorldPosition(xform) - at).Length();
+            if (distance > reach || walls && !Hears(uid, mob, distance, reach))
+                continue;
+
+            if (amount >= WGSuspicion.Shot)
+                RemComp<WGListeningComponent>(uid);
+
+            var value = watcher.Known.GetValueOrDefault(mob);
+            Set((uid, watcher), (mob, visitor), Math.Clamp(value + amount, 0f, WGSuspicion.Most), now);
+        }
+    }
+
+    /// <summary>Adds to what one watcher makes of a visitor, and has it do whatever comes of that.</summary>
+    public void Raise(EntityUid watcher, Entity<WGCathedralVisitorComponent> visitor, float amount)
+    {
+        if (TryComp<WGWatcherComponent>(watcher, out var comp))
+            Set((watcher, comp), visitor, Math.Clamp(comp.Known.GetValueOrDefault(visitor) + amount, 0f, WGSuspicion.Most), _timing.CurTime);
+    }
+
+    /// <summary>Puts what one watcher makes of a visitor, and nothing more.</summary>
+    public void Put(EntityUid watcher, EntityUid visitor, float value)
+    {
+        if (!TryComp<WGWatcherComponent>(watcher, out var comp))
+            return;
+
+        if (value <= 0f)
+            comp.Known.Remove(visitor);
+        else
+            comp.Known[visitor] = value;
+    }
+
+    /// <summary>One of the Shard's people speaks for a visitor: for a while nobody wonders about them, and if it was running to tell, it stops.</summary>
+    public void Vouch(EntityUid pilgrim, EntityUid mob, TimeSpan until)
+    {
+        if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor))
+            return;
+
+        visitor.Vouched = until;
+        Put(pilgrim, mob, 0f);
+        if (TryComp<WGRunnerComponent>(pilgrim, out var runner))
+            RemCompDeferred(pilgrim, runner);
+    }
+
+    /// <summary>Has everybody forget whatever they were only wondering about. Whoever is hunted already stays so.</summary>
+    public void Forgive()
+    {
+        var watchers = EntityQueryEnumerator<WGWatcherComponent>();
+        while (watchers.MoveNext(out _, out var watcher))
+        {
+            foreach (var (visitor, value) in watcher.Known.ToArray())
+            {
+                if (value < WGSuspicion.Hunted)
+                    watcher.Known.Remove(visitor);
+            }
+        }
+    }
+
+    /// <summary>Whether a watcher still has its mind on anybody.</summary>
+    public bool Minds(EntityUid watcher)
+    {
+        return TryComp<WGWatcherComponent>(watcher, out var comp) && comp.Known.Values.Any(value => value >= WGSuspicion.Settled);
+    }
+
+    /// <summary>What a watcher makes of a visitor now.</summary>
+    public float Suspicion(EntityUid watcher, EntityUid visitor)
+    {
+        return CompOrNull<WGWatcherComponent>(watcher)?.Known.GetValueOrDefault(visitor) ?? 0f;
+    }
+
+    private void OnShot(ref MobGunHeardEvent args)
+    {
+        if (!TryComp<WGCathedralVisitorComponent>(args.User, out _))
+            return;
+
+        RemComp<WGNamelessComponent>(args.User);
+        Heard(args.User, WGSuspicion.Shot, args.Quiet ? WGSuspicion.QuietShotReach : WGSuspicion.ShotReach, walls: false);
+        _garrison.Noise(args.User, 1f, args.Quiet);
+    }
+
+    private void OnHurt(Entity<WGWatcherComponent> ent, ref DamageChangedEvent args)
+    {
+        if (args.DamageIncreased && args.Origin is { } by && HasComp<WGCathedralVisitorComponent>(by))
+        {
+            RemComp<WGNamelessComponent>(by);
+            Heard(by, WGSuspicion.Shot, WGSuspicion.BlowReach);
+        }
+    }
+
+    /// <summary>On the Shard nobody of its own fights whom they have no reason to, and on the stroke nobody fights.</summary>
+    private void OnJudge(ref MobJudgeHostileEvent args)
+    {
+        if (!TryComp<WGWatcherComponent>(args.Mob, out var watcher))
+            return;
+
+        if (!TryComp<WGCathedralVisitorComponent>(args.Target, out var visitor))
+        {
+            // One of the Choir, a returned player or somebody who has only just landed.
+            if (_world.Belongs(args.Target) || HasComp<WGWatcherComponent>(args.Target))
+                args.Rule(MobVerdict.Ignore);
+            return;
+        }
+
+        // They don't finish off somebody who is down.
+        var value = watcher.Known.GetValueOrDefault(args.Target);
+        if (value < WGSuspicion.Stranger || _cells.IsDown(args.Target) || HasComp<SleepingComponent>(args.Target))
+            args.Rule(MobVerdict.Ignore);
+        else if (visitor.Spared && (visitor.Conduct & WGConduct.Armed) == 0)
+            args.Rule(MobVerdict.Hold);
+        else if (value < WGSuspicion.Hunted || _stroke.Held)
+            args.Rule(MobVerdict.Hold);
+    }
+}

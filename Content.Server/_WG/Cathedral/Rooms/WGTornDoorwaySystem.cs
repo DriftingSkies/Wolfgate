@@ -1,0 +1,207 @@
+using System.Linq;
+using Content.Server._WG.Cathedral.Dissenters;
+using Content.Server._WG.Cathedral.World;
+using Content.Server.Popups;
+using Content.Server.Spawners.Components;
+using Content.Server.Station.Components;
+using Content.Shared._WG.Cathedral;
+using Content.Shared.Buckle;
+using Content.Shared.Ghost;
+using Content.Shared.Inventory;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Popups;
+using Robust.Server.Audio;
+using Robust.Server.GameObjects;
+using Robust.Shared.Audio;
+using Robust.Shared.Containers;
+using Robust.Shared.Map;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
+using Robust.Shared.Timing;
+
+namespace Content.Server._WG.Cathedral.Rooms;
+
+/// <summary>The doorway in the torn chapel's far wall, with nothing behind it.</summary>
+[RegisterComponent, Access(typeof(WGTornDoorwaySystem), Other = AccessPermissions.ReadExecute)]
+public sealed partial class WGTornDoorwayComponent : Component
+{
+    /// <summary>The station it leads to, by the start of its name, before any other.</summary>
+    [DataField]
+    public string Leads = "ASF Lantern Post";
+
+    [DataField]
+    public TimeSpan Stands = TimeSpan.FromSeconds(3), Between = TimeSpan.FromSeconds(10);
+
+    /// <summary>Who stands in it, and since when.</summary>
+    [ViewVariables]
+    public EntityUid? Standing;
+
+    [ViewVariables]
+    public TimeSpan Since, Next;
+}
+
+/// <summary>A way out on foot: whoever stands in the doorway for a moment is somewhere else, with everything they carry.</summary>
+public sealed partial class WGTornDoorwaySystem : EntitySystem
+{
+    /// <summary>Tiles from its middle within which somebody stands in it, and the speed above which they walk by.</summary>
+    private const float InIt = 0.8f, Still = 0.3f;
+
+    /// <summary>Tiles from somebody who leaves by it within which those who go with them leave too.</summary>
+    private const float WithThem = 7f;
+
+    private static readonly TimeSpan Every = TimeSpan.FromSeconds(0.25);
+    private static readonly EntProtoId Opens = "WGDreamDoor";
+    private static readonly SoundSpecifier BellSound = new SoundCollectionSpecifier("ChurchBell");
+
+    [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private PullingSystem _pulling = default!;
+    [Dependency] private SharedBuckleSystem _buckle = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGGoesAlongSystem _along = default!;
+
+    private TimeSpan _next;
+
+    /// <inheritdoc/>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        var now = _timing.CurTime;
+        if (now < _next)
+            return;
+
+        _next = now + Every;
+        var doors = EntityQueryEnumerator<WGTornDoorwayComponent, TransformComponent>();
+        while (doors.MoveNext(out var uid, out var door, out var xform))
+        {
+            if (Stands(xform) is not { } mob)
+            {
+                door.Standing = null;
+                continue;
+            }
+
+            if (door.Standing != mob)
+            {
+                door.Standing = mob;
+                door.Since = now;
+                if (now >= door.Next)
+                    _popup.PopupEntity(Loc.GetString(Carries(mob) ? "wg-cathedral-torn-wall" : "wg-cathedral-torn-open"), mob, mob);
+                continue;
+            }
+
+            if (now < door.Next || now - door.Since < door.Stands || Carries(mob))
+                continue;
+
+            door.Next = now + door.Between;
+            door.Standing = null;
+            Send((uid, door), mob);
+        }
+    }
+
+    private EntityUid? Stands(TransformComponent door)
+    {
+        foreach (var (mob, _) in _lookup.GetEntitiesInRange<ActorComponent>(door.Coordinates, InIt))
+        {
+            if (HasComp<GhostComponent>(mob) || !HasComp<MobStateComponent>(mob) || TryComp<PhysicsComponent>(mob, out var physics) && physics.LinearVelocity.Length() > Still)
+                continue;
+
+            return mob;
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether somebody has the Keystone with them, in whatever it is. To them the doorway is a wall.</summary>
+    private bool Carries(EntityUid mob)
+    {
+        var stones = EntityQueryEnumerator<WGKeystoneComponent>();
+        while (stones.MoveNext(out var stone, out _))
+        {
+            if (_transform.ContainsEntity(mob, stone))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Sends somebody through, with whoever they have by the hand and those who go with them. False if it leads nowhere.</summary>
+    public bool Send(Entity<WGTornDoorwayComponent> door, EntityUid mob)
+    {
+        if (Leads(door) is not { } to)
+            return false;
+
+        var pulled = CompOrNull<PullerComponent>(mob)?.Pulling;
+        if (pulled is { } with && (Carries(with) || !HasComp<MobStateComponent>(with)))
+            pulled = null;
+
+        var company = _along.Company(mob, WithThem);
+        Through(mob, to);
+        if (pulled is { } other)
+            Through(other, to);
+        foreach (var one in company)
+        {
+            if (one != pulled)
+                Through(one, to);
+        }
+
+        Log.Info($"{ToPrettyString(mob)} left the Shard by the torn doorway.");
+        return true;
+    }
+
+    /// <summary>Leaves somebody at a station, or at any other if that isn't there. False if there is none.</summary>
+    public bool Leave(EntityUid mob, string station)
+    {
+        if (Harbour(station) is not { } to)
+            return false;
+
+        Through(mob, to);
+        return true;
+    }
+
+    private void Through(EntityUid mob, EntityCoordinates to)
+    {
+        _buckle.TryUnbuckle(mob, null, popup: false);
+        if (TryComp<PullableComponent>(mob, out var pullable) && pullable.BeingPulled)
+            _pulling.TryStopPull(mob, pullable);
+        if (TryComp<PullerComponent>(mob, out var puller) && puller.Pulling is { } pulled && TryComp<PullableComponent>(pulled, out var theirs))
+            _pulling.TryStopPull(pulled, theirs);
+
+        _containers.TryRemoveFromContainer(mob, true);
+        _transform.SetCoordinates(mob, to);
+        SpawnAttachedTo(Opens, to);
+        // The bell behind them, once, however long it is to the next.
+        if (!TryComp<ActorComponent>(mob, out var actor))
+            return;
+
+        _audio.PlayGlobal(BellSound, actor.PlayerSession, AudioParams.Default.WithVolume(-6f));
+        _popup.PopupEntity(Loc.GetString("wg-cathedral-torn-through"), mob, actor.PlayerSession, PopupType.Large);
+    }
+
+    /// <summary>Where it leads: a place to wake on its own station, or on any other if that isn't there.</summary>
+    private EntityCoordinates? Leads(Entity<WGTornDoorwayComponent> door) => Harbour(door.Comp.Leads);
+
+    private EntityCoordinates? Harbour(string station)
+    {
+        var first = new List<EntityCoordinates>();
+        var any = new List<EntityCoordinates>();
+        var spawns = EntityQueryEnumerator<SpawnPointComponent, TransformComponent>();
+        while (spawns.MoveNext(out _, out _, out var xform))
+        {
+            if (xform.GridUid is not { } grid || !HasComp<BecomesStationComponent>(grid) || _world.OnWorld(xform.MapUid))
+                continue;
+
+            (Name(grid).StartsWith(station, StringComparison.OrdinalIgnoreCase) ? first : any).Add(xform.Coordinates);
+        }
+
+        return first.Count > 0 ? _random.Pick(first) : any.Count > 0 ? _random.Pick(any) : null;
+    }
+}

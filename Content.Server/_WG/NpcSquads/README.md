@@ -10,7 +10,8 @@ Entry points: `Form(map, voice)`, `Join(squad, crewman)`, `Command(squad, order,
 
 **Orders** (`WGSquadOrder`): Hold (stand at the posts given, the most important first; survivors close up onto the
 first ones), Move (go to the objective together and fight what is met on the way), Assault (take the objective and
-keep coming under fire) and Withdraw (back to the rally point).
+keep coming under fire) and Withdraw (back to the rally point). A squad has arrived when the middle of it is near the
+objective, or, ordered with `together`, only once every man is.
 
 **What a squad does about the enemy** (`WGSquadPosture`, `WGSquadSystem.Tactics.cs`):
 
@@ -42,7 +43,7 @@ and down. A player who drops a squad's man is remembered by every squad for the 
 ("That's the one in the red hardsuit!"). A mouth gets its breath back for 2.5 s between lines and a squad does not repeat a kind of line
 straight away. Lines are Fluent strings, `wg-squad-<voice>-<kind>-<n>` numbered from 1 with no gaps, in
 `Resources/Locale/en-US/_WG/NpcSquads`: `common.ftl` is said by every voice, `tsf.ftl` and `pdv.ftl` by the
-United Nations' and the Dynasty's. `SquadVoiceTest` checks that every kind the brain calls for has words and that
+United Nations' and the Dynasty's. A voice with a `wg-squad-<voice>-alone` string says only its own. `SquadVoiceTest` checks that every kind the brain calls for has words and that
 every line takes the numbers it is given. A new voice is a new file and a name on the squad. The lines are text; a recorded
 line can be added later by giving the kinds sounds.
 

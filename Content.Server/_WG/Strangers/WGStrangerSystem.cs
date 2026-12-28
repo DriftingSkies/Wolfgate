@@ -180,7 +180,7 @@ public sealed partial class WGStrangerSystem : EntitySystem
             }
             else if (stranger.Behaviour == WGStrangerBehaviour.Stalk)
                 Stalk((uid, stranger), xform, now, HomeOf(stranger));
-            else
+            else if (stranger.Behaviour != WGStrangerBehaviour.Sit || stranger.Node != null)
                 Approach((uid, stranger), xform, now, HomeOf(stranger));
         }
     }
@@ -425,7 +425,9 @@ public sealed partial class WGStrangerSystem : EntitySystem
             return;
         }
 
-        var line = Loc.GetString(node.Line);
+        var told = new WGStrangerNodeEvent(user, nodeId, Loc.GetString(node.Line));
+        RaiseLocalEvent(ent, ref told);
+        var line = told.Line;
         _chat.TrySendInGameICMessage(ent, line, InGameICChatType.Speak, false);
         var ended = node.Options.Count == 0;
         ent.Comp.Node = ended ? null : nodeId;

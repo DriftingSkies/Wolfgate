@@ -1,0 +1,58 @@
+# What the Shard's people say to a visitor, and to each other about one.
+
+# By the name of the place that is kept for them: another's, or their own if they have died before.
+wg-cathedral-greet-1 = { $name }. You're late.
+wg-cathedral-greet-2 = There you are, { $name }. We'd started.
+wg-cathedral-greet-3 = Your bed's made up, { $name }.
+wg-cathedral-greet-4 = We kept your cup, { $name }.
+wg-cathedral-greet-5 = { $name }. And still in your travelling clothes.
+wg-cathedral-greet-6 = Mind your step, { $name }. It's opening.
+wg-cathedral-greet-7 = We told them you were only slow, { $name }.
+wg-cathedral-greet-own-1 = { $name }. You're back. You weren't gone a moment.
+wg-cathedral-greet-own-2 = We told them you'd come back for your things, { $name }.
+wg-cathedral-greet-own-3 = { $name }. It was quicker for you this time.
+wg-cathedral-greet-own-4 = You left the door open last time, { $name }.
+wg-cathedral-greet-own-5 = Same place as before, { $name }.
+
+# Beadles.
+wg-cathedral-beadle = beadle
+wg-cathedral-beadle-ask = Stand. Who walks?
+wg-cathedral-beadle-again = You have a name. Say it.
+wg-cathedral-beadle-wrong = There's nobody called that.
+wg-cathedral-beadle-pass = Walk on, { $name }.
+wg-cathedral-beadle-refuse = This one isn't kept.
+wg-cathedral-beadle-take-1 = This one's tired. Take the feet.
+wg-cathedral-beadle-take-2 = Leave the lantern. I have them.
+wg-cathedral-beadle-take-3 = Up. There's a bed made.
+wg-cathedral-beadle-lifts = Somebody lifts you off the ground and starts to walk.
+
+wg-squad-beadle-alone = They say these and nothing else.
+wg-squad-beadle-contact-1 = Out of step.
+wg-squad-beadle-contact-2 = Hold still, it's nearly over.
+wg-squad-beadle-contact-3 = Put it down and sit with us.
+wg-squad-beadle-contact-player-1 = Out of step.
+wg-squad-beadle-contact-player-2 = Hold still, it's nearly over.
+wg-squad-beadle-contact-player-3 = Put it down and sit with us.
+wg-squad-beadle-contact-marked-1 = There.
+wg-squad-beadle-more-1 = There.
+wg-squad-beadle-lost-1 = It went on. So do we.
+wg-squad-beadle-man-down-1 = There's a place.
+wg-squad-beadle-man-down-2 = Close up.
+wg-squad-beadle-leader-down-1 = Take up the light.
+
+# One who runs with the news.
+wg-cathedral-runner-1 = Awake! One awake on the road!
+wg-cathedral-runner-2 = They're awake! They're awake!
+wg-cathedral-runner-3 = Awake! Shut the door, there's one awake!
+wg-cathedral-runner-held = They sit down where they are and shake.
+
+wg-cathedral-news-hunted = They know you're awake.
+
+ent-WGCathedralStave = stave
+    .desc = Worn smooth where the hand goes, and at the foot where the road does.
+ent-WGBeadleLantern = white lantern
+    .desc = It doesn't flicker. Every few seconds it dips.
+ent-WGCathedralLongGun = beadle's long gun
+    .desc = One round at a time. Somebody has filed the sights off.
+ent-WGMobBeadleBody = beadle
+    .desc = Someone in a hood, with a stave. Their eyes are open.

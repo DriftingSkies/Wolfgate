@@ -1,5 +1,7 @@
 using Content.Server._WG.RaceSkrell.Dream;
 using Content.Server._WG.Remade.Conversion;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Alert;
 using Content.Shared.Bed.Sleep;
@@ -88,6 +90,7 @@ public sealed partial class WGDriftMindSystem : EntitySystem
                && !HasComp<GhostComponent>(mob)
                && !HasComp<WGRemadeComponent>(mob)
                && !HasComp<WGChoirMemberComponent>(mob)
+               && !HasComp<WGPilgrimComponent>(mob)
                && !_mobState.IsDead(mob);
     }
 
@@ -200,7 +203,7 @@ public sealed partial class WGDriftMindSystem : EntitySystem
 
             Clear(uid, drift, seconds);
             Sync(uid, drift);
-            if (profile != null && CanDrift(uid) && !HasComp<WGLatticeFieldComponent>(xform.MapUid))
+            if (profile != null && CanDrift(uid) && !HasComp<WGLatticeFieldComponent>(xform.MapUid) && !HasComp<WGCathedralLayerComponent>(xform.MapUid))
                 _effects.Roll(actor.PlayerSession, uid, drift.Mind * _effects.CalmShare(uid), profile);
         }
     }

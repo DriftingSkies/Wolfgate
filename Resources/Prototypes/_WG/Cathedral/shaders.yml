@@ -1,0 +1,13 @@
+# The Monolithian Shard from orbit. WGCathedralOrbitSystem hands it everything that moves or changes, each frame.
+- type: shader
+  id: WGCathedralWorld
+  kind: source
+  path: "/Textures/_WG/Cathedral/Shaders/cathedral_world.swsl"
+  params:
+    parallaxFactor: 0.1
+    planetaryRadiusFactor: 5.0
+
+- type: shader
+  id: WGCathedralKneel
+  kind: source
+  path: "/Textures/_WG/Cathedral/Shaders/kneel.swsl"

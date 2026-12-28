@@ -1,0 +1,397 @@
+using System.Linq;
+using System.Numerics;
+using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Memory;
+using Content.Server._WG.Cathedral.Nave;
+using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Relics;
+using Content.Server._WG.Cathedral.Strange;
+using Content.Server._WG.Cathedral.World;
+using Content.Server.DoAfter;
+using Content.Server.Preferences.Managers;
+using Content.Shared._WG.Cathedral.Faces;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Nave;
+using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.World;
+using Content.Shared._WG.RoundSetup;
+using Content.Shared.DoAfter;
+using Content.Shared.Examine;
+using Content.Shared.GameTicking;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.IdentityManagement.Components;
+using Content.Shared.Interaction;
+using Content.Shared.Inventory;
+using Content.Shared.Mobs;
+using Content.Shared.Popups;
+using Content.Shared.Preferences;
+using Content.Shared.Tag;
+using Content.Shared.Verbs;
+using Robust.Server.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
+
+namespace Content.Server._WG.Cathedral.Faces;
+
+/// <summary>
+/// The Shard remembers who hurt it. What each visitor does is counted, and as it begins to toll the worst three have their
+/// portraits hung in every chapel. Nobody there takes one of them for a stranger as long as the picture is on the wall.
+/// </summary>
+public sealed partial class WGCathedralFacesSystem : EntitySystem
+{
+    /// <summary>Tiles from a portrait within which whoever is on it is known, and from a chapel that is broken in which it is somebody's doing.</summary>
+    private const float Knows = 60f, Doing = 24f;
+
+    private static readonly EntProtoId Hung = "WGCathedralPortrait";
+    private static readonly ProtoId<TagPrototype> Wall = "Wall";
+    private static readonly TimeSpan TakesDown = TimeSpan.FromSeconds(3);
+
+    [Dependency] private AppearanceSystem _appearance = default!;
+    [Dependency] private DoAfterSystem _doAfter = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IServerPreferencesManager _preferences = default!;
+    [Dependency] private ISharedPlayerManager _players = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private TagSystem _tags = default!;
+    [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private UserInterfaceSystem _ui = default!;
+    [Dependency] private WGCathedralMemorySystem _memory = default!;
+    [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGRelicSystem _relics = default!;
+    [Dependency] private WGWrongStationSystem _station = default!;
+
+    private readonly List<WGFace> _faces = new();
+
+    /// <summary>Those whose portraits hang now, the worst first.</summary>
+    private readonly List<WGFace> _known = new();
+
+    /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnCleanup);
+        SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
+        SubscribeLocalEvent<WGCathedralChapelEvent>(OnChapel);
+        SubscribeLocalEvent<WGPrecentorFellEvent>(OnPrecentorFell);
+        SubscribeLocalEvent<MobStateChangedEvent>(OnMobState);
+        SubscribeLocalEvent<WGPortraitComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<WGPortraitComponent, BoundUIOpenedEvent>(OnOpened);
+        SubscribeLocalEvent<WGPortraitComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
+        SubscribeLocalEvent<WGPortraitComponent, WGTakePortraitDoAfterEvent>(OnTaken);
+        SubscribeLocalEvent<WGPortraitComponent, AfterInteractEvent>(OnHang);
+        SubscribeLocalEvent<WGPortraitComponent, EntityTerminatingEvent>(OnGone);
+    }
+
+    private void OnCleanup(RoundRestartCleanupEvent args)
+    {
+        _faces.Clear();
+        _known.Clear();
+    }
+
+    /// <summary>Forgets everybody, and takes their portraits down.</summary>
+    public void Forget()
+    {
+        _faces.Clear();
+        _known.Clear();
+        Hang();
+    }
+
+    /// <summary>The names of those the Shard would know at its next rise, the worst first.</summary>
+    public List<string> Worst()
+    {
+        var worst = WGFaceTally.Worst(_faces.Select(face => (face.Name, face.Points)));
+        worst.AddRange(_known.Select(face => face.Name).Where(name => !worst.Contains(name)));
+        return worst.GetRange(0, Math.Min(WGFaceTally.Most, worst.Count));
+    }
+
+    /// <summary>What the Shard's people make of a visitor at the least, for a portrait of them that hangs near by.</summary>
+    /// <param name="mob">The visitor.</param>
+    /// <param name="at">Where they are on the ground.</param>
+    public float Least(EntityUid mob, Vector2 at)
+    {
+        if (_known.Count == 0)
+            return 0f;
+
+        if (Known(mob) is not { Masked: false } face)
+            return 0f;
+
+        var portraits = EntityQueryEnumerator<WGPortraitComponent, TransformComponent>();
+        while (portraits.MoveNext(out _, out var portrait, out var xform))
+        {
+            if (portrait.Hangs && portrait.Face == face && HasComp<WGCathedralLandComponent>(xform.MapUid) && (_transform.GetWorldPosition(xform) - at).Length() <= Knows)
+                return WGSuspicion.Face;
+        }
+
+        return 0f;
+    }
+
+    private WGFace? Known(EntityUid mob)
+    {
+        if (!TryComp<ActorComponent>(mob, out var actor) || _station.IsNameless(mob))
+            return null;
+
+        var name = Name(mob);
+        return _known.Find(face => face.Name == name && (face.User == null || face.User == actor.PlayerSession.UserId));
+    }
+
+    /// <summary>Something has been done to the Shard, and by whom. One of the Choir is never held to it.</summary>
+    public void Count(EntityUid? who, float points)
+    {
+        if (who is not { } mob || TerminatingOrDeleted(mob) || !TryComp<ActorComponent>(mob, out var actor) || _world.Belongs(mob) || _station.IsNameless(mob))
+            return;
+
+        var user = actor.PlayerSession.UserId;
+        var name = Name(mob);
+        var face = _faces.Find(one => one.Name == name && (one.User == null || one.User == user));
+        if (face == null)
+        {
+            face = new WGFace { Name = name };
+            _faces.Add(face);
+        }
+
+        face.User = user;
+        face.Look ??= Look(actor.PlayerSession, name);
+        face.Masked = IsMasked(mob);
+        face.Points += points;
+    }
+
+    /// <summary>How the character somebody plays looks, as they made them.</summary>
+    private WGCrewPortrait? Look(ICommonSession session, string name)
+    {
+        var profile = _preferences.GetPreferencesOrNull(session.UserId)?.Characters.Values.OfType<HumanoidCharacterProfile>().FirstOrDefault(one => one.Name == name);
+        // The picture says no name of itself: whoever looks at it is told that, if it is known.
+        return profile == null ? null : new WGCrewPortrait(string.Empty, profile.Species.Id, profile.Sex, profile.Appearance.Clone(), profile.BodyRig);
+    }
+
+    /// <summary>Whether nobody could tell who somebody is by looking at their face.</summary>
+    private bool IsMasked(EntityUid mob)
+    {
+        var worn = _inventory.GetSlotEnumerator(mob, SlotFlags.HEAD | SlotFlags.MASK | SlotFlags.EYES);
+        var covered = IdentityBlockerCoverage.NONE;
+        while (worn.NextItem(out var item))
+        {
+            if (TryComp<IdentityBlockerComponent>(item, out var blocker) && blocker.Enabled)
+                covered |= blocker.Coverage;
+        }
+
+        return (covered & IdentityBlockerCoverage.FULL) == IdentityBlockerCoverage.FULL;
+    }
+
+    private void OnMobState(MobStateChangedEvent args)
+    {
+        if (args.NewMobState != MobState.Dead || !HasComp<WGPilgrimComponent>(args.Target))
+            return;
+
+        Count(args.Origin, CompOrNull<WGWatcherComponent>(args.Target)?.Beadle == true ? WGFaceTally.Fighter : WGFaceTally.Pilgrim);
+    }
+
+    private void OnChapel(ref WGCathedralChapelEvent args)
+    {
+        if (args.From == WGChapelState.Broken || args.Chapel.State != WGChapelState.Broken)
+            return;
+
+        var centre = _transform.ToMapCoordinates(args.Chapel.Centre).Position;
+        foreach (var (_, mob) in _world.Visitors().ToList())
+        {
+            if (Transform(mob).MapUid == args.Ground.Owner && (_transform.GetWorldPosition(mob) - centre).Length() <= Doing)
+                Count(mob, WGFaceTally.Chapel);
+        }
+    }
+
+    private void OnPrecentorFell(ref WGPrecentorFellEvent args)
+    {
+        // Whoever hummed it to its end did what they were asked to.
+        if (args.Hummed || !TryComp<WGCathedralLayerComponent>(args.Ground, out var layer))
+            return;
+
+        foreach (var (_, mob) in _world.Visitors().ToList())
+        {
+            if (Transform(mob).MapUid == args.Ground && WGCathedralNave.Contains(_transform.GetWorldPosition(mob) - layer.Centre))
+                Count(mob, WGFaceTally.Precentor);
+        }
+    }
+
+    private void OnPhase(ref WGCathedralPhaseEvent args)
+    {
+        if (args.World.Comp.Phase == WGCathedralPhase.Tolling)
+            Settle(args.World.Comp.Feast is { } feast && _proto.TryIndex(feast, out var kept) && kept.AllFaces);
+    }
+
+    /// <summary>Settles whom the Shard knows by sight this time, and hangs their portraits.</summary>
+    /// <param name="everyone">All who ever hurt it, as many as there are walls for, and not only the worst.</param>
+    public void Settle(bool everyone = false)
+    {
+        _known.Clear();
+        var most = everyone ? WGFaceTally.Walls : WGFaceTally.Most;
+
+        // Whoever's name is on the page that was torn out: a world that can't put it on its Wall wants to know whose it is.
+        foreach (var name in _relics.Pages())
+        {
+            Add(_faces.Find(face => string.Equals(face.Name, name, StringComparison.OrdinalIgnoreCase)) ?? Meet(name, false));
+        }
+
+        // Before anybody has done anything, those of the last round, if they are about.
+        if (_memory.Last is { } last && _faces.Count == 0)
+        {
+            foreach (var name in last.Faces)
+            {
+                Add(Meet(name, true));
+            }
+        }
+
+        foreach (var face in WGFaceTally.Worst(_faces.Select(face => (face, face.Points)), most, everyone ? 0.1f : WGFaceTally.Known))
+        {
+            Add(face);
+        }
+
+        foreach (var face in _faces)
+        {
+            face.Points *= WGFaceTally.Keeps;
+        }
+
+        Hang();
+        if (_known.Count > 0)
+            Log.Info($"The Shard knows {string.Join(", ", _known.Select(face => face.Name))} by sight.");
+
+        void Add(WGFace? face)
+        {
+            if (face != null && _known.Count < most && !_known.Contains(face) && !IsChoir(face))
+                _known.Add(face);
+        }
+    }
+
+    /// <summary>Somebody the Shard has only heard the name of; null if there is nobody of that name and they have to be there.</summary>
+    private WGFace? Meet(string name, bool anyway)
+    {
+        foreach (var session in _players.Sessions)
+        {
+            if (session.AttachedEntity is { } mob && string.Equals(Name(mob), name, StringComparison.OrdinalIgnoreCase))
+                return new WGFace { Name = Name(mob), User = session.UserId, Look = Look(session, Name(mob)) };
+        }
+
+        return anyway ? new WGFace { Name = name } : null;
+    }
+
+    private bool IsChoir(WGFace face)
+    {
+        return face.User is { } user && _players.TryGetSessionById(user, out var session) && session.AttachedEntity is { } mob && Name(mob) == face.Name && _world.Belongs(mob);
+    }
+
+    /// <summary>Takes down whatever hangs on the Shard, and hangs those it knows now: two to a chapel, one in the porch.</summary>
+    private void Hang()
+    {
+        var old = EntityQueryEnumerator<WGPortraitComponent, TransformComponent>();
+        while (old.MoveNext(out var uid, out var portrait, out var xform))
+        {
+            if (portrait.Hangs && HasComp<WGCathedralLandComponent>(xform.MapUid))
+                QueueDel(uid);
+        }
+
+        if (_known.Count == 0 || !_world.TryGetGround(out var ground))
+            return;
+
+        var next = 0;
+        foreach (var at in Places(ground.Value))
+        {
+            Hang(at, _known[next++ % _known.Count]);
+        }
+    }
+
+    /// <summary>The walls they hang on: to either side of each chapel's door, and in the porch of the church.</summary>
+    private IEnumerable<EntityCoordinates> Places(Entity<WGCathedralLandComponent> ground)
+    {
+        return ground.Comp.Posts.Where(post => post.Kind == WGCathedralPostKind.Portrait)
+            .Select(post => _maps.GridTileToLocal(post.Grid, Comp<MapGridComponent>(post.Grid), post.Tile));
+    }
+
+    private EntityUid Hang(EntityCoordinates at, WGFace face, EntProtoId? proto = null)
+    {
+        var uid = SpawnAtPosition(proto ?? Hung, at);
+        var portrait = Comp<WGPortraitComponent>(uid);
+        portrait.Face = face;
+        _appearance.SetData(uid, WGPortraitVisuals.Face, (face.Name.Sum(letter => letter) + face.Name.Length) % portrait.Heads);
+        return uid;
+    }
+
+    private void OnExamined(Entity<WGPortraitComponent> ent, ref ExaminedEvent args)
+    {
+        if (ent.Comp.Face is not { } face)
+            return;
+
+        args.PushMarkup(face.Masked
+            ? Loc.GetString("wg-cathedral-portrait-masked")
+            : Loc.GetString("wg-cathedral-portrait-name", ("name", face.Name)));
+    }
+
+    private void OnOpened(Entity<WGPortraitComponent> ent, ref BoundUIOpenedEvent args)
+    {
+        if (ent.Comp.Face is { } face)
+            _ui.SetUiState(ent.Owner, WGPortraitUiKey.Key, new WGPortraitState(face.Masked ? null : face.Look, face.Masked ? string.Empty : face.Name, face.Masked));
+    }
+
+    private void OnVerbs(Entity<WGPortraitComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
+    {
+        if (!ent.Comp.Hangs || !args.CanAccess || !args.CanInteract || args.Hands == null)
+            return;
+
+        var user = args.User;
+        args.Verbs.Add(new AlternativeVerb
+        {
+            Text = Loc.GetString("wg-cathedral-portrait-take"),
+            Act = () => _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, TakesDown, new WGTakePortraitDoAfterEvent(), ent, ent)
+            {
+                BreakOnMove = true,
+                BreakOnDamage = true,
+                NeedHand = true,
+            }),
+        });
+    }
+
+    private void OnTaken(Entity<WGPortraitComponent> ent, ref WGTakePortraitDoAfterEvent args)
+    {
+        if (args.Cancelled || args.Handled || ent.Comp.Face is not { } face)
+            return;
+
+        args.Handled = true;
+        var loose = Hang(Transform(args.User).Coordinates, face, ent.Comp.Becomes);
+        _hands.PickupOrDrop(args.User, loose);
+        QueueDel(ent);
+    }
+
+    /// <summary>One that was taken down goes up on any wall.</summary>
+    private void OnHang(Entity<WGPortraitComponent> ent, ref AfterInteractEvent args)
+    {
+        if (args.Handled || !args.CanReach || ent.Comp.Hangs || ent.Comp.Face is not { } face || args.Target is not { } wall || !_tags.HasTag(wall, Wall))
+            return;
+
+        args.Handled = true;
+        Hang(Transform(wall).Coordinates, face, ent.Comp.Becomes);
+        QueueDel(ent);
+    }
+
+    /// <summary>With the last picture of somebody gone from the Shard nobody there knows their face.</summary>
+    private void OnGone(Entity<WGPortraitComponent> ent, ref EntityTerminatingEvent args)
+    {
+        if (!ent.Comp.Hangs || ent.Comp.Face is not { } face || !_known.Contains(face) || !HasComp<WGCathedralLandComponent>(Transform(ent).MapUid))
+            return;
+
+        var others = EntityQueryEnumerator<WGPortraitComponent, TransformComponent>();
+        while (others.MoveNext(out var uid, out var portrait, out var xform))
+        {
+            if (uid != ent.Owner && portrait.Hangs && portrait.Face == face && HasComp<WGCathedralLandComponent>(xform.MapUid) && !TerminatingOrDeleted(uid))
+                return;
+        }
+
+        _known.Remove(face);
+        face.Points = 0f;
+        if (!TerminatingOrDeleted(Transform(ent).MapUid))
+            _popup.PopupCoordinates(Loc.GetString("wg-cathedral-portrait-forgotten"), Transform(ent).Coordinates, PopupType.Medium);
+    }
+}

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.Server._NF.Bank;
+using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Components;
@@ -81,7 +82,7 @@ public sealed partial class WGEncounterTest
             var checkedHulls = 0;
             foreach (var encounter in protos.EnumeratePrototypes<WGEncounterPrototype>())
             {
-                foreach (var ship in encounter.Ships.Where(ship => ship.Abduct != null))
+                foreach (var ship in encounter.Ships.Where(ship => ship.Abduct is { Chair: null }))
                 {
                     var vessels = ship.Tiers.SelectMany(tier => tier.Vessels).Concat(ship.Vessels).ToList();
                     if (ship.Vessel is { } single)
@@ -264,6 +265,65 @@ public sealed partial class WGEncounterTest
                 if (member.Group == ship.Group)
                     Assert.That(Server.System<WGCrewSystem>().GetEngagement(uid), Is.Not.EqualTo(Content.Server._WG.Numob.MobEngagement.Never));
             }
+        });
+    }
+
+    /// <summary>
+    /// The Shard's raiders fly the ship and the name they are given, with a chair in whatever hold she has. They ask nothing
+    /// for whoever they take, and if there is nobody to hand them to they let them go.
+    /// </summary>
+    [Test]
+    public async Task RaidersKeepWhoeverTheyTake()
+    {
+        EntityUid encounter = default;
+        WGEncounterShipState ship = default!;
+        await Server.WaitAssertion(() =>
+        {
+            var proto = Server.ResolveDependency<IPrototypeManager>().Index<WGEncounterPrototype>("WGEncounterCathedralRaider");
+            Assert.That(Server.System<WGEncounterSystem>().TrySpawn(proto, new MapCoordinates(new Vector2(-9000f, -9000f), MapData.MapId), out encounter, offBudget: true,
+                hulls: new Dictionary<string, WGEncounterHull> { ["raider"] = new("Metis", "Slow Margaret") }), Is.True);
+            ship = SEntMan.GetComponent<WGEncounterComponent>(encounter).Ships["raider"];
+        });
+        await WaitUntilServer(() => !ship.Building && !ship.Virtual, 600);
+
+        // With no player anywhere near she would be put away again.
+        await Server.WaitPost(() => Server.System<SharedTransformSystem>().SetCoordinates(SPlayer, new EntityCoordinates(MapData.MapUid, new Vector2(-9000f, -8850f))));
+        EntityUid cell = default, mob = default;
+        await WaitUntilServer(() => ship.Abduct != null, 600);
+        var abduct = ship.Abduct!;
+        // The chair is put aboard as they first look round for somebody.
+        await Server.WaitPost(() => abduct.NextMark = TimeSpan.Zero);
+        await WaitUntilServer(() => Server.System<WGAbductCellSystem>().FindCell(ship.Grid) != null, 600);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(ship.Grid).EntityName, Does.Contain("Slow Margaret"));
+            var found = Server.System<WGAbductCellSystem>().FindCell(ship.Grid);
+            Assert.That(found, Is.Not.Null, "There is nowhere to put anybody.");
+            cell = found!.Value;
+            mob = SEntMan.SpawnAttachedTo("MobHuman", SEntMan.GetComponent<TransformComponent>(cell).Coordinates);
+            Assert.That(Server.System<Content.Shared.Buckle.SharedBuckleSystem>().TryBuckle(mob, mob, cell, popup: false), Is.True);
+            abduct.Prisoner = mob;
+            abduct.Cell = cell;
+            abduct.Phase = WGAbductPhase.Grab;
+            abduct.PhaseSince = Server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime;
+        });
+
+        await WaitUntilServer(() => abduct.Phase == WGAbductPhase.Ransom, 400, () =>
+            $"{abduct.Phase}, simulated {ship.Virtual}, in the chair {SEntMan.GetComponentOrNull<BuckleComponent>(mob)?.BuckledTo == cell}, {SEntMan.GetComponentOrNull<Content.Shared.Mobs.Components.MobStateComponent>(mob)?.CurrentState}, "
+            + $"prisoner {abduct.Prisoner}, cell {abduct.Cell}, crew {Server.System<WGEncounterSystem>().HasLivingCrew(ship)}, {SEntMan.GetComponent<WGEncounterComponent>(encounter).Resolution}");
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.System<Content.Shared.Shuttles.Systems.SharedShuttleSystem>().GetIFFLabel(ship.Grid), Does.Contain("HOSTAGE"), "Nothing tells anybody whom to go after.");
+            Assert.That(abduct.RansomEnds, Is.Not.Null);
+            abduct.RansomEnds = Server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime;
+        });
+        await WaitUntilServer(() => abduct.Phase != WGAbductPhase.Ransom, 200);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(mob), Is.True);
+            Assert.That(SEntMan.GetComponent<BuckleComponent>(mob).BuckledTo, Is.Null, "They are in the chair still.");
+            Assert.That(abduct.Prisoner, Is.Null, "Nobody has come for them, and they aren't let go.");
+            Assert.That(Server.System<Content.Shared.Shuttles.Systems.SharedShuttleSystem>().GetIFFLabel(ship.Grid) ?? string.Empty, Does.Not.Contain("HOSTAGE"));
         });
     }
 

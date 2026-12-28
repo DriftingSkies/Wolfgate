@@ -1,0 +1,18 @@
+using Robust.Shared.GameStates;
+
+namespace Content.Shared._WG.Cathedral.People;
+
+/// <summary>One of the Shard's own, who walks with shut eyes. What others see of it: whether the eyes are open, and whether it kneels.</summary>
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
+public sealed partial class WGPilgrimComponent : Component
+{
+    [DataField, AutoNetworkedField]
+    public bool EyesOpen;
+
+    [DataField, AutoNetworkedField]
+    public bool Kneeling;
+
+    /// <summary>They walk with a stave, and it is heard on the road every fourth step.</summary>
+    [DataField, AutoNetworkedField]
+    public bool Stave;
+}

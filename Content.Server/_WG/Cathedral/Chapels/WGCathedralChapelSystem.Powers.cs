@@ -1,0 +1,152 @@
+using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.People;
+using Content.Server._NF.Radio;
+using Content.Server._WG.Lattice;
+using Content.Server._WG.Remade.Conversion;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.World;
+using Content.Shared._WG.Lattice;
+using Content.Shared.Mind.Components;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Popups;
+
+namespace Content.Server._WG.Cathedral.Chapels;
+
+/// <summary>What the chapels do for whoever has them: the bellows' song, the bell, and the dead who get up.</summary>
+public sealed partial class WGCathedralChapelSystem
+{
+    /// <summary>Drift a visitor takes each second while the organ plays, and how far it goes; what they lose of it once it is theirs.</summary>
+    private const float Sung = 0.12f, SungTo = 45f, Eased = 0.5f;
+
+    /// <summary>The share of the letters lost from what is said over a radio.</summary>
+    private const float Garbled = 0.3f;
+
+    /// <summary>Most of the dead who get up at one stroke.</summary>
+    private const int MostRise = 6;
+
+    /// <summary>How long everyone kneels when the turned bell is rung, and before it can be rung for that again.</summary>
+    private static readonly TimeSpan Kneels = TimeSpan.FromSeconds(60), CalmAgain = TimeSpan.FromSeconds(WGCathedralBreath.Length * WGCathedralBreath.Round);
+
+    [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private WGCathedralAlarmSystem _alarm = default!;
+    [Dependency] private WGDriftMindSystem _drift = default!;
+    [Dependency] private WGRemadeConversionSystem _remade = default!;
+    [Dependency] private WGTimetableSystem _table = default!;
+
+    private readonly Dictionary<EntityUid, TimeSpan> _fell = new();
+    private TimeSpan _nextSung, _calmAgain;
+
+    private void InitializePowers()
+    {
+        SubscribeLocalEvent<WGPilgrimComponent, MobStateChangedEvent>(OnPilgrimDied);
+        SubscribeLocalEvent<WGBellRungEvent>(OnBell);
+        SubscribeLocalEvent<RadioTransformMessageEvent>(OnRadio);
+    }
+
+    private void UpdatePowers(TimeSpan now)
+    {
+        // Every second and no less often: a head that nothing fed for one starts to clear.
+        if (now < _nextSung)
+            return;
+
+        _nextSung = now + TimeSpan.FromSeconds(1);
+        var (sung, eased) = (Has(WGCathedralChapelKind.OrganLoft), Turned(WGCathedralChapelKind.OrganLoft));
+        if (!sung && !eased)
+            return;
+
+        foreach (var (_, mob) in _world.Visitors())
+        {
+            if (sung && CompOrNull<WGCathedralLayerComponent>(Transform(mob).MapUid)?.Ground == true && !_procession.Covers(mob))
+                _drift.Add(mob, Sung, WGDriftFlavour.Unmooring, SungTo);
+            else if (eased)
+                _drift.Calm(mob, Eased);
+        }
+    }
+
+    /// <summary>Radios on the Shard carry noise while the organ plays; once it is turned it is the Choir's that do.</summary>
+    private void OnRadio(ref RadioTransformMessageEvent args)
+    {
+        if (!_world.OnWorld(Transform(args.RadioSource).MapUid) || !TryGet(WGCathedralChapelKind.OrganLoft, out _, out var loft))
+            return;
+
+        var theirs = _world.IsChoir(args.MessageSource);
+        if (loft.State == WGChapelState.Turned ? theirs : !theirs && IsWorked(loft))
+            args.Message = WGLatticeMath.Garble(args.Message, Garbled, (int) _timing.CurTick.Value);
+    }
+
+    private void OnPilgrimDied(Entity<WGPilgrimComponent> ent, ref MobStateChangedEvent args)
+    {
+        if (args.NewMobState == MobState.Dead)
+            _fell[ent] = _timing.CurTime;
+        else
+            _fell.Remove(ent);
+    }
+
+    /// <summary>Those of the Shard's own who have lain dead through a whole breath get up on the stroke, as something else.</summary>
+    private void Raise(TimeSpan now)
+    {
+        var risen = 0;
+        foreach (var (body, fell) in new Dictionary<EntityUid, TimeSpan>(_fell))
+        {
+            if (TerminatingOrDeleted(body) || !_mobs.IsDead(body))
+            {
+                _fell.Remove(body);
+                continue;
+            }
+
+            if (risen >= MostRise || now - fell < TimeSpan.FromSeconds(WGCathedralBreath.Length) || !Has(WGCathedralChapelKind.CharnelHouse)
+                || !_world.OnWorld(Transform(body).MapUid) || CompOrNull<MindContainerComponent>(body)?.HasMind == true)
+                continue;
+
+            _fell.Remove(body);
+            if (_remade.TryStartConversion(body, instant: true))
+                risen++;
+        }
+    }
+
+    /// <summary>
+    /// Whoever pulls the great bell of the Shard raises the alarm where they are. Turned, it does the opposite: everyone on
+    /// the roads kneels for a minute, and forgets what they were wondering about.
+    /// </summary>
+    private void OnBell(ref WGBellRungEvent args)
+    {
+        if (args.Handled || !TryGet(WGCathedralChapelKind.Belfry, out var ground, out var belfry) || !_world.OnWorld(Transform(args.Bell).MapUid)
+            || belfry.State == WGChapelState.Broken)
+            return;
+
+        args.Handled = true;
+        var now = _timing.CurTime;
+        if (belfry.State == WGChapelState.Stands)
+        {
+            if (!_alarm.Ring(_transform.GetWorldPosition(args.User)))
+                _popup.PopupEntity(Loc.GetString("wg-cathedral-bell-still"), args.Bell, args.User);
+            return;
+        }
+
+        if (now < _calmAgain || !_table.TryGetTable(out var table) || table.Value.Owner != ground.Owner)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-cathedral-bell-still"), args.Bell, args.User);
+            return;
+        }
+
+        _calmAgain = now + CalmAgain;
+        _table.Kneel(table.Value, Kneels);
+        _news.Forgive();
+        _alarm.Still();
+        foreach (var (session, mob) in _world.Visitors())
+        {
+            _popup.PopupEntity(Loc.GetString("wg-cathedral-bell-calms"), mob, session, PopupType.Medium);
+        }
+    }
+}
+
+/// <summary>Raised broadcast as somebody rings a great bell. Whoever does something about it sets <see cref="Handled"/>.</summary>
+[ByRefEvent]
+public record struct WGBellRungEvent(EntityUid Bell, EntityUid User)
+{
+    public bool Handled;
+}

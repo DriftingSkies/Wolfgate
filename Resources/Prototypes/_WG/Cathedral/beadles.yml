@@ -1,0 +1,147 @@
+# The Shard's beadles: its one garrison, whose squads walk the roads by the timetable (WGCathedralGarrisonSystem).
+# What they say is in Locale/en-US/_WG/Cathedral/news.ftl.
+
+# The same robe as everybody's, over boots, and a stave for the road.
+- type: entity
+  parent: BaseItem
+  id: WGCathedralStave
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Weapons/stave.rsi
+    state: icon
+  - type: Item
+    size: Large
+    sprite: _WG/Cathedral/Weapons/stave.rsi
+  - type: Appearance
+  - type: MeleeWeapon
+    wideAnimationRotation: 45
+    attackRate: 0.8
+    damage:
+      types:
+        Blunt: 18
+  - type: StaminaDamageOnHit
+    damage: 15
+  - type: Wieldable
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Blunt: 4
+  - type: UseDelay
+    delay: 1
+  - type: Tag
+    tags:
+    - WGCathedralHarmless
+  - type: StaticPrice
+    price: 15
+
+# The only white light on the roads. It never goes out, and dips a second before each volley.
+- type: entity
+  parent: BaseItem
+  id: WGBeadleLantern
+  components:
+  - type: Sprite
+    sprite: Objects/Tools/lantern.rsi
+    layers:
+    - state: lantern
+    - state: lantern-on
+      shader: unshaded
+      color: "#E8EDFF"
+  - type: Item
+    sprite: Objects/Tools/lantern.rsi
+    heldPrefix: on
+  - type: PointLight
+    radius: 6
+    energy: 2.2
+    color: "#E8EDFF"
+    netsync: false
+  - type: WGBeadleLantern
+  - type: Tag
+    tags:
+    - WGCathedralHarmless
+  - type: StaticPrice
+    price: 25
+
+# One round at a time. Too dear in powder and too slow for anyone who doesn't fire in a row.
+- type: entity
+  parent: [ BaseWeaponSniper, BaseGunWieldable ]
+  id: WGCathedralLongGun
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Snipers/bolt_gun_wood.rsi
+  - type: Gun
+    fireRate: 0.5
+    damageModifier: 1.8
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/sniper.ogg
+  - type: BallisticAmmoProvider
+    capacity: 1
+  - type: StaticPrice
+    price: 50
+
+- type: startingGear
+  id: WGBeadleGearStave
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    outerClothing: WGCathedralRobeSoot
+    head: WGCathedralHoodSoot
+    shoes: ClothingShoesColorBlack
+  inhand:
+  - WGCathedralStave
+
+- type: startingGear
+  id: WGBeadleGearLantern
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    outerClothing: WGCathedralRobeSoot
+    head: WGCathedralHoodSoot
+    shoes: ClothingShoesColorBlack
+  inhand:
+  - WGCathedralStave
+  - WGBeadleLantern
+
+- type: startingGear
+  id: WGBeadleGearLongGun
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    outerClothing: WGCathedralRobeSoot
+    head: WGCathedralHoodSoot
+    shoes: ClothingShoesColorBlack
+    back: WGCathedralLongGun
+  inhand:
+  - WGCathedralStave
+
+# Their eyes are open, all the time. They envy nobody for it, and nobody envies them.
+- type: entity
+  parent: WGMobCrewBodyHuman
+  id: WGMobBeadleBody
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: FootstepModifier
+  - type: WGPilgrim
+    eyesOpen: true
+    stave: true
+  - type: WGWatcher
+    beadle: true
+  - type: WGVolley
+
+- type: wgCrewProfile
+  id: WGCrewProfileBeadle
+  components:
+  - type: PressureImmunity
+  - type: BreathingImmunity
+  bodies:
+  - WGMobBeadleBody
+  skills: [ Regular ]
+  titles:
+    WGCrewMarine: wg-cathedral-beadle
+  loadouts:
+    WGCrewMarine: [ WGBeadleGearStave, WGBeadleGearLongGun ]
+
+- type: Tag
+  id: WGCathedralRobe
+
+- type: Tag
+  id: WGCathedralHood
+
+- type: Tag
+  id: WGCathedralHarmless

@@ -1,0 +1,427 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Threading.Tasks;
+using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Beds;
+using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Hounds;
+using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.Slipway;
+using Content.Server._WG.Cathedral.Strange;
+using Content.Server._WG.Numob;
+using Content.Server.Atmos.Rotting;
+using Content.Server.Shuttles.Systems;
+using Content.Server.Station.Components;
+using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.World;
+using Content.Shared.Bed.Sleep;
+using Content.Shared.Buckle;
+using Content.Shared.Buckle.Components;
+using Content.Shared.Climbing.Systems;
+using Content.Shared.Clothing.Components;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.Doors.Systems;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Inventory;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+using Robust.Shared.Physics.Systems;
+using Robust.Shared.Prototypes;
+
+namespace Content.IntegrationTests.Tests._WG.Cathedral;
+
+/// <summary>A world large enough for all six chapels, for the two that a small one hasn't: the Slipway and the Kennel.</summary>
+[TestFixture]
+[TestOf(typeof(WGSlipwaySystem))]
+[TestOf(typeof(WGCathedralHoundSystem))]
+public sealed class CathedralFullWorldTest
+{
+    private const int Radius = 200;
+
+    [Test]
+    public async Task SlipwayAndKennel()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var watch = await CathedralNewsTest.Build(pair, 3, Radius);
+        await ShipsAreBuilt(watch);
+        await HoundsAreFed(watch);
+        await TheOneRoom(watch);
+        await TheDeadAreKept(watch);
+        await PutToBed(watch);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Somebody asleep out of doors is taken to a bed in the nearest house that is shut from the inside, with their boots at
+    /// its door. The door opens to others while they are there, and to nobody after that.
+    /// </summary>
+    private static async Task PutToBed(CathedralNewsTest.Watch watch)
+    {
+        var server = watch.Pair.Server;
+        var ent = watch.Ent;
+        var beds = ent.System<WGCathedralBedSystem>();
+        var doors = ent.System<SharedDoorSystem>();
+        var land = ent.GetComponent<WGCathedralLandComponent>(watch.Ground);
+        var village = land.Plan!.Sites.First(site => site.Kind == WGCathedralSiteKind.Village);
+        // Out beyond the last house.
+        var viewer = await PlanetFixture.AttachViewer(watch.Pair, watch.Ground, land.Origin + village.Bounds.BottomLeft - Vector2.One * 2f);
+        var other = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            var boots = ent.SpawnAttachedTo("ClothingShoesColorBlack", ent.GetComponent<TransformComponent>(viewer).Coordinates);
+            Assert.That(ent.System<InventorySystem>().TryEquip(viewer, boots, "shoes", true, true), Is.True);
+            other = ent.SpawnAttachedTo("MobHuman", ent.GetComponent<TransformComponent>(viewer).Coordinates);
+            Assert.That(ent.System<SleepingSystem>().TrySleeping(viewer), Is.True);
+        });
+        Assert.That(await watch.Until(() => ent.HasComponent<WGShardSleeperComponent>(viewer), 6), Is.True, "Nobody notices that they sleep.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(beds.DoorOf(viewer), Is.Null);
+            Assert.That(beds.PutToBed((viewer, ent.GetComponent<WGShardSleeperComponent>(viewer)), (watch.Ground, land), watch.Now), Is.True, "There is no bed for them.");
+            var tucked = ent.GetComponent<WGTuckedInComponent>(viewer);
+            Assert.That(ent.GetComponent<BuckleComponent>(viewer).BuckledTo, Is.EqualTo(tucked.Bed));
+            Assert.That(new Box2(village.Bounds.BottomLeft + land.Origin, village.Bounds.TopRight + land.Origin).Contains(watch.At(viewer) + watch.Centre), Is.True, "It is in another village.");
+            var front = beds.DoorOf(viewer);
+            Assert.That(front, Is.Not.Null);
+            var at = ent.System<SharedTransformSystem>();
+            Assert.That(ent.AllEntities<ClothingComponent>().Any(one => ent.GetComponent<MetaDataComponent>(one).EntityPrototype?.ID == "ClothingShoesColorBlack"
+                && (at.GetWorldPosition(one) - at.GetWorldPosition(tucked.Door)).Length() < 1.2f), Is.True, "Their boots aren't by the door.");
+            at.SetCoordinates(other, front!.Value);
+            Assert.That(doors.CanOpen(tucked.Door, user: other), Is.True, "Nobody can get to them.");
+            ent.RemoveComponent<SleepingComponent>(viewer);
+        });
+        // Nobody gets up in the moment they have lain down.
+        await PlanetFixture.RunWorldSeconds(watch.Pair, 1.5f);
+        await server.WaitAssertion(() => Assert.That(ent.System<SharedBuckleSystem>().TryUnbuckle(viewer, viewer), Is.True));
+        var door = ent.AllEntities<WGSleepersDoorComponent>().MinBy(one => (watch.At(one) - watch.At(viewer)).LengthSquared());
+        await watch.Pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.HasComponent<WGTuckedInComponent>(viewer), Is.False);
+            Assert.That(doors.CanOpen(door, user: other), Is.False, "It opens to anybody.");
+            Assert.That(doors.CanOpen(door, user: viewer), Is.True, "They are shut in.");
+        });
+    }
+
+    /// <summary>
+    /// Five doors in each village are the doors of one room. Whoever walks through it comes out where the door they go
+    /// out by is, and whoever runs where they went in. The table is laid for one more. Nobody stays who sees a weapon.
+    /// </summary>
+    private static async Task TheOneRoom(CathedralNewsTest.Watch watch)
+    {
+        var server = watch.Pair.Server;
+        var ent = watch.Ent;
+        var transform = ent.System<SharedTransformSystem>();
+        var viewer = await PlanetFixture.AttachViewer(watch.Pair, watch.Ground, Vector2.Zero);
+        var kept = string.Empty;
+        WGOneRoomComponent room = default!;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.TryGetComponent(watch.Ground, out WGOneRoomComponent? found), Is.True, "There is no One Room.");
+            room = found!;
+            var villages = ent.GetComponent<WGCathedralLandComponent>(watch.Ground).Plan!.Sites.Count(site => site.Kind == WGCathedralSiteKind.Village && site.Map != null);
+            Assert.That(room.Ways, Has.Count.EqualTo(villages * WGOneRoomSystem.Each).And.Not.Empty);
+            Assert.That(room.Ways.Select(way => way.Outside), Is.Unique);
+            Assert.That(room.Ways.Select(way => way.Inside), Is.Unique);
+            Assert.That(room.Places, Has.Count.EqualTo(27));
+            Assert.That(room.Head, Is.Not.Null);
+            var land = ent.GetComponent<WGCathedralLandComponent>(watch.Ground);
+            Assert.That(room.Ways.GroupBy(way => land.Plan!.Sites.First(site => site.Kind == WGCathedralSiteKind.Village
+                && new Box2(site.Bounds.BottomLeft + land.Origin, site.Bounds.TopRight + land.Origin).Contains(way.OutsideAt)).Map!.ID).Select(village => village.Count()),
+                Is.All.EqualTo(WGOneRoomSystem.Each), "A village has more doors to it than another.");
+            Stand(room.Ways[0].OutsideAt - room.Ways[0].HouseWard * 1.5f, watch.Ground);
+        });
+        Assert.That(await watch.Until(() => ent.TryGetComponent(viewer, out WGPlaceKeptComponent? place) && (kept = place.Name).Length > 0, 10), Is.True, "No place is kept for them.");
+
+        await Go(room.Ways[0], false);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(room.Level), "They are in the cottage.");
+            Assert.That((transform.GetWorldPosition(viewer) - room.Ways[0].InsideAt).Length(), Is.LessThan(1.6f));
+            Assert.That(room.Guests, Has.Count.EqualTo(5));
+            Assert.That(room.Guests.Select(guest => ent.GetComponent<BuckleComponent>(guest).BuckledTo), Is.Unique.And.All.Not.Null, "They don't all sit.");
+            var cups = room.Places.Where(place => place.Cup != null).Select(place => ent.GetComponent<MetaDataComponent>(place.Cup!.Value).EntityName).ToArray();
+            Assert.That(cups, Has.Length.EqualTo(7), "The table isn't laid for those who are there and one more.");
+            Assert.That(cups.Count(name => name.Contains(kept)), Is.EqualTo(1), $"No cup is {kept}'s.");
+            Assert.That(room.Places.Count(place => place.Bread != null), Is.EqualTo(7));
+        });
+
+        // Out by another door, and in again by that one.
+        await Go(room.Ways[4], true);
+        await server.WaitAssertion(() => Assert.That((watch.At(viewer) + watch.Centre - room.Ways[4].OutsideAt).Length(), Is.LessThan(1.8f), "They aren't where that door is."));
+        await Go(room.Ways[4], false);
+        // Whoever runs begins again.
+        await Go(room.Ways[2], true, true);
+        await server.WaitAssertion(() => Assert.That((watch.At(viewer) + watch.Centre - room.Ways[4].OutsideAt).Length(), Is.LessThan(2.5f), "They ran, and got somewhere."));
+
+        await server.WaitPost(() => ent.System<SharedPhysicsSystem>().SetLinearVelocity(viewer, Vector2.Zero));
+        await Go(room.Ways[4], false);
+        await server.WaitAssertion(() =>
+        {
+            var knife = ent.SpawnAttachedTo("CombatKnife", ent.GetComponent<TransformComponent>(viewer).Coordinates);
+            Assert.That(ent.System<SharedHandsSystem>().TryPickupAnyHand(viewer, knife), Is.True);
+        });
+        Assert.That(await watch.Until(() => room.Broken != null, 5), Is.True, "Nobody minds a knife.");
+        Assert.That(await watch.Until(() => room.Guests.Count == 0, 15), Is.True, "They stay where they are.");
+        Assert.That(await watch.Until(() => room.Beadles.Count == 3, 15), Is.True, "Nobody comes.");
+        await server.WaitPost(() => Stand(Vector2.Zero, watch.Ground));
+        Assert.That(await watch.Until(() => room.Broken == null && room.Beadles.Count == 0, 30), Is.True, "It is never as it was.");
+        return;
+
+        void Stand(Vector2 at, EntityUid map) => transform.SetCoordinates(viewer, new EntityCoordinates(map, at));
+
+        // Puts them in a doorway, from outside or from in there.
+        async Task Go(WGRoomWay way, bool leaves, bool runs = false)
+        {
+            await server.WaitPost(() =>
+            {
+                Stand(leaves ? way.InsideAt - way.RoomWard * 0.2f : way.OutsideAt + way.HouseWard * 0.4f, leaves ? room.Level : watch.Ground);
+                ent.System<SharedPhysicsSystem>().SetLinearVelocity(viewer, Vector2.Zero);
+            });
+            for (var i = 0; i < 8; i++)
+            {
+                await server.WaitPost(() =>
+                {
+                    if (runs && ent.GetComponent<TransformComponent>(viewer).MapUid == room.Level)
+                        ent.System<SharedPhysicsSystem>().SetLinearVelocity(viewer, -way.RoomWard);
+                });
+                await watch.Pair.RunTicksSync(1);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Two lengths of a ship stand. With the hand comes the third, then she is at the steeple's moorings and the hall is
+    /// empty. A cradle that gives brings down what lies on it.
+    /// </summary>
+    private static async Task ShipsAreBuilt(CathedralNewsTest.Watch watch)
+    {
+        var server = watch.Pair.Server;
+        var ent = watch.Ent;
+        var ships = ent.System<WGSlipwaySystem>();
+        var slip = ent.GetComponent<WGSlipwayComponent>(watch.Ground);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(slip.Lengths.Select(length => length.Pieces.Count), Is.EqualTo(new[] { 15, 22, 45 }), "Tiles of the bow, the middle and the stern.");
+            Assert.That(slip.Lengths.Select(length => length.Stands), Is.EqualTo(new[] { true, true, false }));
+            Assert.That(Standing(ent, slip), Is.EqualTo(new[] { 15, 22, 0 }));
+            Assert.That(ent.System<WGCathedralChapelSystem>().Has(WGCathedralChapelKind.Slipway), Is.True, "Nobody is at work there.");
+            ships.HandOver();
+            Assert.That(slip.Work, Is.EqualTo(WGSlipWork.Raises));
+        });
+        Assert.That(await watch.Until(() => slip.Lengths[2].Stands, 80), Is.True, "The third length never goes up.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Standing(ent, slip), Is.EqualTo(new[] { 15, 22, 45 }));
+            ships.HandOver();
+            Assert.That(slip.Work, Is.EqualTo(WGSlipWork.Launches));
+        });
+        Assert.That(await watch.Until(() => slip.Moored.Count > 0, 110), Is.True, "She is never at the top.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Standing(ent, slip), Is.All.Zero, "The hall isn't empty.");
+            var ship = slip.Moored.Single();
+            var deck = ent.GetComponent<WGCathedralLandComponent>(watch.Ground).Decks[4];
+            var docks = ent.System<DockingSystem>();
+            Assert.That(ship.Ours, Is.False);
+            Assert.That(ent.GetComponent<MetaDataComponent>(ship.Grid).EntityName, Is.EqualTo(ship.As.Name).And.Not.Contains("wg-cathedral"));
+            Assert.That(docks.GetDocks(ship.Grid).Any(dock => dock.Comp.DockedWith is { } with && ent.GetComponent<TransformComponent>(with).GridUid == deck), Is.True,
+                "She isn't tied up at the steeple.");
+            Assert.That(ent.AllEntities<ShipyardSellConditionComponent>().Any(one => one.Comp.BlockSale && ent.GetComponent<TransformComponent>(one).GridUid == ship.Grid), Is.True,
+                "She could be sold.");
+
+            // The bow is first again.
+            ships.HandOver();
+            Assert.That((slip.Work, slip.Next), Is.EqualTo((WGSlipWork.Raises, 0)));
+        });
+        Assert.That(await watch.Until(() => slip.Lengths[0].Stands, 80), Is.True, "They stop after the first.");
+
+        // The cradle under her is struck through in front of somebody.
+        ent.System<WGCathedralChapelSystem>().TryGet(WGCathedralChapelKind.Slipway, out _, out var chapel);
+        var cradle = chapel!.Parts[0];
+        var blunt = server.ResolveDependency<IPrototypeManager>().Index<DamageTypePrototype>("Blunt");
+        var viewer = await PlanetFixture.AttachViewer(watch.Pair, watch.Ground, Vector2.Zero);
+        await server.WaitPost(() =>
+        {
+            var under = cradle.Pieces[0].At;
+            ent.System<SharedTransformSystem>().SetCoordinates(viewer, under.Offset(Beside(ent, slip, under)));
+            ent.System<DamageableSystem>().TryChangeDamage(cradle.Pieces[0].Uid!.Value, new DamageSpecifier(blunt, 500), ignoreResistances: true);
+        });
+        Assert.That(cradle.State, Is.EqualTo(WGPartState.Through));
+        var fell = await watch.Until(() =>
+        {
+            // The next length is what they are at when it goes.
+            if (cradle.State != WGPartState.Gone && slip.Work == WGSlipWork.None && !slip.Lengths[1].Stands)
+                ships.HandOver();
+            var to = cradle.Pieces[0].At.Position - ent.GetComponent<TransformComponent>(viewer).Coordinates.Position;
+            ent.System<SharedTransformSystem>().SetLocalRotation(viewer, to.ToWorldAngle());
+            return cradle.State == WGPartState.Gone;
+        }, 80);
+        await watch.Pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(fell, Is.True, $"The cradle is {cradle.State}.");
+            Assert.That(Standing(ent, slip)[0], Is.Zero, "What lay on it is still up.");
+            Assert.That(slip.Lengths[0].Stands, Is.False);
+            Assert.That(slip.Work, Is.EqualTo(WGSlipWork.None), "They go on with a length that has nothing before it.");
+            ships.HandOver();
+            Assert.That(slip.Work, Is.EqualTo(WGSlipWork.None), "They put a length up on nothing.");
+            ent.DeleteEntity(viewer);
+        });
+    }
+
+    /// <summary>Tiles of each length that are there.</summary>
+    private static int[] Standing(IEntityManager ent, WGSlipwayComponent slip)
+    {
+        return slip.Lengths.Select(length => length.Pieces.Count(piece => piece.Uid is { } uid && ent.EntityExists(uid))).ToArray();
+    }
+
+    /// <summary>The way to step from a cradle so as not to be in the hull or in a wall.</summary>
+    private static Vector2 Beside(IEntityManager ent, WGSlipwayComponent slip, EntityCoordinates at)
+    {
+        var lookup = ent.System<EntityLookupSystem>();
+        for (var away = 1; away < 7; away++)
+        {
+            foreach (var way in new[] { new Vector2(away, 0), new Vector2(-away, 0), new Vector2(0, away), new Vector2(0, -away) })
+            {
+                var to = at.Offset(way);
+                if (slip.Lengths.SelectMany(length => length.Pieces).All(piece => (piece.At.Position - to.Position).Length() > 0.8f)
+                    && !lookup.GetEntitiesInRange<Robust.Shared.Physics.Components.PhysicsComponent>(to, 0.4f, LookupFlags.Static).Any(body => body.Comp is { CanCollide: true, Hard: true }))
+                    return way;
+            }
+        }
+
+        Assert.Fail("There is no room by the cradle.");
+        return default;
+    }
+
+    /// <summary>Whoever is laid on a bier of the turned Charnel House doesn't rot, and is left at Lantern Post as the world sinks.</summary>
+    private static async Task TheDeadAreKept(CathedralNewsTest.Watch watch)
+    {
+        var server = watch.Pair.Server;
+        var ent = watch.Ent;
+        var chapels = ent.System<WGCathedralChapelSystem>();
+        var rotting = ent.System<RottingSystem>();
+        var station = await watch.Pair.CreateTestMap();
+        EntityUid laid = default, left = default;
+        await server.WaitAssertion(() =>
+        {
+            ent.EnsureComponent<BecomesStationComponent>(station.Grid);
+            ent.System<MetaDataSystem>().SetEntityName(station.Grid, "ASF Lantern Post ZX-1");
+            ent.SpawnAttachedTo("SpawnPointLatejoin", station.GridCoords);
+            Assert.That(chapels.TryGet(WGCathedralChapelKind.CharnelHouse, out _, out var chapel), Is.True);
+            var bier = chapel!.Parts[0].Pieces[0];
+            laid = ent.SpawnAttachedTo("MobHuman", bier.At);
+            left = ent.SpawnAttachedTo("MobHuman", chapel.Centre);
+            foreach (var body in new[] { laid, left })
+                ent.System<MobStateSystem>().ChangeMobState(body, MobState.Dead);
+            ent.System<ClimbSystem>().ForciblySetClimbing(laid, bier.Uid!.Value);
+            Assert.That(rotting.IsRotProgressing(laid, null), Is.True);
+            chapels.TurnFor(WGCathedralChapelKind.CharnelHouse, laid);
+        });
+        await PlanetFixture.RunWorldSeconds(watch.Pair, 3f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(rotting.IsRotProgressing(laid, null), Is.False, "They rot on the bier.");
+            Assert.That(rotting.IsRotProgressing(left, null), Is.True);
+            typeof(WGCathedralChapelSystem).GetMethod("SendKept", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(chapels, null);
+            Assert.That(ent.GetComponent<TransformComponent>(laid).GridUid, Is.EqualTo((EntityUid?) station.Grid), "They sink with it.");
+            Assert.That(ent.GetComponent<TransformComponent>(left).MapUid, Is.EqualTo((EntityUid?) watch.Ground));
+            ent.DeleteEntity(left);
+        });
+    }
+
+    /// <summary>
+    /// Two hounds behind each gate, with their names on beds. Meat held through the bars turns the chapel, and then two of
+    /// them go with whoever fed them and nobody is hunted by any.
+    /// </summary>
+    private static async Task HoundsAreFed(CathedralNewsTest.Watch watch)
+    {
+        var server = watch.Pair.Server;
+        var ent = watch.Ent;
+        var hounds = ent.GetComponent<WGCathedralHoundsComponent>(watch.Ground);
+        ent.System<WGCathedralChapelSystem>().TryGet(WGCathedralChapelKind.Kennel, out _, out var kennel);
+        Assert.That(kennel, Is.Not.Null, "There is no Kennel.");
+        var gate = kennel!.Parts[0].Pieces[0];
+        var viewer = await PlanetFixture.AttachViewer(watch.Pair, watch.Ground, Vector2.Zero);
+        await server.WaitAssertion(() =>
+        {
+            var behind = Of(ent, WGHoundMood.Pen);
+            Assert.That(behind.GroupBy(hound => hound.Comp.Pen).ToDictionary(pen => pen.Key, pen => pen.Count()),
+                Is.EqualTo(Enumerable.Range(0, 4).ToDictionary(pen => pen, _ => WGCathedralHoundSystem.EachPen)));
+            var names = behind.Select(hound => hound.Comp.Name).ToArray();
+            var beds = ent.AllEntities<WGHoundBedComponent>().Select(bed => bed.Comp.Name).ToArray();
+            Assert.That(names, Is.Unique);
+            Assert.That(beds.Where(name => name.Length > 0), Is.Unique.And.Exactly(WGCathedralHoundSystem.Names).Items, "There aren't as many beds with a name as there are hounds.");
+            Assert.That(names, Is.SubsetOf(beds));
+            Assert.That(ent.AllEntities<WGKennelCatComponent>().Count(), Is.EqualTo(1), "There is one cat.");
+
+            // One of the beds that are left is for a visitor who is an animal, once and by name.
+            var dog = ent.SpawnAttachedTo("MobCorgi", ent.GetComponent<TransformComponent>(viewer).Coordinates);
+            var system = ent.System<WGCathedralHoundSystem>();
+            ent.System<MetaDataSystem>().SetEntityName(dog, "a stray");
+            Assert.That(system.MakeUp(dog), Is.False, "Nobody has named it.");
+            ent.System<MetaDataSystem>().SetEntityName(dog, "Biscuit");
+            Assert.That(system.MakeUp(dog) && system.MakeUp(dog), Is.True);
+            Assert.That(ent.AllEntities<WGHoundBedComponent>().Count(bed => bed.Comp.Name == "Biscuit"), Is.EqualTo(1));
+            ent.DeleteEntity(dog);
+
+            // On the side of the gate that visitors are.
+            var way = kennel.Centre.Position - gate.At.Position;
+            way = MathF.Abs(way.X) > MathF.Abs(way.Y) ? new Vector2(MathF.Sign(way.X), 0) : new Vector2(0, MathF.Sign(way.Y));
+            ent.System<SharedTransformSystem>().SetCoordinates(viewer, gate.At.Offset(way));
+        });
+
+        for (var meal = 1; meal <= WGCathedralHoundSystem.Meals; meal++)
+        {
+            await server.WaitAssertion(() =>
+            {
+                var meat = ent.SpawnAttachedTo("FoodMeat", ent.GetComponent<TransformComponent>(viewer).Coordinates);
+                Assert.That(ent.System<SharedHandsSystem>().TryPickupAnyHand(viewer, meat), Is.True);
+                ent.System<SharedInteractionSystem>().InteractUsing(viewer, meat, gate.Uid!.Value, gate.At);
+                Assert.That(ent.IsQueuedForDeletion(meat), Is.True, $"Meal {meal} isn't eaten.");
+                Assert.That(kennel.State, Is.EqualTo(meal < WGCathedralHoundSystem.Meals ? WGChapelState.Stands : WGChapelState.Turned));
+            });
+            await watch.Pair.RunTicksSync(3);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var with = Of(ent, WGHoundMood.With);
+            Assert.That(with, Has.Count.EqualTo(2));
+            foreach (var hound in with)
+            {
+                Assert.That(hound.Comp.Of, Is.EqualTo(viewer));
+                Assert.That(hound.Comp.Leads, Is.True);
+                var judged = new MobJudgeHostileEvent(hound, viewer);
+                ent.EventBus.RaiseEvent(EventSource.Local, ref judged);
+                Assert.That(judged.Verdict, Is.EqualTo(MobVerdict.Ignore));
+            }
+
+            Assert.That(hounds.Fed, Is.Zero, "The next to feed them would have less to do.");
+            // Out of the door, and away.
+            var quarter = ent.GetComponent<WGCathedralLandComponent>(watch.Ground).Plan!.Chapels.First(site => site.Kind == WGCathedralChapelKind.Kennel).Quarter;
+            var way = Angle.FromDegrees(90 * quarter).RotateVec(new Vector2(0.5f, -19f));
+            watch.Put(viewer, ent.System<SharedTransformSystem>().ToMapCoordinates(kennel.Centre).Position - watch.Centre + way);
+        });
+        var near = await watch.Until(() => Of(ent, WGHoundMood.With).All(hound => (watch.At(hound) - watch.At(viewer)).Length() < 6f), 40);
+        await server.WaitAssertion(() => Assert.That(near, Is.True,
+            $"They don't follow: {string.Join("; ", Of(ent, WGHoundMood.With).Select(hound => watch.Doing(hound, viewer)))}."));
+    }
+
+    private static List<Entity<WGHoundComponent>> Of(IEntityManager ent, WGHoundMood mood)
+    {
+        return ent.AllEntities<WGHoundComponent>().Where(hound => hound.Comp.Mood == mood).ToList();
+    }
+}

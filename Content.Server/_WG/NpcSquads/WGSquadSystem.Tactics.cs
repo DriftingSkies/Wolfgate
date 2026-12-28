@@ -282,7 +282,7 @@ public sealed partial class WGSquadSystem
                     break;
 
                 var target = _transform.ToMapCoordinates(objective).Position;
-                if ((Centre(men) - target).Length() <= ArriveRange)
+                if (comp.Together ? men.TrueForAll(man => (_transform.GetWorldPosition(man) - target).Length() <= ArriveRange) : (Centre(men) - target).Length() <= ArriveRange)
                 {
                     Arrive(squad, men, ground, target);
                     break;
