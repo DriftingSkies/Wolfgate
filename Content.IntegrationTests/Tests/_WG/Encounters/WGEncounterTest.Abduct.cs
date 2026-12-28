@@ -15,6 +15,7 @@ using Content.Shared._NF.Bank.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Encounters;
 using Content.Shared.Buckle.Components;
+using Content.Shared.Cuffs;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Doors.Components;
@@ -128,6 +129,14 @@ public sealed partial class WGEncounterTest
         return (encounter, ship, ship.Abduct!, cell);
     }
 
+    /// <summary>Puts somebody in a cell's chair in cuffs. The crew go for anyone aboard with free hands, and a hit knocks them off the chair.</summary>
+    private void SeatInCuffs(EntityUid mob, EntityUid cell)
+    {
+        Assert.That(Server.System<Content.Shared.Buckle.SharedBuckleSystem>().TryBuckle(mob, mob, cell, popup: false), Is.True);
+        var cuffs = SEntMan.SpawnAttachedTo("Handcuffs", SEntMan.GetComponent<TransformComponent>(cell).Coordinates);
+        Assert.That(Server.System<SharedCuffableSystem>().TryAddNewCuffs(mob, mob, cuffs), Is.True);
+    }
+
     /// <summary>Crew stun, cuff and drag a mob to the chair across the hull, door included, and it stays alive.</summary>
     [Test]
     public async Task GrabbersStunCuffAndStrapSomeoneIn()
@@ -215,7 +224,7 @@ public sealed partial class WGEncounterTest
             if (balance < AbductRansomAmount * 2)
                 bank.TryBankDeposit(SPlayer, AbductRansomAmount * 2 - balance, false);
 
-            Assert.That(Server.System<Content.Shared.Buckle.SharedBuckleSystem>().TryBuckle(mob, mob, cell, popup: false), Is.True);
+            SeatInCuffs(mob, cell);
             abduct.Prisoner = mob;
             abduct.Cell = cell;
             abduct.Phase = WGAbductPhase.Grab;
@@ -298,7 +307,7 @@ public sealed partial class WGEncounterTest
             Assert.That(found, Is.Not.Null, "There is nowhere to put anybody.");
             cell = found!.Value;
             mob = SEntMan.SpawnAttachedTo("MobHuman", SEntMan.GetComponent<TransformComponent>(cell).Coordinates);
-            Assert.That(Server.System<Content.Shared.Buckle.SharedBuckleSystem>().TryBuckle(mob, mob, cell, popup: false), Is.True);
+            SeatInCuffs(mob, cell);
             abduct.Prisoner = mob;
             abduct.Cell = cell;
             abduct.Phase = WGAbductPhase.Grab;
@@ -319,6 +328,7 @@ public sealed partial class WGEncounterTest
         {
             Assert.That(SEntMan.EntityExists(mob), Is.True);
             Assert.That(SEntMan.GetComponent<BuckleComponent>(mob).BuckledTo, Is.Null, "They are in the chair still.");
+            Assert.That(SEntMan.GetComponent<CuffableComponent>(mob).CuffedHandCount, Is.Zero, "They are in cuffs still.");
             Assert.That(abduct.Prisoner, Is.Null, "Nobody has come for them, and they aren't let go.");
             Assert.That(Server.System<Content.Shared.Shuttles.Systems.SharedShuttleSystem>().GetIFFLabel(ship.Grid) ?? string.Empty, Does.Not.Contain("HOSTAGE"));
         });

@@ -85,6 +85,7 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
     [Dependency] private DestructibleSystem _destructibleSystem = default!;
     [Dependency] private AtmosphereSystem _atmosphere = default!;
     [Dependency] private Content.Server._WG.NetTraffic.WGNetExplosionSystem _wgNetExplosion = default!; // WOLFGATE(NetTraffic)
+    [Dependency] private Content.Server._WG.Folding.WGFoldSystem _wgFolds = default!; // WOLFGATE(Folding)
 
     private EntityQuery<FlammableComponent> _flammableQuery;
     private EntityQuery<PhysicsComponent> _physicsQuery;
@@ -416,6 +417,8 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             _adminLogger.Add(LogType.Explosion, LogImpact.High, $"Explosion ({typeId}) spawned at {epicenter:coordinates} with intensity {totalIntensity} slope {slope}");
 
         WGRecordExplosion(epicenter); // WOLFGATE(BattleLoad): counts towards battle heat
+        // WOLFGATE(Folding): walls put away while nobody was near stand again before the blast gets to them
+        _wgFolds.LayAround(epicenter, IntensityToRadius(totalIntensity, slope, maxTileIntensity) + Content.Server._WG.Folding.WGFoldSystem.Side);
 
         var wgCrew = _wgCrewFire.CrewOf(cause); // WOLFGATE(NpcCrew): whose allies the blast spares
         // try to combine explosions on the same tile if they are the same type
