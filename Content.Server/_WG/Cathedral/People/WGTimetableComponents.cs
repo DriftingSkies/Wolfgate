@@ -73,6 +73,10 @@ public sealed partial class WGTimetableComponent : Component
     [ViewVariables]
     public EntityUid? Away;
 
+    /// <summary>Lines that somebody has come near, whose bodies are brought one a tick.</summary>
+    [ViewVariables]
+    public readonly Queue<int> Coming = new();
+
     /// <summary>How far into the turn it has been asked who meets whom.</summary>
     public double Met;
 

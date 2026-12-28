@@ -9,6 +9,7 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.Folding;
 using Content.Server._WG.Planets;
 using Content.Server.Administration;
 using Content.Shared._WG.Cathedral.Feasts;
@@ -24,11 +25,11 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral;
 
-/// <summary>`wgcathedral`: says how the Monolithian Shard stands, makes it, goes to it, raises it, sinks it, has it keep a feast, rings its alarm, says what it remembers, wipes what is on a recorder or in the open book and has somebody's way walked again.</summary>
+/// <summary><c>wgcathedral</c>: shows and changes the state of the Monolithian Shard.</summary>
 [AdminCommand(AdminFlags.Fun)]
 public sealed partial class WGCathedralCommand : LocalizedEntityCommands
 {
-    private static readonly string[] Actions = { "status", "build", "goto", "gate", "rise", "sink", "feast", "alarm", "memory", "box", "book", "walk" };
+    private static readonly string[] Actions = { "status", "build", "goto", "gate", "rise", "sink", "feast", "alarm", "memory", "box", "book", "walk", "fold" };
 
     /// <summary>Outside the great doors, from the middle of the church.</summary>
     private static readonly Vector2 Doors = new(0.5f, -51.5f);
@@ -51,6 +52,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
     [Dependency] private WGConvoySystem _convoy = default!;
     [Dependency] private WGKeptWalkSystem _walks = default!;
     [Dependency] private WGCryptBoxSystem _boxes = default!;
+    [Dependency] private WGFoldSystem _fold = default!;
 
     public override string Command => "wgcathedral";
 
@@ -64,6 +66,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
             2 when args[0] == "alarm" => CompletionResult.FromHintOptions(new[] { "off" }, Loc.GetString("cmd-wgcathedral-alarm-help")),
             2 when args[0] == "memory" => CompletionResult.FromHint(Loc.GetString("cmd-wgcathedral-memory-help")),
             2 when args[0] == "box" => CompletionResult.FromHintOptions(new[] { "clear" }, Loc.GetString("cmd-wgcathedral-box-help")),
+            2 when args[0] == "fold" => CompletionResult.FromHintOptions(new[] { "on", "off" }, Loc.GetString("cmd-wgcathedral-fold-help")),
             2 when args[0] == "goto" => CompletionResult.FromHintOptions(
                 Enum.GetNames<WGCathedralChapelKind>().Concat(Enum.GetNames<WGCathedralSiteKind>()).Append(Crypts).Append(Steeple).Append(Road).Append(Convoy),
                 Loc.GetString("cmd-wgcathedral-place")),
@@ -94,6 +97,15 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
         if (args[0] == "walk")
         {
             shell.WriteLine(Loc.GetString(_walks.Begin() ? "cmd-wgcathedral-walk" : "cmd-wgcathedral-cannot"));
+            return;
+        }
+
+        if (args[0] == "fold")
+        {
+            if (args.Length > 1 && args[1] is "on" or "off")
+                _fold.SetEnabled(args[1] == "on");
+
+            Folded(shell);
             return;
         }
 
@@ -158,6 +170,22 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
                 shell.WriteLine(Loc.GetString(_worlds.Hurry(TimeSpan.FromMinutes(minutes)) ? "cmd-wgcathedral-sinking" : "cmd-wgcathedral-cannot"));
                 break;
         }
+    }
+
+    /// <summary>Says how much of it is put away because nobody is near.</summary>
+    private void Folded(IConsoleShell shell)
+    {
+        var (standing, away) = (0, 0);
+        if (_worlds.TryGetGround(out var ground))
+        {
+            foreach (var level in WGCathedralLandSystem.Levels(ground.Value))
+            {
+                var count = _fold.Count(level);
+                (standing, away) = (standing + count.Standing, away + count.Away);
+            }
+        }
+
+        shell.WriteLine(Loc.GetString("cmd-wgcathedral-fold", ("on", _fold.Enabled ? "on" : "off"), ("away", away), ("all", standing + away)));
     }
 
     /// <summary>Rings the alarm for where whoever asks for it stands, or has it over with.</summary>
@@ -296,5 +324,6 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
             shell.WriteLine(Loc.GetString("cmd-wgcathedral-feast-status", ("feast", Loc.GetString(feast.Name))));
         if (_pews.TryGet(out var nave))
             shell.WriteLine(Loc.GetString("cmd-wgcathedral-pews", ("count", nave.Value.Comp.Count), ("seats", nave.Value.Comp.Seats.Count)));
+        Folded(shell);
     }
 }

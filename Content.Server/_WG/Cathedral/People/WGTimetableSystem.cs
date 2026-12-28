@@ -37,10 +37,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.People;
 
-/// <summary>
-/// Everyone who walks the Shard's roads by the timetable. A line costs nothing until somebody comes near it: then it
-/// gets a body, whose own mind sleeps while this system walks it to where the line says it is.
-/// </summary>
+/// <summary>Walks the timetable's people. A line gets a body only near a player, and the body's own mind sleeps while it is walked.</summary>
 public sealed partial class WGTimetableSystem : EntitySystem
 {
     /// <summary>Tiles from the nearest player at which a line gets a body, and the least there may be so that nobody sees it come.</summary>
@@ -49,7 +46,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
     /// <summary>Tiles from everybody at which a body is put away.</summary>
     public const float Far = 32f;
 
-    /// <summary>Most bodies made in one look, since each is a whole person.</summary>
+    /// <summary>Most bodies brought between one look and the next, since each is a whole person.</summary>
     private const int MostAtOnce = 4;
 
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(0.5);
@@ -129,6 +126,8 @@ public sealed partial class WGTimetableSystem : EntitySystem
                 Murmur((uid, table), layer, now);
             }
 
+            if (table.Coming.TryDequeue(out var line))
+                TryBring((uid, table), layer, line, now);
             Meet((uid, table), layer, now);
         }
 
@@ -170,8 +169,8 @@ public sealed partial class WGTimetableSystem : EntitySystem
                 _near.Add((mob, _transform.GetWorldPosition(xform) - layer.Centre, HasComp<GhostComponent>(mob)));
         }
 
-        var made = 0;
         var table = ground.Comp;
+        table.Coming.Clear();
         foreach (var gone in table.KeptFor.Keys.Where(uid => TerminatingOrDeleted(uid)).ToArray())
         {
             table.KeptFor.Remove(gone);
@@ -188,8 +187,8 @@ public sealed partial class WGTimetableSystem : EntitySystem
                     table.Gone[i] = true;
                 else if (Transform(body).MapUid == table.Away)
                 {
-                    if (!IsSent(table, i))
-                        TryBring(ground, layer, i, body, now, ref made);
+                    if (IsWanted(table, i, now))
+                        table.Coming.Enqueue(i);
                 }
                 else if (TryComp<WGTimetableWalkerComponent>(body, out var walker) && !walker.Lost
                          && Nearest(_transform.GetWorldPosition(body) - layer.Centre) > Far)
@@ -200,8 +199,8 @@ public sealed partial class WGTimetableSystem : EntitySystem
                 continue;
             }
 
-            if (!table.Gone[i] && _near.Count > 0 && !IsSent(table, i))
-                TryBring(ground, layer, i, null, now, ref made);
+            if (!table.Gone[i] && _near.Count > 0 && IsWanted(table, i, now))
+                table.Coming.Enqueue(i);
         }
 
         OpenDoors(ground);
@@ -237,16 +236,28 @@ public sealed partial class WGTimetableSystem : EntitySystem
         return Transform(uid).MapUid is { } map && IsNear(map, _transform.GetWorldPosition(uid), range);
     }
 
-    private void TryBring(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, int line, EntityUid? body, TimeSpan now, ref int made)
+    /// <summary>Whether a line has come near enough to somebody to need its body, and there is still room for it.</summary>
+    private bool IsWanted(WGTimetableComponent table, int line, TimeSpan now)
     {
-        if (made >= MostAtOnce)
+        return table.Coming.Count < MostAtOnce && !IsSent(table, line) && IsComing(Where(table, line, now).At);
+    }
+
+    private bool IsComing(Vector2 at)
+    {
+        return Nearest(at) <= Near && Nearest(at, ghosts: false) >= Unseen;
+    }
+
+    private void TryBring(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, int line, TimeSpan now)
+    {
+        // It may have been brought by something else, sent off or killed since the look.
+        var known = ground.Comp.Bodies[line];
+        if (ground.Comp.Gone[line] || IsSent(ground.Comp, line) || known is { } body && !TerminatingOrDeleted(body) && Transform(body).MapUid != ground.Comp.Away)
             return;
 
         var place = Where(ground, line, now);
-        if (Nearest(place.At) > Near || Nearest(place.At, ghosts: false) < Unseen)
+        if (!IsComing(place.At))
             return;
 
-        made++;
         if (Bring(ground, line, new EntityCoordinates(ground, layer.Centre + place.At)) is { } brought)
             _transform.SetLocalRotation(brought, place.Facing.ToWorldAngle());
     }
@@ -308,12 +319,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
         return body;
     }
 
-    /// <summary>One of the Shard's people, always the same for the same seed.</summary>
-    /// <param name="ground">The Shard's ground.</param>
-    /// <param name="seed">Who it is.</param>
-    /// <param name="at">Where they stand.</param>
-    /// <param name="proto">What they are, if not one of those who walk the roads.</param>
-    /// <param name="number">Which of the folk they are, if the seed isn't to say.</param>
+    /// <summary>One of the Shard's people, the same for the same seed. <paramref name="number"/> picks which of the folk instead of the seed.</summary>
     public EntityUid MakePilgrim(Entity<WGTimetableComponent> ground, int seed, EntityCoordinates at, EntProtoId? proto = null, int? number = null)
     {
         var body = SpawnAttachedTo(proto ?? ground.Comp.Body, at);

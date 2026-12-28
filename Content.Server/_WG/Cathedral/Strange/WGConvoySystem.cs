@@ -31,10 +31,7 @@ public sealed partial class WGConvoyShipComponent : Component
     public int Faces;
 }
 
-/// <summary>
-/// The Convoy: five dead hulls in a line, on their way round the world. They go on a little way together whenever nobody on
-/// the ground is near enough to see it, and whoever is aboard goes with them.
-/// </summary>
+/// <summary>The Convoy: five dead hulls on a loop round the world. They move together when nobody near can see, with whoever is aboard.</summary>
 public sealed partial class WGConvoySystem : EntitySystem
 {
     /// <summary>Tiles from a hull within which somebody on the ground would see it go.</summary>
@@ -62,6 +59,9 @@ public sealed partial class WGConvoySystem : EntitySystem
     private readonly List<Entity<MapGridComponent>> _line = new();
     private List<Entity<MapGridComponent>> _met = new();
 
+    /// <summary>Those that have yet to follow the head of the line to its new stop. One goes each tick, as moving a hull is dear.</summary>
+    private readonly Queue<Entity<MapGridComponent>> _going = new();
+
     /// <summary>The ground they are on, where they stop on it, and the stop that the head of the line is at.</summary>
     private EntityUid? _ground;
     private List<WGConvoyStop> _way = new();
@@ -84,6 +84,7 @@ public sealed partial class WGConvoySystem : EntitySystem
     {
         (_ground, _way, _at, _made) = (null, new List<WGConvoyStop>(), 0, 0);
         _line.Clear();
+        _going.Clear();
     }
 
     private void OnBuilt(ref WGCathedralBuiltEvent args)
@@ -103,6 +104,12 @@ public sealed partial class WGConvoySystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        if (_going.TryDequeue(out var ship))
+        {
+            Follow(ship);
+            return;
+        }
+
         var now = _timing.CurTime;
         if (now < _next || _ground is not { } ground || _way.Count == 0)
             return;
@@ -121,7 +128,8 @@ public sealed partial class WGConvoySystem : EntitySystem
         }
 
         _next = now + Every;
-        GoOn();
+        if (_world.Visitors().Any())
+            SetOff();
     }
 
     private void Make(EntityUid ground, int number)
@@ -158,9 +166,24 @@ public sealed partial class WGConvoySystem : EntitySystem
 
     private EntityCoordinates At(EntityUid ground, WGConvoyStop stop) => new(ground, _origin + stop.At + new Vector2(0.5f, 0.5f));
 
-    /// <summary>Takes them all one stop further, if nobody would see it and nothing is in the way. Whether it did.</summary>
+    /// <summary>Takes them all one stop further at once, if nobody would see it and nothing is in the way. Whether it did.</summary>
     public bool GoOn()
     {
+        if (!SetOff())
+            return false;
+
+        while (_going.TryDequeue(out var ship))
+        {
+            Follow(ship);
+        }
+
+        return true;
+    }
+
+    /// <summary>Has them all go one stop further, one after the other. Whether they can.</summary>
+    private bool SetOff()
+    {
+        _going.Clear();
         _line.RemoveAll(ship => TerminatingOrDeleted(ship));
         if (_ground is not { } ground || _line.Count == 0)
             return false;
@@ -187,19 +210,28 @@ public sealed partial class WGConvoySystem : EntitySystem
         _at = (_at + 1) % _way.Count;
         foreach (var ship in _line)
         {
-            var comp = Comp<WGConvoyShipComponent>(ship);
-            _wrecks.Put(ship, At(ground, line[comp.Number]), Turn(comp.Faces, line[comp.Number]));
+            _going.Enqueue(ship);
         }
 
+        return true;
+    }
+
+    /// <summary>Brings one hull up to its place in the line, and tells whoever is aboard.</summary>
+    private void Follow(Entity<MapGridComponent> ship)
+    {
+        if (TerminatingOrDeleted(ship) || _ground is not { } ground || TerminatingOrDeleted(ground))
+            return;
+
+        var comp = Comp<WGConvoyShipComponent>(ship);
+        var stop = WGCathedralPlanner.Line(_way, _at, Hulls.Length)[comp.Number];
+        _wrecks.Put(ship, At(ground, stop), Turn(comp.Faces, stop));
         foreach (var (_, mob) in _world.Visitors())
         {
-            if (!HasComp<WGConvoyShipComponent>(Transform(mob).GridUid))
+            if (Transform(mob).GridUid != ship.Owner)
                 continue;
 
             _popup.PopupEntity(Loc.GetString("wg-cathedral-convoy-goes"), mob, mob, PopupType.Small);
             _audio.PlayEntity(Goes, mob, mob);
         }
-
-        return true;
     }
 }

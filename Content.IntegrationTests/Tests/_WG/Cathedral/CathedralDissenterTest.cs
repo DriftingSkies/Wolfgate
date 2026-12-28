@@ -34,7 +34,7 @@ using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
-/// <summary>Those of the Shard who are awake: where they hide, whom they go with, who takes them back, and whoever is let go for somebody else.</summary>
+/// <summary>The people of the Shard who are awake: where they hide, whom they follow and who takes them back.</summary>
 [TestFixture]
 [TestOf(typeof(WGDissenterSystem))]
 [TestOf(typeof(WGExchangeSystem))]
@@ -229,7 +229,7 @@ public sealed class CathedralDissenterTest
             await Go(time == 0 ? watch.Ground : ship, airlock + new Vector2(0f, time == 0 ? -1.5f : 1.5f));
             await Go(watch.Ground, airlock + new Vector2(0f, -1.5f));
             Assert.That(await watch.Until(() => ent.GetComponent<TransformComponent>(freed).GridUid == watch.Ground && (transform.GetWorldPosition(freed) - airlock).Length() < 5f, 20), Is.True,
-                $"They don't stay by the ship: {watch.Doing(freed, viewer)}");
+                $"They don't stay by the ship, time {time}: {watch.Doing(freed, viewer)}, aboard {ent.GetComponent<TransformComponent>(freed).GridUid == ship}, she is at {airlock - watch.Centre}, and the visitor at {watch.At(viewer)}");
             await Go(ship, airlock + new Vector2(0f, 1.5f));
             await Go(ship, airlock + new Vector2(0f, 4f));
             Assert.That(await watch.Until(() => ent.GetComponent<TransformComponent>(freed).GridUid == ship, 20), Is.True, $"They stay outside: {watch.Doing(freed, viewer)}");

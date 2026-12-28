@@ -4,11 +4,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Folding;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Planets;
 using Content.Shared.Doors.Components;
 using Content.Shared.Physics;
 using Content.Shared.Tag;
+using Robust.Shared.ContentPack;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -17,6 +19,7 @@ using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using YamlDotNet.RepresentationModel;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -76,10 +79,7 @@ public sealed class CathedralMapTest
         return (WGCathedralLandComponent) ground.Values.Select(entry => entry.Component).First(comp => comp is WGCathedralLandComponent);
     }
 
-    /// <summary>
-    /// Every map keeps inside its building's box, stands on floors that share the world's air, has nothing on a tile that
-    /// isn't there and no two walls on one that is.
-    /// </summary>
+    /// <summary>Every map fits its building's box, has air, and has nothing on a missing tile nor two walls on one.</summary>
     [Test]
     public async Task MapsKeepToTheirBoxes()
     {
@@ -133,6 +133,40 @@ public sealed class CathedralMapTest
                 });
             }
         }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Nothing on a map that can be folded has settings of its own, since only its prototype, place and turn are kept.</summary>
+    [Test]
+    public async Task WhatIsFoldedIsPlain()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var files = server.ResolveDependency<IResourceManager>();
+            var fold = server.System<WGFoldSystem>();
+            var paths = server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGCathedralBuildingPrototype>().SelectMany(Maps).Select(map => map.Map).ToHashSet();
+            Assert.That(paths, Is.Not.Empty);
+            Assert.Multiple(() =>
+            {
+                foreach (var path in paths)
+                {
+                    var root = (YamlMappingNode) files.ContentFileReadYaml(path).Documents[0].RootNode;
+                    foreach (var kind in ((YamlSequenceNode) root["entities"]).Cast<YamlMappingNode>())
+                    {
+                        var proto = kind["proto"].AsString();
+                        if (proto.Length == 0 || !fold.IsPlain(proto))
+                            continue;
+
+                        var own = ((YamlSequenceNode) kind["entities"]).Cast<YamlMappingNode>().SelectMany(one => (YamlSequenceNode) one["components"])
+                            .Select(comp => comp["type"].AsString()).Where(type => type != "Transform").Distinct();
+                        Assert.That(own, Is.Empty, $"{path}: {proto} would lose what is set on it.");
+                    }
+                }
+            });
+        });
 
         await pair.CleanReturnAsync();
     }

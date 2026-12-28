@@ -202,6 +202,7 @@
   - type: Transform
     anchored: true
   - type: Clickable
+  - type: WGUndergrowth
   - type: Sprite
     sprite: _WG/Cathedral/Land/brush.rsi
     drawdepth: FloorObjects

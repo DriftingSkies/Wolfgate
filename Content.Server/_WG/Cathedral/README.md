@@ -9,7 +9,7 @@ still, and so should you. Running, light, noise and blood open people's eyes. Sh
 is sung. Only a ship with one of the Choir at the helm gets in by the rift; any ship gets out.
 
 **For admins.** `wgcathedral status`, `gate`, `build`, `rise`, `sink [minutes]`, `feast [id|none]`, `alarm [off]`,
-`memory [clear]`, `box clear <name>`, `book [clear]`, `walk` and `goto [place [number]|x y]` (`WGCathedralCommand.cs`).
+`memory [clear]`, `box clear <name>`, `book [clear]`, `walk`, `fold [on|off]` and `goto [place [number]|x y]` (`WGCathedralCommand.cs`).
 
 | Folder | What is in it |
 |---|---|

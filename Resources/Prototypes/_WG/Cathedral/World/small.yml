@@ -140,6 +140,8 @@
     sprite: _WG/Cathedral/Small/ware.rsi
     layers:
     - state: pot
+  - type: SolutionContainerVisuals
+    maxFillLevels: 0
   - type: SolutionContainerManager
     solutions:
       pot:

@@ -6,6 +6,7 @@ using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.PlanetPois;
+using Content.Server.Atmos.Components;
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.Storage.Components;
@@ -14,6 +15,7 @@ using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Access.Components;
+using Content.Shared.Atmos.Components;
 using Content.Shared.Buckle;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chemistry.EntitySystems;
@@ -61,10 +63,7 @@ public sealed partial class WGMirrorShipComponent : Component
 /// <summary>A ship that has landed on the Shard, and who came in her.</summary>
 public sealed record WGMirroredShip(ProtoId<VesselPrototype> Hull, string Name, List<string> Crew, bool Dead, bool Hunted);
 
-/// <summary>
-/// The Mirror Dock: the last ship to have landed on the Shard lies there, the same from door to bridge and long rotted. She
-/// is laid out while nobody is near enough to see it done.
-/// </summary>
+/// <summary>The Mirror Dock: a rotted copy of the last ship to land, laid out while nobody is near.</summary>
 public sealed partial class WGMirrorDockSystem : EntitySystem
 {
     /// <summary>Tiles from the berth within which nothing about it changes while a visitor is there, and the widest hull it takes.</summary>
@@ -284,10 +283,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         return ship;
     }
 
-    /// <summary>
-    /// A hull from the shipyard as she would be after a very long time, lying with her middle on a point. She is told how to
-    /// lie, and which door people come in by, once it is known where her helm was. Null if there is no such hull.
-    /// </summary>
+    /// <summary>Loads a shipyard hull at a point, aged. It is turned later, once its helm is known. Null if there is no such hull.</summary>
     public (Entity<MapGridComponent> Ship, List<EntityCoordinates> Helms, List<(EntityCoordinates At, Angle Turn)> Lamps, EntityUid? Door)? Wreck(
         ProtoId<VesselPrototype> hull, EntityCoordinates at, Func<Entity<MapGridComponent>, List<EntityCoordinates>, (Angle Turn, EntityUid? Door)> lies)
     {
@@ -299,6 +295,9 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
 
             EnsureComp<CleanupImmuneComponent>(ship);
             RemComp<VesselComponent>(ship);
+            // She is open to the world, so its air does for her.
+            RemComp<GridAtmosphereComponent>(ship);
+            RemComp<GasTileOverlayComponent>(ship);
             ship.Comp.CanSplit = false;
             var (helms, lamps) = Strip(ship);
             var (turn, door) = lies(ship, helms);
@@ -371,10 +370,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         return all.Distinct().ToList();
     }
 
-    /// <summary>
-    /// Leaves her walls, doors, windows and furniture, and takes everything that works or that anybody could want. Where her
-    /// helm was, and her lamps.
-    /// </summary>
+    /// <summary>Strips a hull to walls, doors, windows and furniture. Returns where its helm and lamps were.</summary>
     private (List<EntityCoordinates> Helms, List<(EntityCoordinates At, Angle Turn)> Lamps) Strip(Entity<MapGridComponent> ship)
     {
         var helms = new List<EntityCoordinates>();
@@ -427,7 +423,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
             return !HasComp<FirelockComponent>(uid);
 
         // An engine is a wall as well.
-        return !HasComp<ThrusterComponent>(uid) && !HasComp<ApcPowerReceiverComponent>(uid)
+        return !HasComp<ThrusterComponent>(uid) && !HasComp<ApcPowerReceiverComponent>(uid) && !HasComp<PowerSupplierComponent>(uid)
                && (HasComp<OccluderComponent>(uid) || _tags.HasTag(uid, WindowTag) || HasComp<StrapComponent>(uid) || HasComp<ClimbableComponent>(uid) || HasComp<EntityStorageComponent>(uid));
     }
 

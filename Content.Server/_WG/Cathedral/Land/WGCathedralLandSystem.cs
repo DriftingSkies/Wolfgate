@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.Server._WG.Caverns;
+using Content.Server._WG.Folding;
 using Content.Server._WG.PlanetPois;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Planets.Atmosphere;
@@ -21,14 +22,14 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.Cathedral.Land;
 
-/// <summary>
-/// Makes the Monolithian Shard: draws its plan, lays the ground and the crypts before the world forms, and stands the
-/// church, the chapels and everything else in their places once it has.
-/// </summary>
+/// <summary>Builds the Shard: draws the plan, lays the ground and crypts before the world forms, and places the buildings after.</summary>
 public sealed partial class WGCathedralLandSystem : EntitySystem
 {
     /// <summary>Tiles laid in one call; the wait between calls keeps a tick inside the generation budget.</summary>
     private const int Batch = 768;
+
+    /// <summary>How long after the world is made its walls are looked over for what can be put away.</summary>
+    private static readonly TimeSpan FoldAfter = TimeSpan.FromSeconds(20);
 
     [Dependency] private BiomeSystem _biome = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -38,6 +39,7 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private TileSystem _tile = default!;
+    [Dependency] private WGFoldSystem _fold = default!;
     [Dependency] private WGPlanetPreloadSystem _preload = default!;
 
     /// <inheritdoc/>
@@ -206,7 +208,12 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
                 if (!ground.Comp.Crypts.TryGetValue(kind, out var wall))
                     continue;
 
-                SpawnAttachedTo(wall, At(below, ground.Comp, cell));
+                var at = At(below, ground.Comp, cell);
+                if (_fold.Enabled && _fold.IsPlain(wall))
+                    _fold.Note(below, wall, at.Position);
+                else
+                    SpawnAttachedTo(wall, at);
+
                 await _preload.Breathe();
                 if (TerminatingOrDeleted(ground) || TerminatingOrDeleted(below))
                     return;
@@ -231,6 +238,23 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
         Log.Info($"The Shard stands on {ToPrettyString(ground)}: {plan.Chapels.Length} chapels, {plan.Fittings.Count} fittings, {plan.WaysDown.Count} ways down.");
         var ev = new WGCathedralBuiltEvent(ground);
         RaiseLocalEvent(ref ev);
+        foreach (var level in Levels(ground))
+        {
+            _fold.Take(level, FoldAfter);
+        }
+    }
+
+    /// <summary>All that the buildings stand on: the ground, the crypts and the upper storeys.</summary>
+    public static IEnumerable<EntityUid> Levels(Entity<WGCathedralLandComponent> ground)
+    {
+        yield return ground;
+        if (ground.Comp.Below is { } below)
+            yield return below;
+
+        foreach (var deck in ground.Comp.Decks.Values)
+        {
+            yield return deck;
+        }
     }
 
     private void Place(WGCathedralLandComponent land, EntityUid level, WGCathedralFittingSite fitting)

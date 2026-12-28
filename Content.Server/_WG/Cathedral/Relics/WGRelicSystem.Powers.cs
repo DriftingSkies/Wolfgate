@@ -42,7 +42,7 @@ public sealed partial class WGRelicSystem
     /// <summary>Tiles from the Ring within which no lock holds.</summary>
     private const float Unlocks = 4f;
 
-    /// <summary>Tiles round whomever the Hand points at within which the others stop as well, and what a place it points at is worth to the garrison.</summary>
+    /// <summary>Tiles round the Hand's target in which others stop too, and how much a place it points at counts for the garrison.</summary>
     private const float Beckoned = 5f, Sends = 25f;
 
     private static readonly TimeSpan Holds = TimeSpan.FromSeconds(4), HandHolds = TimeSpan.FromSeconds(20), Heeded = TimeSpan.FromSeconds(30),
@@ -51,7 +51,7 @@ public sealed partial class WGRelicSystem
     private static readonly ProtoId<TagPrototype> HighSec = "HighSecDoor";
 
     /// <summary>The access of an armoury, which no relic opens, and of a cell, which the Ring does.</summary>
-    private static readonly ProtoId<AccessLevelPrototype>[] Armouries = { "Armory", "TsfmcArmory" }, Brigs = { "Brig", "GeneralNfsdBrigAccess" };
+    private static readonly ProtoId<AccessLevelPrototype>[] Armouries = { "Armory", "TsfmcArmory" }, Brigs = { "Brig" };
 
     /// <summary>What counts as a beast.</summary>
     private static readonly ProtoId<NpcFactionPrototype>[] Beasts = { "SimpleHostile", "SimpleNeutral", "PetsNT", "Mouse", "Passive", "Xeno", "Dragon" };
@@ -135,10 +135,7 @@ public sealed partial class WGRelicSystem
         return true;
     }
 
-    /// <summary>
-    /// Whether a door gives way to a relic. An armoury never does, nor does a high-security door, and on a station only what
-    /// anybody may open, and what <paramref name="also"/> opens.
-    /// </summary>
+    /// <summary>Whether a relic opens a door. Never armouries or high security; on a station only public doors and <paramref name="also"/>.</summary>
     private bool Yields(EntityUid door, ProtoId<AccessLevelPrototype>[]? also = null)
     {
         if (_tags.HasTag(door, HighSec))
@@ -257,10 +254,7 @@ public sealed partial class WGRelicSystem
         Dirty(ent, access);
     }
 
-    /// <summary>
-    /// Whoever points with the Hand is obeyed: one of the Shard's people who is pointed at stands still, and all beside them. A
-    /// place on it that is pointed at is where every squad with nothing to do goes to look.
-    /// </summary>
+    /// <summary>Pointing with the Hand: people of the Shard stop, and idle squads search the place pointed at.</summary>
     private void OnPointed(Entity<ActorComponent> ent, ref AfterPointedAtEvent args)
     {
         if (Held(ent, WGRelicKind.Hand) is not { } hand || !TryComp<WGCathedralLayerComponent>(Transform(ent).MapUid, out var layer)

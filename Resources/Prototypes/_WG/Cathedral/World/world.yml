@@ -398,6 +398,8 @@
   biome: WGCavernBiomeCathedral
   mapName: wg-cathedral-crypts-map
   mapLight: "#464052"
+  addedComponents:
+  - type: WGHollowRock
   atmosphere:
     volume: 2500
     immutable: true

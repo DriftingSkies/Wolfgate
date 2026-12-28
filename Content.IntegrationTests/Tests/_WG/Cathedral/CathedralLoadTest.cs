@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -9,6 +10,7 @@ using System.Threading.Tasks;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Dormancy;
+using Content.Server._WG.Folding;
 using Content.Server._WG.NpcSquads;
 using Content.Shared._WG.CCVar;
 using Content.Shared.Mobs.Components;
@@ -19,42 +21,41 @@ using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
-using GameTick = Robust.Shared.Timing.GameTick;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
-/// <summary>
-/// Not a check: builds the whole world as a live server would, prints what it is made of, and what a tick costs with
-/// nobody on it, with a crew, with a crowd spread over it, with all of a full server, and with the alarm on top of that.
-/// Run by hand. The crowd are dummy sessions, who are made to acknowledge what they are sent, or every tick would send
-/// each of them the whole world again.
-/// </summary>
+/// <summary>Run by hand: builds the whole world as a live server would and prints what a tick costs with more and more visitors.</summary>
 [TestFixture, Explicit]
 public sealed class CathedralLoadTest
 {
-    private const int Radius = 320, WarmTicks = 200, MeasureTicks = 300;
-
-    /// <summary>How many ticks behind the server a player's answers are, as over a real connection.</summary>
-    private const int AckLag = 5;
+    private const int Radius = 320, WarmTicks = 300, MeasureTicks = 120, TrafficTicks = 30;
 
     /// <summary>Somewhere in the nave, from the middle of the church.</summary>
     private static readonly Vector2 Nave = new(0.5f, -20.5f);
 
     private static readonly string[] Pvs = { "Get Chunks", "Update Chunks & Overrides", "Serialize States", "Process Leave", "Wait Previous Jobs", "Clean Dirty" };
 
-    /// <param name="most">How many come.</param>
-    /// <param name="sites">Whether places nobody is near are put to sleep, as on a live server.</param>
+    /// <summary>Prints the cost of a tick with up to so many visitors, with sleeping sites on or off.</summary>
     [TestCase(200, true, TestName = "LoadOfAFullServer")]
+    [TestCase(60, true, TestName = "LoadOfACrowd")]
     [TestCase(200, false, TestName = "LoadWithNothingAsleep")]
     [TestCase(0, true, TestName = "LoadOfNobody")]
     public async Task ACrowdOfVisitors(int most, bool sites)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
-        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(PlanetCVars.SiteStash, sites));
+        var fold = pair.Server.EntMan.System<WGFoldSystem>();
+        await pair.Server.WaitPost(() =>
+        {
+            pair.Server.CfgMan.SetCVar(PlanetCVars.SiteStash, sites);
+            fold.SetEnabled(sites);
+        });
         var bare = pair.Server.EntMan.EntityCount;
         var building = Stopwatch.StartNew();
         var watch = await CathedralNewsTest.Build(pair, 3, Radius);
         await TestContext.Out.WriteLineAsync($"Built in {building.Elapsed.TotalSeconds:0} s, {watch.Ent.EntityCount - bare} entities on top of {bare}.");
+        if (sites)
+            await PutAway(watch, fold);
+
         await Measure(watch, "Nobody there");
         await Census(watch, 60);
 
@@ -81,6 +82,17 @@ public sealed class CathedralLoadTest
         }
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Has what nobody is near put away now, and not in two minutes.</summary>
+    private static async Task PutAway(CathedralNewsTest.Watch watch, WGFoldSystem fold)
+    {
+        var server = watch.Pair.Server;
+        var levels = WGCathedralLandSystem.Levels((watch.Ground, watch.Ent.GetComponent<WGCathedralLandComponent>(watch.Ground))).ToList();
+        await server.WaitPost(() => levels.ForEach(level => fold.Take(level, TimeSpan.Zero)));
+        await server.WaitRunTicks(20);
+        await server.WaitPost(() => levels.ForEach(level => fold.PutAllAway(level)));
+        await TestContext.Out.WriteLineAsync($"Put away: {levels.Sum(level => fold.Count(level).Away)}.");
     }
 
     /// <summary>Every place on the map in turn, the nave, and the roads between them.</summary>
@@ -142,25 +154,7 @@ public sealed class CathedralLoadTest
         var server = watch.Pair.Server;
         var systems = server.ResolveDependency<IEntitySystemManager>();
         var pvs = systems.GetEntitySystem(systems.GetEntitySystemTypes().First(type => type.Name == "PvsSystem"));
-        var ack = pvs.GetType().GetMethod("OnClientAck", BindingFlags.NonPublic | BindingFlags.Instance)!;
-
-        async Task Tick()
-        {
-            await server.WaitPost(() =>
-            {
-                var tick = new GameTick(server.Timing.CurTick.Value - AckLag);
-                foreach (var session in server.PlayerMan.Sessions.Where(one => one.Channel.GetType().Name == "DummyChannel"))
-                {
-                    ack.Invoke(pvs, new object[] { session, tick });
-                }
-            });
-            await server.WaitRunTicks(1);
-        }
-
-        for (var tick = 0; tick < WarmTicks; tick++)
-        {
-            await Tick();
-        }
+        await server.WaitRunTicks(WarmTicks);
 
         var usage = (Histogram) typeof(EntitySystemManager).GetField("_tickUsageHistogram", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
         var states = (Histogram) pvs.GetType().GetField("Histogram", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
@@ -173,7 +167,7 @@ public sealed class CathedralLoadTest
         for (var tick = 0; tick < MeasureTicks; tick++)
         {
             var one = Stopwatch.StartNew();
-            await Tick();
+            await server.WaitRunTicks(1);
             worst = Math.Max(worst, one.Elapsed.TotalMilliseconds);
         }
 
@@ -190,6 +184,38 @@ public sealed class CathedralLoadTest
         };
         text.AddRange(spent.OrderByDescending(one => one.Value).Take(24).Select(one => $"  {one.Key,-40} {one.Value,8:0.000} ms"));
         text.Add($"  The Shard's: {string.Join(", ", ours.OrderByDescending(one => one.Value).Take(12).Select(one => $"{one.Key} {one.Value:0.000}"))}");
+        text.AddRange(await Traffic(watch));
         await TestContext.Out.WriteLineAsync(string.Join("\n", text));
+    }
+
+    /// <summary>What a player is sent in a tick, before it is compressed: the most of it by component and by prototype.</summary>
+    private static async Task<List<string>> Traffic(CathedralNewsTest.Watch watch)
+    {
+        var server = watch.Pair.Server;
+        var type = typeof(IEntityManager).Assembly.GetType("Robust.Shared.Network.NetTrafficStats")!;
+        var stats = server.InstanceDependencyCollection.ResolveType(type);
+        var players = Math.Max(1, server.PlayerMan.PlayerCount);
+        await server.WaitPost(() => type.GetMethod("Start")!.Invoke(stats, new object[] { 1 }));
+        await server.WaitRunTicks(TrafficTicks);
+        await server.WaitPost(() => type.GetMethod("Stop")!.Invoke(stats, null));
+
+        (string Name, double Count, double Bytes)[] Tallies(string field)
+        {
+            return ((IEnumerable) type.GetField(field)!.GetValue(stats)!).Cast<object>().Select(pair =>
+            {
+                var tally = pair.GetType().GetProperty("Value")!.GetValue(pair)!;
+                double Read(string name) => (long) tally.GetType().GetField(name)!.GetValue(tally)! / (double) TrafficTicks / players;
+                return ((string) pair.GetType().GetProperty("Key")!.GetValue(pair)!, Read("Count"), Read("Bytes"));
+            }).OrderByDescending(one => one.Item3).ToArray();
+        }
+
+        var parts = Tallies("Components");
+        var kinds = Tallies("Prototypes");
+        return new List<string>
+        {
+            $"  Each player is sent {kinds.Sum(one => one.Count):0.0} entities a tick and {parts.Sum(one => one.Bytes) / 1024:0.00} KB of components:",
+            $"    {string.Join(", ", parts.Take(16).Select(one => $"{one.Name} {one.Bytes:0} B in {one.Count:0.0}"))}",
+            $"    {string.Join(", ", kinds.Take(20).Select(one => $"{one.Name} {one.Bytes:0} B in {one.Count:0.0}"))}",
+        };
     }
 }

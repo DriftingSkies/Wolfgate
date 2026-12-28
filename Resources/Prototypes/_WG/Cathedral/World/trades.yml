@@ -210,6 +210,8 @@
     sprite: _WG/Cathedral/Trades/tools.rsi
     layers:
     - state: bucket
+  - type: SolutionContainerVisuals
+    maxFillLevels: 0
 
 # Round what is gone from a chapel while the masons mend it. Nothing is in anybody's way.
 - type: entity
