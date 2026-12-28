@@ -28,9 +28,9 @@ Organs for private interactions (`adult: true`) are free, have a limit of 3 and 
   draws them. Loud shots within 8 metres add strain that wears off; 12 at once deafen and blur for 6 seconds. Ear
   protection stops it.
 - **Night eyes:** `LightBlindEyesSystem` turns the light of the lamps around, which leaves out daylight, into `Glare` from 0
-  to 1: none in an ordinary lit room, about 0.5 in a bright one, 1 right under strong lamps. It blurs, widens
-  shots (`GlareAimSystem`) and is drawn by `GlareOverlay`, where a sudden rise whites the view out. Anything worn that stops
-  flashes stops it, and their night vision with it (`ShadedEyesSystem`).
+  to 1 while night vision is on: none in an ordinary lit room, about 0.8 in a bright one, 1 right under strong lamps. With
+  night vision off there is none. It blurs, widens shots (`GlareAimSystem`) and is drawn by `GlareOverlay`, where a sudden
+  rise whites the view out. Anything worn that stops flashes stops it, and their night vision with it (`ShadedEyesSystem`).
 - **Sonar dome and array:** `WGSonarSight` replaces the eyes. Its owner counts as blind (`SonarSightSystem`), and it grants echo
   ears with a longer reach, so clicks, air, deafness and gunfire work the same. Steady clicks are faint and carry 3 tiles, since
   they repeat every 4 seconds.
@@ -149,6 +149,7 @@ Rollback: left alone. The picks are saved in the profile's `innate_organs` colum
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/InnateOrgans/BreathingGearTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/BreathingGearTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/InnateOrgans/FlightToggleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/FlightToggleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganRulesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganRulesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganStudioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganStudioTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganTest.cs`](../../../Content.IntegrationTests/Tests/_WG/InnateOrgans/InnateOrganTest.cs)
@@ -200,6 +201,7 @@ Rollback: left alone. The picks are saved in the profile's `innate_organs` colum
 - [`Content.Server/_Onyx/Wounds/WoundBleedingSystem.cs`](../../_Onyx/Wounds/WoundBleedingSystem.cs): thin blood takes longer to clot
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs): rows saved before some traits became organs
 - [`Content.Server/Station/Systems/StationSpawningSystem.cs`](../../Station/Systems/StationSpawningSystem.cs): the body has its lungs before its internals are chosen for them
+- [`Content.Shared/_CE/ZLevels/Flight/CESharedZFlightSystem.Controllable.cs`](../../../Content.Shared/_CE/ZLevels/Flight/CESharedZFlightSystem.Controllable.cs): the client has no flight system to show it
 - [`Content.Shared/_Mono/Claws/Components/ClawsComponent.cs`](../../../Content.Shared/_Mono/Claws/Components/ClawsComponent.cs): a client given claws by an organ starts without any
 - [`Content.Shared/_Onyx/Medical/HealthAnalyzerOrganInfo.cs`](../../../Content.Shared/_Onyx/Medical/HealthAnalyzerOrganInfo.cs): the organ picked in the studio, and the part it is in where that isn't the usual one
 - [`Content.Shared/_Onyx/Wounds/WoundFractureSystem.cs`](../../../Content.Shared/_Onyx/Wounds/WoundFractureSystem.cs)
@@ -207,6 +209,7 @@ Rollback: left alone. The picks are saved in the profile's `innate_organs` colum
   - glass bones
 - [`Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs`](../../../Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs): puts the picked organs in the parts the body ends up with
 - [`Content.Shared/IdentityManagement/Identity.cs`](../../../Content.Shared/IdentityManagement/Identity.cs): sonar tells that someone is there, not who
+- [`Content.Shared/Light/EntitySystems/UnpoweredFlashlightSystem.cs`](../../../Content.Shared/Light/EntitySystems/UnpoweredFlashlightSystem.cs): the flight toggle switched a Chitinid's light instead
 - [`Content.Shared/NightVision/SharedNightVisionSystem.cs`](../../../Content.Shared/NightVision/SharedNightVisionSystem.cs): night eyes don't see in the dark through sunglasses
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs): after the augments and traits that fill organ slots, before the loadouts that go by the lungs
 - [`Content.Shared/Sericulture/SericultureSystem.cs`](../../../Content.Shared/Sericulture/SericultureSystem.cs): a synthetic spins with no hunger to spend
