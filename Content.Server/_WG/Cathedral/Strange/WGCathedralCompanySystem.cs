@@ -10,15 +10,12 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
-/// <summary>
-/// One more than you came with. From their third breath on the Shard somebody walks with every visitor: whoever's place it
-/// is that was kept for them. They leave prints, and now and then they answer with the rest of the crew.
-/// </summary>
+/// <summary>The extra member of a crew, from a visitor's third breath. They leave prints and sometimes answer with the others.</summary>
 public sealed partial class WGCathedralCompanySystem : EntitySystem
 {
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
 
-    /// <summary>How many of a crew have to speak, and in how long, before there is one more, how long after, and how long before it can be again.</summary>
+    /// <summary>How many of a crew must speak, and how soon, before an extra answers, and the shortest and longest wait between answers.</summary>
     private const int Voices = 3;
     private static readonly TimeSpan Together = TimeSpan.FromSeconds(30), Pause = TimeSpan.FromSeconds(2.5), Again = TimeSpan.FromMinutes(10);
 

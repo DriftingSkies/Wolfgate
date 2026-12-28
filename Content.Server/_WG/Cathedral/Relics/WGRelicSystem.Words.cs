@@ -36,10 +36,7 @@ public sealed partial class WGRelicSystem
     /// <summary>One of the voices the Reed has kept, for somebody on the roads to speak in; null if it has none.</summary>
     public string? KeptVoice() => _voices.Count == 0 ? null : _random.Pick(_voices);
 
-    /// <summary>
-    /// Whoever speaks to a channel with the Reed in their hand is heard on it, whatever is in the way, unless something they wear
-    /// has sent it already.
-    /// </summary>
+    /// <summary>Speaking to a channel with the Reed in hand gets through any jamming.</summary>
     private void OnSpoke(EntitySpokeEvent args)
     {
         if (args.Channel is not { } channel || Held(args.Source, WGRelicKind.Reed) is not { } reed)

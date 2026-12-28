@@ -52,16 +52,13 @@ public sealed class WGShardJob
     public bool Hunted;
 }
 
-/// <summary>
-/// Work on the Monolithian Shard: a few jobs go up as it begins to toll and what nobody took comes down as it sinks. A crew
-/// that has one has until a little after, and longer if it was carried off with it. It costs nobody anything to be late.
-/// </summary>
+/// <summary>Contracts on the Shard. They go up as it tolls and down as it sinks. Late ones cost nothing.</summary>
 public sealed partial class WGContractSystem
 {
     /// <summary>Players to a job, the fewest and most that go up, and how many of them may be the same one.</summary>
     private const int ShardPlayers = 20, FewestShard = 3, MostShard = 8, ShardAlike = 2;
 
-    /// <summary>Tiles within which one of the crew has to be: of whoever they bring home, of what they hand in and of a chapel as it falls silent.</summary>
+    /// <summary>Tiles within which one of the crew must be of a rescued person, a hand-in or a chapel as it falls.</summary>
     private const float WithThem = 10f, HandsIn = 3f, AtChapel = 24f;
 
     /// <summary>Tiles from any player at which somebody who was brought home is seen to go.</summary>
@@ -542,7 +539,7 @@ public sealed partial class WGContractSystem
         }
     }
 
-    /// <summary>Marks a photograph that has the altar of a chapel in it. Nobody can look at the picture, but it is known what was in front of the camera.</summary>
+    /// <summary>Marks a photograph that has a chapel's altar in it, going by what was in front of the camera.</summary>
     private void OnShardPhoto(ref WGPhotoTakenEvent args)
     {
         if (!_chapels.TryGet(out var ground, out _) || !_map.TryGetMap(args.At.MapId, out var map) || !_shard.OnWorld(map))

@@ -13,10 +13,7 @@ namespace Content.Server._WG.Cathedral.Choir;
 [RegisterComponent, Access(typeof(WGCathedralAltarPrayerSystem))]
 public sealed partial class WGPrayedOverComponent : Component;
 
-/// <summary>
-/// Prayer at the high altar, while the world is under. Whoever has been brought into the pews since the last one shortens
-/// the wait for the next rising.
-/// </summary>
+/// <summary>Prayer at the high altar while the world is under. New people in the pews shorten the wait for the next rising.</summary>
 public sealed partial class WGCathedralAltarPrayerSystem : EntitySystem
 {
     /// <summary>What each who was brought in takes off, and the most that one prayer does.</summary>

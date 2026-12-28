@@ -2,10 +2,7 @@ using System.Numerics;
 
 namespace Content.Shared._WG.Cathedral.Sight;
 
-/// <summary>
-/// The two of everything on the Shard: the world as it is, and as it is sung. How much of the second somebody sees is a
-/// number from 0 to 1, and each thing turns at its own point of it. Pure functions, the same on the server and a client.
-/// </summary>
+/// <summary>The Shard as it is and as it is sung. How much somebody sees of the second is 0 to 1. Pure, the same on both sides.</summary>
 public static class WGCathedralSight
 {
     /// <summary>The Drift from which it begins to come through, and at which it is whole.</summary>
@@ -23,10 +20,7 @@ public static class WGCathedralSight
     /// <summary>Tiles across a patch of ground that turns together.</summary>
     private const float Patch = 4.5f;
 
-    /// <summary>How much somebody sees of the world as it is sung.</summary>
-    /// <param name="drift">The Drift in their head.</param>
-    /// <param name="shut">Their eyes are shut.</param>
-    /// <param name="carries">The song carries where they are.</param>
+    /// <summary>How much of the sung world somebody sees, from their Drift, their eyes and whether the song carries there.</summary>
     public static float Of(float drift, bool shut, bool carries)
     {
         if (!carries)

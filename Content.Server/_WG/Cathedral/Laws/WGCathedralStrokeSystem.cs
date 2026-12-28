@@ -17,10 +17,7 @@ namespace Content.Server._WG.Cathedral.Laws;
 [RegisterComponent, Access(typeof(WGCathedralStrokeSystem))]
 public sealed partial class WGHeldComponent : Component;
 
-/// <summary>
-/// On the stroke everyone who belongs to the Shard stands still, whatever they were doing, and goes on with it after.
-/// Those in the timetable stand because their place does.
-/// </summary>
+/// <summary>Everyone who belongs to the Shard stands still on the stroke. Timetable walkers stop because their lines do.</summary>
 public sealed partial class WGCathedralStrokeSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;

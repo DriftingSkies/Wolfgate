@@ -60,10 +60,7 @@ public sealed partial class WGCathedralReturnedComponent : Component
     public EntityUid? FallIn, TakePost;
 }
 
-/// <summary>
-/// The dead can come back to the Shard, as one of the pilgrims or one of the Choir. It gives them another body and another
-/// name, and nothing about it says that somebody is in there.
-/// </summary>
+/// <summary>Lets ghosts come back as a pilgrim or one of the Choir, with a new body and name and no sign that a player is in it.</summary>
 public sealed partial class WGCathedralReturnedSystem : EntitySystem
 {
     /// <summary>One place as a pilgrim for so many players online, and the fewest and the most there are.</summary>

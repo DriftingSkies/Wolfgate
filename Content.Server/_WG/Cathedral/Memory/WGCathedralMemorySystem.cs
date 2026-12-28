@@ -12,10 +12,7 @@ using Content.Shared.GameTicking;
 
 namespace Content.Server._WG.Cathedral.Memory;
 
-/// <summary>
-/// The Shard remembers the last round it was in. How it stands is written down as a round ends and read as its gate is
-/// placed in the next, long before there is a world to put any of it in.
-/// </summary>
+/// <summary>Saves how the Shard stood at round end and reads it back when its gate is placed.</summary>
 public sealed partial class WGCathedralMemorySystem : EntitySystem
 {
     [Dependency] private GameTicker _ticker = default!;

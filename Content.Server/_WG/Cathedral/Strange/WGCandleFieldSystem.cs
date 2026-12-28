@@ -52,10 +52,7 @@ public sealed class WGCandlePlace
     public TimeSpan Dark;
 }
 
-/// <summary>
-/// The Field of Candles: one for each person who has set foot on the Shard, round a bare tree. Every flame leans toward its
-/// owner, so it finds anybody for whoever comes to look. Snuffed, it is felt; taken home, it burns while they live.
-/// </summary>
+/// <summary>The Field of Candles: one for each visitor, whose flame leans toward them. Snuffing it is felt; taken away, it burns while they live.</summary>
 public sealed partial class WGCandleFieldSystem : EntitySystem
 {
     /// <summary>One in this many is for somebody who hasn't been, and there are always a few.</summary>

@@ -9,12 +9,7 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.Cathedral;
 
-/// <summary>
-/// The Vigil: the Cathedral wakes as the Lattice dies. Each primary anchor that falls tolls its bell across the Coda and
-/// wakes its watchers. Once the Lattice is unstrung its doors stand open and Keystones grow back quickly. After Tacet
-/// a Keystone set down anywhere becomes a Lantern; the church itself is no refuge. The watchers also wake when a Keystone is
-/// lifted from the altar, and the crypt's sealed sarcophagi open for anyone who comes near.
-/// </summary>
+/// <summary>How the Cathedral wakes as anchors fall, opens after the Unstringing, and lets a Keystone become a Lantern after Tacet.</summary>
 public sealed partial class WGCathedralSystem
 {
     private static readonly SoundSpecifier VigilSound = new SoundCollectionSpecifier("ChurchBell");

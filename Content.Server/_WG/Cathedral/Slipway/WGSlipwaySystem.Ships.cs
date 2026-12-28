@@ -170,10 +170,7 @@ public sealed partial class WGSlipwaySystem
         return true;
     }
 
-    /// <summary>
-    /// While the world is up, one of those at the top goes out to look for people, or two if the pews are filling. None goes
-    /// while a visitor stands at the moorings.
-    /// </summary>
+    /// <summary>While the world is up a moored ship goes out for people, or two when the pews fill. None goes while a visitor is at the moorings.</summary>
     private void Raid(Entity<WGCathedralLandComponent> ground, WGSlipwayComponent slip)
     {
         if (AtTheTop(ground) || !_world.TryGetWorld(out var found) || found.Value.Comp is not { Phase: WGCathedralPhase.Up, Spot: { } spot } world)

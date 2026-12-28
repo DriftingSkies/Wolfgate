@@ -19,10 +19,7 @@ public sealed partial class WGLeadsFileComponent : Component
     public TimeSpan Until;
 }
 
-/// <summary>
-/// Whoever belongs to the Shard can have its people walk with them: one of the Choir, or one who has died and come back.
-/// The beadles answer to the Choir alone, and by the squad.
-/// </summary>
+/// <summary>Lets the Choir and the returned dead have the Shard's people walk with them. Beadles follow only the Choir, by the squad.</summary>
 public sealed partial class WGCathedralProcessionSystem
 {
     /// <summary>How many go with somebody, and with one of the Choir once the Precentor is gone.</summary>

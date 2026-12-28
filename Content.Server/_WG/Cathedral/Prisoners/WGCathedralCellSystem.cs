@@ -33,10 +33,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Prisoners;
 
-/// <summary>
-/// The Cells. Whoever goes down before the beadles is brought here, asked as the hand comes round, and let go the third
-/// time. There is always a way out for one alone, and with nobody at the work or the bolts cut nothing holds.
-/// </summary>
+/// <summary>The Cells. Anyone the beadles down is held here, asked twice and let go the third time. One person can always get out alone.</summary>
 public sealed partial class WGCathedralCellSystem : EntitySystem
 {
     /// <summary>How often somebody is asked as the hand comes round before they are let go instead.</summary>
@@ -490,10 +487,7 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
         Show(cell);
     }
 
-    /// <summary>Puts somebody in a cell and locks it.</summary>
-    /// <param name="mob">Whom.</param>
-    /// <param name="cell">Where.</param>
-    /// <param name="brought">They were carried here: they are seen to, and what they had on them is taken.</param>
+    /// <summary>Locks somebody in a cell. If they were brought here, they are healed and lose their gear.</summary>
     public void Imprison(EntityUid mob, WGCell cell, bool brought)
     {
         cell.For = null;

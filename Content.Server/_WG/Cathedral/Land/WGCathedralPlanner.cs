@@ -4,10 +4,7 @@ using System.Numerics;
 
 namespace Content.Server._WG.Cathedral.Land;
 
-/// <summary>
-/// Plans the Shard: six roads in three pairs, a chapel to each, and villages, graveyards and stranger places between
-/// them. Pure, so the same seed always gives the same world.
-/// </summary>
+/// <summary>Plans the Shard's roads, chapels, villages and graveyards. Pure: the same seed gives the same world.</summary>
 public sealed partial class WGCathedralPlanner
 {
     /// <summary>The church's footprint, which is never scaled.</summary>
@@ -232,8 +229,7 @@ public sealed partial class WGCathedralPlanner
                 ? turned ? (WGCathedralChapelKind.Cells, WGCathedralChapelKind.Belfry) : (WGCathedralChapelKind.Belfry, WGCathedralChapelKind.Cells)
                 : (others[k * 2 - 2], others[k * 2 - 1]);
 
-            // One that isn't turned has its door to the south: it stands north of its road, facing it. Its other, straight
-            // across the world, has its back to its own.
+            // Unturned, its door is to the south and it stands north of its road. The one across the world backs onto its own road.
             var turns = !_maps.Chapels.TryGetValue(first, out var map) || map.Turns;
             if (!turns && across.Y < 0f)
                 across = -across;
@@ -370,10 +366,7 @@ public sealed partial class WGCathedralPlanner
         }
     }
 
-    /// <summary>
-    /// The forecourt before a chapel's door, and the way from there to its road. The door doesn't always look to the road,
-    /// so the way goes round the walls by the shorter side if it must. It is lit as the roads are.
-    /// </summary>
+    /// <summary>The forecourt before a chapel's door and the way to its road, round the shorter side if the door faces elsewhere.</summary>
     private void LayChapelWay(WGCathedralChapelSite chapel)
     {
         const int half = ChapelSize / 2, clear = half + 5;
@@ -527,10 +520,7 @@ public sealed partial class WGCathedralPlanner
         }
     }
 
-    /// <summary>
-    /// Two rows of graves down both sides of every road, straight, with uneven spaces and now and then a gap. One in
-    /// eight is open.
-    /// </summary>
+    /// <summary>Two rows of graves down both sides of every road, straight, with uneven spaces and now and then a gap. One in eight is open.</summary>
     private void LayGraves()
     {
         var pairs = _plan.Roads.Length / 2;

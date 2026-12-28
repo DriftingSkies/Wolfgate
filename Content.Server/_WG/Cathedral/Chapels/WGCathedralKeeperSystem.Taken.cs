@@ -17,7 +17,7 @@ public sealed partial class WGTookPostComponent : Component
     public int Post;
 }
 
-/// <summary>Posts that somebody who came back has taken. Nobody comes to one as long as they have it, and nobody asks whether it is done well.</summary>
+/// <summary>Posts a returned player has taken. Nobody else comes to them and their work isn't judged.</summary>
 public sealed partial class WGCathedralKeeperSystem
 {
     /// <summary>Tiles from a post at which it can be taken, and at which it has been left.</summary>

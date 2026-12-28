@@ -23,10 +23,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Cathedral.Sight;
 
-/// <summary>
-/// Turns the things on the Shard from what they are to what they are in the song and back, each at its own point. The dead
-/// and what they bled aren't in it, and to shut eyes nobody is who isn't of the world.
-/// </summary>
+/// <summary>Swaps entities between their plain and sung sprites. Bodies and blood stay plain, and visitors are hidden from shut eyes.</summary>
 public sealed partial class WGTwofoldSystem : EntitySystem
 {
     public const string Look = "WGCathedralSung";

@@ -28,11 +28,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral;
 
-/// <summary>
-/// The church's rites, on whatever ground it stands. Its parts are in the partial files by subject: the Toll and one-way
-/// doors (Toll), the hymn, bell and candles (Rites), the record of the dead (Dead), the Keystone (Keystone) and its waking
-/// as the Lattice dies (Vigil). Where the church is and who is on its world are WGCathedralWorldSystem's.
-/// </summary>
+/// <summary>The church's rites, split by subject into partial files. <c>WGCathedralWorldSystem</c> knows where the church is and who is there.</summary>
 public sealed partial class WGCathedralSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;

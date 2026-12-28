@@ -12,11 +12,7 @@ using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
-/// <summary>
-/// The Cathedral wakes with the Lattice's end: the knights step down when the Keystone is lifted, a sarcophagus opens
-/// for someone near, each fallen anchor wakes more watchers, the Unstringing opens it, and after Tacet it is spared the
-/// dark and a Keystone becomes a Lantern.
-/// </summary>
+/// <summary>How the Cathedral wakes as the anchors fall, and what the Lantern does after Tacet.</summary>
 [TestFixture]
 [TestOf(typeof(WGCathedralSystem))]
 public sealed class CathedralVigilTest

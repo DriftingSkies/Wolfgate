@@ -117,9 +117,7 @@ public sealed partial class WGCathedralChapelSystem
         _popup.PopupEntity(Loc.GetString(turns ? "wg-cathedral-altar-turned" : "wg-cathedral-altar-back"), ent, PopupType.Medium);
     }
 
-    /// <summary>Has a chapel that stands work for the visitors from now on.</summary>
-    /// <param name="kind">Which one.</param>
-    /// <param name="by">Whoever did it.</param>
+    /// <summary>Turns a standing chapel to the visitors' side.</summary>
     public void TurnFor(WGCathedralChapelKind kind, EntityUid by)
     {
         if (!TryGet(kind, out var ground, out var chapel) || chapel.State != WGChapelState.Stands)

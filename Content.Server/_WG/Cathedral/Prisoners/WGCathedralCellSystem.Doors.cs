@@ -285,10 +285,7 @@ public sealed partial class WGCathedralCellSystem
         return best is { } found ? _maps.GridTileToLocal(below, grid, ground.Comp.Origin + found) : null;
     }
 
-    /// <summary>
-    /// Takes what somebody has in their hands, on their back and at their belt to a chest between the gates. What they breathe
-    /// from is left them.
-    /// </summary>
+    /// <summary>Moves what somebody holds, and their back and belt, to a chest between the gates. Their breathing gear stays.</summary>
     private void Strip(EntityUid mob)
     {
         if (!TryGet(out _, out var cells))

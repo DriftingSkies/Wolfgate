@@ -17,10 +17,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Chapels;
 
-/// <summary>
-/// The six chapels. Each gives the Choir a power and keeps one of the Shard's laws, for as long as it stands and somebody
-/// is at its work. A chapel can be broken, a part at a stroke, or turned with the Sultan's hymn and a hand on its altar.
-/// </summary>
+/// <summary>The six chapels. Each gives the Choir a power while it stands and is staffed, and can be broken in parts or turned.</summary>
 public sealed partial class WGCathedralChapelSystem : EntitySystem
 {
     /// <summary>Seconds before the bell that a law is settled for the breath to come, so that every client knows in time.</summary>

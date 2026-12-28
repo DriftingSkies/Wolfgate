@@ -2,27 +2,13 @@ using System.Numerics;
 
 namespace Content.Shared._WG.Cathedral.World;
 
-/// <summary>
-/// Where the Shard rises. Pure: it is handed points and answers with the spots to try in order, so thousands of
-/// sectors can be tried without one being built.
-/// </summary>
+/// <summary>Where the Shard rises. Pure: takes points and returns the spots to try in order.</summary>
 public static class WGCathedralPlacement
 {
     private const int Bearings = 48;
     private const int Distances = 8;
 
-    /// <summary>
-    /// Every spot between the two distances that keeps clear of the given points, the one nearest the most deaths
-    /// first; any order when nobody has died.
-    /// </summary>
-    /// <param name="proto">The distances.</param>
-    /// <param name="centre">The sector's centre.</param>
-    /// <param name="worlds">Every other world.</param>
-    /// <param name="stations">Every station and place of interest.</param>
-    /// <param name="rifts">Every rift and Rest, and the gate.</param>
-    /// <param name="deaths">Where people died, and how much each counts for.</param>
-    /// <param name="random">Turns the spots, so no two rounds try the same ones.</param>
-    /// <param name="first">A spot to try before any other, if it passes. If it doesn't, those nearest to it come first.</param>
+    /// <summary>Every spot at an allowed distance and clear of the given points, nearest the most deaths first. <paramref name="first"/> is tried before them.</summary>
     public static List<Vector2> Spots(WGCathedralPrototype proto, Vector2 centre, IReadOnlyList<Vector2> worlds,
         IReadOnlyList<Vector2> stations, IReadOnlyList<Vector2> rifts, IReadOnlyList<(Vector2 At, float Weight)> deaths,
         System.Random random, Vector2? first = null)

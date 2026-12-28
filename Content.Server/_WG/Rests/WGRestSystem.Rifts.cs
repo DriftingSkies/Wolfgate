@@ -86,10 +86,7 @@ public sealed partial class WGRestSystem
         args.Reason = Loc.GetString("wg-rift-pocket-ftl-dead");
     }
 
-    /// <summary>
-    /// Opens a rift at a point: the way in at a Rest, or the way back from its pocket. One that isn't at a Rest is told
-    /// the kind of pocket it opens on.
-    /// </summary>
+    /// <summary>Opens a rift: a Rest's way in, or a pocket's way back. One away from a Rest is told which pocket it opens on.</summary>
     public EntityUid OpenRift(MapCoordinates at, EntityUid rest, bool back, ProtoId<WGPocketPrototype>? kind = null)
     {
         // On the map itself, never a grid that happens to be there, or the rift would ride off with it.

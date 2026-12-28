@@ -25,10 +25,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Steeple;
 
-/// <summary>
-/// The steeple as a way in and out: a stair that nobody gets up by running, a harbour whose door opens inward only to one
-/// of the Choir, a roof to see the close from, and at the top a seat that is empty.
-/// </summary>
+/// <summary>The steeple: a stair that can't be run up, a harbour only the Choir can enter, a roof and an empty seat.</summary>
 public sealed partial class WGSteepleSystem : EntitySystem
 {
     /// <summary>The storey the ships tie up at, and the one with the door to the roof.</summary>

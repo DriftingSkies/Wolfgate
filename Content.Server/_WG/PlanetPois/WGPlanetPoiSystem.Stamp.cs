@@ -11,11 +11,8 @@ namespace Content.Server._WG.PlanetPois;
 public sealed partial class WGPlanetPoiSystem
 {
     /// <summary>
-    /// Merges a single-grid map file into a world's ground, or into a grid over it: its tile 0, 0 on
-    /// <paramref name="origin"/>, and turned by quarter turns about that tile's middle. A map that reaches out of its
-    /// <paramref name="box"/>, or has something standing on nothing, is refused before anything is laid. What came with it
-    /// is added to <paramref name="created"/>, the plain things a few at a time. Returns the tiles it laid; none if the
-    /// level went meanwhile. The biome isn't told.
+    /// Merges a map file into a level's ground or a grid over it, with its tile 0, 0 on <paramref name="origin"/>. Returns the tiles laid, or none.
+    /// Refuses a map that leaves <paramref name="box"/> or has things on missing tiles. The biome isn't told.
     /// </summary>
     public async Task<HashSet<Vector2i>> StampAsync(Entity<MapGridComponent> level, ResPath path, Box2i box, Vector2i origin, int turns, HashSet<EntityUid> created)
     {

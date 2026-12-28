@@ -18,10 +18,7 @@ public sealed partial class WGCathedralPlanner
     /// <summary>Where a passage begins: the tile before a room's way out, and which way that faces.</summary>
     private readonly record struct Mouth(Vector2i Tile, Vector2i Out, Vector2i Stair);
 
-    /// <summary>
-    /// The crypts: a passage from under each chapel to the round room under the church's crossing, side rooms, one cross
-    /// passage and a vault under each graveyard.
-    /// </summary>
+    /// <summary>Plans the crypts: a passage from each chapel to the middle, side rooms, one cross passage and a vault under each graveyard.</summary>
     private void LayCrypts()
     {
         _plan.RoundRoom = Crossing;

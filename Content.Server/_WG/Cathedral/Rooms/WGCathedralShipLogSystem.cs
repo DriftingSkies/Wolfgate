@@ -53,10 +53,7 @@ public sealed class WGLostShip
     public EntityUid? Left;
 }
 
-/// <summary>
-/// Keeps the last things that were said aboard every ship. Once her crew are dead and she is gone or empty she hangs in the
-/// Chapel of Ships, and whoever lays a hand on her hears them.
-/// </summary>
+/// <summary>Keeps the last words said aboard each ship. A lost ship gets a model in the Chapel of Ships that plays them when touched.</summary>
 public sealed partial class WGCathedralShipLogSystem : EntitySystem
 {
     /// <summary>Lines that are kept of each ship, from the beginning and from the end, and letters of each.</summary>

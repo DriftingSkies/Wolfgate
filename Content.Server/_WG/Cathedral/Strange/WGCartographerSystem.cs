@@ -48,13 +48,10 @@ public sealed partial class WGCartographerComponent : Component
     public TimeSpan Asked;
 }
 
-/// <summary>
-/// The Cartographer sits where a lane crosses a road and sells the way to things: a Rest in the Coda, the place where the
-/// Shard rises next, a relic, and the way out. It is paid in Drift, all at once.
-/// </summary>
+/// <summary>The Cartographer sells directions for Drift: a Rest, the next rising, a relic or the way out.</summary>
 public sealed partial class WGCartographerSystem : EntitySystem
 {
-    /// <summary>The nearest and the farthest crossroads that will do, in tiles from where the road starts, and how far to the side of it they sit.</summary>
+    /// <summary>The nearest and farthest usable crossroads, in tiles from the road's start, and how far to its side they sit.</summary>
     private const int Nearest = 15, Farthest = 180;
     private const float Aside = 3.5f;
 

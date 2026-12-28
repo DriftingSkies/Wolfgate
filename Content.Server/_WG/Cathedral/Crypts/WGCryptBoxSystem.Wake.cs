@@ -3,7 +3,7 @@ using Content.Server._WG.Cathedral.People;
 
 namespace Content.Server._WG.Cathedral.Crypts;
 
-/// <summary>What a box does to whoever is on it: a pilgrim who hears two lines of it wakes for good, and a player who joined opens their eyes while it plays.</summary>
+/// <summary>What a playing box does: a pilgrim who hears two lines wakes for good, and a player who joined opens their eyes.</summary>
 public sealed partial class WGCryptBoxSystem
 {
     /// <summary>Tiles at which a box knows whoever is on it, and within which they hear that it is them.</summary>

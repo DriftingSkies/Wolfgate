@@ -16,8 +16,7 @@ public sealed partial class WGCathedralGarrisonSystem
     /// <summary>How long a search goes on once they are there, and how long they stand and look at each place.</summary>
     private static readonly TimeSpan SearchFor = TimeSpan.FromMinutes(3), LooksAbout = TimeSpan.FromSeconds(8);
 
-    /// <summary>Sends half the squads that have nothing else to do, the nearest of them, to search round about a place. How many went.</summary>
-    /// <param name="middle">On the map, not from the world's middle.</param>
+    /// <summary>Sends the nearest half of the idle squads to search round a place on the map. Returns how many went.</summary>
     public int Search(Vector2 middle)
     {
         if (!TryGet(out var ground, out var garrison) || !TryComp<WGCathedralLayerComponent>(ground, out var layer))

@@ -47,11 +47,7 @@ public sealed partial class WGCathedralNewsSystem
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
 
-    /// <summary>What somebody is doing now.</summary>
-    /// <param name="mob">The visitor.</param>
-    /// <param name="at">Where they are, from the middle of the church.</param>
-    /// <param name="layer">The ground they are on.</param>
-    /// <param name="now">The time.</param>
+    /// <summary>What somebody is doing now. The place is from the middle of the church.</summary>
     private WGConduct Look(EntityUid mob, Vector2 at, WGCathedralLayerComponent layer, TimeSpan now)
     {
         var conduct = WGConduct.None;
@@ -144,10 +140,7 @@ public sealed partial class WGCathedralNewsSystem
         return (place.Name, place.Own);
     }
 
-    /// <summary>
-    /// The place that is kept for somebody: that of one who has died this round, or else in any other, or of anyone at all.
-    /// If they have died themselves, in any round, it turns out to be their own.
-    /// </summary>
+    /// <summary>The name kept for somebody: one who died this round, or else any other round. Their own if they have died themselves.</summary>
     private (string Whole, bool Own) FindPlace(EntityUid mob)
     {
         var own = Name(mob);

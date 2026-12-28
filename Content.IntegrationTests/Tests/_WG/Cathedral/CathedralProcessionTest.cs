@@ -34,7 +34,7 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCathedralProcessionSystem))]
 public sealed class CathedralProcessionTest
 {
-    /// <summary>Thirty of the faithful by a lit icon: some of them follow, kneel as it stops, are left be by the beadles, and are gone at a shot.</summary>
+    /// <summary>Thirty people by a lit icon: some follow, kneel when it stops, aren't touched by beadles, and leave at a shot.</summary>
     [Test]
     public async Task TheyFollow()
     {
@@ -217,10 +217,7 @@ public sealed class CathedralProcessionTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// Those in the pews wake one after another, but not while the Precentor leads them. Their seats stay empty, and one
-    /// who is brought to a station is let go there. A dead member of the Choir stays down while it is sung.
-    /// </summary>
+    /// <summary>The congregation wakes one by one, except while the Precentor leads. Seats stay empty, and a dead Choir member stays down.</summary>
     [Test]
     public async Task SeatsEmpty()
     {

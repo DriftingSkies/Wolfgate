@@ -18,9 +18,7 @@ using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Lattice;
 
-/// <summary>
-/// The song is offered only deep in Drift and within the caps, answering it makes someone Choir, and it raises its dead.
-/// </summary>
+/// <summary>The song is offered only deep in Drift and within the caps, answering it makes someone Choir, and it raises its dead.</summary>
 public sealed class WGChoirTest
 {
     [Test]
@@ -128,10 +126,7 @@ public sealed class WGChoirTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// A dead member gets up in the same body with the same player: hurt but on their feet out in the sector, whole on the
-    /// Choir's own world. Nothing turns them Remade while they lie there, and rising doesn't free them of handcuffs.
-    /// </summary>
+    /// <summary>A dead member gets up in the same body, hurt in the sector and whole on the Shard. They don't turn Remade or lose handcuffs.</summary>
     [Test]
     public async Task DeadMembersRise([Values] bool home)
     {

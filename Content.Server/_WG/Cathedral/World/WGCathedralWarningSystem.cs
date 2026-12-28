@@ -18,10 +18,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.World;
 
-/// <summary>
-/// Tells the sector what the Shard is doing: a bell on every deck at each stroke before it rises, the plain notices, and,
-/// for whoever is on it, how long they have left.
-/// </summary>
+/// <summary>Warns the sector: bells before a rising, notices, and the time left for whoever is on the Shard.</summary>
 public sealed partial class WGCathedralWarningSystem : EntitySystem
 {
     private static readonly Color Notice = Color.FromHex("#C9A15A");
@@ -107,10 +104,7 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
             TurnPets(args.World.Comp.Sector, spot, args.Bell);
     }
 
-    /// <summary>
-    /// Turns the pets of every station toward the place, a quarter of the way at each bell, so by the last they all face
-    /// it. Nothing marks a pet: they are the living creatures there that can be petted and that nobody plays.
-    /// </summary>
+    /// <summary>Turns each station's pets toward the place, a quarter of the way a bell. A pet is any pettable creature that nobody plays.</summary>
     private void TurnPets(EntityUid sector, Vector2 spot, int bell)
     {
         var left = Math.Max(1, 5 - bell);

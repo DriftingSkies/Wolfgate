@@ -31,10 +31,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Procession;
 
-/// <summary>
-/// The Sultan's hymn on the Shard. As far as it carries the world's laws don't hold: the faithful open their eyes, and
-/// some of them follow whoever carries it, all the way to a ship if they are let.
-/// </summary>
+/// <summary>The Sultan's hymn on the Shard. In its range the world's laws are off and some of the faithful follow whoever carries it.</summary>
 public sealed partial class WGCathedralProcessionSystem : EntitySystem
 {
     /// <summary>The hymn that does this, by <see cref="WGHymnSourceComponent.Source"/>.</summary>
@@ -46,7 +43,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
     /// <summary>Tiles from it at which a shot ends that, and what follows it.</summary>
     private const float ShotReach = 30f;
 
-    /// <summary>Seconds of the hymn until somebody opens their eyes, until they make up their mind, and until one in the pews wakes, with the Precentor there and without.</summary>
+    /// <summary>Seconds of the hymn before somebody opens their eyes, decides, and wakes in the pews with and without the Precentor.</summary>
     public const float Opens = 10f, Decides = 25f, Wakes = 40f, WakesLed = 80f;
 
     /// <summary>Seconds from the first in the pews to wake to the last.</summary>
@@ -93,10 +90,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
     private readonly Dictionary<EntityUid, float> _seats = new();
     private TimeSpan _next;
 
-    /// <param name="Source">What sings.</param>
-    /// <param name="Leads">Whoever carries it, or the thing itself.</param>
-    /// <param name="At">Where that is.</param>
-    /// <param name="Range">Tiles it is heard from.</param>
+    /// <summary>A hymn being sung: its source, whoever carries it, where, and how many tiles it reaches.</summary>
     private readonly record struct Hymn(Entity<WGProcessionComponent> Source, EntityUid Leads, MapCoordinates At, float Range);
 
     /// <inheritdoc/>
@@ -188,7 +182,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
         return _hymns.Count > 0 && At(_transform.GetMapCoordinates(uid)) != null;
     }
 
-    /// <summary>Whether somebody walks so near it that nobody of the Shard's strikes them, as long as their hands are empty and nobody has fired.</summary>
+    /// <summary>Whether somebody is close enough to the hymn to be safe from beadles, with empty hands and no shots fired.</summary>
     public bool Spares(EntityUid uid)
     {
         if (_hymns.Count == 0)

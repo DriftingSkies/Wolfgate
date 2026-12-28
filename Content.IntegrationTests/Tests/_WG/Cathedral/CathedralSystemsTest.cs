@@ -19,10 +19,7 @@ using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
-/// <summary>
-/// What happens on the Cathedral's ground: the Keystone on the altar, Great Doors that open only from inside, the congregation standing when the hymn stops, the Toll taking a body, and a player's
-/// death reaching the Wall of Names.
-/// </summary>
+/// <summary>The church's rites: the Keystone, one-way doors, the congregation, the Toll and the Wall of Names.</summary>
 [TestFixture]
 [TestOf(typeof(WGCathedralSystem))]
 public sealed class CathedralSystemsTest

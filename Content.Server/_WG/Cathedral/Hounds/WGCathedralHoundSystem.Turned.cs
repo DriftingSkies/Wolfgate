@@ -21,10 +21,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Cathedral.Hounds;
 
-/// <summary>
-/// The Kennel for the visitors. It can be turned at its altar, as any chapel can, or by feeding what is behind the gates.
-/// Then no hound touches a visitor, and two of them go with whoever did it and find those of theirs who are locked up or down.
-/// </summary>
+/// <summary>A turned Kennel, by its altar or by feeding the pens: no hound hunts visitors, and two follow whoever did it and find their crew.</summary>
 public sealed partial class WGCathedralHoundSystem
 {
     /// <summary>Pieces of meat the pens have to have had from strangers.</summary>

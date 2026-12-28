@@ -22,7 +22,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
-/// <summary>One of those who got away from the Shard has a letter in the ordinary mail a while later: their bed is made up. With it comes a cup.</summary>
+/// <summary>Somebody who got away from the Shard gets a letter in the post later, with a cup: their bed is made up.</summary>
 public sealed partial class WGCathedralLetterSystem : EntitySystem
 {
     private static readonly EntProtoId Parcel = "WGMailCathedralLetter";

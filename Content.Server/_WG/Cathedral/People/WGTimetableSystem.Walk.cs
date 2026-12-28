@@ -105,11 +105,7 @@ public sealed partial class WGTimetableSystem : IMobJob
         ent.Comp.Moving = Step((ent, mover), Round(ent, at, way, place.Facing), ent.Comp.Moving);
     }
 
-    /// <summary>Walks a body whose own mind is asleep toward somewhere, so that it is there in a moment. Asked every tick.</summary>
-    /// <param name="ent">Whoever walks.</param>
-    /// <param name="way">How far it is, and which way. Nothing stands them still.</param>
-    /// <param name="moving">What this said the last time.</param>
-    /// <returns>Whether they move now.</returns>
+    /// <summary>Walks a sleeping body toward a point, called every tick. Returns whether it moves.</summary>
     public bool Step(Entity<InputMoverComponent?> ent, Vector2 way, bool moving)
     {
         if (!Resolve(ent, ref ent.Comp, false))
@@ -138,13 +134,7 @@ public sealed partial class WGTimetableSystem : IMobJob
         return true;
     }
 
-    /// <summary>
-    /// Moves a body one way for a tick, at a run if a walk isn't fast enough. How fast it walks and runs is up to its legs,
-    /// whatever its prototype says.
-    /// </summary>
-    /// <param name="ent">Whoever moves.</param>
-    /// <param name="way">Which way, one tile long.</param>
-    /// <param name="speed">Tiles a second.</param>
+    /// <summary>Moves a body one way for a tick, running if a walk isn't fast enough. Way has length 1, speed is in tiles a second.</summary>
     public void Push(Entity<InputMoverComponent> ent, Vector2 way, float speed)
     {
         var speeds = CompOrNull<MovementSpeedModifierComponent>(ent);
@@ -293,10 +283,7 @@ public sealed partial class WGTimetableSystem : IMobJob
         Dirty(uid, pilgrim);
     }
 
-    /// <summary>
-    /// Someone who has lost their place, once nothing troubles them: picks the first spot their line will pass that they
-    /// can be at in time, and there they fall in again.
-    /// </summary>
+    /// <summary>Has somebody who lost their place go to the first point of their line they can reach in time.</summary>
     private void MindTheirPlace(Entity<WGTimetableWalkerComponent> ent, TransformComponent xform, WGCathedralLayerComponent layer, WGTimetableComponent table, TimeSpan now)
     {
         if (!_mobs.IsAlive(ent) || _senses.InContact(ent))

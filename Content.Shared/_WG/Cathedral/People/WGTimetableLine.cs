@@ -20,17 +20,10 @@ public readonly record struct WGWayPoint(Vector2 At, float Room);
 /// <summary>A stay on the way: how far along it, how long, what is done there, and which way everyone faces, if not the way they go.</summary>
 public readonly record struct WGWayStop(float Along, float Seconds, WGDoing Doing, Vector2? Facing = null);
 
-/// <summary>Where somebody in the timetable is.</summary>
-/// <param name="At">From the middle of the church.</param>
-/// <param name="Facing">The way they go, or face when they stay.</param>
-/// <param name="Doing">What they are doing.</param>
-/// <param name="Along">How far along their way they are.</param>
+/// <summary>Where somebody in the timetable is, from the middle of the church, and what they are doing.</summary>
 public readonly record struct WGTimetablePlace(Vector2 At, Vector2 Facing, WGDoing Doing, float Along);
 
-/// <summary>
-/// One line of the Shard's timetable: a way that takes one turn of the hand and ends where it began, walked again in the
-/// next turn. Where its walker is follows from the time alone, so nothing has to be sent or kept.
-/// </summary>
+/// <summary>One line of the timetable: a loop that takes one turn of the hand. The time alone gives the place, so nothing is networked.</summary>
 public sealed class WGTimetableLine
 {
     /// <summary>Tiles a second.</summary>

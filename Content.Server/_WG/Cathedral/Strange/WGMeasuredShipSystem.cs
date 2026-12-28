@@ -91,17 +91,13 @@ public sealed partial class WGShipStonesComponent : Component
 [RegisterComponent]
 public sealed partial class WGChalkNumberComponent : Component;
 
-/// <summary>
-/// A ship that is left by herself on the Shard gets a visit: two come round her, knock on her plates, and put a number on
-/// each that would cut well. In the churchyard's north wall there is a stone for every ship that has stood here. One that is
-/// left behind when the world sinks has a date on hers, and belongs to the Slipway.
-/// </summary>
+/// <summary>What happens to a ship left alone: two people number its plates, and it gets a stone in the churchyard. One left behind goes to the Slipway.</summary>
 public sealed partial class WGMeasuredShipSystem : EntitySystem
 {
     /// <summary>Bells she has to stand alone, and plates that get a number.</summary>
     public const int Bells = 3, Plates = 9;
 
-    /// <summary>Tiles from a plate at which they stand, from which they are there, and from which they hear a question. The fastest a ship that stands still goes.</summary>
+    /// <summary>Tiles from a plate at which they stand, count as arrived and hear a question. Below this speed a ship counts as still.</summary>
     private const float Before = 1.4f, There = 1.5f, Hears = 5f, Stands = 0.2f;
 
     /// <summary>Tiles from her middle that they come from.</summary>

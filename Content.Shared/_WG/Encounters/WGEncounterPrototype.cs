@@ -519,10 +519,7 @@ public sealed partial class WGEncounterAbduct
     [DataField]
     public string Lines = "wg-encounter-abduct";
 
-    /// <summary>
-    /// It wants people and not money: no ransom, no warrant and no word to the sector. Once <see cref="HoldTime"/> is over
-    /// whoever sent it takes them from it (WGAbductCarriedOffEvent), and if nobody does they go home.
-    /// </summary>
+    /// <summary>It takes people, not money: no ransom or warrant. After <see cref="HoldTime"/> its sender collects them, or they are let go.</summary>
     [DataField]
     public bool Keeps;
 

@@ -17,10 +17,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.Lattice;
 
-/// <summary>
-/// The song keeps its dead. A member's body gets up again after a minute: badly hurt, or whole on the Choir's own
-/// world. Taking the head, destroying the body or cutting the song out stops it.
-/// </summary>
+/// <summary>Dead Choir members get up after a minute, hurt, or whole on the Shard. Losing the head, the body or the song stops it.</summary>
 public sealed partial class WGChoirSystem
 {
     [Dependency] private DamageableSystem _damageable = default!;
@@ -38,9 +35,7 @@ public sealed partial class WGChoirSystem
     /// <summary>How often the song tries again for a body with nobody to come back to it.</summary>
     private static readonly TimeSpan RiseRetry = TimeSpan.FromSeconds(5);
 
-    /// <summary>
-    /// How hurt a body with wounds rises, as a share of its Dead threshold. At 1 the injuries would kill it again.
-    /// </summary>
+    /// <summary>How hurt a body with wounds rises, as a share of its Dead threshold. At 1 the injuries would kill it again.</summary>
     private const float RiseInjury = 0.95f;
 
     /// <summary>How hurt anything else rises, as a share of the damage that would put it down.</summary>
@@ -62,10 +57,7 @@ public sealed partial class WGChoirSystem
         return HasComp<WGChoirHomeComponent>(Transform(uid).MapUid);
     }
 
-    /// <summary>
-    /// Whether a dead member is past the song's reach: there is no brain left in the body to sing to, or they are locked in
-    /// a cell of the Shard's that has been turned against them.
-    /// </summary>
+    /// <summary>Whether a dead member can't get up: no brain left in the body, or locked in a turned cell.</summary>
     public bool StaysDead(EntityUid uid)
     {
         return HasComp<WGShroudedComponent>(uid) || HasComp<WGCathedralPrisonerComponent>(uid) || _life.OwnsDeath(uid) && !_life.HasBrain(uid);
@@ -186,10 +178,7 @@ public sealed partial class WGChoirSystem
         _adminLog.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(ent):player} was raised by the Choir's song{(home ? " on its own world" : "")}");
     }
 
-    /// <summary>
-    /// Heals a member outright. The heal leaves loose body parts alone, which may be anyone's, leaves handcuffs on, and
-    /// switches revives off, which is put back when they leave the Choir.
-    /// </summary>
+    /// <summary>Heals a member fully. Loose body parts and handcuffs are left alone, and revives are switched off until they leave the Choir.</summary>
     private void Mend(Entity<WGChoirMemberComponent> ent)
     {
         ent.Comp.AllowRevivesBefore ??= CompOrNull<MobThresholdsComponent>(ent)?.AllowRevives;

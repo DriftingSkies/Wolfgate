@@ -18,10 +18,7 @@ public enum WGPortraitVisuals : byte
     Face,
 }
 
-/// <summary>What there is to see in a portrait: somebody as they are, or as much of them as anybody knows.</summary>
-/// <param name="look">How they look; null if nobody could say.</param>
-/// <param name="name">Their name; empty if nobody there knows it.</param>
-/// <param name="masked">They had something over their face.</param>
+/// <summary>What a portrait shows: a look, a name and whether they were masked. The look is null and the name empty if unknown.</summary>
 [Serializable, NetSerializable]
 public sealed class WGPortraitState(WGCrewPortrait? look, string name, bool masked) : BoundUserInterfaceState
 {

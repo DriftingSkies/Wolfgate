@@ -14,10 +14,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Sight;
 
-/// <summary>
-/// Who on the Shard has their eyes shut, and what it costs them. What they see is worked out by their own client, from
-/// the same number as here.
-/// </summary>
+/// <summary>Who has their eyes shut on the Shard and what it costs them. Each client works out what is seen.</summary>
 public sealed partial class WGCathedralSightSystem : EntitySystem
 {
     private static readonly EntProtoId Action = "WGActionCathedralShutEyes";

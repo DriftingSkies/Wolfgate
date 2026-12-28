@@ -19,10 +19,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.Laws;
 
-/// <summary>
-/// The song of the Shard as a visitor hears it: the setting that is being sung, at the bar it has come to, with the
-/// voices of the place they stand in, and without their own.
-/// </summary>
+/// <summary>Plays the Shard's song: the current setting at the current bar, mixed for where the player stands, without the player's own part.</summary>
 public sealed partial class WGCathedralSongSystem : EntitySystem
 {
     /// <summary>Loudest any stem is, in decibels, and the volume at which it isn't heard.</summary>

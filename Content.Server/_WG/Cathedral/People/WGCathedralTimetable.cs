@@ -2,10 +2,7 @@ using Content.Shared._WG.Cathedral.People;
 
 namespace Content.Server._WG.Cathedral.People;
 
-/// <summary>Two people of the timetable passing each other, the same two at the same second of every turn.</summary>
-/// <param name="At">Seconds into the turn, strokes left out.</param>
-/// <param name="Caller">Who calls: their line's number in the table.</param>
-/// <param name="Answerer">Who answers.</param>
+/// <summary>Two people who pass each other at the same second of every turn, given as line numbers. At leaves strokes out.</summary>
 public readonly record struct WGTimetableMeet(double At, int Caller, int Answerer);
 
 /// <summary>Everyone who walks the Shard's roads and when, for as long as the world is there.</summary>

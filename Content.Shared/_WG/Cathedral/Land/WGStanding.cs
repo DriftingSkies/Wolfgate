@@ -4,10 +4,7 @@ using Content.Shared._WG.Cathedral.Sight;
 
 namespace Content.Shared._WG.Cathedral.Land;
 
-/// <summary>
-/// Those who wait round the church to be asked in: one place for each name on the Wall, the nearest to the great door
-/// first. A pure function of the tile, the same on both sides.
-/// </summary>
+/// <summary>The people waiting round the church, one place for each name on the Wall. Pure, the same on both sides.</summary>
 public static class WGStanding
 {
     /// <summary>Places that are taken before there is a name on the Wall.</summary>
@@ -33,9 +30,7 @@ public static class WGStanding
     /// <summary>Which place a tile is, from the middle of the church, counted from the great door; null if nobody can stand there.</summary>
     public static int? At(Vector2i tile) => Places.TryGetValue(tile, out var place) ? place : null;
 
-    /// <summary>Whether somebody stands on a tile.</summary>
-    /// <param name="tile">The tile, from the middle of the church.</param>
-    /// <param name="count">How many wait.</param>
+    /// <summary>Whether somebody stands on a tile, counted from the middle of the church.</summary>
     public static bool Taken(Vector2i tile, int count) => At(tile) is { } place && place < count;
 
     private static Dictionary<Vector2i, int> Lay()

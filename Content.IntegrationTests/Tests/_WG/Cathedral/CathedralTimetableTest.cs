@@ -52,11 +52,7 @@ public sealed class CathedralTimetableTest
             return found;
         }
 
-        /// <summary>
-        /// Waits for a moment when somebody comes toward a spot of open ground from just out of its sight, and gives their
-        /// line and that spot.
-        /// </summary>
-        /// <param name="stays">Seconds for which they don't go over the edge of the world.</param>
+        /// <summary>Waits until somebody is about to walk past a spot of open ground, and returns their line and the spot.</summary>
         public async Task<(int Line, Vector2 Spot)> Meeting(int stays = 0)
         {
             (int Wait, int Line, Vector2 Spot)? found = null;
@@ -245,8 +241,7 @@ public sealed class CathedralTimetableTest
             Assert.That(road.Ent.GetComponent<WGPilgrimComponent>(body).EyesOpen, Is.True);
         });
 
-        // They think it over, then go and stand where their line will pass, and step in as it does. Whoever comes too late
-        // tries further on.
+        // They aim for a point their line has yet to pass, and try further on if they are late.
         var walker = road.Ent.GetComponent<WGTimetableWalkerComponent>(body);
         for (var second = 0; second < 600 && walker.Lost; second++)
             await PlanetFixture.RunWorldSeconds(pair, 1f);

@@ -14,10 +14,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.People;
 
-/// <summary>
-/// The Shard's people walk in step, all of them, by the clock: a foot comes down every half second. Many together make
-/// one sound, and all of them rise and sink by a hair with it.
-/// </summary>
+/// <summary>Footsteps of the Shard's people, in step by the clock, and the slight bob that goes with them.</summary>
 public sealed partial class WGPilgrimStepsSystem : EntitySystem
 {
     /// <summary>Seconds from one footfall to the next.</summary>

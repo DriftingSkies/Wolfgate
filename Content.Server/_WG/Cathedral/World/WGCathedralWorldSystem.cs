@@ -31,10 +31,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.World;
 
-/// <summary>
-/// The Monolithian Shard as a world: its gate deep in the Coda and who may pass it (Rift), and its rising into the sector
-/// and sinking back (Rising). There is one to a round.
-/// </summary>
+/// <summary>The Shard as a world: its gate in the Coda and who may pass (Rift), and its rising and sinking (Rising). There is one a round.</summary>
 public sealed partial class WGCathedralWorldSystem : EntitySystem
 {
     public const string GatePrototype = "WGCathedralGate";
@@ -154,10 +151,7 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// Where something is in the Shard's sector: its own place on the sector map, or that of the world it is on. Null
-    /// anywhere else.
-    /// </summary>
+    /// <summary>Where something is in the Shard's sector: its own place on the sector map, or that of the world it is on. Null anywhere else.</summary>
     public Vector2? SectorPosition(EntityUid uid)
     {
         if (!TryGetWorld(out var world))
@@ -192,10 +186,7 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// Places the gate in the deep Coda of a sector: clear of its Rests and of any grid or, if nowhere is, as clear as
-    /// can be found. There is always one.
-    /// </summary>
+    /// <summary>Places the gate in the deep Coda, clear of Rests and grids where possible.</summary>
     public Entity<WGCathedralWorldComponent> PlaceGate(EntityUid map)
     {
         var proto = _proto.Index(Shard);

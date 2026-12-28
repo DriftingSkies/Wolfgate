@@ -202,10 +202,7 @@ public sealed partial class WGCathedralPlanner
         }
     }
 
-    /// <summary>
-    /// A lane from every place people come and go to the nearest road, two wide with a hedge down either side. Two in
-    /// three have a corner you can't see round.
-    /// </summary>
+    /// <summary>Lanes from places to the nearest road, two tiles wide with hedges. Two in three have a blind corner.</summary>
     private void LayLanes()
     {
         foreach (var site in _plan.Sites)
@@ -326,10 +323,7 @@ public sealed partial class WGCathedralPlanner
         return false;
     }
 
-    /// <summary>
-    /// The scenes, each once, wherever along the roads there is room: off the verge, turned to whoever passes, and never
-    /// two to a screen.
-    /// </summary>
+    /// <summary>The scenes, each once, wherever along the roads there is room: off the verge, turned to whoever passes, and never two to a screen.</summary>
     private void PlaceScenes()
     {
         if (!_maps.Places.TryGetValue(WGCathedralSiteKind.Scene, out var scenes))
@@ -377,10 +371,7 @@ public sealed partial class WGCathedralPlanner
         return true;
     }
 
-    /// <summary>
-    /// The places with maps of their own. The plan leaves the box to the map, and knows no more of it than where people
-    /// walk. A village has its well in the middle.
-    /// </summary>
+    /// <summary>Places with maps of their own. The plan knows only their box and where people walk in it.</summary>
     private void LayPlaces()
     {
         foreach (var site in _plan.Sites)

@@ -19,10 +19,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.Laws;
 
-/// <summary>
-/// The Shard's breath as it is seen and heard: the wind and the ash it carries, the light from below, the shadows that
-/// point at the church, the hand and the bell. All of it comes from the clock, so the server sends none of it.
-/// </summary>
+/// <summary>The breath as seen and heard: wind, ash, light from below, shadows, the hand and the bell. All of it follows from the clock.</summary>
 public sealed partial class WGCathedralBreathSystem : EntitySystem
 {
     /// <summary>Tiles a second the ash blows at the wind's strongest, so that it goes out as far as <see cref="WGCathedralBreath.Drift"/>.</summary>

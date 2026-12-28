@@ -8,8 +8,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
-/// <summary>Raised broadcast when somebody has typed what they do in words that are none of the emotes with a sound of their own.</summary>
-/// <param name="Text">In small letters, with nothing round it.</param>
+/// <summary>Raised broadcast when somebody types an emote that has no sound of its own. Text is lower case, with nothing round it.</summary>
 [ByRefEvent]
 public readonly record struct WGTypedEmoteEvent(EntityUid Who, string Text);
 

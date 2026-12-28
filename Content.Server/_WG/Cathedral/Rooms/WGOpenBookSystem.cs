@@ -29,7 +29,7 @@ public sealed partial class WGOpenBookComponent : Component
     public MapCoordinates? Desk;
 }
 
-/// <summary>What a visitor puts down on paper anywhere on the Shard's ground is in the open book a breath later, with the name that was kept for them.</summary>
+/// <summary>What a visitor writes on the Shard's ground appears in the open book a breath later, under the name kept for them.</summary>
 public sealed partial class WGOpenBookSystem : EntitySystem
 {
     /// <summary>Most entries in it, and the longest.</summary>

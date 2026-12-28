@@ -10,10 +10,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.World;
 
-/// <summary>
-/// Tells the Shard's shader, wherever its disc is drawn, what the clock and the server say: how far it stands open, where
-/// its shadow lies, which chapels stand and how long it has left.
-/// </summary>
+/// <summary>Feeds the Shard's planet shader from the clock and what the server sends.</summary>
 public sealed partial class WGCathedralOrbitSystem : EntitySystem
 {
     /// <summary>The shader this feeds, and how many times a body's own radius it draws it.</summary>
@@ -88,10 +85,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         }
     }
 
-    /// <summary>Feeds a planet's shader as it is drawn in a map's own sky; does nothing for any other world's.</summary>
-    /// <param name="args">What the overlay draws in.</param>
-    /// <param name="planet">The planet it is about to draw.</param>
-    /// <param name="shader">Its shader.</param>
+    /// <summary>Sets the Shard's shader parameters for a disc drawn in a map's sky. Does nothing for other planets.</summary>
     public void FeedSky(in OverlayDrawArgs args, Planet planet, ShaderInstance shader)
     {
         if (planet.Shader != Shader || CompOrNull<StarSystemMapComponent>(args.MapUid)?.StarSystem is not { } system)
@@ -100,13 +94,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         Feed(planet, system.Star, shader, args.WorldAABB.Width / args.Viewport.Size.X / (planet.Radius * Size));
     }
 
-    /// <summary>Feeds a planet's shader before it is drawn; does nothing for any other world's.</summary>
-    /// <param name="planet">The planet it draws.</param>
-    /// <param name="star">Its star.</param>
-    /// <param name="shader">Its shader.</param>
-    /// <param name="pixel">The size of a pixel, in radii of the disc.</param>
-    /// <param name="toStar">The bearing its light comes from, when that isn't where its star stands.</param>
-    /// <param name="still">Draws it holding its breath, for a picture behind something else.</param>
+    /// <summary>Sets the Shard's shader parameters before a disc is drawn. Does nothing for other planets. Pixel is in radii of the disc.</summary>
     public void Feed(Planet planet, Star star, ShaderInstance shader, float pixel, Vector2? toStar = null, bool still = false)
     {
         if (planet.Shader != Shader)

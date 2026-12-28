@@ -5,10 +5,7 @@ using Content.Shared.Preferences;
 
 namespace Content.Shared._WG.Cathedral.People;
 
-/// <summary>How somebody in a seat is drawn.</summary>
-/// <param name="Under">Under the back of the seat, as everybody is who faces away.</param>
-/// <param name="Offset">Tiles from the middle of the seat, as the screen lies.</param>
-/// <param name="Feet">Their feet are to be seen.</param>
+/// <summary>How somebody in a seat is drawn: under the seat's back or not, the offset in tiles, and whether their feet show.</summary>
 public readonly record struct WGSeatedLook(bool Under, Vector2 Offset, bool Feet);
 
 /// <summary>Who is who among the folk of a place, and how they sit. Pure functions, for both sides.</summary>
@@ -52,9 +49,7 @@ public static class WGFolk
     /// <summary>Whether a part of a body turns with the head.</summary>
     public static bool IsHead(HumanoidVisualLayers layer) => Head.Contains(layer);
 
-    /// <summary>How somebody sits, as the game has it for anybody in a seat.</summary>
-    /// <param name="faces">Which way the seat faces on the screen.</param>
-    /// <param name="lift">Pixels they are taller than others in their seat.</param>
+    /// <summary>How somebody sits in a seat that faces a way on the screen. Lift is in pixels.</summary>
     public static WGSeatedLook Seated(Direction faces, int lift = 0)
     {
         return faces == Direction.North

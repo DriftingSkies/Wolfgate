@@ -26,10 +26,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Hounds;
 
-/// <summary>
-/// The Kennel's hounds. Two packs of four go round by the timetable, and more are in the pens. They see as beadles do,
-/// follow blood, and run. Each has the name of a pet, and stops for it once.
-/// </summary>
+/// <summary>The Kennel's hounds: two packs of four on the timetable and more in the pens. Each has a name that stops it once.</summary>
 public sealed partial class WGCathedralHoundSystem : EntitySystem
 {
     /// <summary>Hounds behind each of the four gates.</summary>

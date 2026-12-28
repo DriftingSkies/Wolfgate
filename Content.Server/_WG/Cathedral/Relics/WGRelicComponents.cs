@@ -33,10 +33,7 @@ public enum WGRelicKind : byte
     Page,
 }
 
-/// <summary>
-/// One of the things the Shard keeps. Wherever it is, it strikes one note with the bell, puts Drift into whoever carries it,
-/// draws the Shard toward it, and goes home if it is left on the world as that sinks.
-/// </summary>
+/// <summary>One of the Shard's relics. It chimes with the bell, gives its carrier Drift, draws the Shard to it, and goes home if left there.</summary>
 [RegisterComponent, Access(typeof(WGRelicSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGRelicComponent : Component
 {

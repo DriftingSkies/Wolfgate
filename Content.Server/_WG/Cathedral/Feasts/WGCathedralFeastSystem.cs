@@ -29,10 +29,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Feasts;
 
-/// <summary>
-/// Keeps the Shard's feast from when it rises until it sinks: tells every level of it, sets out what is given away, and
-/// says whether a visitor has with them what everybody has. What a feast changes, others read from <see cref="On"/>.
-/// </summary>
+/// <summary>Runs the feast from rising to sinking: tells each level, sets out its gifts and checks what visitors carry. Others read <see cref="On"/>.</summary>
 public sealed partial class WGCathedralFeastSystem : EntitySystem
 {
     /// <summary>How things that are said for a gift are numbered in <c>feasts.ftl</c>.</summary>
@@ -218,10 +215,7 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
             _news.Heard(args.User, WGSuspicion.Most, SeesThief);
     }
 
-    /// <summary>
-    /// Whoever hands one of the Shard's people something is done a good turn. On most evenings only somebody who is running
-    /// with the news of them will stop for it.
-    /// </summary>
+    /// <summary>Handing something to one of the Shard's people counts as a kindness. On most evenings only a runner stops to take it.</summary>
     private void OnGiven(Entity<WGPilgrimComponent> ent, ref InteractUsingEvent args)
     {
         if (args.Handled || !HasComp<WGCathedralVisitorComponent>(args.User) || CompOrNull<WGWatcherComponent>(ent)?.Beadle == true || !_mobs.IsAlive(ent)

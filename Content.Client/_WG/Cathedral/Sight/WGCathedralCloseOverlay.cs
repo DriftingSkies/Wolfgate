@@ -13,10 +13,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client._WG.Cathedral.Sight;
 
-/// <summary>
-/// The close round the church. To open eyes there are pairs of hollows worn into the plate, the size of bare feet. As it is
-/// sung somebody stands in each of them, with their face to the church.
-/// </summary>
+/// <summary>The close round the church: worn footprints to open eyes, people standing in them as it is sung.</summary>
 public sealed partial class WGCathedralCloseOverlay : Overlay
 {
     /// <summary>Tiles from you within which they make room, and how close to you they stay.</summary>

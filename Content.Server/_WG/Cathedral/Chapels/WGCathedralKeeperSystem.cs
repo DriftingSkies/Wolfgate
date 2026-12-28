@@ -31,10 +31,7 @@ public enum WGKeepStage : byte
     Leave,
 }
 
-/// <summary>
-/// The seven people who do the chapels' work. Whoever takes one by the arm stops what they keep, and another comes out of
-/// the timetable to the empty post when the hand next lies over the chapel.
-/// </summary>
+/// <summary>The chapels' keepers. Pulling one away stops their work, and a pilgrim replaces them when the hand next passes.</summary>
 public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
 {
     /// <summary>How many more come in one rising.</summary>
@@ -200,7 +197,7 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
         }
     }
 
-    /// <summary>When the next one takes up an empty post: as the hand lies over the chapel, and no sooner than a breath from when it fell empty.</summary>
+    /// <summary>When an empty post is filled: as the hand is over the chapel, at least a breath after it was left.</summary>
     private static TimeSpan Due(WGCathedralChapelsComponent chapels, WGCathedralChapel chapel, WGChapelPost post)
     {
         return WGCathedralBreath.OverNext(chapel.Road, post.Left + Breath, chapels.Chapels.Count);

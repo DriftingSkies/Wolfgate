@@ -23,11 +23,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Steeple;
 
-/// <summary>
-/// The steeple's candles, and the Chandler who walks down putting them out while the world is up. The last goes out as it
-/// sinks. Whoever makes the Chandler late keeps the world up for as much longer, a quarter of an hour at most. While it is
-/// under they are lit again, one after another.
-/// </summary>
+/// <summary>The steeple's candles count down the time the world is up. Delaying the Chandler adds up to 15 minutes.</summary>
 public sealed partial class WGChandlerSystem : EntitySystem
 {
     /// <summary>Lines the Chandler has for whoever walks with them.</summary>
@@ -41,7 +37,7 @@ public sealed partial class WGChandlerSystem : EntitySystem
 
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(0.5), HoldFor = TimeSpan.FromSeconds(5);
 
-    /// <summary>How long a candle waits for a Chandler who isn't there yet, how long after its number they say something more, and how often they answer.</summary>
+    /// <summary>How long a candle waits for a missing Chandler, the pause before the next line, and how often they answer.</summary>
     private static readonly TimeSpan Waits = TimeSpan.FromSeconds(8), Pause = TimeSpan.FromSeconds(4), AnswerEvery = TimeSpan.FromSeconds(4);
 
     /// <summary>How long nobody has the pole once its bearer was stopped: once round the hand.</summary>

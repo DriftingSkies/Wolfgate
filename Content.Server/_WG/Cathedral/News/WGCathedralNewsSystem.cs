@@ -35,10 +35,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.News;
 
-/// <summary>
-/// What the Shard's people notice of visitors, and how word of it gets about. Nobody knows what they haven't seen, heard
-/// or been told: pilgrims hear with shut eyes, beadles see, and one who runs carries it from the one to the other.
-/// </summary>
+/// <summary>What the Shard's people notice of visitors and how word spreads: pilgrims hear, beadles see, and runners carry it between them.</summary>
 public sealed partial class WGCathedralNewsSystem : EntitySystem
 {
     /// <summary>Seconds between two looks at every visitor.</summary>
@@ -330,11 +327,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             Point(watcher, visitor, now);
     }
 
-    /// <summary>Raises what everybody within reach of something loud makes of whoever did it.</summary>
-    /// <param name="mob">The visitor who did it.</param>
-    /// <param name="amount">How much it adds.</param>
-    /// <param name="reach">Tiles from which it is heard.</param>
-    /// <param name="walls">Whether walls take half of that.</param>
+    /// <summary>Raises the suspicion of everybody who hears something loud. Walls can halve its reach.</summary>
     public void Heard(EntityUid mob, float amount, float reach, bool walls = true)
     {
         if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor))

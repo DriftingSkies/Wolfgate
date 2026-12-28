@@ -6,10 +6,7 @@ using Content.Shared._WG.Cathedral.People;
 
 namespace Content.Server._WG.Cathedral.People;
 
-/// <summary>
-/// The beadles' rounds. A squad goes round the church, one stands at each chapel and follows the hand to the close and
-/// back, and the rest walk two roads each, in every turn the same.
-/// </summary>
+/// <summary>The beadles' rounds: one squad at the church, one at each chapel, and the rest on two roads each.</summary>
 public sealed partial class WGTimetableBuilder
 {
     /// <summary>Tiles a squad's second pair walks behind its first, the first behind the lantern, and to either side.</summary>

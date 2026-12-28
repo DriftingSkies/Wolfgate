@@ -21,10 +21,7 @@ public sealed partial class WGShardLightComponent : Component
     public float Turned;
 }
 
-/// <summary>
-/// Gives each of the Shard's lights the colour that the feast, the alarm and the song make of it together, so that none of
-/// them takes another's colour for the light's own.
-/// </summary>
+/// <summary>Combines the feast's, the alarm's and the song's colour for each of the Shard's lights.</summary>
 public sealed partial class WGShardLightSystem : EntitySystem
 {
     /// <summary>Every lamp's light while the alarm holds.</summary>

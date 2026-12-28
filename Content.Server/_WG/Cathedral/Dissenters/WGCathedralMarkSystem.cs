@@ -25,10 +25,7 @@ public sealed partial class WGCathedralMarkComponent : Component
     public EntityUid? By;
 }
 
-/// <summary>
-/// Signs that visitors leave for each other, with anything sharp. They last until the world has been under once. Anybody
-/// who sees one can scrape it away.
-/// </summary>
+/// <summary>Marks that visitors scratch for each other. They go when the world has been under once.</summary>
 public sealed partial class WGCathedralMarkSystem : EntitySystem
 {
     /// <summary>What can be scratched, as the texts are named after them.</summary>

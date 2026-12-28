@@ -53,7 +53,7 @@ public sealed partial class WGCathedralWorldSystem
         return HasComp<WGChoirMemberComponent>(mob) || _factions.IsMember(mob, ChoirFaction);
     }
 
-    /// <summary>Whether someone is one of the Shard's own, who nobody there wonders about: of the Choir, or somebody who came back as a pilgrim.</summary>
+    /// <summary>Whether the Shard's people take somebody for one of their own: the Choir, or a dead player come back as a pilgrim.</summary>
     public bool Belongs(EntityUid mob)
     {
         return HasComp<WGPilgrimComponent>(mob) || IsChoir(mob);

@@ -44,10 +44,7 @@ public sealed class CathedralCellTest
         return Verbs(ent, target, user).FirstOrDefault(verb => verb.Text == Loc.GetString(text));
     }
 
-    /// <summary>
-    /// Whoever goes down before a squad is carried off and wakes in a cell, seen to, without what they held and carried. The
-    /// squad they lay before has gone back to its round.
-    /// </summary>
+    /// <summary>Somebody downed in front of a squad wakes in a cell, treated and stripped of their gear, and the squad goes back to its round.</summary>
     [Test]
     public async Task TheDownedAreCarriedOff()
     {
@@ -102,10 +99,7 @@ public sealed class CathedralCellTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// A prisoner is asked twice as the hand comes round and let go the third time. Meanwhile the bar can be worked loose, once,
-    /// and nobody outside gets past a bolt that is shot on the inside.
-    /// </summary>
+    /// <summary>A prisoner is asked twice and let go the third time. The bar works loose once, and a bolt shot inside keeps others out.</summary>
     [Test]
     public async Task PrisonersCanSayNo()
     {

@@ -24,10 +24,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
-/// <summary>
-/// What is done on the Shard is done again, a breath later, straight across it: the same shot, the same blast, and the
-/// same words in somebody else's mouth. What is done again isn't done a third time.
-/// </summary>
+/// <summary>Repeats a shot, a blast or words a breath later, straight across the world. Repeats aren't repeated.</summary>
 public sealed partial class WGCathedralCanonSystem : EntitySystem
 {
     /// <summary>The most that waits to be done again.</summary>

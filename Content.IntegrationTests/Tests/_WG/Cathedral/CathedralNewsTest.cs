@@ -90,10 +90,7 @@ public sealed class CathedralNewsTest
             }
         }
 
-        /// <summary>
-        /// Has somebody stand out of a squad's sight until it has bodies, then a few tiles from its lantern. Which squad: the
-        /// first that comes to stand at a door.
-        /// </summary>
+        /// <summary>Puts somebody out of a squad's sight until it has bodies, then a few tiles from its lantern.</summary>
         public async Task<(EntityUid Viewer, List<EntityUid> Men, int Squad)> MeetSquad()
         {
             var squad = -1;
@@ -181,10 +178,7 @@ public sealed class CathedralNewsTest
         return new Watch(pair, ground, table, entMan.GetComponent<WGCathedralGarrisonComponent>(ground), entMan.GetComponent<WGCathedralLayerComponent>(ground).Centre);
     }
 
-    /// <summary>
-    /// They ask, and the name of the place that is kept for a visitor lets them by. Any other gets them asked again, and
-    /// then struck. Members of the Choir are never asked.
-    /// </summary>
+    /// <summary>Giving the kept name satisfies a challenge. Another is asked for again, then attacked. Choir members are never asked.</summary>
     [Test]
     public async Task WhoWalks()
     {
@@ -309,7 +303,7 @@ public sealed class CathedralNewsTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>One who has seen enough points, one runs with it, and the squad that is told comes. One who is held tells nobody. The bell opens every eye.</summary>
+    /// <summary>A pilgrim with enough suspicion runs to tell a squad, which comes. A held one tells nobody. The bell opens every eye.</summary>
     [Test]
     public async Task NewsTravels()
     {

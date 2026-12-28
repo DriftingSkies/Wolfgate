@@ -115,7 +115,7 @@ public sealed class CathedralChoirTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Called in, everybody leaves the roads and a robe is no cover. Let out, they are back; and half the squads search round about a place.</summary>
+    /// <summary>Called in, everybody leaves the roads and robes stop hiding visitors. Half the squads search round a place.</summary>
     [Test]
     public async Task CalledInAndSearched()
     {

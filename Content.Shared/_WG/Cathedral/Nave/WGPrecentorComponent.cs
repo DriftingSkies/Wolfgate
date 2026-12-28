@@ -20,10 +20,7 @@ public enum WGVerse : byte
     Last,
 }
 
-/// <summary>
-/// The Precentor: it leads the song from the choir with its back to everyone. It has no health for anybody to find; each
-/// of its hands takes so much, and gives on a stroke, if somebody looks.
-/// </summary>
+/// <summary>The Precentor, who leads the choir. It has no health of its own; each hand takes so much damage.</summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class WGPrecentorComponent : Component
 {

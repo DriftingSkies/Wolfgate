@@ -31,10 +31,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Nave;
 
-/// <summary>
-/// The Precentor, and the fight for the nave. It has two hands and each leads one side of the choir. A hand gives only on
-/// a stroke and only if somebody looks, one at a stroke, so nobody gets through it faster than the world breathes.
-/// </summary>
+/// <summary>The Precentor and the fight in the nave. A hand can be hurt only on a stroke and while somebody looks, one a stroke.</summary>
 public sealed partial class WGCathedralPrecentorSystem : EntitySystem
 {
     /// <summary>Seconds of a stroke that somebody has to look at it, and between two looks to see if they do.</summary>

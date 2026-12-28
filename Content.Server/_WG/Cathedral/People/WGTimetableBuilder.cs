@@ -6,10 +6,7 @@ using Content.Shared._WG.Cathedral.People;
 
 namespace Content.Server._WG.Cathedral.People;
 
-/// <summary>
-/// Draws the timetable for a plan: three files that never turn round, people who walk alone and in twos, and the lines
-/// that are kept. Pure, and slow enough (half a second) that a server draws it off its main thread.
-/// </summary>
+/// <summary>Draws the timetable for a plan: three files, people alone and in twos, and the kept lines. Takes half a second, so it runs off the main thread.</summary>
 public sealed partial class WGTimetableBuilder
 {
     /// <summary>Lines drawn to choose from, and how many are chosen: every fourth of them is walked by two.</summary>
@@ -134,10 +131,7 @@ public sealed partial class WGTimetableBuilder
         return own;
     }
 
-    /// <summary>
-    /// A file's way: in off the edge by one road as the hand comes to rest on it, a while at its chapel, round to the great
-    /// doors, a while in the nave, and out by the road opposite to the edge it came in by.
-    /// </summary>
+    /// <summary>A file's way: in by one road, a while at its chapel and in the nave, and out by the road opposite.</summary>
     private WGTimetableLine File(int file)
     {
         var count = _plan.Roads.Length;
@@ -367,10 +361,7 @@ public sealed partial class WGTimetableBuilder
         return chosen;
     }
 
-    /// <summary>
-    /// The lines nobody walks, chosen so that in every breath as many landing fields as can be have one go by on the road
-    /// nearest to them.
-    /// </summary>
+    /// <summary>The lines nobody walks, chosen so that in every breath as many landing fields as can be have one go by on the road nearest to them.</summary>
     private WGTimetableLine[] Keep(List<WGTimetableLine> lines)
     {
         var fields = _plan.Sites.Where(site => site.Kind == WGCathedralSiteKind.Landing)

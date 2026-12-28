@@ -11,10 +11,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.Laws;
 
-/// <summary>
-/// The ash on the Shard comes up at a sound. What is heard from past the edge of the screen is seen at the edge, on the
-/// side it comes from.
-/// </summary>
+/// <summary>Ash rises where there is a sound. Sounds from off screen show at the edge they come from.</summary>
 public sealed partial class WGCathedralAshSystem : EntitySystem
 {
     /// <summary>The most puffs drawn at once.</summary>
@@ -29,11 +26,7 @@ public sealed partial class WGCathedralAshSystem : EntitySystem
     /// <summary>When all the ash in the air last began to drop.</summary>
     public TimeSpan Fell { get; private set; } = TimeSpan.FromHours(-1);
 
-    /// <summary>One place where the ash comes up.</summary>
-    /// <param name="At">Where, in the world.</param>
-    /// <param name="Size">One for a tap, two for a knock.</param>
-    /// <param name="Low">It is only seen at the edge of the screen, and barely leaves the ground.</param>
-    /// <param name="Start">When, by the real clock.</param>
+    /// <summary>A place where ash rises. Size is 1 for a tap and 2 for a knock; Low is one seen at the screen's edge; Start is in real time.</summary>
     public readonly record struct Puff(MapCoordinates At, float Size, bool Low, TimeSpan Start)
     {
         /// <summary>Seconds it takes to settle.</summary>

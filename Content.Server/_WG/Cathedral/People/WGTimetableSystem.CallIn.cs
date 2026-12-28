@@ -25,8 +25,7 @@ public sealed partial class WGTimetableSystem
         ground.Comp.NextLook = TimeSpan.Zero;
     }
 
-    /// <summary>One line while everybody is called in: whoever is on the road turns for home, and goes in once they are there.</summary>
-    /// <returns>Whether that is all there is to do for it.</returns>
+    /// <summary>Sends one line home while everybody is called in. True once it is done.</summary>
     private bool KeepIn(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, int line, TimeSpan now)
     {
         if (now >= ground.Comp.CalledIn || line >= ground.Comp.Table!.Beadles)

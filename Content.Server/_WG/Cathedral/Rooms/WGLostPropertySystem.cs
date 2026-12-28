@@ -23,10 +23,7 @@ namespace Content.Server._WG.Cathedral.Rooms;
 [RegisterComponent]
 public sealed partial class WGPigeonholesComponent : Component;
 
-/// <summary>
-/// Whatever visitors leave lying on the Shard's ground, a pilgrim has carried to the porch two bells later. It lies there
-/// under the name that is kept for whoever dropped it, for them or for anybody.
-/// </summary>
+/// <summary>Moves things visitors drop on the ground to the church porch two bells later, labelled with their kept name.</summary>
 public sealed partial class WGLostPropertySystem : EntitySystem
 {
     private const string Holes = "wg-lost-property";

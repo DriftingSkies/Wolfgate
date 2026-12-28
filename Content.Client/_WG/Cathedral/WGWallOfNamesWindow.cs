@@ -10,10 +10,7 @@ using Robust.Shared.Maths;
 
 namespace Content.Client._WG.Cathedral;
 
-/// <summary>
-/// The Wall of Names, carved like the Scion's Tap window: stone and etched seams in the Monolith theme, glyph bands
-/// top and bottom. This round's dead in ember at the top, then every name ever lost, round by round, with a search.
-/// </summary>
+/// <summary>The Wall of Names: this round's dead first, then every name by round, with a search.</summary>
 public sealed class WGWallOfNamesWindow : FancyWindow
 {
     private const string Glyphs = "ᚦ ᛟ ᚹ ᛞ ᛉ ᛗ ᚾ ᛏ ᛇ ᛒ ᚱ ᛜ ᚦ ᛟ ᚹ ᛞ ᛉ ᛗ ᚾ ᛏ ᛇ ᛒ";

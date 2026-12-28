@@ -108,10 +108,7 @@ public sealed partial class WGCathedralChapelSystem
         }
     }
 
-    /// <summary>
-    /// Whoever pulls the great bell of the Shard raises the alarm where they are. Turned, it does the opposite: everyone on
-    /// the roads kneels for a minute, and forgets what they were wondering about.
-    /// </summary>
+    /// <summary>Pulling the great bell raises the alarm. On a turned Belfry it makes everyone on the roads kneel for a minute and forget.</summary>
     private void OnBell(ref WGBellRungEvent args)
     {
         if (args.Handled || !TryGet(WGCathedralChapelKind.Belfry, out var ground, out var belfry) || !_world.OnWorld(Transform(args.Bell).MapUid)

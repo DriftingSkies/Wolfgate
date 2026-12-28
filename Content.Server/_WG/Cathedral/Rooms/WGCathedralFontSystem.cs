@@ -33,10 +33,7 @@ public sealed partial class WGCathedralFontComponent : Component
     public SoundSpecifier Sound = new SoundPathSpecifier("/Audio/Effects/Fluids/slosh.ogg");
 }
 
-/// <summary>
-/// The font takes all of somebody's Drift and, for a while, their name: pilgrims see nobody in particular, and so does
-/// their own crew. Saying it, striking anybody or leaving the world gives it back.
-/// </summary>
+/// <summary>The font takes a visitor's Drift and, for a while, their name. Speaking it, attacking or leaving gives it back.</summary>
 public sealed partial class WGCathedralFontSystem : EntitySystem
 {
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(1);

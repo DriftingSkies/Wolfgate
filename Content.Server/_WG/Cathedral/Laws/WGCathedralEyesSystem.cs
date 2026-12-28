@@ -28,12 +28,7 @@ public sealed partial class WGCathedralEyesSystem : EntitySystem
     [Dependency] private WGCathedralSightSystem _sight = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
 
-    /// <summary>
-    /// Whether any visitor on their feet with open eyes has a thing on their screen, in front of them and nothing between.
-    /// What the Choir see doesn't count.
-    /// </summary>
-    /// <param name="thing">What is looked at.</param>
-    /// <param name="most">Tiles it may be away.</param>
+    /// <summary>Whether a visitor who isn't Choir can see a thing: on screen, in front of them, eyes open, nothing between.</summary>
     public bool On(EntityUid thing, int most = Across)
     {
         var xform = Transform(thing);

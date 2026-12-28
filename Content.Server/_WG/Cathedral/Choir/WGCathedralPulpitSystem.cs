@@ -48,10 +48,7 @@ public sealed partial class WGCathedralPulpitComponent : Component
     public int Preached;
 }
 
-/// <summary>
-/// What one of the Choir can do from the pulpit: see what the world has been told, send the beadles somewhere, and once
-/// in each rising speak to the whole sector.
-/// </summary>
+/// <summary>The pulpit's window: read what the world knows, send the beadles somewhere, and speak to the sector once a rising.</summary>
 public sealed partial class WGCathedralPulpitSystem : EntitySystem
 {
     /// <summary>Places something was heard at that the pulpit shows, and the lines a sermon can have.</summary>

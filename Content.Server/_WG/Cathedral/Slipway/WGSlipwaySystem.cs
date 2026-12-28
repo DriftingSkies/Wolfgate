@@ -26,10 +26,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Slipway;
 
-/// <summary>
-/// The Slipway: a ship that was lost this round is put together there, a length each time the hand comes over. When she is
-/// whole the cradles are empty and she lies at the steeple's moorings, and while the world is up they fly out from there.
-/// </summary>
+/// <summary>The Slipway: rebuilds a lost ship a length at a time and moves it to the steeple when whole. They raid while the world is up.</summary>
 public sealed partial class WGSlipwaySystem : EntitySystem
 {
     private const WGCathedralChapelKind Kind = WGCathedralChapelKind.Slipway;

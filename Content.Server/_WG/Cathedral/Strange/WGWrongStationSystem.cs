@@ -92,11 +92,7 @@ public sealed partial class WGSoldNameComponent : Component
     public EntityUid Card;
 }
 
-/// <summary>
-/// The Wrong Station: a village built like Central by people who remember it badly. Seven of them play the crew, and say what
-/// was really said aboard a station this round, all of it in the wrong mouths. The shop has a relic for whoever leaves
-/// their ID card there.
-/// </summary>
+/// <summary>The Wrong Station: a village built like Central, where seven people repeat words from this round. Its shop trades a relic for an ID card.</summary>
 public sealed partial class WGWrongStationSystem : EntitySystem
 {
     /// <summary>Tiles from which the captain salutes, and from which any of them is heard.</summary>

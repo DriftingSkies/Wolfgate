@@ -9,12 +9,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.Cathedral;
 
-/// <summary>
-/// The Keystone. The altar holds one, and grows another an hour after the last left the Cathedral. Taken off the
-/// grid, it rings the bells for the whole sector. While a ship carries it through the Coda, the leviathan comes for it
-/// on a timer and the hunters press harder (its WGCodaLure). Used on a dead anchor's station it raises that anchor again,
-/// its hold fading back in, and if the Lattice had been unstrung, it is restrung.
-/// </summary>
+/// <summary>The Keystone: the altar grows another an hour after the last left. Carrying one draws hunters, and using it on a dead anchor's station raises it.</summary>
 public sealed partial class WGCathedralSystem
 {
     private static readonly SoundSpecifier TakenSound = new SoundCollectionSpecifier("ChurchBell");

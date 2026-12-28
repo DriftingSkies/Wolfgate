@@ -1,6 +1,6 @@
 namespace Content.Shared._WG.BitmaskWalls;
 
-/// <summary>A second layer of a bitmask wall, such as the panes of a window: a picture for each set of sides it joins on, and a few to choose from.</summary>
+/// <summary>A second layer on a bitmask wall, such as a window's panes, with a few variants for each set of joined sides.</summary>
 [RegisterComponent]
 public sealed partial class WGSmoothLayerComponent : Component
 {

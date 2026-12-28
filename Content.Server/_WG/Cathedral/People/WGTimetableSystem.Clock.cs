@@ -78,13 +78,7 @@ public sealed partial class WGTimetableSystem
         SetAwake((args.Ground, table), args.Still);
     }
 
-    /// <summary>
-    /// Has whoever is nearest to a place leave their line for good and do something else. Null if there is nobody within
-    /// so many tiles who is in their place or whom nobody would see come.
-    /// </summary>
-    /// <param name="ground">The ground.</param>
-    /// <param name="from">The place, from the middle of the church.</param>
-    /// <param name="within">Tiles.</param>
+    /// <summary>Has the nearest person leave their line for good, for another job. Null if nobody within range is free or can appear unseen.</summary>
     public EntityUid? TakeNear(Entity<WGTimetableComponent> ground, Vector2 from, float within)
     {
         if (ground.Comp.Table is not { } table || !TryComp<WGCathedralLayerComponent>(ground, out var layer))

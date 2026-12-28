@@ -34,10 +34,7 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCathedralLetterSystem))]
 public sealed class CathedralMannersTest
 {
-    /// <summary>
-    /// Nothing for two breaths, then one thing a breath. Words are said along with somebody who is far gone and not before,
-    /// a laugh is given back, a pack of cards is in order, and whoever is thrown lands straight across the world.
-    /// </summary>
+    /// <summary>The small oddities: none for two breaths, then at most one a breath.</summary>
     [Test]
     public async Task OneThingABreath()
     {

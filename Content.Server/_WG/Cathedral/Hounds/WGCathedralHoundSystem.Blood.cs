@@ -12,10 +12,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Cathedral.Hounds;
 
-/// <summary>
-/// Blood on the ground, and the packs that follow it. They need no bodies for that until they come near somebody. In the
-/// marsh there is nothing to smell, and a bandage ends the trail where it was put on.
-/// </summary>
+/// <summary>Blood trails and the packs that follow them, without bodies until a player is near. Marshes and bandages end a trail.</summary>
 public sealed partial class WGCathedralHoundSystem
 {
     /// <summary>Tiles between two points of a trail, and the most points of one visitor's.</summary>

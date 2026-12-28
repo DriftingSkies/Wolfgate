@@ -2,10 +2,7 @@ using Robust.Shared.GameStates;
 
 namespace Content.Shared._WG.Cathedral.Laws;
 
-/// <summary>
-/// On a light that somebody has brought to the Shard: it is the colour of the lamps there for as long as nobody has noticed
-/// them, and its own once somebody has. Each client colours it, since most lights that are carried don't tell theirs.
-/// </summary>
+/// <summary>On a light a visitor brought: the lamps' colour until somebody notices them. Clients colour it, since most lights aren't networked.</summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class WGAgreedLightComponent : Component
 {

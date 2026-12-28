@@ -139,7 +139,7 @@ public sealed class WGKeptWalk
         return seconds;
     }
 
-    /// <summary>How far along the one in front is after so many seconds, which place they have passed last, and how long they have stood at it if they do.</summary>
+    /// <summary>How far the front walker is after so many seconds, the last stop they passed, and how long they have stood there.</summary>
     public (float Along, int Step, float? Standing) After(double seconds)
     {
         var along = 0f;

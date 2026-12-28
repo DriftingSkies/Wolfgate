@@ -10,10 +10,7 @@ public sealed partial class WGLatticeSystem
 {
     private static readonly SoundSpecifier RestringSound = new SoundPathSpecifier("/Audio/_WG/Lattice/drift_pulse.ogg");
 
-    /// <summary>
-    /// Raises a primary anchor on a dead anchor's station: a new core of the lost one's kind where it stood, holding
-    /// again, with the station's name and IFF colour back. The caller ramps its strength up.
-    /// </summary>
+    /// <summary>Raises a primary anchor on a dead one's station, with its name and IFF colour. The caller ramps its strength up.</summary>
     public EntityUid RaiseAnchor(EntityUid grid, string coreProto, string coreName, Vector2 local, float strength,
         string stationName, Color? iff)
     {

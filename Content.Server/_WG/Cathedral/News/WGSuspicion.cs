@@ -31,9 +31,7 @@ public enum WGConduct : ushort
     Mech = 1 << 13,
 }
 
-/// <summary>
-/// How much one of the Shard's people makes of a visitor: a number from 0 to 100 for each it has noticed. Pure functions.
-/// </summary>
+/// <summary>How much one of the Shard's people makes of a visitor: a number from 0 to 100 for each it has noticed. Pure functions.</summary>
 public static class WGSuspicion
 {
     /// <summary>Under the first nobody minds. From it eyes open and beadles ask; from the second a visitor is hunted.</summary>

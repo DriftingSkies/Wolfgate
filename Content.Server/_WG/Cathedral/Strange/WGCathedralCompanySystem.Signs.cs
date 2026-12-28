@@ -72,7 +72,7 @@ public sealed partial class WGCathedralCompanySystem
         }
     }
 
-    /// <summary>For each crew that has been there long enough, one more on a monitor that is there with them: alive, unhurt, and in the middle of them.</summary>
+    /// <summary>Adds one extra healthy member to a crew monitor for each crew that has been there long enough.</summary>
     private void UpdateReadings(TimeSpan now)
     {
         if (now < _nextReading)

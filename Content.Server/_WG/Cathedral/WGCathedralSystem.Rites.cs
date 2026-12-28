@@ -15,11 +15,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.Cathedral;
 
-/// <summary>
-/// The hymn and the bell. While any singing pipe or the Throat stands, the congregation sleeps in the
-/// pews; once all are broken the hymn stops and every congregant stands at once. The great bell tolls for everyone in
-/// the Coda.
-/// </summary>
+/// <summary>The hymn, which keeps the congregation asleep until its pipes are broken, and the great bell.</summary>
 public sealed partial class WGCathedralSystem
 {
     private static readonly SoundSpecifier BellSound = new SoundCollectionSpecifier("ChurchBell");

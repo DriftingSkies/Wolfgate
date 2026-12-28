@@ -32,10 +32,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Music;
 
-/// <summary>
-/// There is one tune on the Shard, and it has no end. Whoever plays another has everyone near stop and come and listen,
-/// until it ends: on the bell, as things end there, or not. A breath later it is played again across the world, by nobody.
-/// </summary>
+/// <summary>What music does on the Shard: people near stop to listen until it ends, and it plays again across the world a breath later.</summary>
 public sealed partial class WGCathedralMusicSystem : EntitySystem
 {
     /// <summary>Tiles from which people come, and through a wall.</summary>
@@ -306,10 +303,7 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
         LetGo(ent, visitor, NoEnd);
     }
 
-    /// <summary>Has everybody who listens to somebody go on with what they were doing.</summary>
-    /// <param name="ent">Whoever plays, or played.</param>
-    /// <param name="visitor">The same, if they are minded for it.</param>
-    /// <param name="amount">What it adds to what each of them makes of the visitor.</param>
+    /// <summary>Sends the listeners of a player back to what they were doing, adding to their suspicion if it is given.</summary>
     private void LetGo(EntityUid ent, WGCathedralVisitorComponent? visitor, float amount = 0f)
     {
         foreach (var uid in Listeners(ent).ToArray())

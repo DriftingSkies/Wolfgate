@@ -11,10 +11,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
-/// <summary>
-/// The Shard has no edge. Whoever walks out past its last trees comes in at the far side, still walking the way they were,
-/// with whatever carries them and whatever they pull. Hulls are left to the world's bounds.
-/// </summary>
+/// <summary>Wraps the world: walking off one edge comes in at the opposite one, with vehicle and pulled things. Ships are left to the bounds.</summary>
 public sealed partial class WGNoEdgeSystem : EntitySystem
 {
     /// <summary>Tiles short of the world's radius where someone goes over, and where they come in.</summary>

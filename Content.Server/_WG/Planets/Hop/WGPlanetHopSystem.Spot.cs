@@ -15,10 +15,7 @@ public sealed partial class WGPlanetHopSystem
 
     private List<Entity<MapGridComponent>> _found = new();
 
-    /// <summary>
-    /// A point carried between the sector and a world's own levels. They share one frame, unless the world's body hangs
-    /// somewhere other than where its levels were built.
-    /// </summary>
+    /// <summary>Converts a point between the sector and a world's levels, whose body may hang away from where they were built.</summary>
     private Vector2 Across(EntityUid? body, EntityUid from, EntityUid to, Vector2 point)
     {
         if (from == to || body is not { } planet || !TryComp<WGSectorPlanetComponent>(planet, out var sector)

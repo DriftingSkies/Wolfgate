@@ -27,10 +27,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Crypts;
 
-/// <summary>
-/// The recorders in the crypts that can be taken: whose there are, where they stand and what is on them. Where one was
-/// taken the shelves are quiet until something talks there again.
-/// </summary>
+/// <summary>The recorders in the crypts that can be taken, and what is on them. Taking one silences the shelves near it.</summary>
 public sealed partial class WGCryptBoxSystem : EntitySystem
 {
     /// <summary>How many there are of each kind at most: of those on the roads each rising, and of ships and players in a round.</summary>

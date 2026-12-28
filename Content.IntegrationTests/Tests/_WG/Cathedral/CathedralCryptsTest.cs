@@ -30,7 +30,7 @@ using Robust.Shared.Player;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
-/// <summary>The recorders under the Shard: which there are, what taking one does to the shelves, and what playing one does to whoever is on it.</summary>
+/// <summary>The recorders in the crypts: which there are, and what taking or playing one does.</summary>
 [TestFixture]
 [TestOf(typeof(WGCryptBoxSystem))]
 [TestOf(typeof(WGLastRecorderSystem))]

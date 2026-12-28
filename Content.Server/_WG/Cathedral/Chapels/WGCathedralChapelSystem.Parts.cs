@@ -20,10 +20,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Cathedral.Chapels;
 
-/// <summary>
-/// What a chapel hangs on. A part that has been cut goes on holding until the end of the breath: then it goes, one at
-/// each chapel, if a visitor looks at it, and if nobody does it was never cut.
-/// </summary>
+/// <summary>The parts a chapel hangs on. A cut part goes at the end of the breath if a visitor is looking, and is whole again if not.</summary>
 public sealed partial class WGCathedralChapelSystem
 {
     /// <summary>Seconds of the stroke that somebody has to look at a part for it to go, and between two looks to see if they do.</summary>
@@ -323,10 +320,7 @@ public sealed partial class WGCathedralChapelSystem
         _audio.PlayGlobal(sound, far, true, AudioParams.Default.WithVolume(-9f));
     }
 
-    /// <summary>
-    /// Has a chapel begin the round as the last one left it: what was broken lies in scaffolding with half the work done, and
-    /// what was turned stands, with one candle on its altar.
-    /// </summary>
+    /// <summary>Starts a chapel as the last round left it: half mended if it was broken, turned if it was turned.</summary>
     private void Recall(Entity<WGCathedralLandComponent> ground, WGCathedralChapel chapel)
     {
         if (_memory.Last is not { } last)

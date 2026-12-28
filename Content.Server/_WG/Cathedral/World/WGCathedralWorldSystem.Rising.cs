@@ -15,10 +15,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Cathedral.World;
 
-/// <summary>
-/// The Shard's clock: it waits under, tolls, stands in the sector and sinks. The world never moves. It has one body in its
-/// pocket and, while it is up, another in the sector, and its levels answer to whichever is the way out.
-/// </summary>
+/// <summary>The Shard's clock: under, tolling, up, sinking. The world never moves; its levels lead out to whichever of its two bodies is current.</summary>
 public sealed partial class WGCathedralWorldSystem
 {
     /// <summary>Strokes it waits past the last bell for its ground to be ready, before it gives the rising up.</summary>

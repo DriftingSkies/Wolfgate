@@ -26,10 +26,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
-/// <summary>
-/// The one room behind every village door that opens. It has a door for each of them, and whoever goes out by one is where
-/// that one is, unless they run: then they are where they came in. The Cells keep it.
-/// </summary>
+/// <summary>The one room behind the village doors. Walking out leads to that door's village, running to the one you came from. The Cells keep it.</summary>
 public sealed partial class WGOneRoomSystem : EntitySystem
 {
     /// <summary>Doors to it in each village.</summary>

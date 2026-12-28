@@ -13,10 +13,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.News;
 
-/// <summary>
-/// The alarm: three blows on the Belfry's bell, the only thing on the Shard that is out of time. Two are stopped by hand
-/// and the third is let ring. For five minutes after it every eye is open and every light red.
-/// </summary>
+/// <summary>The alarm: three blows on the Belfry's bell, then five minutes of open eyes and red light.</summary>
 public sealed partial class WGCathedralAlarmSystem : EntitySystem
 {
     /// <summary>What the place it was rung for counts for with every squad.</summary>
@@ -74,9 +71,7 @@ public sealed partial class WGCathedralAlarmSystem : EntitySystem
         }
     }
 
-    /// <summary>Rings it for somebody who was seen at a place of the ground. Whether it could be rung.</summary>
-    /// <param name="saw">Where they were seen.</param>
-    /// <param name="anyway">Whether it rings without its bell, and however short a time ago it last did.</param>
+    /// <summary>Rings the alarm for somebody seen at a place. False if it couldn't be rung; <paramref name="anyway"/> skips the bell and the wait.</summary>
     public bool Ring(Vector2 saw, bool anyway = false)
     {
         if (anyway ? Rung || !_table.TryGetTable(out _) : Door == null)

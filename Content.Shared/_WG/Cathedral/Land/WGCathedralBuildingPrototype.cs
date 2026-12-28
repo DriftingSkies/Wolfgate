@@ -4,10 +4,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared._WG.Cathedral.Land;
 
-/// <summary>
-/// One of the Shard's buildings: a map file for each of its storeys, all drawn round the same tile 0, 0 with the door
-/// to the south. The land system lays them and turns them together.
-/// </summary>
+/// <summary>One of the Shard's buildings: a map for each storey round the same tile 0, 0, door to the south.</summary>
 [Prototype("wgCathedralBuilding")]
 public sealed partial class WGCathedralBuildingPrototype : IPrototype
 {
@@ -23,10 +20,7 @@ public sealed partial class WGCathedralBuildingPrototype : IPrototype
     [DataField(required: true)]
     public List<ResPath> Storeys = new();
 
-    /// <summary>
-    /// The room its stair comes down into, drawn round the foot of the stair and turned until its way out, to the south,
-    /// lies toward the passage. Nothing stands next to the stair.
-    /// </summary>
+    /// <summary>The room under its stair, drawn round the foot of the stair with its way out to the south. Keep the tiles by the stair empty.</summary>
     [DataField]
     public ProtoId<WGCathedralBuildingPrototype>? Under;
 

@@ -7,10 +7,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
-/// <summary>
-/// What is heard on the Shard shakes the ash that lies on it, so that whoever hears something also sees from where. Each
-/// client draws it.
-/// </summary>
+/// <summary>What is heard on the Shard shakes the ash that lies on it, so that whoever hears something also sees from where. Each client draws it.</summary>
 public sealed partial class WGCathedralAshSystem : EntitySystem
 {
     /// <summary>Tiles from which a shot shakes it, and one with a silencer.</summary>

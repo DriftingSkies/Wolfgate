@@ -199,7 +199,7 @@ public sealed class CathedralStrangeTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The Mirror Dock lays out a crew's own hull: stripped, open to the path, with their names in its log. It has room for no carrier.</summary>
+    /// <summary>The Mirror Dock lays out a crew's hull, stripped and open to the path, with their names in its log. Carriers don't fit.</summary>
     [Test]
     public async Task TheirOwnShipLies([Values("Bucket", "Mudskipper", "StratoRat")] string hull)
     {

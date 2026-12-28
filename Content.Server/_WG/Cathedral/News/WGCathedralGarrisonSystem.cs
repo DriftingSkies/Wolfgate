@@ -33,11 +33,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.News;
 
-/// <summary>
-/// The Shard's beadles. There is one garrison for the whole world: its squads walk their rounds by the timetable, think
-/// for themselves once they have met or been told of somebody, go to where it is loudest and come in there on the bell.
-/// Nobody takes the place of those who fall.
-/// </summary>
+/// <summary>The beadles. Squads walk the timetable until they meet or hear of somebody, then think for themselves. The dead aren't replaced.</summary>
 public sealed partial class WGCathedralGarrisonSystem : EntitySystem
 {
     /// <summary>Squads in an empty round, and the players each further one takes. There are lines for 18.</summary>
@@ -227,10 +223,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
             _squads.Command((uid, order), WGSquadOrder.Hold, posts: men.Select(man => Transform(man).Coordinates).ToList());
     }
 
-    /// <summary>
-    /// A squad that has calmed down goes and stands where its lines will pass, all of it for the same moment, and steps
-    /// into them together as that comes. With nobody there to see it, it is back at once.
-    /// </summary>
+    /// <summary>A calm squad rejoins its lines together, or at once if nobody is there to see.</summary>
     private void GoBack(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, WGBeadleSquad squad, List<EntityUid> men, TimeSpan now)
     {
         if (men.All(man => _table.Nearest(At(man) - layer.Centre) > WGTimetableSystem.Far))

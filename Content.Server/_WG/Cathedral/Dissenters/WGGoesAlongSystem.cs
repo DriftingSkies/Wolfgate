@@ -56,10 +56,7 @@ public sealed partial class WGGoesAlongComponent : Component
 /// <summary>A place where somebody left one hull or level, and the place where they were on the next.</summary>
 public readonly record struct WGPassage(EntityCoordinates In, EntityCoordinates Out);
 
-/// <summary>
-/// Nobody of the Shard finds a way from the ground onto a hull, or up a stair. So whoever goes with somebody takes the way
-/// that they took: to where they were last seen, and through after them.
-/// </summary>
+/// <summary>Followers from the Shard can't path onto a hull or up a stair, so they retrace the way their leader took.</summary>
 public sealed partial class WGGoesAlongSystem : EntitySystem
 {
     /// <summary>Tiles from the near end of a passage at which somebody stands before it, and from the far end at which they are through.</summary>

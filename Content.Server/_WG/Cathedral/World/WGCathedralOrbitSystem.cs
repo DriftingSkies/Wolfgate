@@ -4,10 +4,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.World;
 
-/// <summary>
-/// Keeps what the Shard's disc shows, in its pocket's sky and, while it is up, in the sector's: its chapels, its lamps, its
-/// bell and how long it has left.
-/// </summary>
+/// <summary>Keeps the Shard's discs up to date: chapels, lamps, bell and time left.</summary>
 public sealed partial class WGCathedralOrbitSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
@@ -23,10 +20,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         SubscribeLocalEvent<WGCathedralMovedEvent>(OnMoved);
     }
 
-    /// <summary>Shows a chapel as it is now.</summary>
-    /// <param name="road">Its road, in the plan's order.</param>
-    /// <param name="state">What has become of it.</param>
-    /// <param name="whole">How much of it is whole, 0 to 1.</param>
+    /// <summary>Shows a chapel's state on the disc. Roads are in the plan's order, and whole is 0 to 1.</summary>
     public void SetChapel(int road, WGChapelState state, float whole)
     {
         foreach (var sky in Skies())

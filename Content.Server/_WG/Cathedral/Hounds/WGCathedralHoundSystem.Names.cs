@@ -14,10 +14,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Hounds;
 
-/// <summary>
-/// What the hounds are called. It is on their collars and on the rims of their beds, the houndmaster says it to them, and
-/// whoever says it aloud is looked at for a while by something that was a dog.
-/// </summary>
+/// <summary>The hounds' names, on their collars and beds. Saying one aloud makes that hound stop for a while.</summary>
 public sealed partial class WGCathedralHoundSystem
 {
     /// <summary>Names in <c>hounds.ftl</c>: one for each bed.</summary>
@@ -125,7 +122,7 @@ public sealed partial class WGCathedralHoundSystem
         }
     }
 
-    /// <summary>Makes a bed up for every animal with a name of its own that has come to the world: a player who is one, or one that is aboard a ship.</summary>
+    /// <summary>Makes a bed for every named animal that comes to the world, played or not.</summary>
     private void MakeUp(EntityUid ground, TimeSpan now)
     {
         if (now < _nextBeds || !Mastered)

@@ -30,10 +30,7 @@ public sealed partial class WGCathedralGarrisonSystem
     private static readonly TimeSpan ShareEvery = TimeSpan.FromSeconds(5), LooksFor = TimeSpan.FromSeconds(60), LongestMarch = TimeSpan.FromSeconds(45);
     private static readonly SoundSpecifier Knock = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/lantern.ogg", AudioParams.Default.WithMaxDistance(HeardFrom).WithVolume(2f));
 
-    /// <summary>Counts a noise at a place, if there is a squad to hear it. A breath later it is heard once more, half as loud, across the world.</summary>
-    /// <param name="mob">Whoever made it.</param>
-    /// <param name="amount">One for a shot, 15 for a blast.</param>
-    /// <param name="quiet">It is no louder than a quiet gun.</param>
+    /// <summary>Counts a noise that a squad may hear, and again at half strength across the world a breath later. 1 is a shot, 15 a blast.</summary>
     public void Noise(EntityUid mob, float amount, bool quiet = false)
     {
         if (!TryGet(out var ground, out var garrison) || Transform(mob).MapUid != ground.Owner || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
@@ -50,8 +47,7 @@ public sealed partial class WGCathedralGarrisonSystem
         bool Heard(Vector2 where) => garrison.Squads.Any(squad => Place(ground, layer, squad, now) is { } place && (place - where).Length() < reach);
     }
 
-    /// <summary>Has every squad know of a noise at a place: the alarm.</summary>
-    /// <param name="at">On the map, not from the world's middle.</param>
+    /// <summary>Tells every squad of a noise at a place on the map.</summary>
     public void Noise(Vector2 at, float amount)
     {
         if (TryGet(out _, out var garrison))

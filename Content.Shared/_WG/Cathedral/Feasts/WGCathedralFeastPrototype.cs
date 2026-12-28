@@ -5,10 +5,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Cathedral.Feasts;
 
-/// <summary>
-/// What one rising of the Shard keeps: how it differs from an ordinary evening there. Whatever is left out stays as it is,
-/// and nothing asks which feast it is, only for what it sets.
-/// </summary>
+/// <summary>One feast: how that rising differs from an ordinary one. Anything left out is unchanged.</summary>
 [Prototype("wgCathedralFeast")]
 public sealed partial class WGCathedralFeastPrototype : IPrototype
 {
@@ -155,15 +152,7 @@ public enum WGFeastChallenge : byte
 /// <summary>Which feast a rising keeps. Pure functions.</summary>
 public static class WGCathedralFeast
 {
-    /// <summary>
-    /// The next feast: the one that was chosen for it, or any that hasn't been kept yet this round nor just before it, or
-    /// any that hasn't this round, or, once all have been, any but the last.
-    /// </summary>
-    /// <param name="feasts">Every feast there is, and whether the first rising of a round may keep it.</param>
-    /// <param name="kept">Those of this round, oldest first.</param>
-    /// <param name="chosen">The one somebody has asked for, if any.</param>
-    /// <param name="seed">Any number.</param>
-    /// <param name="before">The last few of the round before.</param>
+    /// <summary>The next feast: the chosen one, else one not kept this round or just before it, else one not kept this round, else any but the last.</summary>
     public static string? Next(IReadOnlyDictionary<string, bool> feasts, IReadOnlyList<string> kept, string? chosen, int seed, IReadOnlyList<string>? before = null)
     {
         if (chosen != null && feasts.ContainsKey(chosen))

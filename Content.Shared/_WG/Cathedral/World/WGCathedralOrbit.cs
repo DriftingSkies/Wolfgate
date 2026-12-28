@@ -3,18 +3,10 @@ using Content.Shared._WG.Cathedral.Laws;
 
 namespace Content.Shared._WG.Cathedral.World;
 
-/// <summary>How much of the Shard hangs in a sky as it comes or goes, each 0 to 1.</summary>
-/// <param name="Tip">The steeple, from its point down.</param>
-/// <param name="Drop">The shaft of light under it.</param>
-/// <param name="Laid">The world, run down from the steeple's foot.</param>
-/// <param name="Ring">The dust and the rail of lamps.</param>
-/// <param name="Still">1 while it holds its breath, or it would start in the middle of one.</param>
+/// <summary>How much of each part of the Shard shows as it comes or goes, 0 to 1. Still is 1 while the breath is held.</summary>
 public readonly record struct WGCathedralPose(float Tip, float Drop, float Laid, float Ring, float Still);
 
-/// <summary>
-/// The Shard's disc as pure functions of the clock and the light on it, so two crews side by side see the same thing.
-/// Lengths are in its radii and angles in radians; x runs right, y up and z toward the viewer.
-/// </summary>
+/// <summary>The Shard's disc, from the clock and the light. Lengths in radii, angles in radians, x right, y up, z toward the viewer.</summary>
 public static class WGCathedralOrbit
 {
     /// <summary>How far above its equator it is seen from, and how far it leans to the right.</summary>
@@ -51,10 +43,7 @@ public static class WGCathedralOrbit
         return new Vector3(body.X * cos - body.Z * sin, body.Y, body.X * sin + body.Z * cos);
     }
 
-    /// <summary>
-    /// How far its ground has turned: a sixth of the way round to a breath, set so that at each stroke the steeple's shadow
-    /// lies across the same chapel as it does on the ground.
-    /// </summary>
+    /// <summary>How far the ground has turned: a sixth a breath, so the shadow lies on the same chapel here as on the ground.</summary>
     public static float Turn(TimeSpan now, Vector3 body)
     {
         var breaths = (now.TotalSeconds - WGCathedralBreath.Stroke) / WGCathedralBreath.Length % WGCathedralBreath.Round;
@@ -68,11 +57,7 @@ public static class WGCathedralOrbit
         return (WGCathedralBreath.Round - road) % WGCathedralBreath.Round * MathF.Tau / WGCathedralBreath.Round;
     }
 
-    /// <summary>How much of it there is to see.</summary>
-    /// <param name="now">The time.</param>
-    /// <param name="rose">When it began to come; null where it always was.</param>
-    /// <param name="goes">When it begins to go, if it does.</param>
-    /// <param name="steeple">Whether its steeple stays when the world goes.</param>
+    /// <summary>How much of it shows, from when it rose and when it goes. With <paramref name="steeple"/> the steeple stays.</summary>
     public static WGCathedralPose Pose(TimeSpan now, TimeSpan? rose, TimeSpan? goes, bool steeple)
     {
         var at = Arrives;

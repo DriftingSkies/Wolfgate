@@ -168,10 +168,7 @@ public sealed partial class WGCathedralLandSystem
         return true;
     }
 
-    /// <summary>
-    /// What a building's storeys stand on: the ground itself, or a still grid held up over it. A grid component on the
-    /// layer's own map would stop every ship that flies there.
-    /// </summary>
+    /// <summary>What a building's storeys stand on: the ground or a static grid over it. A grid on the layer's own map would stop every ship there.</summary>
     private EntityUid? Deck(Entity<WGCathedralLandComponent> ground, int layer)
     {
         if (layer == 0)

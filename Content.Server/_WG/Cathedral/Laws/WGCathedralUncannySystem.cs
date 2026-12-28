@@ -25,10 +25,7 @@ public sealed partial class WGCathedralUncannyComponent : Component
     public TimeSpan Next;
 }
 
-/// <summary>
-/// Rations what is wrong about the Shard: nobody meets more than one thing that is meant for them in a breath, and nothing at
-/// all in their first two. And some of those things: a name that begins to fit, and words that are said along with whoever says them.
-/// </summary>
+/// <summary>Limits the oddities aimed at one visitor to one a breath, and none in their first two. Also runs two of them.</summary>
 public sealed partial class WGCathedralUncannySystem : EntitySystem
 {
     /// <summary>The Drift from which a line goes out under the name that was kept for them, and from which their words are said with them.</summary>

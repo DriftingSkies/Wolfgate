@@ -268,10 +268,7 @@ public sealed partial class WGEncounterTest
         });
     }
 
-    /// <summary>
-    /// The Shard's raiders fly the ship and the name they are given, with a chair in whatever hold she has. They ask nothing
-    /// for whoever they take, and if there is nobody to hand them to they let them go.
-    /// </summary>
+    /// <summary>The Shard's raiders use the given ship and name, ask for no ransom, and free their captives if nobody collects them.</summary>
     [Test]
     public async Task RaidersKeepWhoeverTheyTake()
     {

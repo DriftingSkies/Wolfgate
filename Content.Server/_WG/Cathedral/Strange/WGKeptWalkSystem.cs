@@ -33,7 +33,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
-/// <summary>On the Shard's ground: the ways that visitors have walked since it last rose, those of the time before, and the one that is walked again now.</summary>
+/// <summary>The routes visitors have walked since the last rising, those of the time before, and the one being repeated.</summary>
 [RegisterComponent, Access(typeof(WGKeptWalkSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGKeptWalksComponent : Component
 {
@@ -94,10 +94,7 @@ public sealed partial class WGKeptWalkerComponent : Component
     public TimeSpan? Since;
 }
 
-/// <summary>
-/// From its second rising on, one procession doesn't go by the roads. It walks the way that one of the visitors walked the
-/// last time, stands where they stood, says what they said, and lies down where they died.
-/// </summary>
+/// <summary>From the second rising, one procession repeats the walk, stops, words and death of a visitor from the time before.</summary>
 public sealed partial class WGKeptWalkSystem : EntitySystem
 {
     /// <summary>How many of them there are, and the bell after it rose at which they set out.</summary>
@@ -106,7 +103,7 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
     /// <summary>Tiles from its place at which one of them is lost, and from a chapel at which somebody has had a hand in it.</summary>
     private const float AstrayBy = 4f, HadAHand = 22f;
 
-    /// <summary>Seconds they stand round where somebody died before one of them lies down there, those they lie, and those after it. Tiles from it that they stand.</summary>
+    /// <summary>Seconds they stand before one lies down, lie there, and wait after. Tiles from the spot that they stand.</summary>
     private const float Gathers = 4f, Lies = 16f, Parts = 5f, Ring = 1.7f;
 
     /// <summary>Tiles ahead that they look where they are going, half of how wide they are, and how far aside they go for something.</summary>
@@ -410,9 +407,7 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
         comp.Said = step;
     }
 
-    /// <summary>
-    /// The way round whatever stands between one of them and their place. It wasn't there when it was walked first.
-    /// </summary>
+    /// <summary>The way round whatever stands between one of them and their place. It wasn't there when it was walked first.</summary>
     private Vector2 Around(Entity<WGKeptWalksComponent> ground, WGKeptWalkerComponent walker, Vector2 at, Vector2 way)
     {
         if (!TryComp<MapGridComponent>(ground, out var grid))

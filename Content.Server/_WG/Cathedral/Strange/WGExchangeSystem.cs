@@ -37,7 +37,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
-/// <summary>On somebody who has said the name of the place that is kept for them when it was asked who is missing: they have as good as sat down in it.</summary>
+/// <summary>On somebody who has claimed the place kept for them by naming it.</summary>
 [RegisterComponent, Access(typeof(WGExchangeSystem))]
 public sealed partial class WGTookPlaceComponent : Component
 {
@@ -68,10 +68,7 @@ public sealed partial class WGExchangedComponent : Component
     public TimeSpan NextAsk;
 }
 
-/// <summary>
-/// Whoever takes the place that was kept for them, and answers the song, sets free whoever had it. At the next bell that one
-/// gets up from a grave by the road, walks to the ship of whoever it was, and asks if there is room.
-/// </summary>
+/// <summary>Taking your kept place and accepting the song frees whoever had it. They walk to your ship and ask for a berth.</summary>
 public sealed partial class WGExchangeSystem : EntitySystem
 {
     /// <summary>Tiles from a ship at which they get up, at the least, and from anybody who is looking.</summary>
@@ -324,10 +321,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// The next place to walk to on the way round a ship to a spot beside her. A path over the ground knows nothing of
-    /// what stands on it, and would end at her hull.
-    /// </summary>
+    /// <summary>The next point on the way round a ship to a spot beside it, since a ground path runs into the hull.</summary>
     private Vector2 Round(EntityUid ship, Vector2 from, Vector2 to)
     {
         if (!TryComp<MapGridComponent>(ship, out var grid))

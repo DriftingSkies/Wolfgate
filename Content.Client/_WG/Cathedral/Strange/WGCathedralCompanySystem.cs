@@ -11,10 +11,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.Strange;
 
-/// <summary>
-/// The prints in the Shard's ash. They stay until the wind has been over them once, or on one evening for good, and beside
-/// those of every visitor who has been there for a while there is a second line.
-/// </summary>
+/// <summary>Footprints in the ash, and the second line of them beside anyone who has been there a while.</summary>
 public sealed partial class WGCathedralCompanySystem : EntitySystem
 {
     /// <summary>Tiles to their left at which somebody walks beside a visitor, and seconds by which they are behind.</summary>

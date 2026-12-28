@@ -129,8 +129,7 @@ public sealed partial class WGChoirSystem : EntitySystem
         if (HasComp<WGChoirMemberComponent>(mob))
             return;
 
-        // The song gets its new voice back on its feet. Healed before the Unrevivable mark goes on, in case a
-        // rejuvenate clears it.
+        // Heal before Unrevivable goes on, in case a rejuvenate clears it.
         var member = EnsureComp<WGChoirMemberComponent>(mob);
         if (_mobState.IsCritical(mob) || HasComp<WolfmedDownedComponent>(mob))
             Mend((mob, member));
@@ -153,10 +152,7 @@ public sealed partial class WGChoirSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// How many Choir members a player still controls. The dead who are about to get up count; abandoned bodies and
-    /// those past the song's reach don't.
-    /// </summary>
+    /// <summary>How many members players still control, counting the dead who will get up.</summary>
     public int Members()
     {
         var count = 0;

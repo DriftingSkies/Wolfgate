@@ -5,7 +5,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Land;
 
-/// <summary>Counts those who wait in the close: one for each name on the Wall, from every round there has been, and one more for each death.</summary>
+/// <summary>Counts the people waiting in the close: one for each name on the Wall and each death this round.</summary>
 public sealed partial class WGStandingSystem : EntitySystem
 {
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(5);

@@ -13,10 +13,7 @@ public readonly record struct WGEncounterStartedEvent(EntityUid Encounter);
 /// <summary>A hull for one ship of an encounter in place of its prototype's, and what she is called.</summary>
 public sealed record WGEncounterHull(ProtoId<VesselPrototype> Vessel, string Name);
 
-/// <summary>
-/// Raised broadcast as an abductor that asks no ransom is done holding somebody, for whoever sent it. Not handled, they are
-/// sent home.
-/// </summary>
+/// <summary>Raised broadcast as an abductor that asks no ransom is done holding somebody, for whoever sent it. Not handled, they are sent home.</summary>
 [ByRefEvent]
 public record struct WGAbductCarriedOffEvent(EntityUid Encounter, EntityUid Ship, EntityUid Prisoner, bool Handled = false);
 

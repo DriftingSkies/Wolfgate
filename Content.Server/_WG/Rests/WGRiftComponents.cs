@@ -48,10 +48,7 @@ public sealed partial class WGRiftComponent : Component
     public Dictionary<EntityUid, TimeSpan> Refused = new();
 }
 
-/// <summary>
-/// Raised on a rift as a ship has held in it long enough, before any toll is asked. A handler may turn her away, and say
-/// why.
-/// </summary>
+/// <summary>Raised on a rift as a ship has held in it long enough, before any toll is asked. A handler may turn her away, and say why.</summary>
 [ByRefEvent]
 public record struct WGRiftAttemptEvent(EntityUid Ship, HashSet<EntityUid> Group, bool Cancelled = false, LocId? Reason = null);
 

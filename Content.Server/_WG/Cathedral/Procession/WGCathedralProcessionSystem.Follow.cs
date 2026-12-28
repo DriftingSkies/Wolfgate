@@ -26,7 +26,7 @@ public sealed partial class WGCathedralProcessionSystem
     /// <summary>Tiles from one pair to the next, and from the middle to each of the two.</summary>
     private const float Between = 1.6f, Aside = 0.7f;
 
-    /// <summary>Tiles a second they are walked at most, tiles from their place at which they need a way there, and from which they have lost it.</summary>
+    /// <summary>Top walking speed in tiles a second, and the tiles from their place at which they need a path and at which they are lost.</summary>
     private const float Fastest = 3.4f, Strayed = 6f, Close = 3f, LostAt = 45f;
 
     /// <summary>Tiles they go along the way at a time, if they are on it and their place is farther off.</summary>
@@ -47,7 +47,7 @@ public sealed partial class WGCathedralProcessionSystem
 
     private static readonly Color Gold = Color.FromHex("#d4a83a");
 
-    /// <summary>How long it stands before they kneel, how long they look for it, how long they take to their seats, and how long they are seen about a station.</summary>
+    /// <summary>How long before they kneel, how long they search, how long they take to sit, and how long they stay about a station.</summary>
     private static readonly TimeSpan KneelAfter = TimeSpan.FromSeconds(3), SeekFor = TimeSpan.FromSeconds(30), SitWithin = TimeSpan.FromSeconds(60),
         StayFor = TimeSpan.FromMinutes(5);
 

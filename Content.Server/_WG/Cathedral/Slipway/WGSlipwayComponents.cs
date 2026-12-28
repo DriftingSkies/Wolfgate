@@ -84,10 +84,7 @@ public sealed class WGSlipLength
     public readonly List<WGChapelPiece> Pieces = new();
 }
 
-/// <summary>A ship at the moorings.</summary>
-/// <param name="Grid">Herself.</param>
-/// <param name="As">Which she was, and her name.</param>
-/// <param name="Ours">The visitors', and not the Choir's to send out.</param>
+/// <summary>A ship at the moorings: its grid, what it was and its name, and whether the visitors own it.</summary>
 public sealed record WGMooredShip(EntityUid Grid, WGEncounterHull As, bool Ours);
 
 /// <summary>On each tile of the hull in the Slipway: which length it is of.</summary>

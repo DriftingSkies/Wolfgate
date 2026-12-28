@@ -31,10 +31,7 @@ public sealed partial class WGPenitentComponent : Component
     public TimeSpan NextLoss;
 }
 
-/// <summary>
-/// The Penitent's Way: whoever stands for a while in every chapel, and doesn't run between them, is let in at the
-/// church's doors without the toll. On the way the beadles leave them be.
-/// </summary>
+/// <summary>The Penitent's Way: visiting every chapel without running opens the church's doors without the toll. Beadles leave penitents be.</summary>
 public sealed partial class WGPenitentSystem : EntitySystem
 {
     /// <summary>How many chapels there are to go to.</summary>

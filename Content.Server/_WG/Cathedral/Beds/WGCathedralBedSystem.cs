@@ -36,10 +36,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Beds;
 
-/// <summary>
-/// Whoever falls asleep out of doors on the Shard is put to bed. At a stroke that nobody is looking there is a blanket over
-/// them, and at the next they lie in a house in the nearest village, with their boots by the door.
-/// </summary>
+/// <summary>Puts whoever falls asleep outdoors to bed: a blanket at one unwatched stroke, a house in the nearest village at the next.</summary>
 public sealed partial class WGCathedralBedSystem : EntitySystem
 {
     /// <summary>How long somebody has to have slept, and how long after they were last hurt.</summary>
@@ -193,10 +190,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// Whether somebody lies out of doors where anybody could find them: on the ground itself with no roof over it, alive, in
-    /// nobody's hands, and nobody waiting for them to get up.
-    /// </summary>
+    /// <summary>Whether somebody lies outdoors on the ground, alive, not held and not about to get up.</summary>
     private bool IsLeftOut(EntityUid mob, Entity<WGCathedralLandComponent> ground)
     {
         var xform = Transform(mob);

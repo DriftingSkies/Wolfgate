@@ -23,10 +23,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Dissenters;
 
-/// <summary>
-/// Those of the Shard's people who are awake: they go with whoever isn't of the Choir, every beadle who sees them wants them
-/// back, and whoever brings one to a station is paid and told one true thing.
-/// </summary>
+/// <summary>The Shard's people who are awake. They follow visitors, beadles want them back, and a station pays for bringing one in.</summary>
 public sealed partial class WGDissenterSystem : EntitySystem
 {
     /// <summary>What there is for somebody who is brought to a station, awake.</summary>

@@ -17,10 +17,7 @@ public static class CathedralTestGround
 {
     public const int Length = 60;
 
-    /// <summary>
-    /// Has every system forget the round before: a server that has run another test keeps what its systems remember, because
-    /// the pool only takes the entities away.
-    /// </summary>
+    /// <summary>Clears what the Cathedral's systems remember. The pool deletes entities between tests but keeps the systems.</summary>
     public static async Task NewRound(TestPair pair)
     {
         await pair.Server.WaitPost(() => pair.Server.EntMan.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent()));

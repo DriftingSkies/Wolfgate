@@ -130,10 +130,7 @@ public sealed partial class WGSquadSystem
         return near.Count == 0 ? null : _random.Pick(near);
     }
 
-    /// <summary>
-    /// Every line of a kind a voice has, its own and the common ones, read from Fluent once. A voice with a
-    /// <c>wg-squad-VOICE-alone</c> string has none but its own.
-    /// </summary>
+    /// <summary>Every line of a kind that a voice has, with the common ones unless it has a <c>wg-squad-VOICE-alone</c> string. Read once.</summary>
     private List<string> Lines(string voice, string kind)
     {
         if (_lines.TryGetValue((voice, kind), out var lines))

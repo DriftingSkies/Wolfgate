@@ -2,10 +2,7 @@ using Content.Shared._WG.Cathedral.Land;
 
 namespace Content.Shared._WG.Cathedral.Laws;
 
-/// <summary>
-/// One stem of the office: the four parts, the octave under the basses, what holds the chord, the one who hums on the road,
-/// and what is sung in place of all of it once the alarm is rung.
-/// </summary>
+/// <summary>The stems of the song: four parts, the octave, the chord, the humming on the road and the alarm.</summary>
 public enum WGSongStem : byte
 {
     Soprano,
@@ -18,10 +15,7 @@ public enum WGSongStem : byte
     Wrath,
 }
 
-/// <summary>
-/// The song of the Shard: three settings of two breaths each, one after the other by the clock, so that everybody on it
-/// hears the same bar. Pure functions, for both sides.
-/// </summary>
+/// <summary>The Shard's song: three settings of two breaths each, by the clock. Pure functions for both sides.</summary>
 public static class WGCathedralSong
 {
     /// <summary>Seconds in a setting: two breaths.</summary>
@@ -29,7 +23,7 @@ public static class WGCathedralSong
 
     public const int Settings = 3, Stems = 8;
 
-    /// <summary>Seconds in which the office breaks off when the alarm is rung, and after which the men come in: the bell has that long to itself.</summary>
+    /// <summary>Seconds in which the song breaks off at the alarm, and after which the men's voices come in.</summary>
     public const float BreaksOff = 0.8f, Bare = 8f;
 
     /// <summary>The Drift from which a visitor's own part begins to be heard, and at which nothing is missing any more.</summary>
@@ -42,14 +36,7 @@ public static class WGCathedralSong
         return ((int) (Math.Floor(now.TotalSeconds / Length) % Settings), into);
     }
 
-    /// <summary>Loudness of each stem at a place, 0 to 1.</summary>
-    /// <param name="gains">One place for each <see cref="WGSongStem"/>.</param>
-    /// <param name="place">The kind of place.</param>
-    /// <param name="index">Which chapel or floor.</param>
-    /// <param name="distance">Tiles from the middle of the church.</param>
-    /// <param name="filled">How full the pews are, 0 to 1.</param>
-    /// <param name="silent">The sides of the choir that don't sing.</param>
-    /// <param name="alarm">The alarm has been rung.</param>
+    /// <summary>Loudness of each stem at a place, 0 to 1. Distance is in tiles from the church, filled is how full the pews are.</summary>
     public static void Levels(Span<float> gains, WGCathedralPlace place, int index, float distance, float filled = 0.25f, WGChoirSides silent = WGChoirSides.None,
         bool alarm = false)
     {

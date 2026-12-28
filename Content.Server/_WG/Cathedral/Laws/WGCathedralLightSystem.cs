@@ -17,10 +17,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
-/// <summary>
-/// The light a visitor brought. At the third bell ashore it goes the colour of the lamps, and stays so for as long as nobody
-/// makes anything of them. The moment somebody does it has its own colour again, until a bell after they are forgotten.
-/// </summary>
+/// <summary>A visitor's light takes the lamps' colour at their third bell, and goes back to its own while anybody suspects them.</summary>
 public sealed partial class WGCathedralLightSystem : EntitySystem
 {
     /// <summary>Bells after somebody has landed until their light goes over.</summary>

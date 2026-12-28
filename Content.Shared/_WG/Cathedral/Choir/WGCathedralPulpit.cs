@@ -58,7 +58,7 @@ public enum WGPulpitChapelState : byte
 [Serializable, NetSerializable]
 public record struct WGPulpitNoise(WGCathedralChapelKind? Near, float Amount);
 
-/// <summary>Sends the squads that have nothing else to do to a chapel, or to the church when null: all of them, or half of them to search round about it.</summary>
+/// <summary>Sends the idle squads to a chapel, or to the church when null. Half of them if they are to search.</summary>
 [Serializable, NetSerializable]
 public sealed class WGPulpitSendMessage(WGCathedralChapelKind? to, bool search) : BoundUserInterfaceMessage
 {

@@ -21,10 +21,7 @@ public enum WGCathedralPhase : byte
 /// <summary>How long the Shard waits and stays. Pure, so it can be tested without a round.</summary>
 public static class WGCathedralClock
 {
-    /// <summary>How long it stays under before it rises again.</summary>
-    /// <param name="proto">The numbers.</param>
-    /// <param name="fallen">Primary anchors that have fallen.</param>
-    /// <param name="rises">Times it has risen already.</param>
+    /// <summary>How long it stays under. Fallen anchors and earlier risings change it.</summary>
     public static TimeSpan Wait(WGCathedralPrototype proto, int fallen, int rises)
     {
         if (rises == 0)
@@ -34,10 +31,7 @@ public static class WGCathedralClock
         return wait < proto.WaitLeast ? proto.WaitLeast : wait;
     }
 
-    /// <summary>How long it stays up.</summary>
-    /// <param name="proto">The numbers.</param>
-    /// <param name="fallen">Primary anchors that have fallen.</param>
-    /// <param name="filled">How full its pews are, 0 to 1.</param>
+    /// <summary>How long it stays up. Fallen anchors and full pews change it.</summary>
     public static TimeSpan Stay(WGCathedralPrototype proto, int fallen, float filled)
     {
         var stay = proto.Stay + proto.StayPerFallen * Math.Max(0, fallen) + proto.StayForPews * Math.Clamp(filled, 0f, 1f);

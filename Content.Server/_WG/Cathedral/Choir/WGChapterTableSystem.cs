@@ -41,10 +41,7 @@ public sealed partial class WGChapterTableComponent : Component
     public bool Torn;
 }
 
-/// <summary>
-/// Where the Choir settle the next rising: the world it is to be near, and the feast it keeps. It takes two of them, or
-/// one if there is only one. Anybody can read what is settled there, and tear it up.
-/// </summary>
+/// <summary>Where the Choir choose the next rising's place and feast. It takes two of them, or one if there is only one.</summary>
 public sealed partial class WGChapterTableSystem : EntitySystem
 {
     /// <summary>What tearing it up counts for with every squad.</summary>

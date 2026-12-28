@@ -82,9 +82,7 @@ public sealed partial class WGLatticeSystem
         _implosions[map] = new Implosion();
     }
 
-    /// <summary>
-    /// A player-built relay or a marked haven, which holds after the Unstringing; a station's mapped anchor isn't one.
-    /// </summary>
+    /// <summary>A player-built relay or a marked haven, which holds after the Unstringing; a station's mapped anchor isn't one.</summary>
     private bool IsMobileRelay(EntityUid uid)
     {
         return TryComp<WGLatticeRelayComponent>(uid, out var relay) && relay.NeedsFuel || HasComp<WGLatticeHavenComponent>(uid);

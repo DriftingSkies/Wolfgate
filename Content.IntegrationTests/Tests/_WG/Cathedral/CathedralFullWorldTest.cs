@@ -62,10 +62,7 @@ public sealed class CathedralFullWorldTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// Somebody asleep out of doors is taken to a bed in the nearest house that is shut from the inside, with their boots at
-    /// its door. The door opens to others while they are there, and to nobody after that.
-    /// </summary>
+    /// <summary>Somebody asleep outdoors wakes in a bed in the nearest shut house, with their boots at its door.</summary>
     private static async Task PutToBed(CathedralNewsTest.Watch watch)
     {
         var server = watch.Pair.Server;
@@ -114,10 +111,7 @@ public sealed class CathedralFullWorldTest
         });
     }
 
-    /// <summary>
-    /// Five doors in each village are the doors of one room. Whoever walks through it comes out where the door they go
-    /// out by is, and whoever runs where they went in. The table is laid for one more. Nobody stays who sees a weapon.
-    /// </summary>
+    /// <summary>Each village's five doors share one room. Walking out changes village, running doesn't, and a weapon empties the table.</summary>
     private static async Task TheOneRoom(CathedralNewsTest.Watch watch)
     {
         var server = watch.Pair.Server;
@@ -201,10 +195,7 @@ public sealed class CathedralFullWorldTest
         }
     }
 
-    /// <summary>
-    /// Two lengths of a ship stand. With the hand comes the third, then she is at the steeple's moorings and the hall is
-    /// empty. A cradle that gives brings down what lies on it.
-    /// </summary>
+    /// <summary>The third length completes the ship, which moves to the steeple. A broken cradle drops what lies on it.</summary>
     private static async Task ShipsAreBuilt(CathedralNewsTest.Watch watch)
     {
         var server = watch.Pair.Server;
@@ -342,10 +333,7 @@ public sealed class CathedralFullWorldTest
         });
     }
 
-    /// <summary>
-    /// Two hounds behind each gate, with their names on beds. Meat held through the bars turns the chapel, and then two of
-    /// them go with whoever fed them and nobody is hunted by any.
-    /// </summary>
+    /// <summary>Feeding the hounds through the bars turns the Kennel. Two follow whoever fed them and the packs stop hunting.</summary>
     private static async Task HoundsAreFed(CathedralNewsTest.Watch watch)
     {
         var server = watch.Pair.Server;

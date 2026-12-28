@@ -16,10 +16,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.Land;
 
-/// <summary>
-/// The recorders on the crypts' shelves, all talking. Which says what and when follows from where it stands and the
-/// world's clock, so two people in one passage read the same and the server sends nothing but the gaps.
-/// </summary>
+/// <summary>The recorders on the crypts' shelves. What each says follows from its place and the clock, so only the gaps are networked.</summary>
 public sealed partial class WGCryptVoicesSystem : EntitySystem
 {
     /// <summary>Seconds between two looks at which shelves are near.</summary>

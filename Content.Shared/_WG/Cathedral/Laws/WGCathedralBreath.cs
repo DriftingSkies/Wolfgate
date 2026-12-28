@@ -11,10 +11,7 @@ public enum WGSongPart : byte
     Bass,
 }
 
-/// <summary>
-/// The breath of the Monolithian Shard: pure functions of the time, the same on both sides, so nothing is sent and
-/// nothing drifts.
-/// </summary>
+/// <summary>The breath of the Monolithian Shard: pure functions of the time, the same on both sides, so nothing is sent and nothing drifts.</summary>
 public static class WGCathedralBreath
 {
     /// <summary>Seconds in one breath.</summary>
@@ -66,10 +63,7 @@ public static class WGCathedralBreath
         return (float) ((Slope((t - OpensAt) / Opening) / Opening - Slope((t - ClosesAt) / Closing) / Closing) / Steepest);
     }
 
-    /// <summary>How far a stone has gone from its grave, 0 to 1.</summary>
-    /// <param name="t">Seconds into the breath.</param>
-    /// <param name="rank">0 nearest the church to 4 furthest; the nearest go first and come home last.</param>
-    /// <param name="place">Where in its rank the stone comes, 0 to 1.</param>
+    /// <summary>How far a stone is from its grave, 0 to 1. Rank runs from 0 nearest the church to 4; near ones leave first and return last.</summary>
     public static float Out(double t, int rank, float place)
     {
         var gone = Ease((t - 4 - RankDelay * rank - PlaceDelay * place) / Lift);
@@ -116,12 +110,7 @@ public static class WGCathedralBreath
         };
     }
 
-    /// <summary>
-    /// The bearing of the steeple's shadow, in radians: over chapel <c>n % 6</c> while breath n is held, and on its way
-    /// there before.
-    /// </summary>
-    /// <param name="now">The time.</param>
-    /// <param name="chapels">The chapels' bearings from the church, going round one way.</param>
+    /// <summary>The bearing of the steeple's shadow in radians: over chapel <c>n % 6</c> while breath n is held.</summary>
     public static float Hand(TimeSpan now, IReadOnlyList<float> chapels)
     {
         if (chapels.Count == 0)

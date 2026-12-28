@@ -18,10 +18,7 @@ public sealed partial class WGCathedralPlanner
     /// <summary>Half the space between the two furrows.</summary>
     private const float Furrows = 3f;
 
-    /// <summary>
-    /// Finds the Convoy's way: once round the world outside the chapels, from the Slipway back to it, through nothing that is
-    /// there already. The ground of it is laid bare before the woods grow.
-    /// </summary>
+    /// <summary>Finds the Convoy's loop outside the chapels, from the Slipway and back, and keeps its ground clear of trees.</summary>
     private void LayConvoy()
     {
         if (!_full || Array.Find(_plan.Chapels, chapel => chapel.Kind == WGCathedralChapelKind.Slipway) is not { Kind: WGCathedralChapelKind.Slipway } yard)
@@ -156,10 +153,7 @@ public sealed partial class WGCathedralPlanner
         }
     }
 
-    /// <summary>
-    /// Where each of so many hulls stands while the first is at a stop: each at the nearest one behind it where it is clear of
-    /// those before it.
-    /// </summary>
+    /// <summary>Where each hull stands while the first is at a stop: the nearest stop behind that is clear of those ahead.</summary>
     public static WGConvoyStop[] Line(IReadOnlyList<WGConvoyStop> way, int head, int hulls)
     {
         var line = new WGConvoyStop[hulls];

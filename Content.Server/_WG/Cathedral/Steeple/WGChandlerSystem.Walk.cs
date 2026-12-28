@@ -24,10 +24,7 @@ public enum WGSnuffStage : byte
     Sit,
 }
 
-/// <summary>
-/// The Chandler in the flesh: there while anybody is in the steeple, walking from candle to candle and from deck to deck.
-/// Held by the arm or given something, they sit down with the pole across their knees.
-/// </summary>
+/// <summary>The Chandler's body, which walks between candles and decks while anybody is in the steeple. Holding or feeding them stops it.</summary>
 public sealed partial class WGChandlerSystem : IMobJob
 {
     /// <summary>Tiles from a stair at which somebody is at it, and that they come out from it.</summary>

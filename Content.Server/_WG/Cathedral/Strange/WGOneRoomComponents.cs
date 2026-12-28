@@ -62,7 +62,7 @@ public sealed partial class WGOneRoomComponent : Component
     public int Line;
 }
 
-/// <summary>One door in a village and the one in the room that is its other side. Where they are counts, whether or not the doors still stand.</summary>
+/// <summary>A village door and its other side in the room. Their places count, even with the doors gone.</summary>
 public sealed class WGRoomWay
 {
     public required EntityUid Outside, Inside;

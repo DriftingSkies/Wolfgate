@@ -21,7 +21,7 @@ public enum WGContractCaptiveKind : byte
     Dead,
 }
 
-/// <summary>Bring somebody off the Shard to any contractor's station, alive unless they were dead before. They answer to the crew alone, unless somebody plays them.</summary>
+/// <summary>Bring somebody off the Shard to a contractor's station, alive unless they were already dead. They follow only the crew unless played.</summary>
 public sealed partial class WGContractBringHome : WGContractShard
 {
     [DataField(required: true)]

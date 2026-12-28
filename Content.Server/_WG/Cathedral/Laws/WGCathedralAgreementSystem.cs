@@ -40,10 +40,7 @@ public sealed partial class WGCathedralAfterComponent : Component
     public readonly List<TimeSpan> Strokes = new();
 }
 
-/// <summary>
-/// Small things in which everything on the Shard agrees: every clock has stopped at the minute it goes, everyone has the one
-/// pulse, and the word comes out whole and is answered. And what follows people home.
-/// </summary>
+/// <summary>Small things that agree all over the Shard: stopped clocks, pulses, the answered word, and what follows people home.</summary>
 public sealed partial class WGCathedralAgreementSystem : EntitySystem
 {
     /// <summary>The Drift from which a visitor breathes with the world.</summary>

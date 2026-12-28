@@ -11,11 +11,7 @@ public enum WGLook : byte
     Right,
 }
 
-/// <summary>A visitor in the nave, as those in the pews know them.</summary>
-/// <param name="At">Where they are.</param>
-/// <param name="Part">The part of the song that is theirs.</param>
-/// <param name="Whole">They are so far gone that nothing is missing any more, and nobody waits for them.</param>
-/// <param name="Hummed">The breath in which they last came in when it was their turn.</param>
+/// <summary>A visitor in the nave: where, which part is theirs, whether they are too far gone to be missed, and when they last came in.</summary>
 public readonly record struct WGNaveVisitor(Vector2 At, WGSongPart Part, bool Whole, long Hummed);
 
 /// <summary>The nave and the choir of the great church, and what goes on in them by the clock. Pure functions, for both sides.</summary>
@@ -47,11 +43,7 @@ public static class WGCathedralNave
         return WGCathedralBreath.At(now) % Third >= Third - Lasts;
     }
 
-    /// <summary>Which way somebody in the pews looks: to whoever has the next part, until they come in with it.</summary>
-    /// <param name="seat">Where they sit.</param>
-    /// <param name="visitors">Everyone in the nave with a part to sing.</param>
-    /// <param name="now">The time.</param>
-    /// <param name="late">How slow this one is, 0 to 1.</param>
+    /// <summary>Which way somebody in the pews looks: at whoever has the next part, until they come in with it.</summary>
     public static WGLook Look(Vector2 seat, IReadOnlyList<WGNaveVisitor> visitors, TimeSpan now, float late)
     {
         // Nobody turns out of turn, and between two turns nobody has had time to turn back at once either.

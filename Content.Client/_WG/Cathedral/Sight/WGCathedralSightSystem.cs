@@ -17,10 +17,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.Sight;
 
-/// <summary>
-/// The Shard as it is sung, for whoever has their eyes shut or enough Drift in their head: how much of it they see, the
-/// light it is seen by and the larks. <c>WGTwofoldSystem</c> turns the things in it.
-/// </summary>
+/// <summary>How much of the sung Shard the local player sees, with its light and larks. <c>WGTwofoldSystem</c> swaps the entities.</summary>
 public sealed partial class WGCathedralSightSystem : EntitySystem
 {
     /// <summary>Seconds it takes to come up or go, by Drift and by shutting your eyes.</summary>

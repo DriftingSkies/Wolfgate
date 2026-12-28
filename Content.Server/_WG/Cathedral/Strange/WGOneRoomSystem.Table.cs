@@ -36,7 +36,7 @@ public sealed partial class WGOneRoomSystem
     /// <summary>Tiles that something may be from where it was laid and still be there.</summary>
     private const float Stirred = 0.6f;
 
-    /// <summary>How long after somebody draws the last of those at the table is gone, when the beadles come, and how long the room is empty before it is as it was.</summary>
+    /// <summary>When the last of them leaves after a weapon is drawn, when the beadles come, and when the room resets.</summary>
     private static readonly TimeSpan Left = TimeSpan.FromSeconds(12), Come = TimeSpan.FromSeconds(9), Settles = TimeSpan.FromSeconds(20);
 
     private static readonly EntProtoId Cup = "WGCathedralRoomCup", Bread = "WGCathedralRoomBread";
@@ -162,10 +162,7 @@ public sealed partial class WGOneRoomSystem
         _table.Say(_random.Pick(room.Comp.Guests), Loc.GetString($"wg-cathedral-room-{room.Comp.Line + 1}"));
     }
 
-    /// <summary>
-    /// Lays the table for those in the room and one more, whose cup has a name on it. Nobody sees it done: what is looked at
-    /// waits until it isn't.
-    /// </summary>
+    /// <summary>Lays the table for those in the room and one more. Things in view wait until nobody looks.</summary>
     private void Lay(Entity<WGOneRoomComponent> room, int people, bool unseen)
     {
         room.Comp.Owes = false;

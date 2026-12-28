@@ -25,10 +25,7 @@ public sealed partial class WGCathedralGridComponent : Component
     public int AnchorsMourned;
 }
 
-/// <summary>
-/// The Cathedral wakes as the Lattice dies: watchful as anchors fall, open to all once it is unstrung, and after Tacet
-/// the one fixed place the dark doesn't reach.
-/// </summary>
+/// <summary>How far the Cathedral has woken as the Lattice dies.</summary>
 public enum WGCathedralVigil : byte
 {
     Quiet,
@@ -168,10 +165,7 @@ public sealed partial class WGCathedralAltarComponent : Component
     public TimeSpan? GoneSince;
 }
 
-/// <summary>
-/// The Keystone: carried to a dead anchor's station and used, it raises the anchor again. After Tacet it is set down
-/// anywhere as a Lantern.
-/// </summary>
+/// <summary>The Keystone: raises a dead anchor from its station. After Tacet it is set down as a Lantern.</summary>
 [RegisterComponent]
 public sealed partial class WGKeystoneComponent : Component
 {

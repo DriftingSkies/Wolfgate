@@ -22,17 +22,14 @@ public static class WGCryptVoices
         return ((7 * tile.X + 11 * tile.Y) % Lines + Lines) % Lines + 1;
     }
 
-    /// <summary>When in its round a shelf begins. These two numbers spread the moments evenly along a wall and across a passage, whichever way it runs.</summary>
+    /// <summary>When in its round a shelf begins. These two numbers spread the starts evenly along a wall and across a passage.</summary>
     public static double Start(Vector2i tile)
     {
         var at = 0.618034 * tile.X + 0.445042 * tile.Y;
         return Round * (at - Math.Floor(at));
     }
 
-    /// <summary>Seconds a shelf has been saying its line, or null while it is quiet.</summary>
-    /// <param name="tile">Where it stands.</param>
-    /// <param name="t">Seconds into the breath.</param>
-    /// <param name="rung">Somebody has rung for the stroke, on which they all stop.</param>
+    /// <summary>Seconds a shelf has been saying its line, or null while it is quiet. Everything stops when the stroke is rung.</summary>
     public static double? Into(Vector2i tile, double t, bool rung = true)
     {
         if (rung && WGCathedralBreath.Held(t))

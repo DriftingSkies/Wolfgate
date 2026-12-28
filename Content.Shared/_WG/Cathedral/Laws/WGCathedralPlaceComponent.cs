@@ -15,9 +15,7 @@ public enum WGCathedralPlace : byte
     Crypts,
 }
 
-/// <summary>
-/// On a player who is on the Shard: where they stand, and which part of the song is theirs to sing. Sent only to them.
-/// </summary>
+/// <summary>On a player who is on the Shard: where they stand, and which part of the song is theirs to sing. Sent only to them.</summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class WGCathedralPlaceComponent : Component
 {

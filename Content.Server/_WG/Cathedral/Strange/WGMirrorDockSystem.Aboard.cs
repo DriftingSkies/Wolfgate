@@ -11,10 +11,7 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
-/// <summary>
-/// Those who are aboard as it is sung: the crew who landed in her, going about, in what they have on now. Each is there
-/// until the one they are comes in at the door.
-/// </summary>
+/// <summary>The crew of the ship as it is sung, dressed as they are now. Each goes when the real one comes in.</summary>
 public sealed partial class WGMirrorDockSystem
 {
     /// <summary>How many of them there are at most, and tiles from the door that they keep.</summary>

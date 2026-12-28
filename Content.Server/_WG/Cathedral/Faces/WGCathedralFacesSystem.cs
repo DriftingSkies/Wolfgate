@@ -37,10 +37,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Cathedral.Faces;
 
-/// <summary>
-/// The Shard remembers who hurt it. What each visitor does is counted, and as it begins to toll the worst three have their
-/// portraits hung in every chapel. Nobody there takes one of them for a stranger as long as the picture is on the wall.
-/// </summary>
+/// <summary>Counts what each visitor does to the Shard, and hangs the worst three's portraits in every chapel as it tolls.</summary>
 public sealed partial class WGCathedralFacesSystem : EntitySystem
 {
     /// <summary>Tiles from a portrait within which whoever is on it is known, and from a chapel that is broken in which it is somebody's doing.</summary>
@@ -111,9 +108,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         return worst.GetRange(0, Math.Min(WGFaceTally.Most, worst.Count));
     }
 
-    /// <summary>What the Shard's people make of a visitor at the least, for a portrait of them that hangs near by.</summary>
-    /// <param name="mob">The visitor.</param>
-    /// <param name="at">Where they are on the ground.</param>
+    /// <summary>The least suspicion a visitor starts with near a portrait of them.</summary>
     public float Least(EntityUid mob, Vector2 at)
     {
         if (_known.Count == 0)
@@ -224,8 +219,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
             Settle(args.World.Comp.Feast is { } feast && _proto.TryIndex(feast, out var kept) && kept.AllFaces);
     }
 
-    /// <summary>Settles whom the Shard knows by sight this time, and hangs their portraits.</summary>
-    /// <param name="everyone">All who ever hurt it, as many as there are walls for, and not only the worst.</param>
+    /// <summary>Chooses whose portraits hang this time, and hangs them.</summary>
     public void Settle(bool everyone = false)
     {
         _known.Clear();

@@ -62,9 +62,7 @@ public sealed partial class WGCathedralPrisonerComponent : Component
     public int Asked;
 }
 
-/// <summary>Raised broadcast as a player is locked in one of the Cells.</summary>
-/// <param name="Mob">Whom.</param>
-/// <param name="Sought">Somebody will be paid to fetch them, and they are told so.</param>
+/// <summary>Raised broadcast when a player is locked in the Cells. Sought is set if a rescue contract is posted for them.</summary>
 [ByRefEvent]
 public record struct WGPlayerImprisonedEvent(EntityUid Mob, bool Sought = false);
 

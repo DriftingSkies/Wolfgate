@@ -123,10 +123,7 @@ public sealed class CathedralChapelTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>
-    /// Chains that are cut hold until the stroke. Then one goes, if a visitor looks; those that nobody looks at were never
-    /// cut. With the last the bell comes down and the Belfry has neither the alarm nor the stroke, until it is mended.
-    /// </summary>
+    /// <summary>Cut chains go one a stroke while a visitor looks. With the last the bell falls, and the alarm and stroke stop until it is mended.</summary>
     [Test]
     public async Task OneToAStroke()
     {

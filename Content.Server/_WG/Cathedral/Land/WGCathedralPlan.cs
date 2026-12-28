@@ -130,10 +130,7 @@ public readonly record struct WGCathedralFittingSite(WGCathedralFitting Kind, Ve
 /// <summary>A chapel's place: its middle, the turn that brings its door to the road, and the road it stands by.</summary>
 public readonly record struct WGCathedralChapelSite(WGCathedralChapelKind Kind, int Road, Vector2i Centre, int Quarter);
 
-/// <summary>
-/// One of the plan's places: which field it lies in, its box, and the tile it is about, such as a village's well. One
-/// with a map of its own has that and the turn that brings its way in to the road.
-/// </summary>
+/// <summary>One of the plan's places: its field, its box and its middle tile, with its map and turn if it has one.</summary>
 public readonly record struct WGCathedralSite(WGCathedralSiteKind Kind, int Field, Box2i Bounds, Vector2i Heart, WGCathedralBuildingPrototype? Map = null, int Quarter = 0);
 
 /// <summary>One of the Convoy's stops: its middle, and the turn that brings what faces south to face the way it goes.</summary>
@@ -171,9 +168,7 @@ public sealed class WGCathedralRoad
     public required Vector2i[] Lamps;
 }
 
-/// <summary>
-/// Where everything on the Shard lies, in tiles from the middle of the church. The same seed gives the same plan.
-/// </summary>
+/// <summary>Where everything on the Shard lies, in tiles from the middle of the church. The same seed gives the same plan.</summary>
 public sealed class WGCathedralPlan
 {
     /// <summary>The world's radius.</summary>

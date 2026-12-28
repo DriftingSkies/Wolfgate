@@ -6,10 +6,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.Land;
 
-/// <summary>
-/// The shelves in the crypts: which boxes stand on each follows from its place, and their little lights are out while the
-/// bell is struck.
-/// </summary>
+/// <summary>The shelves in the crypts: which boxes stand on each follows from its place, and their little lights are out while the bell is struck.</summary>
 public sealed partial class WGCryptShelfSystem : EntitySystem
 {
     private const int Kinds = 4;

@@ -24,7 +24,7 @@ using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
-/// <summary>The fight for the nave: a hand gives on the stroke and only before somebody's eyes, one at a time, and there are two ways to end it.</summary>
+/// <summary>The fight in the nave: one hand a stroke, only while watched, and two ways to end it.</summary>
 [TestFixture]
 [TestOf(typeof(WGCathedralPrecentorSystem))]
 public sealed class CathedralPrecentorTest

@@ -29,7 +29,7 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGWrongStationSystem))]
 public sealed class CathedralWrongStationTest
 {
-    /// <summary>Seven of them play the crew: the shop takes a name for a relic, the clerk stamps, the bar pours nothing and the captain salutes.</summary>
+    /// <summary>Seven people play the crew: the shop trades a name for a relic, the clerk stamps, the bar is dry and the captain salutes.</summary>
     [Test]
     public async Task TheyPlayTheCrew()
     {

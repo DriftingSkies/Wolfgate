@@ -227,10 +227,7 @@ public sealed partial class WGTimetableSystem
         return nearest;
     }
 
-    /// <summary>
-    /// Where the line that is kept for a visitor passes now, from the middle of the church; null if there is no timetable.
-    /// It is theirs from the first time this is asked: the nearest that is nobody else's.
-    /// </summary>
+    /// <summary>Where the line kept for a visitor passes now, from the middle of the church. The first call gives them the nearest free one.</summary>
     public Vector2? PlaceOf(EntityUid visitor, TimeSpan now)
     {
         if (!TryGetTable(out var ground) || Transform(visitor).MapUid != ground.Value.Owner || !TryComp<WGCathedralLayerComponent>(ground, out var layer))

@@ -32,10 +32,7 @@ public enum WGFolkDress : byte
     Work,
 }
 
-/// <summary>
-/// Draws the folk of the Shard whole, as the game draws anybody: a body with real clothes on it. Each of them is made once,
-/// and whoever bears their number is given a copy. As it is sung, they are there a second time in their best.
-/// </summary>
+/// <summary>Draws the folk of the Shard as clothed bodies. Each is made once per number and copied, with a second set of clothes for the sung look.</summary>
 public sealed partial class WGFolkSystem : EntitySystem
 {
     /// <summary>Seconds somebody takes to turn into what they are in the song, and by shutting your eyes.</summary>
@@ -251,11 +248,7 @@ public sealed partial class WGFolkSystem : EntitySystem
         _sprites.SetVisible((uid, sprite), !worn.Hidden);
     }
 
-    /// <summary>
-    /// Has somebody come up in their best, or go again, over whoever they are. The robed one goes only once the other is whole:
-    /// a body made of layers that is half to be seen shows through its clothes.
-    /// </summary>
-    /// <param name="minds">Which way what they mind is from them on the screen, if they do nothing else.</param>
+    /// <summary>Fades somebody between their plain and best clothes. The robed copy goes last, since a half-transparent body shows through its clothes.</summary>
     private void Sing(EntityUid owner, Worn worn, bool sung, bool sits, int depth, TransformComponent xform, float step, Direction? minds = null)
     {
         if (worn.Figure is { } last && TerminatingOrDeleted(last))

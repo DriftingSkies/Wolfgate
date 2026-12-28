@@ -14,10 +14,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Crypts;
 
-/// <summary>
-/// The one recorder in the crypts that isn't playing. It stands in the round room under the church's crossing and keeps
-/// the last things that were said aloud there and before the altar over it. The Choir aren't told.
-/// </summary>
+/// <summary>The one blank recorder in the crypts. It keeps the last things said near it and before the altar above.</summary>
 public sealed partial class WGLastRecorderSystem : EntitySystem
 {
     /// <summary>Lines it keeps.</summary>

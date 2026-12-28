@@ -13,10 +13,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client._WG.Cathedral.World;
 
-/// <summary>
-/// Draws the Shard very small from anywhere on a map it hangs over, on the bearing it lies on, as the pockets' stars are.
-/// It fades as a ship comes near enough to see the world itself.
-/// </summary>
+/// <summary>Draws the Shard small on its bearing from anywhere on a map it hangs over. It fades out as a ship comes near.</summary>
 public sealed class WGCathedralFarOverlay : Overlay
 {
     /// <summary>Its drawn radius in metres, and how far from its middle its steeple and its ring reach, in radii.</summary>

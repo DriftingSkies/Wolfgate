@@ -39,10 +39,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Nave;
 
-/// <summary>
-/// The pews of the great church, which are the Choir's score. Everyone they bring home has a seat there with a name on it,
-/// and how many are filled decides how strong the world is.
-/// </summary>
+/// <summary>The great church's pews. Each person the Choir bring in gets a named seat, and full pews make the world stronger.</summary>
 public sealed partial class WGCathedralPewSystem : EntitySystem
 {
     /// <summary>What an empty church and a full one do to the number of beadles.</summary>

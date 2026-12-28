@@ -18,7 +18,7 @@ public sealed partial class WGCathedralGarrisonSystem
     /// <summary>Tiles from a squad within which it sees to somebody who is down, and from which one of them can lift them.</summary>
     private const float TakesWithin = 12f, Lifts = 1.7f;
 
-    /// <summary>Tiles within which another visitor could see them go, those they go before they are told again, and those from the cell at which they are there.</summary>
+    /// <summary>Tiles within which another visitor would see them vanish, between reminders, and from the cell at which they count as there.</summary>
     private const float SeenWithin = 16f, EachLeg = 18f, AtCell = 2.6f;
 
     /// <summary>Lines a beadle has for it in <c>news.ftl</c>.</summary>
@@ -122,10 +122,7 @@ public sealed partial class WGCathedralGarrisonSystem
         _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, at), new List<EntityCoordinates>());
     }
 
-    /// <summary>
-    /// They walk toward the Cells with somebody. Once nobody else sees them go they are there, or as near as they can come
-    /// unseen if somebody is there to see it.
-    /// </summary>
+    /// <summary>Walks a prisoner toward the Cells, and skips the rest of the way once nobody else can see them.</summary>
     private void Bring(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, WGBeadleSquad squad, WGTaking taking, List<EntityUid> men, TimeSpan now)
     {
         var by = taking.By!.Value;

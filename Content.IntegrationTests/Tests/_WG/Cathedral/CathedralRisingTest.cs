@@ -23,10 +23,7 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCathedralWorldSystem))]
 public sealed class CathedralRisingTest
 {
-    /// <summary>
-    /// It tolls, rises where it may, answers to its place in the sector and sinks again; whoever is on it goes with it,
-    /// and every client's own chart of the sector gains a world and loses it.
-    /// </summary>
+    /// <summary>It tolls, rises, gives its place in the sector and sinks with whoever is on it, and clients' charts follow.</summary>
     [Test]
     public async Task RisesAndSinksWithEveryoneOnIt()
     {
@@ -127,8 +124,7 @@ public sealed class CathedralRisingTest
             Assert.That(under.Goes, Is.EqualTo(world.Comp.Rose), "The world is still under its steeple in the pocket.");
         });
 
-        // A ship leaving its orbit comes out by the place it hangs now, though its levels were built elsewhere; and one
-        // coming in from there arrives on the bearing it left by.
+        // A ship that leaves orbit comes out where the world hangs now, and one that arrives keeps its bearing.
         var leaver = await PlanetFixture.BuildLander(pair, em.GetComponent<TransformComponent>(network.OrbitMap).MapID, network.Centre + new Vector2(60f, 0f));
         var arriver = await PlanetFixture.BuildLander(pair, map.MapId, transform.GetWorldPosition(body) + new Vector2(0f, 90f));
         await server.WaitAssertion(() =>

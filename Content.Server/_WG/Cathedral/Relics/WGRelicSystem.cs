@@ -26,10 +26,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Relics;
 
-/// <summary>
-/// The Shard's relics: where each lies, what it costs to have one, and what each does. They are worth taking, and as long as
-/// one is out in the sector the world leans toward it.
-/// </summary>
+/// <summary>The Shard's relics: where each lies, what it costs and what it does.</summary>
 public sealed partial class WGRelicSystem : EntitySystem
 {
     /// <summary>How many lie in the Reliquary each round, and how many in their own chapels.</summary>

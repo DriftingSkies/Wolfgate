@@ -86,10 +86,7 @@ public sealed partial class WGSquadSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// Gives a squad its order. Posts are where it stands while holding; the objective is where it goes, and with
-    /// <paramref name="together"/> it isn't there until every man is.
-    /// </summary>
+    /// <summary>Orders a squad to hold posts or go to an objective. With <paramref name="together"/> it arrives only when every member has.</summary>
     public void Command(Entity<WGSquadComponent> squad, WGSquadOrder order, EntityCoordinates? objective = null,
         List<EntityCoordinates>? posts = null, EntityCoordinates? rally = null, bool together = false)
     {

@@ -21,7 +21,7 @@ using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
-/// <summary>Whoever plays has those near come and listen, a tune that ends on the bell is well ended, and it is played again across the world.</summary>
+/// <summary>Playing music gathers listeners, ending on the bell counts as a good end, and it plays again across the world.</summary>
 [TestFixture]
 [TestOf(typeof(WGCathedralMusicSystem))]
 public sealed class CathedralMusicTest

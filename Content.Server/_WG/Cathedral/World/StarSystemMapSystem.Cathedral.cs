@@ -10,10 +10,7 @@ namespace Content.Server._FarHorizons.StarSystem;
 
 public sealed partial class StarSystemMapSystem
 {
-    /// <summary>
-    /// Puts one more planet on a map mid-round, drawn and pinned as the system's own are. It isn't registered: what is
-    /// under it is the caller's to say.
-    /// </summary>
+    /// <summary>Adds a planet to a map mid-round, drawn and pinned like the system's own. The caller registers what is under it.</summary>
     public EntityUid WgAddPlanet(Entity<StarSystemMapComponent> map, ProtoId<PlanetTypePrototype> type, Vector2 at)
     {
         var body = SpawnAttachedTo(Planet.PLANET_ENTITY, new EntityCoordinates(map, at));
@@ -27,10 +24,7 @@ public sealed partial class StarSystemMapSystem
         return body;
     }
 
-    /// <summary>
-    /// Takes an added planet off its map again. Its body must have let go of its network first, or the world on it is
-    /// deleted with it.
-    /// </summary>
+    /// <summary>Takes an added planet off its map again. Its body must have let go of its network first, or the world on it is deleted with it.</summary>
     public void WgRemovePlanet(Entity<StarSystemMapComponent> map, EntityUid body, Vector2 at)
     {
         map.Comp.WgExtraPlanets.RemoveAll(extra => extra.Position == at);

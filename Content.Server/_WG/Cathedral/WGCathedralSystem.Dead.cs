@@ -24,12 +24,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.Cathedral;
 
-/// <summary>
-/// The record of the dead. Every player character's death goes on the Wall of Names (kept in the database for good)
-/// and into this round's list, which the Ossuary's skulls, the Scriptorium's lectern and the confessional read. What
-/// players say is kept by character, so the confessional can answer in a dead player's own words. The gear of anyone
-/// who dies in the Coda finds its way to the Reliquary.
-/// </summary>
+/// <summary>Records player deaths for the Wall of Names (saved) and this round's dead, what players said for the confessional, and gear lost in the Coda.</summary>
 public sealed partial class WGCathedralSystem
 {
     private const int PageSize = 40;
@@ -333,8 +328,7 @@ public sealed partial class WGCathedralSystem
         }
     }
 
-    /// <summary>Something that somebody who has died this round really said, or null if nobody has.</summary>
-    /// <param name="but">Whose words it may not be.</param>
+    /// <summary>Something said this round by somebody who has since died, other than <paramref name="but"/>. Null if there is nothing.</summary>
     public string? SaidByTheDead(string? but = null)
     {
         var voices = _dead.Where(name => name != but && _lines.TryGetValue(name, out var said) && said.Count > 0).ToList();

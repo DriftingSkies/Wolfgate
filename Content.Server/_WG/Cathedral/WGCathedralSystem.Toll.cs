@@ -12,11 +12,7 @@ using Robust.Shared.Map;
 
 namespace Content.Server._WG.Cathedral;
 
-/// <summary>
-/// The Toll and the one-way doors. The Great Doors open only from the nave. The Toll's doors open from inside, and
-/// from the porch only while the toll is paid: a body left on the bier, which is carried in to the Charnel House, or a
-/// living volunteer standing on it.
-/// </summary>
+/// <summary>The Toll and the one-way doors. From the porch they open for a body on the bier or a living volunteer.</summary>
 public sealed partial class WGCathedralSystem
 {
     [Dependency] private WGPenitentSystem _penitents = default!;

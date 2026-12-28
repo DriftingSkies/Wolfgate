@@ -9,10 +9,7 @@ namespace Content.Shared._WG.Cathedral.Sight;
 [RegisterComponent]
 public sealed partial class WGTwofoldComponent : Component
 {
-    /// <summary>
-    /// What there is of it as it is sung, drawn in place of everything else on it. Empty: it isn't in the song at all. A state
-    /// that ends in a star joins its neighbours as the wall or window it is on does.
-    /// </summary>
+    /// <summary>Its sprite as it is sung; empty if it isn't there. A state ending in a star joins its neighbours like its own wall.</summary>
     [DataField]
     public List<PrototypeLayerData> Sung = new();
 

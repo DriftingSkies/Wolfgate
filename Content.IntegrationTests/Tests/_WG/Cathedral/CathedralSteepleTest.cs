@@ -177,7 +177,7 @@ public sealed class CathedralSteepleTest
         Vector2 Where(EntityUid? uid) => place.Transform.GetWorldPosition(uid!.Value);
     }
 
-    /// <summary>One put out before its time is lit again, one that is lit behind them is put out, and held by the arm they sit down. All of it is time.</summary>
+    /// <summary>A candle put out early is lit again and one lit behind the Chandler is put out. Each delay adds time.</summary>
     private static async Task SomebodyIsMadeLate(Place place, EntityUid viewer)
     {
         var steeple = place.Steeple;
