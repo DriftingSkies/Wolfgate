@@ -307,7 +307,7 @@ bottom.
 
 The live server often sits at 175 players, so the world gets a fixed allowance and tunes itself to it.
 
-- Numob's own measure: 100 awake idle mobs cost 2.6 to 3.7 ms of AI a tick, 100 in combat 4.7 to 7.0
+- Numob's own measure: 100 awake idle mobs cost 2.6 to 3.7 ms a tick, 100 in combat 4.7 to 7.0
   (`Docs/_WG/Numob/README.md`, Cost). The world may spend **2 ms**, so about **60 awake at once**, however many exist.
 - Numob mobs far from every player sleep (`NumobSystem.IsFarFromPlayers`). The dormancy range on planets is 48 m. A
   sleeping one costs next to nothing, so the total can be higher than the awake figure: 150 with brains at most.

@@ -1,98 +1,56 @@
 # Cathedral
 
-The Monolithian Shard: a world behind a rift deep in the Coda that breathes, and the Choir's base. It is a piece of the
-Monolith, and its church is built onto it. Now and then it rises into the sector for half an hour, and takes whoever is
-still on it along as it sinks. The design is in `Docs/_WG/Cathedral/DESIGN.md`, a document to a subject.
-`Docs/_WG/Cathedral/Plan.md` says what is built, what isn't yet and what differs from the documents.
+The Monolithian Shard: a world behind a rift deep in the Coda, and the Choir's base. Now and then it rises into the
+sector for half an hour, and takes whoever is still on it along as it sinks. The design is in
+`Docs/_WG/Cathedral/DESIGN.md`; `Plan.md` beside it says what is built.
 
-**For players.** Everything on it keeps one clock, a breath of 72 seconds. On the stroke everybody who belongs there
-stands still, and so should you. Running, light, noise and blood open people's eyes; walking doesn't. Shut your own eyes
-and you see the world as it is sung. Only a ship with one of the Choir at the helm gets in by the rift. Any ship gets
-out by it.
+**For players.** The world keeps one clock, a breath of 72 seconds. On the stroke everybody who belongs there stands
+still, and so should you. Running, light, noise and blood open people's eyes. Shut your own and you see the world as it
+is sung. Only a ship with one of the Choir at the helm gets in by the rift; any ship gets out.
 
-**For admins.** `wgcathedral status`, `gate`, `build`, `rise`, `sink [minutes]`, `feast [id|none]`, `alarm [off]` (rings
-it for where you stand), `memory [clear]`, `box clear <name>` (wipes what somebody said off every recorder), `book
-[clear]` (reads or empties the open book), `walk` (has somebody's way walked again now) and `goto [place [number]|x y]`:
-see `Content.Server/_WG/Cathedral/WGCathedralCommand.cs`.
+**For admins.** `wgcathedral status`, `gate`, `build`, `rise`, `sink [minutes]`, `feast [id|none]`, `alarm [off]`,
+`memory [clear]`, `box clear <name>`, `book [clear]`, `walk` and `goto [place [number]|x y]` (`WGCathedralCommand.cs`).
 
 | Folder | What is in it |
 |---|---|
-| `World` | The gate and its rift, rising and sinking, the warnings, the look from orbit |
-| `Land` | The planner that lays roads, fields, villages, chapels and crypts, and the church and steeple from `floors.yml` |
-| `Laws` | The breath, the stroke, the hand, eyes, the place that is kept for each visitor, the world without an edge |
-| `People` | The pilgrims' timetable: where each is follows from the clock, and only those near somebody have a body. Also the 48 people of `folk.yml` who sit in the pews and stand in the close, drawn by `WGFolkSystem` as real bodies in real clothes |
-| `News` | Suspicion, telling, the beadles and their orders, the challenge, the alarm, the word |
-| `Sight` | The world as it is sung, and shut eyes |
-| `Chapels` | The six chapels, their powers, their keepers, breaking them and turning them |
-| `Steeple` | The stair, the harbour, the roof and the empty seat, and the Chandler |
-| `Slipway` | The ships that were lost this round, put together again and flown out from the steeple |
-| `Hounds` | The Kennel, its packs, and the names they answer to |
-| `Prisoners` | The Cells: who is brought there, what they are asked and how they get out |
-| `Dissenters` | Its own people who are awake, what a crew gets for bringing one home, and the signs that visitors scratch for each other |
-| `Beds` | Sleeping out of doors there, and the house you wake in |
-| `Music` | Boomboxes and instruments, which sing with the rest after the bell |
-| `Nave` | The pews, which are the score, the seats that are kept, and the Precentor |
-| `Returned` | The dead who come back as pilgrims or as Choir |
-| `Choir` | The pulpit, the prayer at the high altar, the table in the Chapter House |
-| `Feasts` | What each rising keeps |
-| `Procession` | The Sultan's hymn, and leading people off the world |
-| `Rooms` | The Font, the Penitent's Way, the Vestry, lost property, the lost ships, the way out by the torn chapel |
-| `Crypts` | The recorders that can be taken, waking the pilgrim who is on one, and the one that is still recording. What the shelves say is the client's, by the clock |
-| `Strange` | Who walks beside you, the wells, the Long Road, the Field of Candles, the Mirror Dock, the One Room, the Wrong Station, the Convoy, the Cartographer, the walk that is walked again and the ship that is measured |
-| `Relics` | Eight things worth taking, what each does and what it costs whoever holds it |
-| `Faces` | Who has hurt it, and the portraits that hang in its chapels the next time it rises |
-| `Memory` | What it remembers of the last round (database table `WolfgateCathedralMark`) |
+| `World` | The gate, rising and sinking, the warnings, the look from orbit |
+| `Land` | The plan of the world, and what stands on it |
+| `Laws` | The breath, the stroke, the hand, eyes, the place kept for each visitor |
+| `People` | The pilgrims' timetable, where only those near somebody have a body, and the congregation |
+| `News` | Suspicion, telling, the beadles, the alarm |
+| `Sight` | The world as it is sung |
+| `Chapels`, `Steeple`, `Nave`, `Rooms`, `Crypts` | The places and what each does |
+| `Slipway`, `Hounds`, `Beds`, `Music`, `Relics`, `Strange` | The lost ships, the packs, sleep, instruments, the relics, the strange places |
+| `Prisoners`, `Dissenters` | The Cells, and its own people who are awake |
+| `Returned`, `Choir`, `Feasts`, `Procession` | The dead who come back, the Choir's own rites, what each rising keeps, the Sultan's hymn |
+| `Faces`, `Memory` | Who has hurt it, and what it remembers of the last round |
 
-The old rites are `WGCathedralSystem`'s and work on any grid with `WGCathedralGridComponent`:
-
-- **Doors and the Toll:** the great doors open only from inside (`WGOneWayDoor`, both leaves together). The Toll's open
-  from outside while the toll is paid: a body left on the bier, or a living volunteer standing on it. They open for a
-  penitent too.
-- **The hymn and the bell:** while the Precentor leads it, or anything still sings where there is none, the congregation
-  sits. The great bell tolls for everyone in the Coda.
-- **The dead:** every player death goes on the Wall of Names (database table `WolfgateCathedralName`), which has a live,
-  searchable window. A Choir member's fall doesn't, since the song gets them up again. The same record feeds the
-  Ossuary's skulls, the lectern and the confessional, which answers in a dead player's words. Gear from Coda deaths ends
-  up in the Reliquary.
-- **The Keystone:** it slows its carrier, draws hunters and the leviathan, and rings the bells when taken. Used on a dead
-  anchor's station it raises the anchor and restrings an unstrung Lattice (`WGLatticeSystem.Restring.cs`). The altar
-  grows a new one an hour after the last left. After Tacet it is set down as a Lantern.
-- **The Vigil:** watchers wake as anchors fall or a Keystone is lifted, and sealed sarcophagi open for anyone near.
-
-As it begins to toll, work on it goes up on the contract boards: see `WGContractSystem.Cathedral.cs` and
-`Docs/_WG/Cathedral/Contracts.md`.
+The old rites are `WGCathedralSystem`'s and work on any grid with `WGCathedralGridComponent`: the Toll and the one-way
+doors, the hymn and the bell, the Wall of Names, the Keystone and the Vigil. The contracts it posts as it begins to toll
+are `WGContractSystem.Cathedral.cs`.
 
 The tests are `Content.IntegrationTests/Tests/_WG/Cathedral` and `Content.Tests/_WG/Cathedral`. Most use
 `WGSurfaceCathedralTest`, the same ground at a radius of 128 with two roads and two chapels.
 
-Rollback: both tables are left alone. `wolfgate_cathedral_name` lists the characters who have died, and
-`wolfgate_cathedral_mark` holds what the world remembers of the last round. Neither has a value for a player. That
-somebody was brought home from the Shard is a column of the first (`came_home`), and takes their name off the Wall for
-good. The ships that were lost are marks in the second. The relic, the pay and whatever else a crew carries off is
-theirs until the round ends, unless they put it into storage that a rollback covers already.
+Rollback: both tables are left alone. `wolfgate_cathedral_name` lists characters who have died and who was brought home
+(`came_home`), and `wolfgate_cathedral_mark` holds what the world remembers of the last round. Neither has a value for a
+player. What a crew carries off is theirs until the round ends, unless a storage that a rollback covers takes it.
 
 ## Credits
 
-Each RSI's `meta.json` and each `attributions.yml` says what it was made from.
+Each `meta.json` and `attributions.yml` has its own source and licence. The sources below are CC BY-SA 3.0 unless noted.
 
-- **Paragon-Moon** (<https://github.com/Endless-Seas/Paragon-Moon>, art under CC BY-SA 3.0): the church's floors, organ,
-  hangings, statues, altars, pews and furniture, most of the ground, graves, trees, the well, hoods, crops and flowers,
-  the globe, the boat, the stake, the glove rack.
-- **Meridian-Rift** (<https://github.com/Aphelion-Moon/Meridian-Rift>, art under CC BY-SA 3.0): the pilgrims' robes, ash,
-  the beadles' stave, sky lanterns, the ships' models, paper masks, the turbine, hatches and drawers, the basket and the
-  collars. Art only, no code.
-- **DS13-2.0** (<https://github.com/DS-13-Dev-Team/DS13-2.0>, CC BY-SA 3.0): the great doors, pipes, hull and machines.
-- **Paragon-SS14** (CC BY-SA 3.0): the rug, and parts of the relics.
-- **CM-SS13, Baystation12, Polaris, Aurora, VOREStation and Nebula** (CC BY-SA 3.0): beds, cabin seats, cabinets, shelves,
-  racks, piers and the bath. **vgstation13** (CC BY-SA 3.0, none of its `goon` folders): the pulpit, the chart, shoes.
-  **coyote-bayou, SecondCity, Paradise, TerraGov, CEV-Eris and Delta-V** (CC BY-SA 3.0): the slate and stove, a vent and a
-  drum, notices, the cradle, the helmet.
-- **Headstones** (`Land/headstone.rsi`, CC BY-SA 3.0): Adventure Time (ADT), RMC-14 and Coyote Bayou, as its `meta.json`
-  says stone by stone.
-- **tgstation** (CC BY-SA 3.0): the turned earth, the gloves on the rack, the shelf's recorders. **ketufaispikinut** (CC
-  BY 3.0): the stars that a bank of ash by the road is as it is sung. **OnsenCapy** (CC BY-SA 3.0): some of the gloves.
-- Everything else is made from art and sound that was in the game already. The world's own voice is
-  `Resources/Audio/_WG/Fragments/seeing.ogg`, plain, slowed, or sung through the shapes of vowels.
+- **Paragon-Moon** (<https://github.com/Endless-Seas/Paragon-Moon>): most of the church's furniture, the ground, graves
+  and trees.
+- **Meridian-Rift** (<https://github.com/Aphelion-Moon/Meridian-Rift>): robes, ash, lanterns, the ships' models. Art
+  only, no code.
+- **DS13-2.0** (<https://github.com/DS-13-Dev-Team/DS13-2.0>): the great doors, pipes, hull and machines.
+- **Headstones:** Adventure Time (ADT), RMC-14 and Coyote Bayou.
+- **Furniture and small things:** Paragon-SS14, CM-SS13, Baystation12, Polaris, Aurora, VOREStation, Nebula, vgstation13
+  (none of its `goon` folders), coyote-bayou, SecondCity, Paradise, TerraGov, CEV-Eris, Delta-V, tgstation, OnsenCapy,
+  and ketufaispikinut (CC BY 3.0).
+- The rest is made from art and sound that was in the game already. The world's voice is
+  `Resources/Audio/_WG/Fragments/seeing.ogg`.
 
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->

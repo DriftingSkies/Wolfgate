@@ -173,7 +173,7 @@ do.
 |---|---|
 | Tolling starts | Announcement with range and bearing (`WGReaverCampaignSystem.Kilometres/Bearing`), never corrupted, and the feast's name and rule |
 | Each stroke, four of them | One low bell on every station and crewed ship, and the lights dip for half a second. Nothing is shaken and nothing breaks. It is exactly as loud everywhere |
-| At each stroke | Pets on stations turn a quarter of the way to its bearing, all together, and by the fourth they are facing it. Set the rotation, no AI. Nothing marks a pet, so take living mobs on a station's grid that can be petted (`InteractionPopupComponent`), aren't humanoid and have no player |
+| At each stroke | Pets on stations turn a quarter of the way to its bearing, all together, and by the fourth they are facing it. Only the rotation is set. Nothing marks a pet, so take living mobs on a station's grid that can be petted (`InteractionPopupComponent`), aren't humanoid and have no player |
 | Between strokes | **A call, and no answer.** A voice on the common channel says the first half of one of the twelve pairs ([Voices](Voices.md#call-and-answer)). If anyone answers it rightly on that channel before the next stroke, their candle is lit before they come ([Strange](Strange.md#the-field-of-candles)) and the first pilgrim they meet thanks them. Nobody is told either thing |
 | It rises | Announcement. The Dies Irae for everyone within 20 km for two minutes |
 | 5 minutes before it sinks | Announcement to the sector and a louder one on the world: how long, and that the rift is the way back after |

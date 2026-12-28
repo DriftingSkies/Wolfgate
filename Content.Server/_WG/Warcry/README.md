@@ -12,8 +12,7 @@ and a scream picked on the Voice card, and a deep or high scream, such as a dwar
 scream listed under no voice is used as the cry itself, pitched down and louder. The shouted line is said without a
 character voice or message sound, so nothing plays over the cry.
 
-The filtered clips were baked from the eight base clips with ffmpeg, one filter per voice, by a generator kept
-outside the repo. It also wrote their sound collections to `voices.yml`.
+The filtered clips are the eight base clips, one filter per voice. Their sound collections are in `voices.yml`.
 
 A cry is a `wgWarcry` prototype (`WGWarcryPrototype`): which companies are given it, which companies answer it, the
 range, duration, rest, strength, voices and the lines shouted. The marines' is `WGWarcryTsf` in
