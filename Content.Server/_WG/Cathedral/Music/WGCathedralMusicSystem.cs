@@ -73,6 +73,7 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
     [Dependency] private RotateToFaceSystem _face = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralProcessionSystem _procession = default!;
@@ -265,6 +266,7 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
 
         // They think that it is coming round again.
         musician.Waits = now + (_chapels.Kept(WGCathedralChapelKind.Belfry) ? After + After : NoBell);
+        _hints.Tell(ent, WGCathedralHint.Tune);
     }
 
     /// <summary>What is kept of a tune is all there will be of it.</summary>

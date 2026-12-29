@@ -58,6 +58,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralFacesSystem _faces = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
+    [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralHoundSystem _hounds = default!;
     [Dependency] private WGCathedralLightSystem _light = default!;
     [Dependency] private WGCathedralCellSystem _cells = default!;
@@ -245,10 +246,17 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                     value = knew >= WGSuspicion.Hunted ? knew : 0f;
 
                 if (held && !visitor.Hymn && visitor.Stroke != breath && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) != 0 && distance <= WGSuspicion.StrokeReach)
+                {
                     value = Math.Min(WGSuspicion.Most, value + WGSuspicion.OnTheStroke);
+                    // They know then that the others have stopped, too.
+                    if (_hints.Tell(mob, WGCathedralHint.Moved))
+                        _hints.Learn(mob, WGCathedralHint.Stroke);
+                }
 
                 if ((visitor.Conduct & (WGConduct.Armed | WGConduct.Runs)) == 0)
                     value = Math.Min(value, visitor.Cap);
+                if (noticed && knew < WGSuspicion.Stranger && value >= WGSuspicion.Stranger && (visitor.Conduct & WGConduct.Robed) != 0)
+                    Undone(mob, visitor.Conduct);
                 Set((uid, watcher), (mob, visitor), value, now, noticed);
             }
         }
@@ -264,6 +272,15 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             visitor.Told = true;
             _popup.PopupEntity(Loc.GetString("wg-cathedral-news-hunted"), mob, mob, PopupType.MediumCaution);
         }
+    }
+
+    /// <summary>Tells somebody in a robe what gave them away.</summary>
+    private void Undone(EntityUid mob, WGConduct conduct)
+    {
+        if ((conduct & WGConduct.Armed) != 0)
+            _hints.Tell(mob, WGCathedralHint.Armed);
+        else if ((conduct & WGConduct.Runs) != 0)
+            _hints.Tell(mob, WGCathedralHint.Ran);
     }
 
     /// <summary>Drops visitors who have gone, or died, or joined the Choir.</summary>
@@ -319,6 +336,10 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
         if (!TryComp<WGTimetableWalkerComponent>(watcher, out var walker))
             return;
+
+        // On the stroke it was their feet, and once they are hunted they are told that.
+        if (value is >= WGSuspicion.Stranger and < WGSuspicion.Hunted && !walker.Lost && noticed && !_stroke.Held)
+            _hints.Tell(visitor, WGCathedralHint.Heard);
 
         if (value >= WGSuspicion.Stranger)
             _table.Lose((watcher, walker));

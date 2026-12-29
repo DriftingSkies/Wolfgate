@@ -1,9 +1,12 @@
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
+using Content.Server.Chat.Systems;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Buckle.Components;
+using Content.Shared.Chat;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Examine;
 using Content.Shared.Ghost;
@@ -21,6 +24,9 @@ public sealed partial class WGCathedralPewSystem
 
     /// <summary>The Drift from which nothing is missing any more, and nobody waits for them to come in.</summary>
     private const float Whole = 90f;
+
+    /// <summary>Tiles from which one of those in the pews lets somebody know that it is their turn.</summary>
+    private const float Prompts = 9f;
 
     private readonly HashSet<EntityUid> _here = new();
     private TimeSpan _nextKept;
@@ -55,6 +61,7 @@ public sealed partial class WGCathedralPewSystem
 
             _here.Add(mob);
             Listen(mob);
+            Prompt(mob, now);
             KeepFor(nave.Value, mob);
         }
 
@@ -92,6 +99,39 @@ public sealed partial class WGCathedralPewSystem
         visitor.Part = part;
         visitor.Whole = whole;
         Dirty(mob, visitor);
+    }
+
+    /// <summary>The first time that the tune comes to somebody's part, whoever sits nearest lets them know.</summary>
+    private void Prompt(EntityUid mob, TimeSpan now)
+    {
+        if (!TryComp<WGNaveVisitorComponent>(mob, out var visitor) || visitor.Whole || WGCathedralBreath.Turn(now) != visitor.Part
+            || _feasts.On?.Mute == true || _hints.Knows(mob, WGCathedralHint.Part))
+            return;
+
+        EntityUid? nearest = null;
+        var best = Prompts;
+        var at = _transform.GetWorldPosition(mob);
+        var sitting = EntityQueryEnumerator<WGCathedralCongregantComponent, TransformComponent>();
+        while (sitting.MoveNext(out var uid, out _, out var xform))
+        {
+            var distance = (_transform.GetWorldPosition(xform) - at).Length();
+            if (xform.MapUid != Transform(mob).MapUid || distance >= best)
+                continue;
+
+            best = distance;
+            nearest = uid;
+        }
+
+        if (nearest is not { } sleeper)
+            return;
+
+        _hints.Learn(mob, WGCathedralHint.Part);
+        var text = Loc.GetString("wg-cathedral-hint-part");
+        // Further off a whisper comes in pieces.
+        if (best <= ChatSystem.WhisperClearRange)
+            _chat.TrySendInGameICMessage(sleeper, text, InGameICChatType.Whisper, false, ignoreActionBlocker: true);
+        else
+            _popup.PopupEntity(text, sleeper, mob, PopupType.Medium);
     }
 
     /// <summary>Finds somebody the nearest seat that isn't kept for another who is here.</summary>

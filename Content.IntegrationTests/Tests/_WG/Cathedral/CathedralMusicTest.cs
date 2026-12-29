@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Music;
 using Content.Server._WG.Cathedral.News;
 using Content.Server.Instruments;
@@ -86,6 +87,7 @@ public sealed class CathedralMusicTest
         {
             Assert.That(Listening(), Is.SupersetOf(pilgrims), "They don't wait for the rest of it.");
             Assert.That(ent.GetComponent<WGMusicianComponent>(viewer).Waits, Is.Not.Null);
+            Assert.That(ent.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Tune), Is.True, "They aren't told what is waited for.");
         });
         Assert.That(await watch.Until(() => !Listening().Any(), (int) WGCathedralBreath.Length + 5), Is.True, "They never stop waiting.");
         await server.WaitAssertion(() =>

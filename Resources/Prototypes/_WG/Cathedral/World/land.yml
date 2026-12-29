@@ -309,6 +309,7 @@
   components:
   - type: Sprite
     state: reeds1
+  - type: WGTwofold
 
 - type: entity
   parent: WGCathedralUndergrowthBase
@@ -316,6 +317,7 @@
   components:
   - type: Sprite
     state: reeds2
+  - type: WGTwofold
 
 - type: entity
   parent: WGCathedralUndergrowthBase
@@ -323,6 +325,7 @@
   components:
   - type: Sprite
     state: reeds3
+  - type: WGTwofold
 
 - type: entity
   parent: WGCathedralUndergrowthBase
@@ -330,6 +333,7 @@
   components:
   - type: Sprite
     state: reeds4
+  - type: WGTwofold
 
 - type: entity
   parent: BaseStructure

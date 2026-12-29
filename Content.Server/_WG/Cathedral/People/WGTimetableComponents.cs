@@ -1,5 +1,7 @@
 using System.Threading.Tasks;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.RoundSetup;
+using Content.Shared.Humanoid;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
@@ -69,6 +71,10 @@ public sealed partial class WGTimetableComponent : Component
     [ViewVariables]
     public readonly Dictionary<EntityUid, int> KeptFor = new();
 
+    /// <summary>Kept lines that somebody walks by now, or will from the next bell on: the visitor it was kept for has stayed.</summary>
+    [ViewVariables]
+    public readonly Dictionary<int, WGStayer> Stayed = new();
+
     /// <summary>The map that bodies nobody is near wait on.</summary>
     [ViewVariables]
     public EntityUid? Away;
@@ -81,6 +87,18 @@ public sealed partial class WGTimetableComponent : Component
     public double Met;
 
     public TimeSpan NextLook;
+}
+
+/// <summary>A visitor who has stayed, and when their line is first walked.</summary>
+public sealed class WGStayer
+{
+    public required string Name;
+    public required Sex Sex;
+    public required TimeSpan From;
+    public WGCrewPortrait? Look;
+
+    /// <summary>They have set out.</summary>
+    public bool Walks;
 }
 
 /// <summary>On somebody of the timetable: their line, and what has kept them from it.</summary>

@@ -103,8 +103,8 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
         _coda.Yields = true;
         _coda.Commands = layer.Alarm;
         var now = _timing.CurTime;
-        // A replay has been wound on or back, and every sound was stopped with it.
-        if (now < _last || (now - _last).TotalSeconds > frameTime + 1f)
+        // Every sound was stopped with it.
+        if (WGCathedralSong.Jumped(now, _last, frameTime))
             Stop();
         _last = now;
         if (_volume <= 0f)
@@ -116,7 +116,8 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
 
         var (setting, into) = WGCathedralSong.At(now);
         var turn = (long) Math.Floor(now.TotalSeconds / WGCathedralSong.Length);
-        if (_turn != turn)
+        // At its end a late state would have it start over twice.
+        if (turn > _turn)
         {
             Stop();
             _turn = turn;
@@ -236,10 +237,10 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
         gains[(int) WGSongStem.Bass] = Math.Max(gains[(int) WGSongStem.Bass], near * 0.6f);
     }
 
-    /// <summary>The Drift a listener feels, in the steps the client is told it in.</summary>
+    /// <summary>The Drift in a listener's head, in the steps the client is told it in.</summary>
     private float Drift(EntityUid me)
     {
-        return TryComp<WGDriftComponent>(me, out var mind) ? Math.Max(Math.Max(mind.Level, mind.MindLevel), mind.FeltLevel) * WGDriftComponent.LevelStep : 0f;
+        return TryComp<WGDriftComponent>(me, out var mind) ? mind.MindLevel * WGDriftComponent.LevelStep : 0f;
     }
 
     private void Stop()

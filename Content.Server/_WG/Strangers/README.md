@@ -1,7 +1,8 @@
 # Strangers
 
 Oddballs found on planets: in the wilderness, living in houses, and round the fires of crazy camps. Most notice a player in sight, walk up and hail them; the hail pops up for the player with Talk and Ignore,
-and talking opens a Fallout-style conversation of the stranger's lines and the player's answers. A conversation can
+and talking opens a Fallout-style conversation of the stranger's lines and the player's answers. Both leave the screen
+again when he goes, dies or gives up on them. A conversation can
 end in a sale (paid from cash in hand, else the bank), a hand-out, a mugging or a temper, after which the stranger's
 own brain takes over and he fights. Only a provocation does that (an insult, a threat, refusing a mugger who has made
 his): a polite no, being broke or ignoring a hail ends the talk with a grumble at most. Anyone can also start a conversation with

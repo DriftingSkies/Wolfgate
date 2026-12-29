@@ -1,4 +1,5 @@
 using Content.Shared._WG.Strangers;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Strangers;
@@ -66,6 +67,10 @@ public sealed partial class WGStrangerComponent : Component
     /// <summary>Whether he has hailed the target and is waiting on an answer.</summary>
     [ViewVariables]
     public bool Hailed;
+
+    /// <summary>The player whose screen his hail or his talk is on, whatever body they're in by now.</summary>
+    [ViewVariables]
+    public ICommonSession? Listener;
 
     /// <summary>People he's done with, and until when he leaves them be.</summary>
     [ViewVariables]

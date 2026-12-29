@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Memory;
 using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.Returned;
@@ -71,6 +73,8 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedMindSystem _minds = default!;
     [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private WGCathedralFeastSystem _feasts = default!;
+    [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGCathedralOrbitSystem _orbit = default!;
     [Dependency] private WGCathedralProcessionSystem _procession = default!;

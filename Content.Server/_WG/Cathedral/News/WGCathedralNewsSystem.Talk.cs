@@ -52,8 +52,8 @@ public sealed partial class WGCathedralNewsSystem
 
             if (visitor.Asked != null && now >= visitor.AskedUntil)
             {
-                // To one of them there isn't one.
-                if (visitor.Asked != WGTimetableSystem.Missing)
+                // To one of them there isn't one, and from whoever is in their place nobody waits for it.
+                if (visitor.Asked != WGTimetableSystem.Missing && (visitor.Conduct & WGConduct.InLine) == 0)
                     Heard(mob, WGSuspicion.NoAnswer, SpeaksFrom);
                 visitor.Asked = null;
             }
@@ -81,6 +81,17 @@ public sealed partial class WGCathedralNewsSystem
         }
     }
 
+    /// <summary>Somebody has put a call to a visitor, who has a while to give the other half of it.</summary>
+    public void Put(EntityUid mob, int call)
+    {
+        if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor) || visitor.Asked != null)
+            return;
+
+        visitor.Called = _timing.CurTime;
+        visitor.Asked = call;
+        visitor.AskedUntil = visitor.Called + CallWaits;
+    }
+
     /// <summary>A visitor has given the other half of a call, or as much of it as they could.</summary>
     private void Answered(Entity<WGCathedralVisitorComponent> visitor, float share)
     {
@@ -102,7 +113,7 @@ public sealed partial class WGCathedralNewsSystem
         if (!visitor.Nameless && !args.IsWhisper && args.Channel == null && Says(args.Message, visitor.Kept) && _table.AsksWhoIsMissing(args.Source, AsksFrom))
         {
             visitor.Asked = null;
-            _exchange.Take(args.Source);
+            _exchange.Take(args.Source, "wg-cathedral-kept-said");
             return;
         }
 

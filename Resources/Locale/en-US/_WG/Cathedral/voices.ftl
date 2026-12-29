@@ -27,6 +27,16 @@ wg-cathedral-answer-12 = It goes round.
 # This one has no answer that anybody gives.
 wg-cathedral-call-13 = Who is missing?
 
+# Said to a line that nobody walks, by the name of whoever it is kept for.
+wg-cathedral-kept-greets = Evening, { $name }. { $call }
+# Whoever takes the place that is kept for them, by saying the name or by walking the whole of the line.
+wg-cathedral-kept-said = They nod. That's everybody, then.
+wg-cathedral-kept-round = You've walked all the way round.
+# When a visitor steps out of the space in a procession.
+wg-cathedral-file-step = Mind the step.
+# On somebody who was a visitor, with your eyes shut.
+wg-cathedral-stayed = It's { $name }. { CAPITALIZE(SUBJECT($entity)) } { CONJUGATE-BE($entity) } smiling.
+
 # Said to nobody in particular, the same line all over the world in the same second. $count is everyone near, and one more.
 wg-cathedral-road-1 = I had a ship. It's in the wall now. They did a nice job of it.
 wg-cathedral-road-2 = My hands stopped shaking on the second day.

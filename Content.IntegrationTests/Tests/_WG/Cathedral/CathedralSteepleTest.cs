@@ -113,6 +113,12 @@ public sealed class CathedralSteepleTest
         var place = await Rise(pair);
         await TheyGoOutByThemselves(place);
         var viewer = await SomebodyPutsThemOut(place);
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(place.Ground.Comp.Decks.Values.Append(place.Ground.Owner).Where(place.Ent.HasComponent<WGDriftComponent>), Is.Empty,
+                "It hangs in the Lattice, and whoever is on it has the Drift of its place there.");
+            Assert.That(place.Ent.System<WGCathedralWorldSystem>().Agrees(viewer), Is.True);
+        });
         await SomebodyIsMadeLate(place, viewer);
         await NobodyRunsUp(place, viewer);
         await ADoorAndASeat(place, viewer);
@@ -120,6 +126,10 @@ public sealed class CathedralSteepleTest
         // Sent back before its time, they go from the top down until there are as many as the time that is left.
         await pair.Server.WaitAssertion(() => Assert.That(place.Ent.System<WGCathedralWorldSystem>().Hurry(TimeSpan.FromSeconds(20)), Is.True));
         Assert.That(await place.Until(() => place.Steeple.Burning <= 3, 40), Is.True, $"{place.Steeple.Burning} are still lit.");
+
+        // Whatever takes a deck away, the rest goes on without it.
+        await pair.Server.WaitPost(() => place.Ent.DeleteEntity(place.Ground.Comp.Decks[1]));
+        await PlanetFixture.RunWorldSeconds(pair, 1f);
         await pair.CleanReturnAsync();
     }
 

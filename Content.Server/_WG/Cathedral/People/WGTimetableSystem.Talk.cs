@@ -66,10 +66,15 @@ public sealed partial class WGTimetableSystem
 
         // On one evening they stop, and wait the length of a call and of an answer, and nobody says either.
         var mute = _feasts.On?.Mute == true;
-        foreach (var meet in ground.Comp.Table!.Meets)
+        foreach (var greet in ground.Comp.Table!.Greets)
         {
-            // Over the end of the turn, what is left of it and what has begun.
-            if (walked > from ? meet.At <= from || meet.At > walked : meet.At <= from && meet.At > walked)
+            if (IsPast(greet, from, walked))
+                Greet(ground, layer, greet, mute, now);
+        }
+
+        foreach (var meet in ground.Comp.Table.Meets)
+        {
+            if (!IsPast(meet, from, walked))
                 continue;
 
             // One pair has the question that has no answer. They wait as long as one would take, and go on.
@@ -93,6 +98,12 @@ public sealed partial class WGTimetableSystem
             if (InPlace(ground, layer, meet.Answerer) is { } answerer)
                 _answers.Add((now + AnswerAfter, answerer, Loc.GetString($"wg-cathedral-answer-{call}")));
         }
+    }
+
+    /// <summary>Whether it was time for a meeting since it was last asked. Over the end of the turn that is what was left of it and what has begun.</summary>
+    private static bool IsPast(WGTimetableMeet meet, double from, double walked)
+    {
+        return walked > from ? meet.At > from && meet.At <= walked : meet.At > from || meet.At <= walked;
     }
 
     /// <summary>Which call two people have between them: always the same.</summary>
@@ -225,36 +236,6 @@ public sealed partial class WGTimetableSystem
         }
 
         return nearest;
-    }
-
-    /// <summary>Where the line kept for a visitor passes now, from the middle of the church. The first call gives them the nearest free one.</summary>
-    public Vector2? PlaceOf(EntityUid visitor, TimeSpan now)
-    {
-        if (!TryGetTable(out var ground) || Transform(visitor).MapUid != ground.Value.Owner || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
-            return null;
-
-        var (table, kept) = (ground.Value.Comp.Table!, ground.Value.Comp.KeptFor);
-        if (table.Kept.Length == 0)
-            return null;
-
-        if (!kept.TryGetValue(visitor, out var line))
-        {
-            var at = _transform.GetWorldPosition(visitor) - layer.Centre;
-            var best = float.MaxValue;
-            for (var i = 0; i < table.Kept.Length; i++)
-            {
-                var off = (table.Kept[i].WhereWalked(Walked(ground.Value, now)).At - at).LengthSquared() + (kept.ContainsValue(i) ? 1e6f : 0f);
-                if (off >= best)
-                    continue;
-
-                best = off;
-                line = i;
-            }
-
-            kept[visitor] = line;
-        }
-
-        return table.Kept[line].WhereWalked(Walked(ground.Value, now)).At;
     }
 
     /// <summary>Has one of the Shard's own say something aloud, in a voice that isn't theirs if one is given.</summary>

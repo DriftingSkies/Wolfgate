@@ -66,6 +66,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
+    [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralProcessionSystem _procession = default!;
     [Dependency] private WGCathedralUncannySystem _uncanny = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -189,6 +190,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
             || _feasts.On?.Mute == true || _procession.Covers(args.Source))
             return;
 
+        _hints.Tell(args.Source, WGCathedralHint.Word);
         var breath = WGCathedralBreath.Count(_timing.CurTime);
         if (_named.TryGetValue(args.Source, out var last) && last == breath)
             return;
@@ -218,10 +220,10 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
     /// <summary>Whether the word is in what somebody said.</summary>
     public static bool HasWord(string message) => Word.IsMatch(message);
 
-    /// <summary>Whether the word comes out whole where somebody is: on the Shard, but not under it.</summary>
+    /// <summary>Whether the word comes out whole where somebody is: on the Shard, but not under it, and by its gate.</summary>
     public bool Whole(EntityUid speaker)
     {
-        return TryComp<WGCathedralLayerComponent>(Transform(speaker).MapUid, out var layer) && layer is { Under: false, Still: false };
+        return TryComp<WGCathedralLayerComponent>(Transform(speaker).MapUid, out var layer) ? layer is { Under: false, Still: false } : _world.ByGate(speaker);
     }
 
     private void OnLeft(ref WGCathedralLeftEvent args)

@@ -221,7 +221,8 @@ public sealed partial class WGSteepleSystem : EntitySystem
 
     private bool OnRidge(Entity<WGCathedralLandComponent> ground, Vector2 centre, EntityUid uid)
     {
-        return ground.Comp.Decks.TryGetValue(Hold, out var deck) && !TerminatingOrDeleted(uid) && Transform(uid).MapUid == Transform(deck).MapUid
+        return ground.Comp.Decks.TryGetValue(Hold, out var deck) && !TerminatingOrDeleted(deck) && !TerminatingOrDeleted(uid)
+            && Transform(uid).MapUid == Transform(deck).MapUid
             && Ridge.Contains(_transform.GetWorldPosition(uid) - centre);
     }
 

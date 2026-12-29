@@ -262,22 +262,24 @@ between them. They were cut clean across. You can see her bunks from the side.
   pilgrim's robe and without their gear. The Choir have no use for them. **This keeps a prisoner from losing their
   round.**
 - NPC prisoners (from raids and contracts) join after 10 minutes and fill a pew.
-- **As it is sung there are no bars.** A prisoner who shuts their eyes sees a guest room with the door open, a made bed
-  and a jug of water, and can't walk out of it. One who has 60 Drift can.
+- **As it is sung the door is open.** The bars look as they always do, but with shut eyes the door says so when it is
+  looked at. A prisoner with less than 60 Drift can't walk out of it. One who has 60 can.
 
 ## One thing in each
 
-Each has one thing in it that nobody mentions, and each is something else as it is sung ([Sight](Sight.md)), on the same
-footing, tile for tile.
+Each has one thing in it that nobody mentions.
 
-| | There, for whoever looks | As it is sung | As it is sung, once it is broken |
-|---|---|---|---|
-| Belfry | The rope isn't tied to the bell. It goes up past it and out by a hole in the roof, and it is taut | A kite string, going up out of a walled field between four trees in blossom. The kite is white and as big as a barn door. It hangs out over the road, and whoever goes by with shut eyes goes under it. On the stroke it hangs still | There is no kite. Everyone in the field is looking up |
-| Kennel | A lead hangs over every bed by its loop, at the height of a hand | A yard with 16 beds and 15 dogs, all of them pleased. They look past you at the door. Each is waiting for somebody | The gates are open and the dogs have been fetched, all but one |
-| Slipway | A ship in three lengths. At the moorings she is bigger than she was in the hall | The day of the launch. She is whole, and the gaps between the lengths are her decks. There are flags on her, and a bottle hangs ready at the bow | She has gone. Everyone is still waving |
-| Organ Loft | The air behind the bellows is warm, and damp | A garden, and a see-saw as long as the bellows, with two people on it where the blowers stand. They wave. Neither of them has ever got off | One has got off and is sitting on the grass. The other is still on it, down at the low end, waiting |
-| Charnel House | The last bier is always made up, with the sheet turned down | A bath-house, with clean towels. People are sitting up on the benches having their hair dried | The benches are empty. The towels are folded, and wet |
-| Cells | Every door has a bolt on the inside as well | A guest house with no guests. The doors are open and all twelve beds are made | The doors are shut |
+| | There, for whoever looks |
+|---|---|
+| Belfry | The rope isn't tied to the bell. It goes up past it and out by a hole in the roof, and it is taut |
+| Kennel | A lead hangs over every bed by its loop, at the height of a hand |
+| Slipway | A ship in three lengths. At the moorings she is bigger than she was in the hall |
+| Organ Loft | The air behind the bellows is warm, and damp |
+| Charnel House | The last bier is always made up, with the sheet turned down |
+| Cells | Every door has a bolt on the inside as well |
+
+**As it is sung the rooms are the same rooms.** Decided on 2026-12-27: what is indoors needs no second look. The people
+in them change, and the hounds, the light, the statues, the glass cases and the portraits ([Sight](Sight.md)).
 
 - **The rope pulls.** Whoever takes hold of it is told so, once: "It pulls." When the bell falls the rope runs up
   through the roof and doesn't come back, and the masons hang another. Nobody on the world will say what is on the other
@@ -285,9 +287,6 @@ footing, tile for tile.
 - **The bolt works.** Shoot it from the inside and the turnkey tries the door, finds it shut and goes on, and so does
   anyone who is searching. It is the best place to hide on the world, and it is a cell. Each time the hand comes over
   somebody asks through the door, kindly, whether you are ready.
-- **The last column is what the Choir see of a raid.** To a crew it is chains and noise. To a member it is that, and
-  they are never told what it means. When the Cells are opened, what a member sees is every door in the guest house
-  shut.
 
 ## Which matters most
 

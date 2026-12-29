@@ -47,7 +47,8 @@ public sealed class WGCathedralTimetableTest
         {
             Assert.Multiple(() =>
             {
-                Assert.That(table.Lines, Has.Length.EqualTo(148 + WGCathedralTimetable.Squads * WGCathedralTimetable.SquadSize + WGCathedralTimetable.Packs * WGCathedralTimetable.PackSize), $"seed {seed}");
+                Assert.That(table.Stays, Is.EqualTo(148 + WGCathedralTimetable.Squads * WGCathedralTimetable.SquadSize + WGCathedralTimetable.Packs * WGCathedralTimetable.PackSize), $"seed {seed}");
+                Assert.That(table.Lines, Has.Length.EqualTo(table.Stays + table.Kept.Length), $"seed {seed}");
                 Assert.That(table.Lines.Count(line => line.File >= 0), Is.EqualTo(48), $"seed {seed}");
                 Assert.That(table.Beadles, Is.EqualTo(148), $"seed {seed}");
                 Assert.That(table.Lines.Select(line => line.Seed), Is.EqualTo(Enumerable.Range(0, table.Lines.Length)), $"seed {seed}");
@@ -125,6 +126,63 @@ public sealed class WGCathedralTimetableTest
         }
     }
 
+    /// <summary>There is room for two more behind the fourth pair of a file and behind the last, and nobody ever comes near it.</summary>
+    [Test]
+    public void FilesLeaveAGap()
+    {
+        foreach (var (seed, _, table) in Worlds)
+        {
+            const int people = WGTimetableBuilder.FilePairs * 2;
+            Assert.That(table.Files + table.Gaps.Length / 2 * people, Is.EqualTo(table.Beadles), $"seed {seed}");
+            for (var gap = 0; gap < table.Gaps.Length; gap++)
+            {
+                var file = table.Lines.Skip(table.Files + gap / 2 * people).Take(people).ToArray();
+                Assert.That(file.Select(line => line.File), Has.All.EqualTo(table.Gaps[gap].File), $"seed {seed}");
+                // From the head of the file on, the two who go before it and the two who come after.
+                var before = file[(gap % 2 + 1) * WGTimetableBuilder.FileGap * 2 - 1];
+                Assert.That(table.Gaps[gap].Behind - before.Behind, Is.EqualTo(WGTimetableBuilder.FileSpacing).Within(0.01f), $"seed {seed} gap {gap}");
+                for (var t = 0.0; t < WGTimetableLine.Moving; t += 2)
+                {
+                    var place = table.Gaps[gap].WhereWalked(t);
+                    // In the church they fold up, two rows deep.
+                    if (place.At.Length() < WGCathedralPlanner.RingRadius - 5f || place.At.Length() > Radius - 30)
+                        continue;
+
+                    Assert.That(file.Min(line => (line.WhereWalked(t).At - place.At).Length()), Is.GreaterThan(0.8f), $"seed {seed} gap {gap} at {t}");
+                }
+            }
+        }
+    }
+
+    /// <summary>Who stays walks the line that was kept for them, in no squad. Those who pass such a line say good evening to it, and to nobody else just then.</summary>
+    [Test]
+    public void KeptLinesAreGreeted()
+    {
+        foreach (var (seed, _, table) in Worlds)
+        {
+            for (var kept = 0; kept < table.Kept.Length; kept++)
+            {
+                var line = table.Lines[table.Stays + kept];
+                Assert.That(table.SquadOf(table.Stays + kept), Is.EqualTo(-1));
+                Assert.That(line.WhereWalked(77), Is.EqualTo(table.Kept[kept].WhereWalked(77)), $"seed {seed}");
+                Assert.That(line.Kept, Is.False, $"seed {seed}");
+            }
+
+            foreach (var greet in table.Greets)
+            {
+                var (caller, place) = (table.Lines[greet.Caller].WhereWalked(greet.At), table.Kept[greet.Answerer].WhereWalked(greet.At));
+                Assert.That((caller.At - place.At).Length(), Is.LessThan(4f), $"seed {seed}: line {greet.Caller} calls across the world at {greet.At}");
+                Assert.That((caller.Doing, place.Doing), Is.EqualTo((WGDoing.Walk, WGDoing.Walk)));
+                Assert.That(table.Meets.Where(meet => meet.Caller == greet.Caller || meet.Answerer == greet.Caller).Select(meet => Math.Abs(meet.At - greet.At)), Has.All.GreaterThan(7.9),
+                    $"seed {seed}: line {greet.Caller} talks to two at once");
+            }
+
+            var greeted = table.Greets.Select(greet => greet.Answerer).Distinct().Count();
+            TestContext.Out.WriteLine($"seed {seed}: {table.Greets.Length} good evenings a turn, on {greeted} of {table.Kept.Length} lines");
+            Assert.That(greeted, Is.GreaterThan(table.Kept.Length / 2), $"seed {seed}");
+        }
+    }
+
     /// <summary>Beadles walk close together, and a chapel's squad is home when the hand is on it and gone after it when it has left.</summary>
     [Test]
     public void BeadlesWalkInSquads()
@@ -178,7 +236,7 @@ public sealed class WGCathedralTimetableTest
                 }
             }
 
-            Assert.That(table.LineOf(packs[^1]) + WGCathedralTimetable.PackSize, Is.EqualTo(table.Lines.Length));
+            Assert.That(table.LineOf(packs[^1]) + WGCathedralTimetable.PackSize, Is.EqualTo(table.Stays));
             var apart = Enumerable.Range(0, (int) WGTimetableLine.Moving)
                 .Count(t => (table.Lines[table.LineOf(packs[0])].WhereWalked(t).At - table.Lines[table.LineOf(packs[1])].WhereWalked(t).At).Length() > 30f);
             Assert.That(apart, Is.GreaterThan(WGTimetableLine.Moving * 0.7), $"seed {seed}");
@@ -256,5 +314,6 @@ public sealed class WGCathedralTimetableTest
         }
 
         Assert.That(table.Meets, Is.EqualTo(other.Meets));
+        Assert.That(table.Greets, Is.EqualTo(other.Greets));
     }
 }

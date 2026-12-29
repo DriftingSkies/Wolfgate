@@ -35,9 +35,9 @@ here. What differs is what each leaves out.
 | Hounds | What the Coda made of them | The pets they were | |
 | The pews | The dead, and the sleeping | A full house, singing | **Sung:** the pew ends' candles burn white from the doors to the plate with your name |
 | [The close](Land.md#the-close) | Bare ground, and pairs of hollows in it | Full of people, standing, with their backs to you. One for each name on the Wall | **Sung:** who they are. They turn round if you've been noticed |
-| [Your own line](People.md#the-timetable) on the road | An empty piece of road that people walk round | You, walking, from behind | **Sung** |
-| The Cells | Bars | Guest rooms, and the doors look open | **As it is:** the bars |
-| The other chapels ([one thing in each](Chapels.md#one-thing-in-each)) | A bell tower, kennels, a cut-up ship, a bellows, biers | A kite on a string, a yard of dogs, a launch, a see-saw, a bath-house | |
+| [Your own line](People.md#the-timetable) on the road | An empty piece of road that people walk round | You, walking, in your best clothes | **Sung** |
+| Someone who [has stayed](People.md#the-timetable) | A hood like any other | Them, as they made themselves, and their name to whoever looks | **Sung** |
+| Indoors | Pews, beds, biers, tools | The same. Decided on 2026-12-27: furniture needs no second look | |
 | Bodies and blood | There | Nothing there | **As it is** |
 | Statues | There | Empty plinths | **As it is.** So with shut eyes you can't see where they are |
 | Doors in the wall ([below](#sung-doors)) | Wall | A door | **Sung** |
@@ -139,8 +139,9 @@ cost.
 - Anything that would blind them, does. Shut eyes help nobody who has been flashed.
 - **Asking at 80 has to be added.** `WGChoirSystem.Consider` is called only by the Lattice's own loop, over sector maps.
   Here `WGCathedralSightSystem` calls it once a second for each of `Visitors`, with the Drift in their head.
-- `WGDriftEffectsSystem.Roll` isn't called for a head on this world: one check in `WGDriftMindSystem.Fade`. The client's
-  `LocalLevel()` answers 0 there, so the sway and the pulse stop.
+- Nothing of the Coda's shows on this world or by its gate, however much Drift somebody has: `WGDriftEffectsSystem.Roll`
+  asks `WGCathedralWorldSystem.Agrees` first, and `WGDriftComponent.Quiet` tells their client, so the gauge, the sway, the
+  pulse, the scope and the names on it stay as they are.
 
 **Client.** `WGCathedralSightSystem` works out the same number and keeps an eased copy (0.6 s, 0.15 s for shut eyes).
 
@@ -160,9 +161,9 @@ cost.
   point of it.
 - It turns by a second layer fading over the first in 0.6 s. Nothing pops.
 - **Some are only the client's:** those who stand in [the close](Land.md#the-close), run on the Long Road and sit by the
-  candles, your crew aboard the Mirror Dock, and whoever is walking the line kept for you. That one wears your own
-  character's looks (`HumanoidAppearance` copied to a client entity) under the clothes every pilgrim has when sung. They
-  keep the same rule, each with its own point.
+  candles, your crew aboard the Mirror Dock, and whoever is walking the line kept for you. That one is your own character
+  as they were made, in the client only (`WGOwnFigureSystem`), and goes out as you step into the place. They keep the same
+  rule, each with its own point.
 - Only entities in view, every 0.25 s, and only if the number has moved or something has come into view.
 - **The ground** is an overlay in `WorldSpaceBelowEntities`, as `WGGroundCoverOverlay` is: the sung tile drawn over the
   real one, by a blot of noise against the number, so the meadow comes up in patches. Tiles in view are 300 to 400, one
@@ -220,7 +221,7 @@ a screen.
   - `TheSongAsksAtEighty`: on the ground, once, and not again that round.
   - `ASungDoorIsAWall`: at 0 Drift with open eyes it can't be used; with shut eyes it can; a pulled mob comes through.
   - `RobesAllLookAlike`: an NPC pilgrim, a returned player and a robed visitor have the same twofold data.
-  - `NoOtherHallucinations`: 90 Drift on the ground for 5 minutes rolls none.
+  - At 90 Drift on the ground nothing of the Coda's is rolled.
   - `NothingWhereItDoesntCarry`.
 - On a real client: Drift from 0 to 95 on a road by a village, looking for pops, for anything that is in neither, and at
   the frame time. Then shut eyes in the nave.

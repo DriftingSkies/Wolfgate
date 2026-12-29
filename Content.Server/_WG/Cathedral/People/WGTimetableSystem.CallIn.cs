@@ -28,7 +28,7 @@ public sealed partial class WGTimetableSystem
     /// <summary>Sends one line home while everybody is called in. True once it is done.</summary>
     private bool KeepIn(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, int line, TimeSpan now)
     {
-        if (now >= ground.Comp.CalledIn || line >= ground.Comp.Table!.Beadles)
+        if (now >= ground.Comp.CalledIn || ground.Comp.Table!.SquadOf(line) >= 0)
             return false;
 
         if (ground.Comp.Bodies[line] is not { } body)

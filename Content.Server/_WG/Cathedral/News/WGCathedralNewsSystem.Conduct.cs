@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Feasts;
+using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Sight;
 using Content.Server.Body.Components;
 using Content.Shared._WG.Cathedral.Feasts;
@@ -32,9 +33,6 @@ public sealed partial class WGCathedralNewsSystem
 
     /// <summary>The least armour that is seen to be armour: what gets through of the best stopped kind of hurt.</summary>
     private const float Plate = 0.75f;
-
-    /// <summary>Tiles from the place on the road that is theirs at which a visitor is taken for whoever it is kept for.</summary>
-    private const float InPlace = 1.8f;
 
     /// <summary>On what the faithful wear, and on what they carry and nobody minds.</summary>
     private static readonly ProtoId<TagPrototype> RobeTag = "WGCathedralRobe", HoodTag = "WGCathedralHood", HarmlessTag = "WGCathedralHarmless";
@@ -94,7 +92,9 @@ public sealed partial class WGCathedralNewsSystem
         if (WGCathedralBreath.InHand(at, now, layer.Bearings, layer.Radius))
             conduct |= WGConduct.Dark;
 
-        if (_chapels.Kept(WGCathedralChapelKind.Kennel) && _table.PlaceOf(mob, now) is { } place && (place - at).Length() < InPlace)
+        // Whoever is where somebody ought to be is taken for them, on the road and in a file.
+        if (_chapels.Kept(WGCathedralChapelKind.Kennel) && _table.PlaceOf(mob, now) is { } place && (place.At - at).Length() < WGTimetableSystem.OwnPlace
+            || _table.InFile(mob, at, (conduct & WGConduct.Robed) != 0, now))
             conduct |= WGConduct.InLine;
 
         return conduct;

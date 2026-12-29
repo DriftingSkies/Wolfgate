@@ -5,10 +5,12 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Planets;
+using Content.Shared._Mono.CCVar;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Lattice;
@@ -169,6 +171,16 @@ public sealed class CathedralWorldTest
                 Assert.That(entMan.GetComponent<TransformComponent>(deck).MapUid, Is.EqualTo(comp.Layers[layer]));
                 Assert.That(entMan.HasComponent<MapGridComponent>(comp.Layers[layer]), Is.False, "Ships can't fly past a map that is a grid.");
             }
+
+            // With nobody near, the grid clean-up would take a deck for a wreck, after half an hour on a real server.
+            var cleanup = entMan.System<GridCleanupSystem>();
+            server.CfgMan.SetCVar(MonoCVars.GridCleanupDuration, 0f);
+            foreach (var (layer, deck) in land.Decks)
+                Assert.That(cleanup.WGShouldEntityCleanup(deck), Is.False, $"Deck {layer} would be cleaned up.");
+            entMan.RemoveComponent<CleanupImmuneComponent>(land.Decks[1]);
+            Assert.That(cleanup.WGShouldEntityCleanup(land.Decks[1]), Is.True, "Nothing would be, so this shows nothing.");
+            entMan.AddComponent<CleanupImmuneComponent>(land.Decks[1]);
+            server.CfgMan.SetCVar(MonoCVars.GridCleanupDuration, MonoCVars.GridCleanupDuration.DefaultValue);
 
             // The places that were marked on the maps.
             int Marked(string building, WGCathedralPostKind kind) => WGCathedralLandSystem.Posts(land, building, kind).Count();

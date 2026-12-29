@@ -114,6 +114,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
         SubscribeLocalEvent<WGTimetableWalkerComponent, PullStartedMessage>(OnPulled);
         SubscribeLocalEvent<WGTimetableWalkerComponent, NPCStayAwakeEvent>(OnStayAwake);
         SubscribeLocalEvent<WGTimetableWalkerComponent, PlayerAttachedEvent>((uid, walker, _) => Lose((uid, walker)));
+        InitializeKept();
     }
 
     private void OnBuilt(ref WGCathedralBuiltEvent args)
@@ -129,6 +130,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
     {
         if (ent.Comp.Away is { } away)
             QueueDel(away);
+        TakeBack();
     }
 
     /// <inheritdoc/>
@@ -136,6 +138,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
     {
         base.Update(frameTime);
         var now = _timing.CurTime;
+        _empty.Clear();
         var grounds = EntityQueryEnumerator<WGTimetableComponent, WGCathedralLayerComponent>();
         while (grounds.MoveNext(out var uid, out var table, out var layer))
         {
@@ -157,6 +160,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
             if (table.Coming.TryDequeue(out var line))
                 TryBring((uid, table), layer, line, now);
             Meet((uid, table), layer, now);
+            Miss((uid, table), layer, now);
         }
 
         WalkThem(now, frameTime);
@@ -180,10 +184,10 @@ public sealed partial class WGTimetableSystem : EntitySystem
         ground.Comp.Table = table;
         ground.Comp.Bodies = new EntityUid?[table.Lines.Length];
         ground.Comp.Gone = new bool[table.Lines.Length];
-        // Beadles aren't there until they are mustered, nor hounds until they are let out.
+        // Beadles aren't there until they are mustered, nor hounds until they are let out, nor anybody who has yet to stay.
         Array.Fill(ground.Comp.Gone, true, table.Beadles, table.Lines.Length - table.Beadles);
         ground.Comp.Met = Walked(ground, _timing.CurTime);
-        Log.Info($"{table.Lines.Length} people walk {ToPrettyString(ground)}, and {table.Meets.Length} pairs of them meet in each turn.");
+        Log.Info($"{table.Stays} people walk {ToPrettyString(ground)}, and {table.Meets.Length} pairs of them meet in each turn.");
     }
 
     /// <summary>Gives a body to each line that has come near somebody, and puts away those that nobody is near any more.</summary>
@@ -205,6 +209,9 @@ public sealed partial class WGTimetableSystem : EntitySystem
             table.KeptFor.Remove(gone);
         }
 
+        SetOut(table, now);
+        HandOut(ground, now);
+        MindGaps(ground, layer, now);
         for (var i = 0; i < table.Bodies.Length; i++)
         {
             if (KeepIn(ground, layer, i, now))
@@ -335,7 +342,11 @@ public sealed partial class WGTimetableSystem : EntitySystem
         var table = ground.Comp.Table!;
         var squad = table.SquadOf(line);
         EntityUid body;
-        if (squad < 0)
+        if (line >= table.Stays)
+        {
+            body = MakeStayed(ground, line, at);
+        }
+        else if (squad < 0)
         {
             body = MakePilgrim(ground, table.Lines[line].Seed, at);
         }

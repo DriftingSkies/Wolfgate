@@ -32,6 +32,7 @@ using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -62,6 +63,10 @@ public sealed class CathedralDissenterTest
             var hides = ent.GetComponent<WGHidesComponent>(watch.Ground).Hides.Where(hide => !hide.Road).ToList();
             Assert.That(rooms, Is.Not.Empty, "Nobody hides anywhere.");
             Assert.That(hides, Has.Count.EqualTo(rooms.Count));
+
+            // One by the road has no room to sit in, and no box to tell anybody of.
+            Assert.That(server.ProtoMan.Index<EntityPrototype>("WGMobDissenterRoad").TryGetComponent<WGStrangerComponent>(out var road, ent.ComponentFactory), Is.True);
+            Assert.That(server.ProtoMan.Index(road!.Dialogue).Nodes.Keys, Has.Some.EqualTo("way").And.None.EqualTo("box"));
             Assert.That(ent.AllEntities<WGLooseShelfComponent>().Count(), Is.EqualTo(rooms.Count));
             foreach (var hide in hides)
             {
@@ -188,7 +193,7 @@ public sealed class CathedralDissenterTest
         Assert.That(await watch.Until(() => ent.TryGetComponent(viewer, out WGPlaceKeptComponent? place) && place.Name.Length > 0, 15), Is.True, "No place is kept for them.");
         await server.WaitAssertion(() =>
         {
-            exchange.Take(viewer);
+            exchange.Take(viewer, "wg-cathedral-kept-said");
             Assert.That(ent.HasComponent<WGChoirOfferComponent>(viewer), Is.True, "Nobody asks them.");
         });
         await server.WaitPost(() => ent.System<WGChoirSystem>().Join(viewer));

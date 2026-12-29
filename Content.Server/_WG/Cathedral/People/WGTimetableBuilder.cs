@@ -80,9 +80,16 @@ public sealed partial class WGTimetableBuilder
         }
 
         var meets = Meets(lines);
+        var files = lines.Count;
+        var gaps = new List<WGTimetableLine>();
         for (var file = 0; file < _plan.Roads.Length / 2; file++)
         {
             var lead = File(file);
+            for (var gap = 1; gap <= FilePairs / FileGap; gap++)
+            {
+                gaps.Add(lead.For(gaps.Count, 0f, FileSpacing * (FileGap * gap + gap - 1)));
+            }
+
             for (var n = 0; n < FilePairs * 2; n++)
             {
                 var rank = n / 2;
@@ -93,8 +100,17 @@ public sealed partial class WGTimetableBuilder
         var beadles = lines.Count;
         Patrols(lines);
         Hounds(lines);
-        var kept = Enumerable.Range(0, drawn.Count).Where(i => !taken.Contains(i)).Select(i => drawn[i]).ToList();
-        return new WGCathedralTimetable { Lines = lines.ToArray(), Beadles = beadles, Kept = Keep(kept), Meets = meets };
+        var kept = Keep(Enumerable.Range(0, drawn.Count).Where(i => !taken.Contains(i)).Select(i => drawn[i]).ToList());
+        return new WGCathedralTimetable
+        {
+            Lines = lines.Concat(kept.Select((line, i) => line.For(lines.Count + i, line.Side, line.Behind))).ToArray(),
+            Files = files,
+            Beadles = beadles,
+            Kept = kept,
+            Gaps = gaps.ToArray(),
+            Meets = meets,
+            Greets = Greets(lines.GetRange(0, files), kept, meets),
+        };
     }
 
     /// <summary>Tiles by which a line has to miss whatever is in the way.</summary>
@@ -405,15 +421,71 @@ public sealed partial class WGTimetableBuilder
         return kept.ToArray();
     }
 
+    /// <summary>Seconds of walking between two moments at which it is asked who passes whom, and for which somebody who has called says nothing more.</summary>
+    private const double MeetStep = 0.5, Quiet = 25;
+
+    /// <summary>Tiles from which two of them speak to each other, and how nearly face to face they have to be.</summary>
+    private const float Speaks = 3.5f, Facing = -0.7f;
+
+    /// <summary>Whether somebody comes up to somebody else, face to face and close by.</summary>
+    private static bool Passes(WGTimetablePlace one, WGTimetablePlace other)
+    {
+        var off = other.At - one.At;
+        return off.LengthSquared() <= Speaks * Speaks && other.Doing == WGDoing.Walk && Vector2.Dot(one.Facing, other.Facing) <= Facing && Vector2.Dot(off, one.Facing) >= 0f;
+    }
+
+    /// <summary>Who passes one of the lines that nobody walks, and when, those left out who have something to say to somebody else just then.</summary>
+    private static WGTimetableMeet[] Greets(List<WGTimetableLine> lines, WGTimetableLine[] kept, WGTimetableMeet[] meets)
+    {
+        const double apart = 8;
+        var greets = new List<WGTimetableMeet>();
+        var speaks = Enumerable.Range(0, lines.Count).Select(_ => new List<double>()).ToArray();
+        foreach (var meet in meets)
+        {
+            speaks[meet.Caller].Add(meet.At);
+            speaks[meet.Answerer].Add(meet.At);
+        }
+
+        var greeted = new double[kept.Length];
+        Array.Fill(greeted, -Quiet);
+        var places = new WGTimetablePlace[lines.Count];
+        for (var t = 0.0; t < WGTimetableLine.Moving; t += MeetStep)
+        {
+            for (var i = 0; i < lines.Count; i++)
+            {
+                places[i] = lines[i].WhereWalked(t);
+            }
+
+            for (var k = 0; k < kept.Length; k++)
+            {
+                var place = kept[k].WhereWalked(t);
+                if (place.Doing != WGDoing.Walk || t - greeted[k] < Quiet)
+                    continue;
+
+                for (var i = 0; i < lines.Count; i++)
+                {
+                    if (places[i].Doing != WGDoing.Walk || !Passes(places[i], place) || speaks[i].Exists(at => Math.Abs(at - t) < apart))
+                        continue;
+
+                    greets.Add(new WGTimetableMeet(t, i, k));
+                    speaks[i].Add(t);
+                    greeted[k] = t;
+                    break;
+                }
+            }
+        }
+
+        return greets.ToArray();
+    }
+
     /// <summary>Who passes whom, face to face and close by, and when.</summary>
     private static WGTimetableMeet[] Meets(List<WGTimetableLine> lines)
     {
-        const double every = 0.5, quiet = 25;
         var meets = new List<WGTimetableMeet>();
         var spoke = new double[lines.Count];
-        Array.Fill(spoke, -quiet);
+        Array.Fill(spoke, -Quiet);
         var places = new WGTimetablePlace[lines.Count];
-        for (var t = 0.0; t < WGTimetableLine.Moving; t += every)
+        for (var t = 0.0; t < WGTimetableLine.Moving; t += MeetStep)
         {
             for (var i = 0; i < lines.Count; i++)
             {
@@ -422,14 +494,12 @@ public sealed partial class WGTimetableBuilder
 
             for (var a = 0; a < lines.Count; a++)
             {
-                if (places[a].Doing != WGDoing.Walk || t - spoke[a] < quiet)
+                if (places[a].Doing != WGDoing.Walk || t - spoke[a] < Quiet)
                     continue;
 
                 for (var b = a + 1; b < lines.Count; b++)
                 {
-                    var off = places[b].At - places[a].At;
-                    if (off.LengthSquared() > 12.25f || places[b].Doing != WGDoing.Walk || t - spoke[b] < quiet
-                        || Vector2.Dot(places[a].Facing, places[b].Facing) > -0.7f || Vector2.Dot(off, places[a].Facing) < 0f)
+                    if (t - spoke[b] < Quiet || !Passes(places[a], places[b]))
                         continue;
 
                     meets.Add(new WGTimetableMeet(t, a, b));

@@ -1,11 +1,15 @@
+using System.Linq;
 using System.Numerics;
+using Content.Client._WG.BodyRig;
 using Content.Client.Inventory;
 using Content.Client.Lobby;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.RoundSetup;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Preferences;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Map;
@@ -36,6 +40,10 @@ public sealed partial class WGFolkSystem
     private const float Pale = 0.45f;
 
     private readonly Dictionary<Who, Made?> _made = new();
+
+    /// <summary>People who aren't of the folk, by whose looks they are.</summary>
+    private readonly Dictionary<EntityUid, Made?> _people = new();
+
     private readonly Queue<Who> _ahead = new();
 
     /// <summary>One is made in a frame, and this frame's has been.</summary>
@@ -56,6 +64,9 @@ public sealed partial class WGFolkSystem
         public readonly List<(int Layer, Color Own)> Face = new();
 
         public readonly List<int> Feet = new();
+
+        /// <summary>How somebody with a body of their own making is drawn from each side.</summary>
+        public BodyRigStill? Still;
     }
 
     /// <summary>Those who come here will see all of them, so they are made before anybody is in sight.</summary>
@@ -86,13 +97,14 @@ public sealed partial class WGFolkSystem
 
     private void Unmake()
     {
-        foreach (var made in _made.Values)
+        foreach (var made in _made.Values.Concat(_people.Values))
         {
             if (made != null && !TerminatingOrDeleted(made.Uid))
                 Del(made.Uid);
         }
 
         _made.Clear();
+        _people.Clear();
         _ahead.Clear();
     }
 
@@ -119,6 +131,41 @@ public sealed partial class WGFolkSystem
         return _made[who] = Make(who);
     }
 
+    /// <summary>Somebody as they made themselves, in the best that one of the folk has. Nobody if they haven't been made yet.</summary>
+    private Made? Get(EntityUid whose, WGCrewPortrait look)
+    {
+        if (_people.TryGetValue(whose, out var made) && (made == null || !TerminatingOrDeleted(made.Uid)))
+            return made;
+
+        if (_spent)
+            return null;
+
+        _spent = true;
+        return _people[whose] = Make(look);
+    }
+
+    /// <summary>Puts a sprite on somebody as a visitor made themselves. False until there is one, which takes a frame.</summary>
+    public bool Draw(EntityUid whose, WGCrewPortrait look, Entity<SpriteComponent> to, out BodyRigStill? still)
+    {
+        var made = Get(whose, look);
+        still = made?.Still;
+        if (made == null)
+            return false;
+
+        Dress(to, made);
+        return true;
+    }
+
+    private Made? Make(WGCrewPortrait look)
+    {
+        if (!_proto.TryIndex(Shard, out var set))
+            return null;
+
+        var folk = set.Folk.Select(one => _proto.Index(one)).OrderBy(one => _proto.Index(one.Profile).Profile.Sex == look.Sex ? 0 : 1).FirstOrDefault();
+        return folk == null ? null : Make(folk, HumanoidCharacterProfile.DefaultWithSpecies(look.Species).WithSex(look.Sex)
+            .WithCharacterAppearance(look.Appearance).WithBodyRig(look.BodyRig), WGFolkDress.Best);
+    }
+
     private Made? Make(Who who)
     {
         if (!_proto.TryIndex(who.Set, out var set) || set.Folk.Count == 0 || !_proto.TryIndex(set.Folk[who.Number], out var folk)
@@ -128,10 +175,15 @@ public sealed partial class WGFolkSystem
             return null;
         }
 
-        var robed = who.Dress == WGFolkDress.Robe;
-        var profile = robed ? WGFolk.Shaved(looks.Profile) : looks.Profile;
+        return Make(folk, who.Dress == WGFolkDress.Robe ? WGFolk.Shaved(looks.Profile) : looks.Profile, who.Dress);
+    }
+
+    /// <summary>Somebody with these looks, in what one of the folk wears.</summary>
+    private Made Make(WGFolkPrototype folk, HumanoidCharacterProfile profile, WGFolkDress dress)
+    {
+        var robed = dress == WGFolkDress.Robe;
         var doll = _ui.GetUIController<LobbyUIController>().LoadProfileEntity(profile, null, false);
-        var gear = who.Dress switch
+        var gear = dress switch
         {
             WGFolkDress.Robe => folk.Robe,
             WGFolkDress.Best => folk.Best,
@@ -142,12 +194,13 @@ public sealed partial class WGFolkSystem
             Del(hood.Value);
 
         var body = new Entity<SpriteComponent?>(doll, Comp<SpriteComponent>(doll));
-        // A profile has a height of its own and forgets that of the species.
-        if (_proto.TryIndex<SpeciesPrototype>(profile.Species, out var species)
+        var still = _rigs.StillOf(body);
+        // A profile has a height of its own and forgets that of the species. A body of somebody's own making has one already.
+        if (still == null && _proto.TryIndex<SpeciesPrototype>(profile.Species, out var species)
             && _proto.Index(species.DollPrototype).TryComp<SpriteComponent>(out var own, EntityManager.ComponentFactory))
             _sprites.SetScale(body, own.Scale);
 
-        var made = new Made { Uid = Spawn(Clone, MapCoordinates.Nullspace), Folk = folk };
+        var made = new Made { Uid = Spawn(Clone, MapCoordinates.Nullspace), Folk = folk, Still = still };
         Sort(body, made, robed);
         _sprites.CopySprite(body, made.Uid);
         Comp<SpriteComponent>(made.Uid).NoRotation = true;

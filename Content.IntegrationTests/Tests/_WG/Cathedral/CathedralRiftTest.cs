@@ -1,12 +1,16 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Numerics;
+using Content.Client._WG.Lattice;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Rests;
 using Content.Server.Shuttles.Components;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Alert;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
@@ -53,6 +57,65 @@ public sealed class CathedralRiftTest
             });
             em.DeleteEntity(gate.Comp.Rift);
             em.DeleteEntity(gate);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>By its gate the Coda plays no tricks on anybody, and the word comes out whole. Further off it is as bad as ever.</summary>
+    [Test]
+    public async Task QuietRoundTheGate()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await CathedralTestGround.NewRound(pair);
+        var server = pair.Server;
+        var client = pair.Client;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var at = new Vector2(110000f, 0f);
+        const string ship = "a ship with a long name";
+        var worlds = server.System<WGCathedralWorldSystem>();
+        var words = server.System<WGCathedralAgreementSystem>();
+        var alerts = server.System<AlertsSystem>();
+        var profile = server.ProtoMan.Index<WGLatticeProfilePrototype>("WGDefault");
+        await server.WaitPost(() =>
+        {
+            server.System<WGLatticeSystem>().Setup(map.MapUid);
+            worlds.OpenGate(map.MapUid, at);
+        });
+        var viewer = await PlanetFixture.AttachViewer(pair, map.MapUid, at + new Vector2(300f, 0f));
+        await server.WaitPost(() => server.System<SharedGodmodeSystem>().EnableGodmode(viewer));
+        await pair.RunSeconds(4);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<WGDriftComponent>(viewer).Drift, Is.GreaterThan(0f), "The Coda is the Coda here too: it only doesn't show.");
+            Assert.That(alerts.IsShowingAlert(viewer, "WGDrift"), Is.False);
+            Assert.That(words.Whole(viewer), Is.True);
+        });
+        await client.WaitAssertion(() =>
+        {
+            var view = client.System<WGLatticeViewSystem>();
+            Assert.That(view.SeesThrough(), Is.True);
+            Assert.That(view.Garble(ship, pair.ToClientUid(map.MapUid), null, 1), Is.EqualTo(ship));
+            Assert.That(client.System<WGLatticeHallucinationSystem>().LocalLevel(), Is.Zero);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<WGDriftEffectsSystem>().Roll(pair.Player!, viewer, 90f, profile), Is.False);
+            server.System<SharedTransformSystem>().SetWorldPosition(viewer, at + new Vector2(3500f, 0f));
+            Assert.That(server.System<WGDriftEffectsSystem>().Roll(pair.Player!, viewer, 90f, profile), Is.True, "Nothing is due anywhere, so this shows nothing.");
+        });
+        await pair.RunSeconds(4);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(alerts.IsShowingAlert(viewer, "WGDrift"), Is.True);
+            Assert.That(words.Whole(viewer), Is.False);
+        });
+        await client.WaitAssertion(() =>
+        {
+            var view = client.System<WGLatticeViewSystem>();
+            Assert.That(view.SeesThrough(), Is.False);
+            Assert.That(view.Garble(ship, pair.ToClientUid(map.MapUid), null, 1), Is.Not.EqualTo(ship));
         });
         await pair.CleanReturnAsync();
     }

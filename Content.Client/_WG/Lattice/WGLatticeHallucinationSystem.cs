@@ -80,8 +80,9 @@ public sealed partial class WGLatticeHallucinationSystem : EntitySystem
             return 0;
 
         // What they feel, which the server works out from their ship, charm, sleep and company, or else their ship's.
+        // By the Shard's gate none of it shows.
         if (LocalMind() is { } own)
-            return Math.Max(own.FeltLevel, own.MindLevel);
+            return own.Quiet ? 0 : Math.Max(own.FeltLevel, own.MindLevel);
 
         return LocalDrift()?.Level ?? 0;
     }

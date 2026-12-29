@@ -232,18 +232,27 @@ public sealed class CathedralReturnedTest
 
         var body = EntityUid.Invalid;
         var table = entMan.GetComponent<WGTimetableComponent>(ground);
-        await server.WaitAssertion(() =>
+        await server.WaitPost(() =>
         {
             body = returns.TryReturn(pair.Player!, WGReturnAs.Pilgrim)!.Value;
             returns.After = System.TimeSpan.FromMinutes(10);
             entMan.System<SharedBuckleSystem>().TryUnbuckle(body, body, popup: false);
+        });
 
-            // A line that walks for a good while yet, and nobody in it.
-            var now = timing.CurTime;
-            var walks = Enumerable.Range(0, table.Table!.Beadles).First(line =>
-                Enumerable.Range(0, 20).All(second => tables.Where(table, line, now + System.TimeSpan.FromSeconds(second)).Doing == WGDoing.Walk));
+        // A line that walks for a good while yet, and nobody in it.
+        var walks = -1;
+        for (var waited = 0; waited < 60 && walks < 0; waited++)
+        {
+            await PlanetFixture.RunWorldSeconds(pair, 1f);
+            await server.WaitPost(() => walks = Enumerable.Range(0, table.Table!.Beadles).FirstOrDefault(line => Enumerable.Range(0, 20)
+                .All(second => tables.Where(table, line, timing.CurTime + System.TimeSpan.FromSeconds(second)).Doing == WGDoing.Walk), -1));
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(walks, Is.Not.Negative, "Nobody walks for long.");
             table.Gone[walks] = true;
-            transform.SetCoordinates(body, new EntityCoordinates(ground, layer.Centre + tables.Where(table, walks, now).At));
+            transform.SetCoordinates(body, new EntityCoordinates(ground, layer.Centre + tables.Where(table, walks, timing.CurTime).At));
             entMan.EventBus.RaiseLocalEvent(body, new WGFallInActionEvent());
             Assert.That(entMan.HasComponent<WGFallenInComponent>(body), Is.True, "They can't fall in.");
         });

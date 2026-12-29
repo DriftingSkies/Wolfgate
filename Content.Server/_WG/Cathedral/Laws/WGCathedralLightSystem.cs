@@ -32,6 +32,7 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
     [Dependency] private PointLightSystem _lights = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
 
@@ -153,6 +154,8 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
             return;
         }
 
+        if (carrier.Agrees)
+            _hints.Tell(mob, WGCathedralHint.Light);
         if (carrier.Glow is not { } glow || TerminatingOrDeleted(glow))
         {
             carrier.Glow = glow = SpawnAttachedTo(Glow, Transform(mob).Coordinates);

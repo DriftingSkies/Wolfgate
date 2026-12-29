@@ -12,6 +12,22 @@ wg-cathedral-pulse = You hear somebody breathing out, and it doesn't stop.
 
 wg-cathedral-after = You had stopped walking.
 
+# Over a visitor's own head, each the first time it matters. "part" is whispered by whoever sits nearest.
+wg-cathedral-hint-stroke = Everyone's stopped.
+wg-cathedral-hint-moved = You're the only one moving.
+wg-cathedral-hint-light = Your light's gone the colour of the lamps.
+wg-cathedral-hint-heard = That one heard you.
+wg-cathedral-hint-shut = Oh.
+wg-cathedral-hint-close = They make room for you.
+wg-cathedral-hint-line = They walk like you do.
+wg-cathedral-hint-word = The word comes out whole.
+wg-cathedral-hint-tune = They're waiting for the rest of it.
+wg-cathedral-hint-part = This bit's yours.
+wg-cathedral-hint-again = That's what you said. Word for word.
+wg-cathedral-hint-ran = You ran.
+wg-cathedral-hint-armed = They saw what you're holding.
+wg-cathedral-hint-stopped = It's stopped.
+
 # A greeting that somebody types is given back. The first line of each is what is listened for, the second what is done.
 wg-cathedral-manners-1-words = wave waves waved waving
 wg-cathedral-manners-1 = waves.

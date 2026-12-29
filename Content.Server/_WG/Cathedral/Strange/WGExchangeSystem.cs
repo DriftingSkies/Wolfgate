@@ -188,14 +188,14 @@ public sealed partial class WGExchangeSystem : EntitySystem
         return nearest;
     }
 
-    /// <summary>Somebody has said who is missing. The song asks them, as if they had sat down.</summary>
-    public void Take(EntityUid mob)
+    /// <summary>Somebody has taken the place that is kept for them. They are told so, and the song asks them, as if they had sat down.</summary>
+    public void Take(EntityUid mob, LocId says)
     {
         if (!HasComp<WGPlaceKeptComponent>(mob) || !_mobs.IsAlive(mob) || _world.Belongs(mob) || HasComp<WGChoirOfferComponent>(mob) || !TryComp<ActorComponent>(mob, out var actor))
             return;
 
         EnsureComp<WGTookPlaceComponent>(mob).Until = _timing.CurTime + Holds;
-        _popup.PopupEntity(Loc.GetString("wg-cathedral-kept-sit"), mob, mob, PopupType.Medium);
+        _popup.PopupEntity(Loc.GetString(says), mob, mob, PopupType.Medium);
         _choir.Offer(actor.PlayerSession, mob);
     }
 

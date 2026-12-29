@@ -1,3 +1,4 @@
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server.Actions;
@@ -27,6 +28,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChoirSystem _choir = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
@@ -158,6 +160,8 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         }
 
         Set(ent, !ent.Comp.Shut);
+        if (ent.Comp.Shut && Carries(ent))
+            _hints.Tell(ent, WGCathedralHint.Shut);
     }
 
     private void OnExamined(Entity<WGShutEyesComponent> ent, ref ExaminedEvent args)

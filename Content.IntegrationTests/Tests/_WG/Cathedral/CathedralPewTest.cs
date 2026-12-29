@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
 using Content.Server.Chat.Systems;
@@ -156,6 +157,7 @@ public sealed class CathedralPewTest
         await server.WaitAssertion(() =>
         {
             Assert.That(WGCathedralBreath.Turn(timing.CurTime), Is.EqualTo(part));
+            Assert.That(entMan.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Part), Is.True, "Nobody lets them know.");
             entMan.System<ChatSystem>().TryEmoteWithChat(viewer, "WGHum", ignoreActionBlocker: true);
             Assert.That(entMan.GetComponent<WGNaveVisitorComponent>(viewer).Hummed, Is.EqualTo(WGCathedralBreath.Count(timing.CurTime)), "They come in, and nobody hears.");
         });

@@ -36,6 +36,12 @@ public static class WGCathedralSong
         return ((int) (Math.Floor(now.TotalSeconds / Length) % Settings), into);
     }
 
+    /// <summary>
+    /// Whether the clock has jumped between two frames, as when a replay is wound on or back, so that the song has to start over.
+    /// While states from the server are late a client's clock steps back too, but only by milliseconds.
+    /// </summary>
+    public static bool Jumped(TimeSpan now, TimeSpan last, float frameTime) => Math.Abs((now - last).TotalSeconds) > frameTime + 1f;
+
     /// <summary>Loudness of each stem at a place, 0 to 1. Distance is in tiles from the church, filled is how full the pews are.</summary>
     public static void Levels(Span<float> gains, WGCathedralPlace place, int index, float distance, float filled = 0.25f, WGChoirSides silent = WGChoirSides.None,
         bool alarm = false)

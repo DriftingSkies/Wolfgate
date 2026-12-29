@@ -194,6 +194,9 @@ One of them, in the cell behind the panel. The dialogue (`wgStrangerDialogue`):
 | We can't take you. | No. No, that's all right. I've got the bread. |
 | (The word is said near them) | Don't. Don't say that here. They'll think you mean them. |
 
+The one who sits by the road has no panel and no cell to speak of: "You're awake. Sorry. Sorry, stand this side of me,
+would you." And, asked anything: "I hum, and they go past. I don't think it has to be the right tune."
+
 Aboard a ship that has left: "It's gone quiet. Maybe it was only ever quiet." Home: "I don't know how to sleep in this.
 There's nobody breathing."
 
@@ -273,34 +276,35 @@ Plain, for people deciding what to do. Digits, no voice.
 
 ## What you are told, once each
 
-Small text over your own head, never a window. Each comes the first time it matters, and never again that round.
+Small text over your own head, never a window. Each comes the first time it matters, and never again that round. None
+comes within 4 seconds of the last (`WGCathedralHintSystem`), and the Choir get none.
 
 | When | Text |
 |---|---|
-| Your first stroke with someone in sight | They have all stopped. |
-| Your torch turns | That's the colour of the lamps. |
-| You moved through one and were noticed | You were the only thing moving. |
-| The first pair of eyes to open | It heard you. |
+| Your first stroke with someone in sight | Everyone's stopped. |
+| Your torch turns | Your light's gone the colour of the lamps. |
+| You moved through one and were noticed | You're the only one moving. |
+| The first pair of eyes to open | That one heard you. |
 | Hunted | They know you're awake. |
 | You first shut your eyes | Oh. |
 | You first come among those who stand in the close | They make room for you. |
-| You first see who is walking your line | They walk the way you walk. |
+| You first see who is walking your line | They walk like you do. |
 | You said the word, and it didn't catch | The word comes out whole. |
 | You stop playing, off the bell | They're waiting for the rest of it. |
 | Your turn, in the nave, from the nearest sleeper | This bit's yours. |
-| Your own words come back | That's what you said. Those were your words. |
-| The Long Road, sixth time | The same name on the same stone. |
+| Your own words come back | That's what you said. Word for word. |
+| The Long Road, sixth time | You've passed this stone before. It's the same name. |
 | The Long Road, twentieth | Walk. |
 | Your own name on a stone | That's you. |
-| A robe that has stopped working | You ran. / They saw the gun. |
+| A robe that has stopped working | You ran. / They saw what you're holding. |
 | You take hold of the ringer's rope | It pulls. |
-| You get through a chain, a bolt, a gate | It's through. It hasn't fallen. |
-| It falls | There. |
-| You come back, and it is whole | You were sure you had cut this. |
-| All six chapels gone | It has stopped. |
+| You get through a chain, a bolt, a gate | You're through it, but it's still standing. |
+| It falls | It gives way. |
+| You come back, and it is whole | There isn't a mark on it. You were sure somebody had cut this. |
+| All six chapels gone | It's stopped. |
 | Waking in a bed you didn't get into | You're in bed. Your boots are by the door. |
-| Waking from sleep, by the rising | You dreamt of a table laid for nine. You were the last to sit down. / You dreamt that someone was holding a door. / You dreamt you were counting, and that you got to the end. |
-| Your things in the pigeonhole | It's been wiped. |
+| Waking from sleep, by the rising | You dreamt of a table laid for nine. You were the last to sit down. (One of five, `beds.ftl`.) |
+| Your things in the pigeonhole | Somebody has wiped it clean. |
 
 ## Papers
 

@@ -47,6 +47,26 @@ public sealed partial class WGCathedralWorldSystem
         return false;
     }
 
+    /// <summary>Whether somebody is where everything agrees, so that the Coda plays no tricks on them: on the Shard or by its gate.</summary>
+    public bool Agrees(EntityUid uid)
+    {
+        return OnWorld(Transform(uid).MapUid) || ByGate(uid);
+    }
+
+    /// <summary>Whether something is by the Shard's gate, on either side of it.</summary>
+    public bool ByGate(EntityUid uid)
+    {
+        if (!TryGetWorld(out var world))
+            return false;
+
+        var xform = Transform(uid);
+        if (world.Value.Comp.PocketBody is { } body && !TerminatingOrDeleted(body) && Transform(body).MapUid == xform.MapUid)
+            return true;
+
+        return xform.MapUid == world.Value.Comp.Sector
+            && (_transform.GetWorldPosition(xform) - _transform.GetWorldPosition(world.Value)).Length() < _proto.Index(world.Value.Comp.Cathedral).Quiet;
+    }
+
     /// <summary>Whether someone is of the Choir: a member, or one of the Old.</summary>
     public bool IsChoir(EntityUid mob)
     {

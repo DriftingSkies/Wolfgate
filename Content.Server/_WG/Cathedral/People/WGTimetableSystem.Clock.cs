@@ -12,25 +12,11 @@ namespace Content.Server._WG.Cathedral.People;
 /// <summary>What time it is for those who walk by the timetable: they can be late, stand still, or walk on where a bell should have been.</summary>
 public sealed partial class WGTimetableSystem
 {
-    /// <summary>How much slower they walk after a stroke that nobody rang for, until their lines have caught up.</summary>
-    private const double Slower = 0.1;
-
     /// <summary>How far into the turn everyone is at a time, strokes left out.</summary>
-    public static double Walked(WGTimetableComponent table, TimeSpan when)
-    {
-        if (table.Stopped is { } stopped)
-            return stopped;
+    public static double Walked(WGTimetableComponent table, TimeSpan when) => ClockOf(table).Walked(when);
 
-        const double stroke = WGCathedralBreath.Length - WGCathedralBreath.Stroke;
-        var t = WGCathedralBreath.At(when);
-        var ahead = (WGCathedralBreath.Count(when) - table.NoBell) switch
-        {
-            0 => Math.Max(0, t - WGCathedralBreath.Stroke),
-            1 => Math.Max(0, stroke - t * Slower),
-            _ => 0,
-        };
-        return (WGTimetableLine.Walked(when) + ahead + WGTimetableLine.Moving - table.Late) % WGTimetableLine.Moving;
-    }
+    /// <summary>The table's own time, as a visitor's client is told it.</summary>
+    private static WGTimetableClock ClockOf(WGTimetableComponent table) => new(table.Late, table.Stopped, table.NoBell);
 
     /// <summary>Where a line is at a time, or somebody who walks so many seconds behind it.</summary>
     public WGTimetablePlace Where(WGTimetableComponent table, int line, TimeSpan when, double behind = 0)
@@ -42,6 +28,13 @@ public sealed partial class WGTimetableSystem
     private WGTimetablePlace Where(WGTimetableComponent table, WGTimetableWalkerComponent walker, TimeSpan when)
     {
         return Where(table, walker.Line, when, walker.Behind);
+    }
+
+    /// <summary>Whether somebody of the timetable is on their way somewhere, whatever keeps them for the moment.</summary>
+    public bool IsOnTheWay(EntityUid uid)
+    {
+        return TryComp<WGTimetableWalkerComponent>(uid, out var walker) && !walker.Lost && TryComp<WGTimetableComponent>(walker.Ground, out var table)
+               && table.Table != null && Where(table, walker, _timing.CurTime).Doing == WGDoing.Walk;
     }
 
     /// <summary>Has everyone go down on their knees where they are. From then on all of them are late by as long.</summary>

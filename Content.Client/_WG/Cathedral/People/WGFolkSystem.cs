@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.BodyRig;
 using Content.Client._WG.Cathedral.Sight;
 using Content.Client.Station;
 using Content.Shared._WG.Cathedral.Land;
@@ -46,6 +47,10 @@ public sealed partial class WGFolkSystem : EntitySystem
 
     private static readonly EntProtoId Clone = "clientsideclone";
 
+    /// <summary>Whose best is worn by those who have stayed.</summary>
+    private static readonly ProtoId<WGFolkSetPrototype> Shard = "WGFolkShard";
+
+    [Dependency] private BodyRigSystem _rigs = default!;
     [Dependency] private IEyeManager _eyes = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
@@ -81,6 +86,9 @@ public sealed partial class WGFolkSystem : EntitySystem
         public float At;
         public EntityUid? Figure;
         public Made? Best;
+
+        /// <summary>The side of them that is drawn, for one with a body of their own making.</summary>
+        public int Side = -1;
 
         /// <summary>They are to be seen only as they are sung.</summary>
         public bool Hidden;
@@ -256,7 +264,8 @@ public sealed partial class WGFolkSystem : EntitySystem
 
         if (worn.Figure == null)
         {
-            if (!sung || _left == 0 || Get(new Who(worn.Set, worn.Number, WGFolkDress.Best)) is not { } made)
+            // Whoever has stayed is still who they were.
+            if (!sung || _left == 0 || (CompOrNull<WGStayedComponent>(owner)?.Look is { } look ? Get(owner, look) : Get(new Who(worn.Set, worn.Number, WGFolkDress.Best))) is not { } made)
                 return;
 
             _left--;
@@ -264,12 +273,15 @@ public sealed partial class WGFolkSystem : EntitySystem
             var drawn = Comp<SpriteComponent>(up);
             Dress((up, drawn), made);
             Round(drawn, worn);
-            (worn.Figure, worn.Best, worn.At) = (up, made, 0f);
+            (worn.Figure, worn.Best, worn.At, worn.Side) = (up, made, 0f, -1);
         }
 
         var figure = worn.Figure.Value;
         if (!TryComp<SpriteComponent>(figure, out var sprite) || worn.Best is not { } best)
             return;
+
+        if (best.Still is { } still)
+            _rigs.ShowStill((figure, sprite), still, ref worn.Side);
 
         var goal = sung ? 1f : 0f;
         if (worn.At != goal || goal == 0f)
@@ -294,10 +306,10 @@ public sealed partial class WGFolkSystem : EntitySystem
 
         // Nobody sleeps in the song, and nobody hangs their head.
         var faces = Faces(xform);
-        var look = sits ? WGFolk.Seated(faces, best.Folk.Lift) : new WGSeatedLook(false, Vector2.Zero, true);
+        var seated = sits ? WGFolk.Seated(faces, best.Folk.Lift) : new WGSeatedLook(false, Vector2.Zero, true);
         if (worn.Look != WGLook.Ahead)
             sprite.DirectionOverride = faces.GetOpposite();
-        Place((figure, sprite), best, look, depth);
+        Place((figure, sprite), best, seated, depth);
     }
 
     /// <summary>In the song they turn round as they are, to look over the backs of the pews.</summary>

@@ -31,7 +31,7 @@
   - type: WGInHiding
     hums: true
   - type: WGStranger
-    dialogue: WGDissenterDialogue
+    dialogue: WGDissenterRoadDialogue
     sightRange: 4
     wanderRange: 6
 
@@ -98,6 +98,44 @@
     bell:
       line: wg-cathedral-dissenter-bell
       options: *asks
+    come:
+      line: wg-cathedral-dissenter-come
+    leave:
+      line: wg-cathedral-dissenter-leave
+
+# The same, for the one who has no shelves to stand by. The nodes are the same because WGDissenterSystem goes by their names.
+- type: wgStrangerDialogue
+  id: WGDissenterRoadDialogue
+  hail: wg-cathedral-dissenter-road-hail
+  start: awake
+  nodes:
+    awake:
+      line: wg-cathedral-dissenter-road-awake
+      options: &roadasks
+      - text: wg-cathedral-dissenter-ask-who
+        next: who
+      - text: wg-cathedral-dissenter-ask-way
+        next: way
+      - text: wg-cathedral-dissenter-ask-held
+        next: held
+      - text: wg-cathedral-dissenter-ask-bell
+        next: bell
+      - text: wg-cathedral-dissenter-ask-come
+        next: come
+      - text: wg-cathedral-dissenter-ask-leave
+        next: leave
+    who:
+      line: wg-cathedral-dissenter-road-who
+      options: *roadasks
+    way:
+      line: wg-cathedral-dissenter-way-none
+      options: *roadasks
+    held:
+      line: wg-cathedral-dissenter-held-none
+      options: *roadasks
+    bell:
+      line: wg-cathedral-dissenter-bell
+      options: *roadasks
     come:
       line: wg-cathedral-dissenter-come
     leave:

@@ -37,6 +37,9 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
     private const float SaidWithin = 20f;
     private const int Letters = 90;
 
+    /// <summary>Tiles from which somebody hears their own words come back.</summary>
+    private const float Hears = 9f;
+
     /// <summary>What a blast is worth to the garrison.</summary>
     private const float Blast = 15f;
 
@@ -52,13 +55,14 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
+    [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralProcessionSystem _procession = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 
     /// <summary>Something that will be done again: a sound, or somebody's words.</summary>
-    private readonly record struct Again(TimeSpan When, Vector2 At, SoundSpecifier? Sound, string Words, string By);
+    private readonly record struct Again(TimeSpan When, Vector2 At, SoundSpecifier? Sound, string Words, EntityUid? By, string Name);
 
     private readonly List<Again> _again = new();
     private readonly Dictionary<Vector2i, TimeSpan> _sounded = new();
@@ -140,7 +144,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
             return;
 
         _sounded[square] = now;
-        Add(new Again(now + After, across, sound, string.Empty, string.Empty));
+        Add(new Again(now + After, across, sound, string.Empty, null, string.Empty));
     }
 
     private void OnSpoke(EntitySpokeEvent args)
@@ -154,7 +158,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
 
         _spoke[args.Source] = now;
         var words = args.Message.Length > Letters ? args.Message[..Letters] : args.Message;
-        Add(new Again(now + After, across, null, words, ToPrettyString(args.Source).ToString() ?? string.Empty));
+        Add(new Again(now + After, across, null, words, args.Source, ToPrettyString(args.Source).ToString() ?? string.Empty));
     }
 
     private void Add(Again again)
@@ -192,8 +196,10 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
         if (_stroke.Held || Nearest(ground.Value, again.At) is not { } speaker)
             return;
 
-        _log.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(speaker):entity} said again what {again.By} said a breath before: {again.Words}");
+        _log.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(speaker):entity} said again what {again.Name} said a breath before: {again.Words}");
         _table.Say(speaker, again.Words);
+        if (again.By is { } by && !TerminatingOrDeleted(by) && _transform.InRange(Transform(by).Coordinates, Transform(speaker).Coordinates, Hears))
+            _hints.Tell(by, WGCathedralHint.Again);
     }
 
     /// <summary>The nearest pilgrim to a place who is about their own business.</summary>

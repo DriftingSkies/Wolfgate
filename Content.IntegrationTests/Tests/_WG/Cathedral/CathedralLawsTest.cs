@@ -74,7 +74,7 @@ public sealed class CathedralLawsTest
         var there = Vector2.Zero;
 
         // Who walks far enough out a breath from now, with time to go there first. There may be nobody for a while.
-        IEnumerable<Vector2> Walking() => Enumerable.Range(0, watch.Table.Table!.Lines.Length).Where(one => watch.Table.Table.SquadOf(one) < 0)
+        IEnumerable<Vector2> Walking() => Enumerable.Range(0, watch.Table.Table!.Beadles)
             .Select(one => watch.Table.Table.Lines[one].Where(watch.Now + breath)).Where(place => place.Doing == WGDoing.Walk && place.At.Length() is > 78f and < 105f)
             .Select(place => place.At);
         Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) is > 3 and < 50 && Walking().Any(), (int) WGTimetableLine.Turn), Is.True, "Nobody walks that far out.");
@@ -102,12 +102,14 @@ public sealed class CathedralLawsTest
             Assert.That((watch.At(again[0]) - there).Length(), Is.LessThan(21f));
             Assert.That(canon.Waiting, Is.Zero, "It will be said a third time.");
 
-            // The word comes out whole, and they answer to it.
+            // The word comes out whole, and they answer to it. They have read whatever they were told before.
             heard.Clear();
+            entMan.System<WGCathedralHintSystem>().Forget();
             watch.Put(viewer, watch.At(again[0]) + new Vector2(2f, 0f));
             watch.Speak(viewer, "This is the Coda.");
             Assert.That(heard, Has.Some.Matches<(EntityUid Who, string Words)>(said => said.Who == viewer && said.Words.Contains("Coda")));
             Assert.That(heard, Has.Some.Matches<(EntityUid Who, string Words)>(said => entMan.HasComponent<WGPilgrimComponent>(said.Who) && said.Words == Loc.GetString("wg-cathedral-word-here")));
+            Assert.That(entMan.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Word), Is.True, "They don't notice that it came out whole.");
             entMan.System<WGChatStyleObserver>().Spoke = null;
         });
 
@@ -180,6 +182,13 @@ public sealed class CathedralLawsTest
             var hands = entMan.System<SharedHandsSystem>();
             Assert.That(hands.IsHolding(viewer, lamp) || hands.TryPickupAnyHand(viewer, lamp, checkActionBlocker: false), Is.True, "They can't hold their light any more.");
             points.SetEnabled(lamp, true);
+            // Nothing else is said over their head at the bell.
+            var hints = entMan.System<WGCathedralHintSystem>();
+            hints.Forget();
+            foreach (var hint in Enum.GetValues<WGCathedralHint>().Where(hint => hint != WGCathedralHint.Light))
+            {
+                hints.Learn(viewer, hint);
+            }
         });
         // At this bell, or at the next if it was out of their hand by then.
         Assert.That(await watch.Until(() => lights.Agrees(viewer), 75), Is.True, "Their light never goes over.");
@@ -187,6 +196,7 @@ public sealed class CathedralLawsTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.GetComponent<PointLightComponent>(lamp).Color, Is.EqualTo(WGAgreedLightComponent.Amber));
+            Assert.That(entMan.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Light), Is.True, "They don't notice their light.");
 
             // Somebody makes something of them, and it is their own again.
             speaker = entMan.SpawnAttachedTo("WGMobPilgrim", entMan.GetComponent<TransformComponent>(viewer).Coordinates.Offset(new Vector2(-3f, 0f)));

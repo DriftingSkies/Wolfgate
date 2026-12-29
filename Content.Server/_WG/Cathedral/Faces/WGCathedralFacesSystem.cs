@@ -158,6 +158,12 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         face.Points += points;
     }
 
+    /// <summary>How somebody looks, as their player made them. Null for one without a player or a character.</summary>
+    public WGCrewPortrait? LookOf(EntityUid mob)
+    {
+        return TryComp<ActorComponent>(mob, out var actor) ? Look(actor.PlayerSession, Name(mob)) : null;
+    }
+
     /// <summary>How the character somebody plays looks, as they made them.</summary>
     private WGCrewPortrait? Look(ICommonSession session, string name)
     {

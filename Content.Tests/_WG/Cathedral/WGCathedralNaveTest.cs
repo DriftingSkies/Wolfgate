@@ -100,6 +100,18 @@ public sealed class WGCathedralNaveTest
         Assert.That(many[(int) WGSongStem.Bass], Is.GreaterThan(few[(int) WGSongStem.Bass] * 1.5f));
     }
 
+    /// <summary>It goes on while the server is late, when the clock steps back a little each tick, and starts over once a replay is wound.</summary>
+    [Test]
+    public void ItGoesOnWhileTheServerIsLate()
+    {
+        var now = TimeSpan.FromMinutes(20);
+        foreach (var step in new[] { -0.034, -0.002, 0, 0.016, 0.9 })
+            Assert.That(WGCathedralSong.Jumped(now + TimeSpan.FromSeconds(step), now, 0.016f), Is.False, $"{step} s");
+        foreach (var step in new[] { -300.0, -1.5, 1.5, 300 })
+            Assert.That(WGCathedralSong.Jumped(now + TimeSpan.FromSeconds(step), now, 0.016f), Is.True, $"{step} s");
+        Assert.That(WGCathedralSong.Jumped(now + TimeSpan.FromSeconds(2), now, 2f), Is.False, "A frame that took two seconds is only a slow one.");
+    }
+
     /// <summary>The pews and the choir are inside it, the chapels, the porch and the vestry aren't.</summary>
     [Test]
     public void WhatTheNaveIs()

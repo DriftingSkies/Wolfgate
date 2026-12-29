@@ -50,7 +50,7 @@ public sealed partial class WGCodaTabooSystem : EntitySystem
         Warn(args.Writer, "wg-coda-taboo-popup-written");
     }
 
-    /// <summary>Ghosts and the Choir name it freely, and so does everybody on the Shard.</summary>
+    /// <summary>Ghosts and the Choir name it freely, and so does everybody on the Shard and by its gate.</summary>
     private bool Spared(EntityUid uid)
     {
         return HasComp<GhostComponent>(uid) || HasComp<WGChoirMemberComponent>(uid) || _shard.Whole(uid);

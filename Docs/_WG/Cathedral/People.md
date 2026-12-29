@@ -78,14 +78,15 @@ is a line like any other, and nobody is walking it.
 
 - Pilgrims step round an empty piece of road. They say good evening to it by the name they have been calling you, and
   half of a call, and wait, and go on content.
-- **Walk where it is, when it is there, and you aren't noticed.** Within 2.5 tiles of it you count as you do in the gap
-  of a file ([News](News.md#what-is-seen)). It goes where a pilgrim would: past the chapel, up to the church, in at the
-  door with a file, and out again. Nobody asks who walks. They can see who it is.
+- **Walk where it is, when it is there, and you aren't noticed.** Within 1.8 tiles of it you count as you do in the gap
+  of a file ([News](News.md#what-is-seen)). It goes where a pilgrim would: from lamp to lamp, past the chapels, in at a
+  door and out again. Nobody asks who walks. They can see who it is. With the Kennel broken nobody knows whose place is
+  whose, and it is no use.
 - **It costs what everything costs that helps you pass.** 0.1 Drift a second, over what the organ gives, and it doesn't
   fade while the organ plays. Walk it for one whole turn without leaving it, and the song asks you, as it does in your
   seat ([Pews](Pews.md#the-seat-that-is-kept-for-you)). You have been walking it, after all.
-- It can be found by watching where people greet nobody. Shut your eyes, and someone is walking it. They have their back
-  to you, and they are in their best clothes, and they are your height. Catch up and look: it is you.
+- It can be found by watching where people greet nobody. Shut your eyes, and someone is walking it, in their best clothes
+  and about your height. Catch up and look: it is you. As you step into the place they aren't there any more.
 - Which line is yours is settled as you set foot there: the one, of the 24 that are kept, that goes by nearest to you in
   the next two breaths. With more than 24 ashore two people have the same one, and will meet on it.
 - **It doesn't stay empty for whoever stays.** Someone who dies here, or says yes to the song, is walking theirs by the

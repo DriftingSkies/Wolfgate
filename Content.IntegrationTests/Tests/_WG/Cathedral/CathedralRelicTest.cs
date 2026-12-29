@@ -230,7 +230,7 @@ public sealed class CathedralRelicTest
         await server.WaitAssertion(() =>
         {
             var table = watch.Table.Table!;
-            var there = Enumerable.Range(0, table.Lines.Length).Where(one => table.SquadOf(one) < 0).Select(one => table.Lines[one].Where(watch.Now))
+            var there = Enumerable.Range(0, table.Beadles).Select(one => table.Lines[one].Where(watch.Now))
                 .First(place => place.Doing == WGDoing.Walk && place.At.Length() is > 78f and < 105f).At;
             watch.Put(viewer, there + Vector2.Normalize(new Vector2(-there.Y, there.X)) * 4f);
         });

@@ -57,6 +57,7 @@ public sealed class CathedralSightTest
         {
             Assert.That(sight.IsShut(viewer), Is.True, "The button does nothing.");
             Assert.That(sight.Of(viewer), Is.EqualTo(1f));
+            Assert.That(entMan.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Shut), Is.True, "They shut their eyes and think nothing of it.");
             Assert.That(entMan.System<WGCathedralEyesSystem>().CanLook(viewer), Is.False, "What they see through shut eyes settles things.");
             started = entMan.GetComponentOrNull<WGDriftComponent>(viewer)?.Mind ?? 0f;
         });
@@ -65,6 +66,10 @@ public sealed class CathedralSightTest
         {
             Assert.That(entMan.GetComponent<WGDriftComponent>(viewer).Mind - started, Is.InRange(4f, 7.5f));
             drift.Add(viewer, 100f, WGDriftFlavour.Unmooring, 94.8f);
+
+            // It has tricks of its own. None of the Coda's come here, however far gone somebody is.
+            var profile = server.ProtoMan.Index<WGLatticeProfilePrototype>("WGDefault");
+            Assert.That(entMan.System<WGDriftEffectsSystem>().Roll(pair.Player!, viewer, 90f, profile), Is.False);
         });
         await PlanetFixture.RunWorldSeconds(pair, 3f);
         await server.WaitAssertion(() =>

@@ -1,9 +1,11 @@
 using System.Numerics;
 using Content.Shared._WG.Cathedral.Laws;
+using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Cathedral.People;
 
 /// <summary>What somebody in the timetable is doing at a moment.</summary>
+[Serializable, NetSerializable]
 public enum WGDoing : byte
 {
     Walk,
@@ -15,9 +17,11 @@ public enum WGDoing : byte
 }
 
 /// <summary>A point somebody walks through, from the middle of the church, and how far to either side of it there is room.</summary>
+[Serializable, NetSerializable]
 public readonly record struct WGWayPoint(Vector2 At, float Room);
 
 /// <summary>A stay on the way: how far along it, how long, what is done there, and which way everyone faces, if not the way they go.</summary>
+[Serializable, NetSerializable]
 public readonly record struct WGWayStop(float Along, float Seconds, WGDoing Doing, Vector2? Facing = null);
 
 /// <summary>Where somebody in the timetable is, from the middle of the church, and what they are doing.</summary>

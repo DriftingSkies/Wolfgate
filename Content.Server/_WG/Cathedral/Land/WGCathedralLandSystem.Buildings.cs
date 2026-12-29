@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.Server._Mono;
+using Content.Server._Mono.Cleanup;
 using Content.Server._NF.Shuttles.Components;
 using Content.Server._WG.PlanetPois;
 using Content.Server._WG.Planets;
@@ -190,6 +191,8 @@ public sealed partial class WGCathedralLandSystem
         EnsureComp<WGPlanetCityGridComponent>(grid);
         EnsureComp<ForceAnchorComponent>(grid);
         EnsureComp<GridGodModeComponent>(grid);
+        // To the clean-up it is a small wreck with nobody near.
+        EnsureComp<CleanupImmuneComponent>(grid);
         _physics.SetBodyType(grid, BodyType.Static);
         ground.Comp.Decks[layer] = grid;
         return grid;

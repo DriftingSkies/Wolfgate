@@ -158,25 +158,32 @@ public sealed partial class WGTimetableSystem : IMobJob
         ent.Comp.LastInputSubTick = ushort.MaxValue;
     }
 
-    /// <summary>Bends a step to the free side of any player who stands in the way of it.</summary>
+    /// <summary>Bends a step to the free side of any player who stands in the way of it, and of anybody who ought to.</summary>
     private Vector2 Round(EntityUid uid, Vector2 at, Vector2 way, Vector2 facing)
     {
         foreach (var (player, spot, ghost) in _near)
         {
-            if (ghost || player == uid)
-                continue;
+            if (!ghost && player != uid)
+                way += Aside(spot - at, facing);
+        }
 
-            var off = spot - at;
-            var along = Vector2.Dot(off, facing);
-            var side = off.X * facing.Y - off.Y * facing.X;
-            if (along is < 0f or > RoomAhead || MathF.Abs(side) > StepAside)
-                continue;
-
-            var aside = new Vector2(facing.Y, -facing.X) * (side > 0f ? -1f : 1f);
-            way += aside * (StepAside - MathF.Abs(side));
+        foreach (var spot in _empty)
+        {
+            way += Aside(spot - at, facing);
         }
 
         return way;
+    }
+
+    /// <summary>How far somebody who walks one way steps to the side for what is so far from them.</summary>
+    private static Vector2 Aside(Vector2 off, Vector2 facing)
+    {
+        var along = Vector2.Dot(off, facing);
+        var side = off.X * facing.Y - off.Y * facing.X;
+        if (along is < 0f or > RoomAhead || MathF.Abs(side) > StepAside)
+            return Vector2.Zero;
+
+        return new Vector2(facing.Y, -facing.X) * ((side > 0f ? -1f : 1f) * (StepAside - MathF.Abs(side)));
     }
 
     /// <summary>Stands a body still.</summary>

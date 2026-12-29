@@ -17,8 +17,11 @@ wg-cathedral-loose-shelf = There's a curved scratch on the floor in front of it.
 # Talk.
 wg-cathedral-dissenter-hail = You're awake. Sorry. Sorry, come in, shut that.
 wg-cathedral-dissenter-awake = They don't look in here. They can't see the chalk. You can stay as long as you like, I think. I think that's how it works.
+wg-cathedral-dissenter-road-hail = You're awake. Sorry. Sorry, stand this side of me, would you.
+wg-cathedral-dissenter-road-awake = I hum, and they go past. I don't think it has to be the right tune. There's rooms down in the crypts where nobody looks. There's chalk by the doors, low down.
 wg-cathedral-dissenter-ask-who = Who are you?
 wg-cathedral-dissenter-who = I was a cook. On the, on a hauler. I think it was a hauler. I've stopped shutting my eyes. It's awful out there. Is it always that colour?
+wg-cathedral-dissenter-road-who = I was a cook. On the, on a hauler. I think it was a hauler. I've stopped shutting my eyes. It's awful. Is it always this colour?
 wg-cathedral-dissenter-ask-way = How do we get out of here?
 wg-cathedral-dissenter-way = There's a chapel with no roof, right at the edge. It's { $side } of here. There's nothing behind the door. Go through it anyway. Somebody marked the last of the way, low down.
 wg-cathedral-dissenter-way-none = I don't know. There's the ships. I don't know another way, sorry.

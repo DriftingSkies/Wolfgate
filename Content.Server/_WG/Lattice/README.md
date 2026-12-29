@@ -30,7 +30,8 @@ band, depth and garble sums.
 **Drift in the head.** Apart from a carrier's Drift, a person holds their own (`WGDriftComponent.Mind`,
 `WGDriftMindSystem`). A Monolith's dread feeds it (red on the gauge), and so does any entity with `WGDriftSource`: by
 vicinity, falling off over its `range`, more when carried, and a lump on touch or pick-up (exotic matter has a weak one).
-It fades at 0.4 a second once nothing feeds it. The Unmooring's hallucinations play off the greater of the two, and off
+It fades at 0.4 a second once nothing feeds it. On the Monolithian Shard and by its gate everything agrees: Drift rises
+as it would, and none of it shows (`WGDriftComponent.Quiet`). The Unmooring's hallucinations play off the greater of the two, and off
 a map with no Lattice they play off the head alone with the `WGDefault` profile. The Choir and the Remade hold none.
 
 **What a person feels.** The Lattice works out what each person aboard feels (`WGDriftComponent.Felt`, `FeltLevel`,
