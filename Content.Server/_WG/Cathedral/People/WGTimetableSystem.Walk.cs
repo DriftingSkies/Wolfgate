@@ -280,7 +280,7 @@ public sealed partial class WGTimetableSystem : IMobJob
             _htn.SetHTNEnabled((ent, htn), !led);
     }
 
-    /// <summary>Has a walker leave the timetable for good. Nobody takes their line.</summary>
+    /// <summary>Has a walker leave the timetable for good.</summary>
     public void Release(Entity<WGTimetableWalkerComponent> ent)
     {
         if (TryComp<WGTimetableComponent>(ent.Comp.Ground, out var table) && ent.Comp.Line < table.Gone.Length)

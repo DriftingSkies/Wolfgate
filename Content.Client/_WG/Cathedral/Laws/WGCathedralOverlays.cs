@@ -318,7 +318,7 @@ public sealed partial class WGCathedralHandOverlay : Overlay
         var handle = args.WorldHandle;
         var lightScale = viewport.LightRenderTarget.Size / (Vector2) viewport.Size;
         var scale = viewport.RenderScale / (Vector2.One / lightScale);
-        var along = new Angle(WGCathedralBreath.Hand(_timing.CurTime, layer.Bearings)).ToVec();
+        var along = new Angle(WGCathedralBreath.Hand(_timing.CurTime, layer.Bearings, layer.Keeps(WGCathedralChapelKind.Belfry))).ToVec();
         var across = new Vector2(-along.Y, along.X);
         var centre = layer.Centre;
         var radius = layer.Radius;

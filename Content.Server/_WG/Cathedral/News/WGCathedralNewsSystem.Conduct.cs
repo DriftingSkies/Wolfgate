@@ -90,7 +90,7 @@ public sealed partial class WGCathedralNewsSystem
         if (TryComp<BloodstreamComponent>(mob, out var blood) && blood.BleedAmount > 0f)
             conduct |= WGConduct.Bleeds;
 
-        if (WGCathedralBreath.InHand(at, now, layer.Bearings, layer.Radius) || _lamps.IsDark(at))
+        if (WGCathedralBreath.InHand(at, now, layer.Bearings, layer.Radius, layer.Keeps(WGCathedralChapelKind.Belfry)) || _lamps.IsDark(at))
             conduct |= WGConduct.Dark;
 
         // Whoever is where somebody ought to be is taken for them, on the road and in a file.

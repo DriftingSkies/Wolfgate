@@ -105,7 +105,16 @@ public sealed class WGCryptVoicesTest
         {
             WGCathedralSong.Levels(gains, place, 1, 250f);
             Assert.That(gains[(int) WGSongStem.Wrath], Is.Zero, $"{place}");
+            if (place == WGCathedralPlace.Marsh)
+                Assert.That(gains.ToArray(), Has.All.Zero, "The song carries to the marsh.");
+
             WGCathedralSong.Levels(gains, place, 1, 250f, alarm: true);
+            if (place == WGCathedralPlace.Marsh)
+            {
+                Assert.That(gains.ToArray(), Has.All.Zero, "The alarm carries to the marsh.");
+                continue;
+            }
+
             Assert.That(gains[(int) WGSongStem.Wrath], Is.GreaterThanOrEqualTo(0.4f), $"{place}");
             Assert.That(gains[..(int) WGSongStem.Wrath].ToArray(), Has.All.Zero, $"{place}: something goes on under it.");
         }

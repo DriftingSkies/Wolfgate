@@ -88,6 +88,13 @@
   storeys:
   - /Maps/_WG/Cathedral/torn.yml
 
+- type: wgCathedralBuilding
+  id: WGCathedralHut
+  size: 9, 9
+  turns: false
+  storeys:
+  - /Maps/_WG/Cathedral/hut.yml
+
 # Villages, graveyards and what lies under them.
 - type: wgCathedralBuilding
   id: WGCathedralVillage1

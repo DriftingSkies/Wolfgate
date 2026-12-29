@@ -123,6 +123,10 @@ public sealed class WGCathedralBreathTest
         }
 
         Assert.That(rested, Has.Count.EqualTo(6));
+        // With nobody at the bell it is still on its way when it would have rested, and there as the next breath begins.
+        var there = WGCathedralBreath.Hand(At(72), Chapels, rests: false);
+        Assert.That(Math.IEEERemainder(there - WGCathedralBreath.Hand(At(70), Chapels), Math.Tau), Is.Zero.Within(1e-4));
+        Assert.That(Math.IEEERemainder(there - WGCathedralBreath.Hand(At(70), Chapels, rests: false), Math.Tau), Is.InRange(0.005, 0.2));
         Assert.That(WGCathedralBreath.OverNext(2, At(0)), Is.EqualTo(At(2 * 72 + 68)));
         Assert.That(WGCathedralBreath.OverNext(0, At(73)), Is.EqualTo(At(6 * 72 + 68)));
     }

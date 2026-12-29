@@ -967,14 +967,14 @@ entities:
     - type: Transform
       pos: 6.5,-0.5
       parent: 1
-- proto: WGCathedralKnightStatueLeft
+- proto: WGCathedralStrokeWatcherLeft
   entities:
   - uid: 68
     components:
     - type: Transform
       pos: -1.5,-7.5
       parent: 1
-- proto: WGCathedralKnightStatueRight
+- proto: WGCathedralStrokeWatcherRight
   entities:
   - uid: 69
     components:

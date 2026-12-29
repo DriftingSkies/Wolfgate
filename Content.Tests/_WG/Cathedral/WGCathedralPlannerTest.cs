@@ -1,4 +1,3 @@
-using Content.Shared._WG.Cathedral.Land;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -6,7 +5,10 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Strange;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
 using NUnit.Framework;
 using Robust.Shared.Maths;
 
@@ -122,6 +124,7 @@ public sealed class WGCathedralPlannerTest
                      {
                          (WGCathedralSiteKind.Village, 3), (WGCathedralSiteKind.Well, 3), (WGCathedralSiteKind.Yard, 6), (WGCathedralSiteKind.Landing, 6),
                          (WGCathedralSiteKind.Marsh, 1), (WGCathedralSiteKind.Mirror, 1), (WGCathedralSiteKind.Candles, 1), (WGCathedralSiteKind.Torn, 1),
+                         (WGCathedralSiteKind.Hut, 1),
                      })
             {
                 missing[kind] = missing.GetValueOrDefault(kind) + wanted - plan.Sites.Count(site => site.Kind == kind);
@@ -160,6 +163,24 @@ public sealed class WGCathedralPlannerTest
         Assert.That(missing.Where(pair => pair.Key != WGCathedralSiteKind.Yard).Sum(pair => pair.Value), Is.Zero,
             string.Join(", ", missing.Select(pair => $"{pair.Key} {pair.Value}")));
         Assert.That(missing[WGCathedralSiteKind.Yard], Is.LessThanOrEqualTo(Seeds.Length * 6 / 25), "Too many fields have no graveyard.");
+    }
+
+    /// <summary>Whoever walks from their field to the nearest lamp and on to the church comes by the shoes.</summary>
+    [Test]
+    public void TheShoesStandWhereTheyComeOntoTheRoad()
+    {
+        foreach (var seed in Seeds)
+        {
+            var plan = WGCathedralPlanner.Plan(seed, Radius, WGCathedralTestMaps.Maps);
+            var shoes = plan.Fittings.Where(fitting => fitting.Kind == WGCathedralFitting.Shoes).Select(fitting => fitting.Tile).ToArray();
+            Assert.That(shoes, Is.Unique, $"Seed {seed}");
+            foreach (var field in plan.Sites.Where(site => site.Kind == WGCathedralSiteKind.Landing))
+            {
+                var road = plan.Roads.MinBy(road => road.Lamps.Min(lamp => (lamp - field.Heart).LengthSquared))!;
+                var first = Array.IndexOf(road.Lamps, road.Lamps.MinBy(lamp => (lamp - field.Heart).LengthSquared));
+                Assert.That(road.Lamps.Take(first + 1).Any(lamp => shoes.Count(tile => (tile - lamp).Length < 21f) >= 15), Is.True, $"Seed {seed}, {field.Heart}");
+            }
+        }
     }
 
     /// <summary>A ship that sets down in the middle of a landing field isn't heard on any road.</summary>
@@ -257,7 +278,8 @@ public sealed class WGCathedralPlannerTest
         foreach (var seed in Seeds)
         {
             var plan = WGCathedralPlanner.Plan(seed, Radius, WGCathedralTestMaps.Maps);
-            var boxes = plan.Sites.Select(site => site.Bounds).Concat(plan.Chapels.Select(chapel => new Box2i(chapel.Centre - 12, chapel.Centre + 13))).ToList();
+            // The hut is in the marsh.
+            var boxes = plan.Sites.Where(site => site.Kind != WGCathedralSiteKind.Hut).Select(site => site.Bounds).Concat(plan.Chapels.Select(chapel => new Box2i(chapel.Centre - 12, chapel.Centre + 13))).ToList();
             boxes.Add(plan.Church);
             Apart(seed, boxes);
             Apart(seed, plan.CryptSites.Select(site => site.Bounds).ToList());
@@ -267,6 +289,25 @@ public sealed class WGCathedralPlannerTest
                 for (var x = -12; x <= 12; x++)
                 for (var y = -12; y <= 12; y++)
                     Assert.That(plan.Cells.GetValueOrDefault(chapel.Centre + new Vector2i(x, y), WGCathedralCell.Yard), Is.Not.EqualTo(WGCathedralCell.Road), $"Seed {seed}: a road runs through the {chapel.Kind}.");
+            }
+        }
+    }
+
+    /// <summary>The hut stands in the marsh with water on every side of it, and the song doesn't carry there either.</summary>
+    [Test]
+    public void TheHutStandsInWater()
+    {
+        foreach (var seed in Seeds)
+        {
+            var plan = WGCathedralPlanner.Plan(seed, Radius, WGCathedralTestMaps.Maps);
+            var hut = plan.Sites.First(site => site.Kind == WGCathedralSiteKind.Hut).Bounds;
+            for (var x = hut.Left - 1; x <= hut.Right; x++)
+            for (var y = hut.Bottom - 1; y <= hut.Top; y++)
+            {
+                var tile = new Vector2i(x, y);
+                if (!hut.Contains(tile))
+                    Assert.That(plan.Cells.GetValueOrDefault(tile), Is.EqualTo(WGCathedralCell.Marsh).Or.EqualTo(WGCathedralCell.Reeds), $"Seed {seed}: there is no water at {tile}.");
+                Assert.That(WGCathedralPlaceSystem.Where(plan, new Vector2(x, y)).Place, Is.EqualTo(WGCathedralPlace.Marsh), $"Seed {seed}, {tile}");
             }
         }
     }

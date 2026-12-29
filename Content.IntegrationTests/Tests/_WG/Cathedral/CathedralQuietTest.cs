@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -7,12 +8,21 @@ using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.Sight;
+using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Cathedral.World;
+using Content.Server.Body.Components;
+using Content.Server.Chat.Systems;
 using Content.Server.Power.Components;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Chat;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Projectiles;
+using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -25,6 +35,90 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCathedralQuietSystem))]
 public sealed class CathedralQuietTest
 {
+    /// <summary>Leeches sit on whoever wades in the marsh and drink until they are full, and the radio there has somebody to talk to.</summary>
+    [Test]
+    public async Task LeechesAndARadio()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var ent = server.EntMan;
+        var leeches = ent.System<WGLeechSystem>();
+        var transform = ent.System<SharedTransformSystem>();
+        var (_, ground) = await CathedralWorldTest.Build(pair, 3);
+        var land = ent.GetComponent<WGCathedralLandComponent>(ground);
+        var viewer = await PlanetFixture.AttachViewer(pair, ground, ent.GetComponent<WGCathedralLayerComponent>(ground).Centre + new Vector2(0.5f, -66f));
+        await PlanetFixture.RunWorldSeconds(pair, 2f);
+
+        EntityUid radio = default, first = default;
+        var full = 0f;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(leeches.Wades(viewer), Is.False, "There is no water here.");
+            var tile = transform.GetWorldPosition(viewer).Floored() - land.Origin;
+            var cells = land.Plan!.Cells;
+            for (var x = -2; x <= 2; x++)
+            for (var y = -2; y <= 2; y++)
+                cells[tile + new Vector2i(x, y)] = WGCathedralCell.Marsh;
+
+            Assert.That(leeches.Wades(viewer), Is.True);
+            full = Blood();
+            while (Sitting().Count < WGLeechSystem.Most)
+                Assert.That(leeches.Take(viewer), Is.True);
+            Assert.That(leeches.Take(viewer), Is.False, "There is no end to them.");
+            // One of them has nearly had enough.
+            var drunk = typeof(WGLeechComponent).GetField(nameof(WGLeechComponent.Drunk))!;
+            drunk.SetValue(ent.GetComponent<WGLeechComponent>(Sitting()[0]), 11.5f);
+            first = Sitting()[0];
+
+            radio = ent.SpawnAttachedTo("WGCathedralHutRadio", new EntityCoordinates(ground, transform.GetWorldPosition(viewer) + new Vector2(1f, 0f)));
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 10f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.EntityExists(first), Is.False, "It is full and sits there still.");
+            Assert.That(Blood(), Is.LessThan(full), "They don't drink.");
+            Assert.That(ent.GetComponent<WGHutRadioComponent>(radio).Said, Is.EqualTo(1), "Nobody says anything on the radio.");
+            ent.System<ChatSystem>().TrySendInGameICMessage(viewer, "Who is this?", InGameICChatType.Speak, false);
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 5f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.GetComponent<WGHutRadioComponent>(radio).Said, Is.EqualTo(2), "It doesn't answer.");
+        });
+
+        // Pulled off by the one it sits on, it is in their hand and not on them as well.
+        var hands = ent.System<SharedHandsSystem>();
+        var pulled = Sitting()[0];
+        var seen = pair.ToClientUid(pulled);
+        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.EntMan.GetComponent<SpriteComponent>(seen).ContainerOccluded, Is.False, "Nobody sees it on them."));
+        await server.WaitPost(() => ent.EventBus.RaiseLocalEvent(pulled, new InteractHandEvent(viewer, pulled)));
+        await PlanetFixture.RunWorldSeconds(pair, 3f);
+        await server.WaitAssertion(() => Assert.That(hands.IsHolding(viewer, pulled), Is.True, "They don't have it in their hand."));
+        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.EntMan.GetComponent<SpriteComponent>(seen).ContainerOccluded, Is.True, "It is still drawn on them."));
+
+        await server.WaitPost(() =>
+        {
+            foreach (var leech in Sitting())
+                ent.DeleteEntity(leech);
+            ent.DeleteEntity(pulled);
+            ent.DeleteEntity(radio);
+        });
+        await pair.CleanReturnAsync();
+        return;
+
+        float Blood()
+        {
+            var blood = ent.GetComponent<BloodstreamComponent>(viewer);
+            Assert.That(ent.System<SharedSolutionContainerSystem>().TryGetSolution(viewer, blood.BloodSolutionName, out _, out var solution), Is.True);
+            return solution!.Volume.Float();
+        }
+
+        List<EntityUid> Sitting()
+        {
+            return ent.TryGetComponent<EmbeddedContainerComponent>(viewer, out var sits) ? sits.EmbeddedObjects.Where(ent.HasComponent<WGLeechComponent>).ToList() : new List<EntityUid>();
+        }
+    }
+
     /// <summary>Round a relay that works, in the marsh, in a hiding place under the ground and aboard a steadied hull it is only a place.</summary>
     [Test]
     public async Task WhereItDoesntCarry()

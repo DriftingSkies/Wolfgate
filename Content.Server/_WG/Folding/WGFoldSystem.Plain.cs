@@ -28,6 +28,7 @@ public sealed partial class WGFoldSystem
         "WolfmedBedHealMarker", "PotentialDeadDrop",
         // Statues that may wake: only those that somebody is near to see it.
         "WGCathedralWatcher",
+        "WGCathedralShoes",
     };
 
     private readonly HashSet<Type> _plain = new();

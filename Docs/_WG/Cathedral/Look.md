@@ -95,9 +95,10 @@ What must be told apart at 8 tiles in the dark, by outline alone:
 
 Processions step together, left foot and right, by the world's clock and not each by their own.
 
-**Shoes.** Pilgrims go barefoot. At the first lamp of every road, where the landing fields end, stand their shoes, in
-pairs, heels together, toes toward the church: work boots, deck slippers, magboots, one pair of dancing shoes. The
-newest are at the end nearest you. Anyone may take theirs off and leave them; barefoot you are heard half as far
+**Shoes.** Pilgrims go barefoot. Beside the road, where each landing field's crews come onto it, stand their shoes, 270
+pairs, heels together: work boots, deck slippers, magboots, somebody's flippers. No two heaps are alike, and some are
+greyer than others. There is one more heap at the last lamp of every road. Anyone may take theirs off; barefoot you are
+heard half as far
 ([News](News.md#what-is-heard)).
 
 ## Rows and gaps
@@ -105,10 +106,10 @@ newest are at the end nearest you. Anyone may take theirs off and leave them; ba
 - **Rows are straight and the spacing isn't.** People laid them out, one at a time, over a long while.
 - **One thing goes round.** The [hand](Laws.md#the-hand) is a plain band of dark with a soft edge and nothing in it.
   Lamps stay lit inside it and look twice as bright, and a wedge out of every lamp's light turns with it.
-- **Things face the church.** Beds, benches, headstones, shoes, the dead
+- **Things face the church.** Beds, benches, headstones, the dead
   ([People](People.md#the-dead-are-laid-straight)). A thing that faces another way was put there by somebody who wanted
   to leave.
-- **Feet** are the other. Shoes by the first lamp, bare prints in the ash, and [the close](Land.md#the-close) worn into
+- **Feet** are the other. Shoes by the road, bare prints in the ash, and [the close](Land.md#the-close) worn into
   hollows by people who stood there: two ovals and two small dark heels, 10 pixels long, no toes. They catch the light
   from the windows on their far edge. Under them the ground is one plain plate, without a seam or a check in it, or they
   can't be seen.
@@ -121,7 +122,7 @@ newest are at the end nearest you. Anyone may take theirs off and leave them; ba
 Props go in groups that say what happened, never scattered. One to a screen, each used once in a round, dealt by the
 planner to roadsides, cottages and yards ([Land](Land.md)).
 
-1. **The shoes** at the first lamp. On every road, the only one that repeats.
+1. **The shoes** by the first lamp a crew comes to. One set for each landing field, the only one that repeats.
 2. **A table laid outside** for nine. Eight chairs pushed in, one drawn out. The bread is warm.
 3. **Helmets on posts,** a candle in each, visors toward the church.
 4. **A viewport set up in a field** with a bench before it. Pilgrims sit and look through it. As it is, there is a wall

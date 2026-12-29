@@ -27,13 +27,21 @@ public sealed partial class WGTimetableComponent : Component
     [ViewVariables]
     public EntityUid?[] Bodies = Array.Empty<EntityUid?>();
 
-    /// <summary>Lines whose walker is dead or gone for good. Nobody takes their place.</summary>
+    /// <summary>Lines whose walker is dead or gone for good. Nobody takes their place until the world is under.</summary>
     [ViewVariables]
     public bool[] Gone = Array.Empty<bool>();
+
+    /// <summary>When the next of those gets somebody new.</summary>
+    [ViewVariables]
+    public TimeSpan NextFill;
 
     /// <summary>How many squads of beadles there are this round, those that have fallen among them.</summary>
     [ViewVariables]
     public int Mustered;
+
+    /// <summary>Packs of hounds that have been let out.</summary>
+    [ViewVariables]
+    public readonly HashSet<int> Packs = new();
 
     /// <summary>Squads that were sent somewhere: their lines get no bodies until they are back.</summary>
     [ViewVariables]

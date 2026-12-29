@@ -112,6 +112,28 @@ public sealed class CathedralWrongStationTest
             Assert.That(ent.GetComponent<PaperComponent>(paper).StampedBy, Has.Count.EqualTo(1), "The clerk didn't stamp it.");
         });
 
+        // Its doors open on its own rooms. All that the One Room has for a village that isn't there lead out to it.
+        var room = ent.GetComponent<WGOneRoomComponent>(ground);
+        var way = room.Ways[0];
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(room.Ways, Has.Count.EqualTo(3 * WGOneRoomSystem.Each));
+            Assert.That(room.Ways.Select(one => one.OnlyOut), Is.All.True);
+            transform.SetCoordinates(viewer, new EntityCoordinates(ground, way.OutsideAt + way.HouseWard * 0.4f));
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 1f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(ground), "They wanted one of its rooms and are in the One Room.");
+            transform.SetCoordinates(viewer, new EntityCoordinates(room.Level, way.InsideAt - way.RoomWard * 0.2f));
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 1f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(ground), "It leads nowhere.");
+            Assert.That((transform.GetWorldPosition(viewer) - way.OutsideAt).Length(), Is.LessThan(1.8f));
+        });
+
         // What is said aboard a station comes back here.
         await server.WaitAssertion(() =>
         {

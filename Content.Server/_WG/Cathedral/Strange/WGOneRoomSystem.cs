@@ -102,9 +102,27 @@ public sealed partial class WGOneRoomSystem : EntitySystem
                 outside.Add((uid, _transform.GetWorldPosition(xform)));
         }
 
-        foreach (var village in plan.Sites.Where(one => one.Kind == WGCathedralSiteKind.Village && one.Map != null))
+        var villages = plan.Sites.Where(one => one.Kind == WGCathedralSiteKind.Village && one.Map != null)
+            .Select(one => (Site: one, Number: int.Parse(one.Map!.ID[Village.Length..]))).ToArray();
+        var left = inside.Select(one => one.Village).ToHashSet();
+        foreach (var village in villages)
         {
-            var number = int.Parse(village.Map!.ID[Village.Length..]);
+            if (left.Remove(village.Number))
+                Join(village.Site, village.Number, false);
+        }
+
+        // The Wrong Station has no doors in here. Those of the village it stands in for lead out to it, and its own never lead in.
+        foreach (var number in left)
+        {
+            Join(villages.MaxBy(village => village.Number).Site, number, true);
+        }
+
+        Furnish((args.Ground, room));
+        Log.Info($"The One Room is behind {room.Ways.Count(way => !way.OnlyOut)} doors and has {room.Ways.Count}.");
+        return;
+
+        void Join(WGCathedralSite village, int number, bool onlyOut)
+        {
             var box = new Box2(village.Bounds.BottomLeft + land.Origin, village.Bounds.TopRight + land.Origin);
             var theirs = outside.Where(one => box.Contains(one.At)).OrderByDescending(one => one.At.Y).ThenBy(one => one.At.X).Take(Each);
             var ours = inside.Where(one => one.Village == number).OrderByDescending(one => one.At.Y).ThenBy(one => one.At.X);
@@ -118,12 +136,10 @@ public sealed partial class WGOneRoomSystem : EntitySystem
                     InsideAt = here.At,
                     HouseWard = Inward(there.Uid),
                     RoomWard = Inward(here.Uid),
+                    OnlyOut = onlyOut,
                 });
             }
         }
-
-        Furnish((args.Ground, room));
-        Log.Info($"The One Room is behind {room.Ways.Count} doors.");
     }
 
     /// <summary>The way from a door into what it is the door of. It is drawn for one that is in a wall to the south.</summary>
@@ -138,7 +154,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
         foreach (var way in room.Ways)
         {
             var off = at - way.OutsideAt;
-            if (Vector2.Dot(off, way.HouseWard) > 0.4f && off.Length() < 6f)
+            if (!way.OnlyOut && Vector2.Dot(off, way.HouseWard) > 0.4f && off.Length() < 6f)
                 return true;
         }
 
@@ -184,19 +200,17 @@ public sealed partial class WGOneRoomSystem : EntitySystem
 
             var inside = EnsureComp<WGInOneRoomComponent>(mob);
             if (Through(room, at, true) is { } leaves)
-                GoOut(ground.Value, room, (mob, inside), leaves, kept);
+                GoOut(ground.Value, room, (mob, inside), leaves, kept, now);
             else
                 _inside.Add((mob, inside));
         }
 
         foreach (var way in room.Ways)
         {
-            if (way.Shuts is not { } shuts || now < shuts)
-                continue;
-
-            way.Shuts = null;
-            if (TryComp<DoorComponent>(way.Inside, out var door) && door.State == DoorState.Open)
-                _doors.TryClose(way.Inside, door);
+            if (now >= way.Shuts && Shut(way.Inside))
+                way.Shuts = null;
+            if (now >= way.OutsideShuts && Shut(way.Outside))
+                way.OutsideShuts = null;
         }
 
         Host((ground.Value, room), now);
@@ -215,6 +229,9 @@ public sealed partial class WGOneRoomSystem : EntitySystem
         for (var i = 0; i < room.Ways.Count; i++)
         {
             var way = room.Ways[i];
+            if (way.OnlyOut && !inside)
+                continue;
+
             var (off, ward) = inside ? (at - way.InsideAt, way.RoomWard) : (at - way.OutsideAt, way.HouseWard);
             var deep = Vector2.Dot(off, ward);
             if (MathF.Abs(off.X * ward.Y - off.Y * ward.X) <= Aside && (inside ? deep is < 0f and > -To : deep is > From and < To))
@@ -234,13 +251,14 @@ public sealed partial class WGOneRoomSystem : EntitySystem
             EnsureComp<WGInOneRoomComponent>(one).Way = index;
         }
 
-        // It is still swinging.
-        Open(way.Inside);
-        way.Shuts = now + Swings;
+        // It is still swinging, unless they would walk straight out again by it.
+        if (!LeadsBack(way.HouseWard, -way.RoomWard))
+            Open(way.Inside);
+        way.Shuts = way.OutsideShuts = now + Swings;
         _popup.PopupEntity(Loc.GetString(room.Comp.Broken == null ? "wg-cathedral-room-in" : "wg-cathedral-room-in-broken"), mob, mob);
     }
 
-    private void GoOut(EntityUid ground, WGOneRoomComponent room, Entity<WGInOneRoomComponent> ent, int index, bool kept)
+    private void GoOut(EntityUid ground, WGOneRoomComponent room, Entity<WGInOneRoomComponent> ent, int index, bool kept, TimeSpan now)
     {
         // Whoever runs begins again, and with the Cells broken every door is only the one they came by.
         var again = !kept || _news.Gait(ent) == WGConduct.Runs;
@@ -249,7 +267,9 @@ public sealed partial class WGOneRoomSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString("wg-cathedral-room-again"), ent, ent);
 
         RemComp<WGInOneRoomComponent>(ent);
-        Open(way.Outside);
+        if (way.OnlyOut || !LeadsBack(-room.Ways[index].RoomWard, way.HouseWard))
+            Open(way.Outside);
+        room.Ways[index].Shuts = way.OutsideShuts = now + Swings;
         Take(ent, new EntityCoordinates(ground, way.OutsideAt - way.HouseWard));
     }
 
@@ -284,6 +304,15 @@ public sealed partial class WGOneRoomSystem : EntitySystem
             }
         }
     }
+
+    /// <summary>Has a door fall shut. Returns false while somebody stands in it.</summary>
+    private bool Shut(EntityUid door)
+    {
+        return !TryComp<DoorComponent>(door, out var comp) || comp.State is not (DoorState.Open or DoorState.Opening) || comp.State == DoorState.Open && _doors.TryClose(door, comp);
+    }
+
+    /// <summary>Whether somebody who goes on the way they were going is through the door again before they have seen where they are.</summary>
+    private static bool LeadsBack(Vector2 went, Vector2 door) => Vector2.Dot(went, door) > 0.5f;
 
     private void Open(EntityUid door)
     {

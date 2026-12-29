@@ -132,8 +132,8 @@ public static class WGCathedralBreath
         };
     }
 
-    /// <summary>The bearing of the steeple's shadow in radians: over chapel <c>n % 6</c> while breath n is held.</summary>
-    public static float Hand(TimeSpan now, IReadOnlyList<float> chapels)
+    /// <summary>The bearing of the steeple's shadow in radians: over chapel <c>n % 6</c> while breath n is held. With no bell it doesn't rest.</summary>
+    public static float Hand(TimeSpan now, IReadOnlyList<float> chapels, bool rests = true)
     {
         if (chapels.Count == 0)
             return 0f;
@@ -144,7 +144,7 @@ public static class WGCathedralBreath
         if (way <= 0f)
             way += MathF.Tau;
 
-        return chapels[from] + way * (float) Math.Min(1, At(now) / Stroke);
+        return chapels[from] + way * (float) Math.Min(1, At(now) / (rests ? Stroke : Length));
     }
 
     /// <summary>The chapel the hand rests on at the end of this breath.</summary>
@@ -154,9 +154,9 @@ public static class WGCathedralBreath
     }
 
     /// <summary>Whether a place, measured from the church, lies in the hand.</summary>
-    public static bool InHand(Vector2 at, TimeSpan now, IReadOnlyList<float> chapels, float radius = 320f)
+    public static bool InHand(Vector2 at, TimeSpan now, IReadOnlyList<float> chapels, float radius = 320f, bool rests = true)
     {
-        var bearing = Hand(now, chapels);
+        var bearing = Hand(now, chapels, rests);
         var along = new Vector2(MathF.Cos(bearing), MathF.Sin(bearing));
         var distance = Vector2.Dot(at, along);
         return distance > 0f && MathF.Abs(at.X * along.Y - at.Y * along.X) <= HandWidth(distance, radius);

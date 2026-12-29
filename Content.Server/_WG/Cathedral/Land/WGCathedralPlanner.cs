@@ -104,6 +104,7 @@ public sealed partial class WGCathedralPlanner
         PlaceSites();
         LayMarsh();
         LayLanes();
+        LayShoes();
         PlaceScenes();
         LayPlaces();
         LayStrangePlaces();
@@ -303,7 +304,7 @@ public sealed partial class WGCathedralPlanner
             foreach (var lamp in road.Lamps)
                 _plan.Fittings.Add(new WGCathedralFittingSite(WGCathedralFitting.Lamp, lamp));
 
-            // Whoever comes in by it leaves their shoes at the first lamp.
+            // Whoever comes in by it leaves their shoes at its last lamp.
             var last = road.Lamps[^1];
             var outward = Vector2.Normalize(road.Line[^1] - road.Line[^8]);
             _plan.Fittings.Add(new WGCathedralFittingSite(WGCathedralFitting.Shoes, Tile(new Vector2(last.X, last.Y) + outward * 2f)));

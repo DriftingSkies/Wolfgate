@@ -178,6 +178,14 @@ public sealed class CathedralRoomsTest
             Assert.That(Opens(viewer), Is.True, "The doors stay shut for a penitent.");
             Assert.That(Opens(stranger), Is.False, "They open for somebody who walked none of it.");
             em.DeleteEntity(stranger);
+
+            // One shot, and they have walked none of it either.
+            news.Heard(viewer, WGSuspicion.Word, WGSuspicion.WordReach);
+            Assert.That(way.IsPenitent(viewer), Is.True, "It takes no more than a word.");
+            news.Heard(viewer, WGSuspicion.Shot, WGSuspicion.ShotReach);
+            Assert.That(way.OnTheWay(viewer), Is.False, "They are a penitent with a gun.");
+            Assert.That(marked.Shunned, Is.GreaterThan(server.ResolveDependency<IGameTiming>().CurTime + WGPenitentSystem.Shuns / 2));
+            news.Forgive(viewer);
         });
 
         // A ship whose crew died: what they said is heard in the chapel, and what they whispered isn't.

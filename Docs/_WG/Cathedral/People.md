@@ -10,34 +10,34 @@ is in [News](News.md).
 | Who | Body | Brain | How many |
 |---|---|---|---|
 | Pilgrims on the road | `WGMobPilgrim`, any species, robe and hood | Asleep, until they are disturbed ([The timetable](#the-timetable)) | 148 in the timetable, bodies only for those near somebody |
-| Pilgrims who keep to a place | The same | Family `WGCathedralPilgrims` | 30 to 60 |
-| Beadles | NpcCrew crewmen, `WGCrewProfileBeadle` | NpcSquads, five to a squad | 24 to 90 fighters in all |
-| Hounds | `WGMobCathedralHound` | Family `WGCathedralHounds`, packs of 4 | Part of the fighters, while the Kennel stands |
-| Risen | Remade of the congregation and the Charnel House | The Remade's own | Part of the fighters |
+| Beadles | NpcCrew crewmen, `WGCrewProfileBeadle` | NpcSquads, five to a squad | 20 to 90 |
+| Hounds | `WGMobCathedralHound` | Family `WGCathedralHounds` | 2 packs of 4 |
+| Risen | Remade of the congregation and the Charnel House | The Remade's own | As many as lie dead, 6 to a stroke at most |
 | [Keepers](#the-keepers): ringer, blowers (2), washer, houndmaster, turnkey, shipwright | Pilgrim bodies with a job | Pilgrims' family, one job each | 7 |
 | [Lamplighters](#the-lamplighter) | Whoever is nearest on the road | The same | 2 at most, from the timetable |
 | [Masons](#masons) | None | None: a clock | Nobody meets them |
 | [The Chandler](Steeple.md#the-chandler) | Pilgrim body, a pole and a light | None: a walk of its own | 1 |
-| Watchers | Statues | None, until the stroke ([below](#the-watchers)) | 30 |
+| Watchers | Statues | None, until the stroke ([below](#the-watchers)) | 36 |
 | Precentor | `WGMobPrecentor` | Family of its own, a boss | 1 |
 | Dissenters | Pilgrim bodies | Pilgrims' family with a dialogue | 7: one to a passage, and one on the roads who hums out of tune |
 
 ### How many
 
-`WGCathedralGarrison.Size(online, filled)`, pure:
+`WGCathedralGarrisonSystem` musters squads of five by how many players are on:
 
 ```
-fighters = clamp(0.5  * online * (0.75 + 0.5 * filled), 24, 90)      filled = share of pews with someone in them
-pilgrims = clamp(0.35 * online, 30, 60)      those who keep to a place: villages, chapels, wells
+squads = ceil((5 + online / 13) * (0.75 + 0.5 * filled) * patrols), at most 18
+filled = share of pews with someone in them        patrols = what the evening's feast makes of them
 ```
 
-At 175 players with half the pews filled: 88 and 60. With 40 on: 24 and 30. It is set as the world starts Tolling and
-not again until the next time. **Nobody is replaced while it is up.** Under, the ranks fill at one every 20 s.
+At 175 players with half the pews filled: 18 squads, 90 beadles. With 40 on: 8 squads. With nobody on and empty pews: 4.
+It is looked at all the time, and a squad that has been mustered is never sent home. **Nobody is replaced while it is
+up.** Under, somebody new takes the line of one who is gone every 20 s, the beadles' and hounds' first.
 
-Those who walk the roads are 148 whatever the hour, since a line in a timetable costs nothing.
+Those who walk the roads are 148 whatever the hour, since a line in a timetable costs nothing. The villagers are among
+them: some lines begin and end at a cottage.
 
-Everyone in the garrison carries `WGCathedralGarrisonComponent { Kind, Post }`, so counting is one query and nothing
-else decides who belongs.
+`WGCathedralGarrisonComponent` on the ground has the squads, where each is sent, and what has been heard where.
 
 ### How they move
 
@@ -121,7 +121,8 @@ static WGTimetableLine Bend(WGTimetableLine line, Box2 hull, WGCathedralPlan pla
 - **When only one of them stands,** for a call that nobody answers, they walk their own line as late as they are and
   make up for it by three seconds in ten. Never straight for where they should be: that cuts the corners of the road.
 - **Who leaves it for good:** those who die, those who go off behind [the Sultan's hymn](Procession.md), and whoever
-  takes a keeper's post. Theirs are lines nobody walks, and nobody has been told to go round them.
+  takes a keeper's post. Theirs are lines nobody walks until the world is under, and nobody has been told to go round
+  them.
 - **Don't take the lines as they come.** 80 drawn at random leave a road empty for three fifths of the time and up to
   four minutes at once, since everyone's shortest way is the same few roads. Draw 1,400 (home, one to three places to
   go, home, 500 to 950 tiles in all, the rest of the turn shared out among the stops), and keep the 80 that together
@@ -449,8 +450,8 @@ this round gives its name to the next hound, and the rest come from a list ([Voi
 
 ### The watchers
 
-The statues of the old station: along the roads by the chapels, on the church's columns, at the crypt stairs. A kneeling
-figure in plate armour, stone.
+The statues of the old station: inside the chapels' doors, in the nave's aisles, at the crypt stair. A kneeling figure in
+plate armour, stone, or something with wings.
 
 **They move only on the stroke.** While everyone alive on the world stands still, they stand up and walk: 4 tiles in the
 four seconds, by the straightest way, toward the nearest visitor they can see within 10. Then they are stone again,
@@ -462,16 +463,19 @@ wherever that is, in whatever pose.
   screen it does. Shut your eyes and you can't see that there is one there at all.
 - Stone, it takes a quarter of any damage. On the stroke, all of it: 250. Only a visitor who moves on the stroke can
   hurt it then, and that is noticed.
-- It can be pulled over (3 s, two people) and then stays down for the rising.
-- **30:** six round the church, two at the door onto its roof, four at its crypt stair, two at each chapel's door and
-  one in each passage of [the crypts](Crypts.md#below-it-is-the-other-way-round), where it is the only one you can hear
-  and the one you can't see. A chapel whose keeper is stopped keeps its watchers; the Belfry's keeper stops all of them,
-  since there is no stroke to move on.
-- Choir, returned and natives aren't looked at. A penitent isn't either.
-- **Build.** `WGCathedralWatcher` is already a statue that is replaced by a Remade as it wakes
-  (`WGCathedralSystem.Vigil.cs`, `Wake`). It gets a second way to move: `WGStrokeWatcherComponent`, and
-  `WGCathedralStrokeSystem` walks it by itself, 0.25 s to a tile, over a path asked for a breath ahead. No Numob: it has
-  one thing to do. The old waking stays for a fallen anchor's Vigil.
+- It can be pulled over (3 s, two people at once, with nothing in their hands) and then stays down for the rising. That
+  is heard as a theft is. One alone finds out that it isn't fixed to the ground.
+- **36:** two inside each chapel's door ([Floors](Floors.md#the-chapels)), six in the close round the church, two at its
+  crypt stair, two inside the door onto its roof, eight in the passages of
+  [the crypts](Crypts.md#below-it-is-the-other-way-round), where it is the only one you can hear and the one you can't
+  see, and six in the nave's aisles. Those walk only while the Precentor fights, at every stroke there is in the nave.
+  A chapel whose keeper is stopped keeps its watchers; the Belfry's keeper stops all of them, since there is no stroke
+  to move on.
+- Choir, returned and natives aren't looked at, and nobody who is locked in a cell. A penitent isn't either, unless there
+  is a weapon in their hand.
+- **Build.** `WGStrokeWatcherSystem`: four times a second while the stroke is held, each goes straight at whoever it
+  picked as the bell was struck, or back to where it belongs. No Numob: it has one thing to do. They are
+  `WGCathedralWatcher` as well, so a fallen anchor's Vigil still wakes some of them for good.
 
 ## The Precentor
 

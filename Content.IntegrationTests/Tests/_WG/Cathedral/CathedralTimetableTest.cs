@@ -9,9 +9,11 @@ using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.World;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Cleanup;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
@@ -236,7 +238,7 @@ public sealed class CathedralTimetableTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>One who is taken from their place wakes, and goes back to it once they are left alone. One who is dead isn't replaced.</summary>
+    /// <summary>One who is taken from their place wakes, and goes back to it once they are left alone. One who is dead isn't replaced before the world is under.</summary>
     [Test]
     public async Task TheyFallBackIn()
     {
@@ -297,6 +299,33 @@ public sealed class CathedralTimetableTest
             Assert.That(road.Ent.EntityExists(viewer), Is.True);
         });
 
+        // Once it is, somebody else walks their lines, the beadles' first and one at a time.
+        var world = EntityUid.Invalid;
+        var gone = road.Table.Gone;
+        int beadle = road.Table.Table!.Beadles, unmustered = 0;
+        await server.WaitPost(() =>
+        {
+            world = road.Ent.Spawn();
+            road.Ent.AddComponent<WGCathedralWorldComponent>(world);
+            Set(nameof(WGCathedralWorldComponent.Next), road.Now + TimeSpan.FromHours(1));
+            Set(nameof(WGCathedralWorldComponent.Phase), WGCathedralPhase.Tolling);
+            road.Ent.System<WGTimetableSystem>().Muster((road.Ground, road.Table), 2);
+            unmustered = road.Table.Table.LineOf(road.Table.Mustered);
+            gone[beadle] = true;
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 22f);
+        Assert.That(gone[beadle] && gone[line], Is.True, "It isn't under yet.");
+        await server.WaitPost(() => Set(nameof(WGCathedralWorldComponent.Phase), WGCathedralPhase.Under));
+        await PlanetFixture.RunWorldSeconds(pair, 2f);
+        Assert.That(gone[beadle], Is.False, "Nobody takes a beadle's place.");
+        Assert.That(gone[line], Is.True, "They all come at once.");
+        await PlanetFixture.RunWorldSeconds(pair, 22f);
+        Assert.That(gone[line], Is.False, "Nobody walks a pilgrim's line again.");
+        Assert.That(gone[unmustered], Is.True, "A squad walks that nobody mustered.");
+        await server.WaitPost(() => road.Ent.DeleteEntity(world));
         await pair.CleanReturnAsync();
+        return;
+
+        void Set(string field, object value) => typeof(WGCathedralWorldComponent).GetField(field)!.SetValue(road.Ent.GetComponent<WGCathedralWorldComponent>(world), value);
     }
 }

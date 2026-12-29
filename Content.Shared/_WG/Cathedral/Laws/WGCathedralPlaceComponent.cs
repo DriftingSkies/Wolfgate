@@ -13,6 +13,9 @@ public enum WGCathedralPlace : byte
     Church,
     Steeple,
     Crypts,
+
+    /// <summary>Where the song doesn't carry.</summary>
+    Marsh,
 }
 
 /// <summary>On a player who is on the Shard: where they stand, and which part of the song is theirs to sing. Sent only to them.</summary>

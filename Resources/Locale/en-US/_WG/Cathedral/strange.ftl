@@ -29,6 +29,22 @@ wg-cathedral-road-same = You've passed this stone before. It's the same name.
 wg-cathedral-road-walk = Walk.
 wg-cathedral-road-smiles = They look across and smile at you, out of breath.
 
+ent-WGCathedralHutRadio = portable radio
+    .desc = It's on, and there's still charge in it. All it gets is static.
+wg-cathedral-hut-radio-voice = voice on the radio
+wg-cathedral-hut-radio-1 = ...anyone on this channel? Over.
+wg-cathedral-hut-radio-2 = ...read you, barely. Where are you sitting? Over.
+wg-cathedral-hut-radio-3 = ...lost that. Don't go back for the ship. It isn't there. Over.
+wg-cathedral-hut-radio-4 = ...it goes by the bell. We timed it, 72 seconds. Stand still for the last four. Harlan didn't. Over.
+wg-cathedral-hut-radio-5 = ...there's a hut out in the wet where it's quiet. Come in past the reeds. We've left the door on the latch. Over.
+wg-cathedral-hut-radio-6 = ...say again? You're in the hut? Over.
+wg-cathedral-hut-radio-7 = ...we're in the hut. There's nobody here but us. Where are you sitting?
+
+ent-WGCathedralLeech = leech
+    .desc = About as long as your finger. It lets go by itself once it's full.
+wg-cathedral-leech-bites = There's a leech on you.
+wg-cathedral-leech-full = The leech lets go. It's had enough.
+
 ent-WGCathedralMirrorPilot = pilot
     .desc = A suit strapped into the seat with its visor up. It's empty.
 

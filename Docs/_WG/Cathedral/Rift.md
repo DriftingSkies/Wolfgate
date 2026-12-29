@@ -40,8 +40,8 @@ Within 2 km of it everything agrees ([Laws](Laws.md#what-is-wrong-with-it)):
 - Readouts and names on the radar aren't garbled, the scope has no snow on it, and Drift's hallucinations don't come.
   `WGCathedralWorldSystem.Agrees` is asked, as on the ground, and `WGDriftComponent.Quiet` tells the client
   ([Sight](Sight.md#the-build)).
-- **Drift itself rises as it does anywhere that deep.** It only stops showing, on the gauge as well. A crew that takes the clear water for
-  safety and waits there will feel wonderful until they are asked a question.
+- **Drift itself rises as it does anywhere that deep.** It only stops showing, on the gauge as well. A crew that takes
+  the clear water for safety and waits there will feel wonderful until they are asked a question.
 - **The word comes out whole there** ([Laws](Laws.md#the-word)), for the only time off the world, and nobody answers to
   it. A crew will take a while to notice what they have just said.
 - The rift holds the Fermata, one chord that never resolves. In the pocket it does.

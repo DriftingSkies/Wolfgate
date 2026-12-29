@@ -10,6 +10,7 @@ using Content.Shared.CCVar;
 using Content.Shared.Light.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
@@ -40,6 +41,9 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     /// <summary>Tiles from the church within which there is no telling which way it lies.</summary>
     private const float Near = 12f;
 
+    /// <summary>Seconds until the wind is the marsh's own for whoever has come into it.</summary>
+    private const float Turns = 2f;
+
     /// <summary>The sounds of one breath: when each starts, and how loud it is on the ground, above it and in the crypts.</summary>
     private static readonly (double At, double Length, string Path, float Ground, float Above, float Under)[] Sounds =
     {
@@ -53,6 +57,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     [Dependency] private IEyeManager _eyes = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IOverlayManager _overlays = default!;
+    [Dependency] private IPlayerManager _player = default!;
     [Dependency] private PointLightSystem _lights = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedMapSystem _maps = default!;
@@ -71,6 +76,9 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     private TimeSpan? _rung;
 
     private EntityUid? _map;
+
+    /// <summary>How far you are into the marsh, 0 to 1.</summary>
+    private float _marsh;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -128,7 +136,9 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         // Where the song isn't heard it comes straight down.
         var world = 1f - _hymn.Amount;
         _weather.SetHue(map.Value, feast?.AshSung ?? Chaff, _sight.Amount);
-        _weather.SetBlow(map.Value, still ? Vector2.Zero : way * (Blow * wind * blows * world) + drop * (1f - _hymn.Hers));
+        var marsh = layer.Ground && CompOrNull<WGCathedralPlaceComponent>(_player.LocalEntity)?.Place == WGCathedralPlace.Marsh;
+        _marsh = Math.Clamp(_marsh + (marsh ? frameTime : -frameTime) / Turns, 0f, 1f);
+        _weather.SetBlow(map.Value, still ? Vector2.Zero : Vector2.Lerp(way * (Blow * wind * blows * world), Stray(now), _marsh) + drop * (1f - _hymn.Hers));
 
         var open = WGCathedralBreath.Open(t);
         if (layer.Ground && TryComp<SunShadowComponent>(map, out var shadow))
@@ -136,11 +146,20 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
             // As it is sung they point away from it, as if it were the sun.
             var side = 1f - 2f * _sight.Amount;
             shadow.Direction = -way * (ShadowShut + (ShadowOpen - ShadowShut) * open) * side;
-            shadow.Alpha = layer.Still ? 0f : ShadowAlpha * Math.Abs(side) * world;
+            // In the marsh only a lamp throws any.
+            shadow.Alpha = layer.Still ? 0f : ShadowAlpha * Math.Abs(side) * world * (1f - _marsh);
         }
 
         Light(map.Value, layer, open, now);
         Sound(layer, t, now, feast?.Mute == true || _hymn.Hers > 0.5f);
+    }
+
+    /// <summary>The wind in the marsh, which goes any way it likes.</summary>
+    private static Vector2 Stray(TimeSpan now)
+    {
+        var t = now.TotalSeconds;
+        var way = new Angle(2.1 * Math.Sin(t / 11) + 1.7 * Math.Sin(t / 7.3 + 1) + t / 40);
+        return way.ToVec() * (float) (Blow * (0.4 + 0.2 * Math.Sin(t / 5)));
     }
 
     /// <summary>Brings the light from below up and down, and turns the gap in every lamp's light to where the hand lies.</summary>
@@ -168,7 +187,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
             return;
 
         // The gap is drawn to the east of its mask.
-        var hand = new Angle(WGCathedralBreath.Hand(now, layer.Bearings));
+        var hand = new Angle(WGCathedralBreath.Hand(now, layer.Bearings, layer.Keeps(WGCathedralChapelKind.Belfry)));
         var sung = _sight.Amount >= 0.5f;
         // They dip before the bell, and are the only warning of it.
         var dip = layer.Keeps(WGCathedralChapelKind.Belfry) ? WGCathedralBreath.Lamps(WGCathedralBreath.At(now)) : 1f;
@@ -252,6 +271,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
 
         _map = null;
         _rung = null;
+        _marsh = 0f;
         for (var i = 0; i < _playing.Length; i++)
         {
             if (_playing[i] is { } playing && TryComp<AudioComponent>(playing, out var audio))

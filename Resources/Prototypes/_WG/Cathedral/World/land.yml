@@ -651,7 +651,7 @@
     energy: 2.4
   - type: SunShadowCast
 
-# What they walked here in. In pairs, heels together, toes to the church; nobody has come back for any.
+# What they walked here in. In pairs, heels together; nobody has come back for any. The layers are only where they stand.
 - type: entity
   id: WGCathedralShoes
   placement:
@@ -736,6 +736,45 @@
       state: icon
       scale: 0.55,0.55
       offset: 1.23,-0.53
+  - type: WGCathedralShoes
+    kinds:
+    - Clothing/Shoes/Boots/workboots.rsi
+    - Clothing/Shoes/Boots/workboots.rsi
+    - Clothing/Shoes/Boots/workboots.rsi
+    - Clothing/Shoes/Boots/jackboots.rsi
+    - Clothing/Shoes/Boots/jackboots.rsi
+    - Clothing/Shoes/Boots/laceups.rsi
+    - Clothing/Shoes/Boots/laceups.rsi
+    - Clothing/Shoes/Boots/laceups.rsi
+    - Clothing/Shoes/Boots/magboots.rsi
+    - Clothing/Shoes/Boots/magboots.rsi
+    - Clothing/Shoes/Boots/magboots.rsi
+    - Clothing/Shoes/Boots/combatboots.rsi
+    - Clothing/Shoes/Boots/winterboots.rsi
+    - Clothing/Shoes/Boots/winterboots.rsi
+    - Clothing/Shoes/Boots/winterbootscargo.rsi
+    - Clothing/Shoes/Boots/winterbootsengi.rsi
+    - Clothing/Shoes/Boots/winterbootsmed.rsi
+    - Clothing/Shoes/Boots/winterbootssci.rsi
+    - Clothing/Shoes/Boots/cowboybootsblack.rsi
+    - Clothing/Shoes/Boots/cowboybootsbrown.rsi
+    - Clothing/Shoes/Boots/explorer.rsi
+    - Clothing/Shoes/Boots/highheelboots.rsi
+    - Clothing/Shoes/Boots/mercboots.rsi
+    - Clothing/Shoes/Misc/damedaneshoes.rsi
+    - Clothing/Shoes/Misc/flippers.rsi
+    - Clothing/Shoes/Misc/leather.rsi
+    - Clothing/Shoes/Misc/leather.rsi
+    - Clothing/Shoes/Misc/leather.rsi
+    - Clothing/Shoes/Misc/leather.rsi
+    - Clothing/Shoes/Misc/slippers.rsi
+    - Clothing/Shoes/Misc/slippers.rsi
+    - Clothing/Shoes/Misc/slippers.rsi
+    - Clothing/Shoes/Misc/tourist.rsi
+    - Clothing/Shoes/Misc/tourist.rsi
+    - Clothing/Shoes/Specific/chef.rsi
+    - Clothing/Shoes/Specific/galoshes.rsi
+    - Clothing/Shoes/Specific/galoshes.rsi
 
 # The crypts.
 - type: entity

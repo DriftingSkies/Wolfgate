@@ -82,8 +82,9 @@ Later steps never overwrite earlier ones unless it says so.
    12 every so often. An even row reads as a fence. One in eight is **open:** a hole to stand in, with light in it when
    the world is.
 10. **Lamps** alternate sides every 11 tiles along each centreline.
-11. **Set pieces** ([Look](Look.md#set-pieces)): the shoes at the first lamp of every road; the other eleven dealt out,
-    one of each, to roadsides, yards and villages, never two within 40 tiles.
+11. **Set pieces** ([Look](Look.md#set-pieces)): the shoes by the lamp nearest each landing field, on the side the crew
+    comes from (where there is no room, by the next lamp towards the church), and a last heap at the end of every road;
+    the other eleven dealt out, one of each, to roadsides, yards and villages, never two within 40 tiles.
 12. **The Convoy's way** ([Strange](Strange.md#the-convoy)): once round the world outside the chapels, wide enough for
     a hull. Nothing grows on it (`Track`), and two furrows run along it (`Rut`).
 12. **Sung doors** ([Sight](Sight.md#sung-doors)), twelve, in walls that have open ground on both sides. **Marks,**
@@ -140,8 +141,8 @@ are seats inside, plenty of them, with nobody in them. They are waiting to be as
   That is worse than all of them.
 - The Choir and the returned never see the close empty. To them it is a square full of people on a fine evening. **Once
   in each rising a member who stands in the porch or just before it may ask one of them in,** by saying the whole of
-  their name. The great doors open. It fills a pew, like any other ([Pews](Pews.md#filling-and-emptying)), and for as long as they sit there
-  those hollows are empty. Members will ask for their friends.
+  their name. The great doors open. It fills a pew, like any other ([Pews](Pews.md#filling-and-emptying)), and for as
+  long as they sit there those hollows are empty. Members will ask for their friends.
 - With all six chapels gone there is nobody there, whoever looks. The hollows stay.
 - Roads, the ring and 4 tiles before every door are kept clear. The church's windows light the nearest 8 tiles.
 - Nothing to forage comes up here or anywhere else on the world, crypts included (`WGBarrenGround`).
@@ -157,8 +158,8 @@ for when the cursor is on somebody, two a second at most, and the server gives i
 
 The road is bare of stones for half of every breath, so what cover there is has to be known:
 
-- **An open grave.** Climb in with an empty hand (1 s) or have somebody lay you in it, and you are below the ground,
-  one to a grave. Eyes on the road don't see you, ears hear you, hounds find you. While the world is open and the Charnel
+- **An open grave.** Climb in with an empty hand (1 s) or have somebody lay you in it, and you are below the ground, one
+  to a grave. Eyes on the road don't see you, ears hear you, hounds find you. While the world is open and the Charnel
   House is kept you are lit from beneath, and anyone within 3 tiles sees you. Whoever is after you and saw you get in
   comes and pulls you out. Those who didn't look where they last saw you, and find nobody. Lie in one through a whole
   breath and it is 10 Drift, and there is a blanket over you. A locker does as well, where there is one.
@@ -178,7 +179,12 @@ any way it likes, where shadows are thrown by lamps, and where two people may se
 works as it does anywhere in the Coda. After an hour on the roads it is a relief, and it ought to feel wrong to be
 relieved.
 
-- Fauna, a hut on posts with nobody in it, a radio in the hut that gets static.
+- **Leeches.** Wade there and you get one about every half a minute, never more than 3 at once. It drinks 12 units of
+  blood in a minute and lets go. Click on it to pull it off, which takes 1.5 s. They don't get through a hard suit.
+- **A hut on posts**, 7 by 7, with water all round it: a bed, a cold stove, two cups and one stool. Nobody is in it.
+- **A radio** on its table that gets static. Stay there and somebody comes through, a line every 40 s, or 3 s after you
+  have said something. They have a hut in the marsh too, and ask where you are sitting. After seven lines there is only
+  static until the world has been under. Carried anywhere else it gets nothing.
 - The torn chapel lies in the next field, and the marks lead from the one to the other.
 
 ## Laying it
@@ -211,9 +217,9 @@ the client. Keep them real.
 - **A graveyard** has a wall on three sides with a break or two in it, a railing toward the road, one path to one
   figure, and three open graves.
 - **Headstones** carry real names (`WGHeadstoneSystem`): the Wall's latest 200, read once when the world is built, and
-  made-up ones after those. Whose a stone is comes from where it stands, so a stone holds nothing. **The 8 by each chapel
-  nearest its road are blank,** and wait for this round's dead. They go to the road that runs toward where they fell,
-  48 at most, and the weld is still warm. A name that has come home has been ground off.
+  made-up ones after those. Whose a stone is comes from where it stands, so a stone holds nothing. **The 8 by each
+  chapel nearest its road are blank,** and wait for this round's dead. They go to the road that runs toward where they
+  fell, 48 at most, and the weld is still warm. A name that has come home has been ground off.
 
 ## Numbers
 

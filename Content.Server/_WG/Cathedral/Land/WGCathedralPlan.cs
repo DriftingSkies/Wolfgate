@@ -122,6 +122,9 @@ public enum WGCathedralSiteKind : byte
 
     /// <summary>The room behind the doors of the villages, in rock that no passage comes near.</summary>
     OneRoom,
+
+    /// <summary>The hut on posts in the marsh.</summary>
+    Hut,
 }
 
 /// <summary>One fitting, and how many quarters it is turned from the south, anticlockwise.</summary>

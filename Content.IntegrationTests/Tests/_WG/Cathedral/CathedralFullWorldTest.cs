@@ -34,6 +34,7 @@ using Content.Shared.Clothing.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -134,20 +135,23 @@ public sealed class CathedralFullWorldTest
         {
             Assert.That(ent.TryGetComponent(watch.Ground, out WGOneRoomComponent? found), Is.True, "There is no One Room.");
             room = found!;
-            var villages = ent.GetComponent<WGCathedralLandComponent>(watch.Ground).Plan!.Sites.Count(site => site.Kind == WGCathedralSiteKind.Village && site.Map != null);
-            Assert.That(room.Ways, Has.Count.EqualTo(villages * WGOneRoomSystem.Each).And.Not.Empty);
-            Assert.That(room.Ways.Select(way => way.Outside), Is.Unique);
+            var villages = ent.GetComponent<WGCathedralLandComponent>(watch.Ground).Plan!.Sites.Count(site => site.Kind == WGCathedralSiteKind.Village && site.Map is { ID: not "WGCathedralVillage4" });
+            Assert.That(room.Ways, Has.Count.EqualTo(3 * WGOneRoomSystem.Each), "Some of its doors lead nowhere.");
             Assert.That(room.Ways.Select(way => way.Inside), Is.Unique);
+            var both = room.Ways.Where(way => !way.OnlyOut).ToArray();
+            Assert.That(both, Has.Length.EqualTo(villages * WGOneRoomSystem.Each).And.Not.Empty);
+            Assert.That(both.Select(way => way.Outside), Is.Unique);
             Assert.That(room.Places, Has.Count.EqualTo(27));
             Assert.That(room.Head, Is.Not.Null);
             var land = ent.GetComponent<WGCathedralLandComponent>(watch.Ground);
-            Assert.That(room.Ways.GroupBy(way => land.Plan!.Sites.First(site => site.Kind == WGCathedralSiteKind.Village
+            Assert.That(both.GroupBy(way => land.Plan!.Sites.First(site => site.Kind == WGCathedralSiteKind.Village
                 && new Box2(site.Bounds.BottomLeft + land.Origin, site.Bounds.TopRight + land.Origin).Contains(way.OutsideAt)).Map!.ID).Select(village => village.Count()),
                 Is.All.EqualTo(WGOneRoomSystem.Each), "A village has more doors to it than another.");
             Stand(room.Ways[0].OutsideAt - room.Ways[0].HouseWard * 1.5f, watch.Ground);
         });
         Assert.That(await watch.Until(() => ent.TryGetComponent(viewer, out WGPlaceKeptComponent? place) && (kept = place.Name).Length > 0, 10), Is.True, "No place is kept for them.");
 
+        await server.WaitPost(() => ent.System<SharedDoorSystem>().StartOpening(room.Ways[0].Outside));
         await Go(room.Ways[0], false);
         await server.WaitAssertion(() =>
         {
@@ -160,6 +164,21 @@ public sealed class CathedralFullWorldTest
             Assert.That(cups.Count(name => name.Contains(kept)), Is.EqualTo(1), $"No cup is {kept}'s.");
             Assert.That(room.Places.Count(place => place.Bread != null), Is.EqualTo(7));
         });
+
+        Assert.That(await watch.Until(() => new[] { room.Ways[0].Outside, room.Ways[0].Inside }.All(door => ent.GetComponent<DoorComponent>(door).State == DoorState.Closed), 10), Is.True,
+            "The doors stand open behind them.");
+
+        // One that lies the way they were going is shut when they come out, or they would be in again before they had looked round.
+        var back = room.Ways.First(way => !way.OnlyOut && Vector2.Dot(-way.RoomWard, way.HouseWard) > 0.5f);
+        await Go(back, true);
+        await server.WaitPost(() => CathedralTestGround.Hold(ent, viewer, -back.RoomWard));
+        await PlanetFixture.RunWorldSeconds(watch.Pair, 2f);
+        await server.WaitAssertion(() =>
+        {
+            CathedralTestGround.Hold(ent, viewer);
+            Assert.That(ent.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(watch.Ground), "They came out and went straight in again.");
+        });
+        await Go(room.Ways[0], false);
 
         // Out by another door, and in again by that one.
         await Go(room.Ways[4], true);

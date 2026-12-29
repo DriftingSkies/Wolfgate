@@ -177,10 +177,10 @@ public sealed partial class WGCathedralPlanner
         return _plan.Sites.Where(site => site.Kind == kind);
     }
 
-    /// <summary>A blot of black water with a reedy edge, and planks where the Round crosses it.</summary>
+    /// <summary>A blot of black water with a reedy edge, planks where the Round crosses it, and a hut in it.</summary>
     private void LayMarsh()
     {
-        foreach (var site in Sites(WGCathedralSiteKind.Marsh))
+        foreach (var site in Sites(WGCathedralSiteKind.Marsh).ToList())
         {
             for (var x = site.Bounds.Left; x < site.Bounds.Right; x++)
             for (var y = site.Bounds.Bottom; y < site.Bounds.Top; y++)
@@ -199,7 +199,43 @@ public sealed partial class WGCathedralPlanner
                 else
                     Lay(tile, WGCathedralCell.Marsh);
             }
+
+            PlaceHut(site);
         }
+    }
+
+    /// <summary>The hut, as near the middle of the marsh as there is water all round it.</summary>
+    private void PlaceHut(WGCathedralSite marsh)
+    {
+        if (!_maps.Places.TryGetValue(WGCathedralSiteKind.Hut, out var maps) || maps.Length == 0)
+            return;
+
+        var size = maps[0].Size;
+        var spots = new List<Vector2i>();
+        for (var x = -12; x <= 12; x++)
+        for (var y = -12; y <= 12; y++)
+            spots.Add(marsh.Heart + new Vector2i(x, y));
+
+        foreach (var spot in spots.OrderBy(spot => (spot - marsh.Heart).LengthSquared))
+        {
+            if (!IsWater(Around(spot, size.X + 2, size.Y + 2)))
+                continue;
+
+            _plan.Sites.Add(new WGCathedralSite(WGCathedralSiteKind.Hut, marsh.Field, Around(spot, size.X, size.Y), spot, maps[0]));
+            return;
+        }
+    }
+
+    private bool IsWater(Box2i box)
+    {
+        for (var x = box.Left; x < box.Right; x++)
+        for (var y = box.Bottom; y < box.Top; y++)
+        {
+            if (!_plan.Cells.TryGetValue(new Vector2i(x, y), out var cell) || cell is not (WGCathedralCell.Marsh or WGCathedralCell.Reeds))
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>Lanes from places to the nearest road, two tiles wide with hedges. Two in three have a blind corner.</summary>
@@ -358,6 +394,64 @@ public sealed partial class WGCathedralPlanner
                 break;
             }
         }
+    }
+
+    /// <summary>Heaps of shoes to either side of the middle one, across and down, and how far apart they are.</summary>
+    private const int ShoesWide = 1, ShoesDeep = 2, ShoesAcross = 3, ShoesDown = 2;
+
+    /// <summary>The shoes of everybody who went in before them, beside the road where a landing field's crews come onto it.</summary>
+    private void LayShoes()
+    {
+        if (!_full)
+            return;
+
+        const int wide = (ShoesWide * 2 + 1) * ShoesAcross, deep = (ShoesDeep * 2 + 1) * ShoesDown + 1;
+        foreach (var field in Sites(WGCathedralSiteKind.Landing).ToList())
+        {
+            var heart = new Vector2(field.Heart.X, field.Heart.Y);
+            var road = _plan.Roads.MinBy(road => road.Lamps.Min(lamp => (lamp - field.Heart).LengthSquared))!;
+            // Where there is no room by the lamp they come to, by the next that they pass on the way to the church.
+            for (var n = Array.IndexOf(road.Lamps, road.Lamps.MinBy(lamp => (lamp - field.Heart).LengthSquared)); n >= 0; n--)
+            {
+                var lamp = new Vector2(road.Lamps[n].X, road.Lamps[n].Y);
+                var along = Enumerable.Range(0, road.Line.Length).MinBy(i => (road.Line[i] - lamp).LengthSquared());
+                var aside = Across(road.Line, along);
+                if (Vector2.Dot(aside, heart - road.Line[along]) < 0f)
+                    aside = -aside;
+
+                var middle = Tile(road.Line[along] + aside * (MathF.Abs(aside.X) * wide / 2f + MathF.Abs(aside.Y) * deep / 2f + 5f));
+                var box = Around(middle, wide, deep);
+                if (!Trodden(box))
+                    continue;
+
+                _taken.Add(Around(new Vector2(middle.X, middle.Y), wide, deep));
+                for (var x = box.Left; x < box.Right; x++)
+                for (var y = box.Bottom; y < box.Top; y++)
+                    Lay(new Vector2i(x, y), WGCathedralCell.Verge);
+
+                for (var x = -ShoesWide; x <= ShoesWide; x++)
+                for (var y = -ShoesDeep; y <= ShoesDeep; y++)
+                    _plan.Fittings.Add(new WGCathedralFittingSite(WGCathedralFitting.Shoes, middle + new Vector2i(x * ShoesAcross, y * ShoesDown)));
+                break;
+            }
+        }
+    }
+
+    /// <summary>Whether there is nothing in a box but what has been trodden bare beside a road.</summary>
+    private bool Trodden(Box2i box)
+    {
+        var room = new Box2(box.Left, box.Bottom, box.Right, box.Top);
+        if (_taken.Any(taken => taken.Intersects(room)))
+            return false;
+
+        for (var x = box.Left; x < box.Right; x++)
+        for (var y = box.Bottom; y < box.Top; y++)
+        {
+            if (_plan.Cells.TryGetValue(new Vector2i(x, y), out var cell) && cell != WGCathedralCell.Verge)
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>The way to a scene that people come to, a tile wide: from before it to the road.</summary>

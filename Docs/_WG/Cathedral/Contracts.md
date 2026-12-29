@@ -41,11 +41,11 @@ returns null if the round can't give it. `Withdraw(contract.Id)` takes one down.
 Bonuses as elsewhere: no deaths. One of its own: **nobody hunted**, +25%, if no member of the crew ever reached 70
 suspicion.
 
-When a **player** has been brought to the Cells, a "Bring them home" with their name on it goes up at once, paid by the Marshals:
-60,000 to 80,000, once for each character in a round. A prisoner is told so. It comes down if they get out before a crew
-has taken it, and is called off at no cost if they join the Choir. Those of the Choir are never sent for, nor is anybody
-who walked in and shut the door. Whoever is sent for can't be one of the crew that takes it. A job about a chapel that
-has been broken or turned comes down, and is called off for a crew that didn't do it.
+When a **player** has been brought to the Cells, a "Bring them home" with their name on it goes up at once, paid by the
+Marshals: 60,000 to 80,000, once for each character in a round. A prisoner is told so. It comes down if they get out
+before a crew has taken it, and is called off at no cost if they join the Choir. Those of the Choir are never sent for,
+nor is anybody who walked in and shut the door. Whoever is sent for can't be one of the crew that takes it. A job about
+a chapel that has been broken or turned comes down, and is called off for a crew that didn't do it.
 
 ## The objectives
 

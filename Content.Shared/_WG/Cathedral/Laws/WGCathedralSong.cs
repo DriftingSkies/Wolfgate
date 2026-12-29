@@ -46,6 +46,13 @@ public static class WGCathedralSong
     public static void Levels(Span<float> gains, WGCathedralPlace place, int index, float distance, float filled = 0.25f, WGChoirSides silent = WGChoirSides.None,
         bool alarm = false)
     {
+        // It isn't heard in the marsh, whatever is sung.
+        if (place == WGCathedralPlace.Marsh)
+        {
+            gains.Clear();
+            return;
+        }
+
         // The road, the chapels and the villages sing by themselves; what comes from the church comes from its choir.
         var choir = place is WGCathedralPlace.Church or WGCathedralPlace.Steeple or WGCathedralPlace.Crypts or WGCathedralPlace.Fields;
         if (alarm)

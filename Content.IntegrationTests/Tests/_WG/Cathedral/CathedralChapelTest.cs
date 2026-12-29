@@ -13,6 +13,8 @@ using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Prisoners;
+using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Numob;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
@@ -22,6 +24,9 @@ using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Planets;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Doors.Components;
+using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
@@ -116,6 +121,72 @@ public sealed class CathedralChapelTest
         }
 
         Assert.That(parts, Is.EqualTo(25));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whichever way a chapel is turned, every part of it can be looked at from at least forty tiles, and both its statues from the doorway.</summary>
+    [Test]
+    public async Task WhatThereIsToSee()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var proto = server.ResolveDependency<IPrototypeManager>();
+        var examine = server.System<ExamineSystemShared>();
+        Dictionary<WGCathedralChapelKind, WGCathedralBuildingPrototype> chapels = new();
+        await server.WaitPost(() => chapels = CathedralMapTest.Land(proto).Chapels.ToDictionary(pair => pair.Key, pair => proto.Index(pair.Value)));
+        var wrong = new List<string>();
+        foreach (var (kind, building) in chapels)
+        {
+            var marks = await CathedralMapTest.Marks(pair, building);
+            foreach (var (storey, path) in CathedralMapTest.Maps(building))
+            {
+                await CathedralMapTest.Look(pair, path, grid =>
+                {
+                    var map = entMan.GetComponent<TransformComponent>(grid).MapID;
+                    var half = new Vector2(0.5f, 0.5f);
+
+                    bool Sees(Vector2i from, Vector2i to, bool turned)
+                    {
+                        var off = turned ? new Vector2i(to.Y - from.Y, to.X - from.X) : to - from;
+                        return Math.Abs(off.X) <= WGCathedralEyesSystem.Across && Math.Abs(off.Y) <= WGCathedralEyesSystem.Down
+                            && examine.InRangeUnOccluded(new MapCoordinates(from + half, map), new MapCoordinates(to + half, map), WGCathedralEyesSystem.Across * 1.5f, null);
+                    }
+
+                    var statues = new List<Vector2i>();
+                    var doors = new List<Vector2i>();
+                    var children = entMan.GetComponent<TransformComponent>(grid).ChildEnumerator;
+                    while (children.MoveNext(out var child))
+                    {
+                        if (entMan.HasComponent<WGStrokeWatcherComponent>(child))
+                            statues.Add(entMan.GetComponent<TransformComponent>(child).LocalPosition.Floored());
+                        else if (entMan.HasComponent<DoorComponent>(child))
+                            doors.Add(entMan.GetComponent<TransformComponent>(child).LocalPosition.Floored());
+                    }
+
+                    var reached = CathedralMapTest.Walk(entMan, grid, building, storey, broken: false).Reached;
+                    foreach (var turned in new[] { false, true })
+                    {
+                        foreach (var part in marks.Where(mark => mark.Storey == storey && mark.Kind == WGCathedralPostKind.Part).GroupBy(mark => mark.Number))
+                        {
+                            var from = reached.Count(tile => part.Any(piece => Sees(tile, piece.Tile, turned)));
+                            TestContext.Out.WriteLine($"note {kind} part {part.Key} turned {turned}: {from}");
+                            if (from < 40)
+                                wrong.Add($"Part {part.Key} of the {kind} is seen from {from} tiles (turned: {turned}).");
+                        }
+
+                        if (storey > 0)
+                            continue;
+
+                        var door = doors.OrderBy(tile => tile.Y).ThenBy(tile => Math.Abs(tile.X)).First();
+                        if (statues.Count != 2 || !statues.TrueForAll(statue => Sees(door, statue, turned)))
+                            wrong.Add($"From the door of the {kind} at {door} its statues at {string.Join(", ", statues)} aren't both seen (turned: {turned}).");
+                    }
+                });
+            }
+        }
+
+        Assert.That(wrong, Is.Empty, string.Join(" ", wrong));
         await pair.CleanReturnAsync();
     }
 
@@ -297,6 +368,83 @@ public sealed class CathedralChapelTest
             Assert.That(back, Is.True, "Nobody comes to ring it.");
             Assert.That(place.Of(Belfry).Posts[0].Keeper, Is.Not.EqualTo(ringer));
             Assert.That(place.Chapels.Replacements, Is.EqualTo(WGCathedralKeeperSystem.MostCome - 1));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The two inside a chapel's door come up behind whoever is in there, and leave somebody alone who is locked in. Two people can have one over, and it lies there.</summary>
+    [Test]
+    public async Task TheTwoInsideTheDoor()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var place = await Build(pair, 3);
+        var middle = place.Of(Belfry).Centre.Position;
+        Vector2 At(EntityUid uid) => place.Transform.GetWorldPosition(uid);
+        List<EntityUid> Two(WGCathedralChapelKind kind) => place.Ent.AllEntities<WGStrokeWatcherComponent>().Select(one => one.Owner)
+            .Where(one => place.Ent.GetComponent<TransformComponent>(one).MapUid == place.Ground.Owner && (At(one) - place.Of(kind).Centre.Position).Length() < 12f).ToList();
+        var viewer = await PlanetFixture.AttachViewer(pair, place.Ground, middle);
+        await place.Until(66);
+        var two = new List<EntityUid>();
+        var off = new List<float>();
+        await server.WaitAssertion(() =>
+        {
+            two = Two(Belfry);
+            Assert.That(two, Has.Count.EqualTo(2));
+            Assert.That(Two(Cells), Has.Count.EqualTo(2));
+            place.Ent.System<SharedGodmodeSystem>().EnableGodmode(viewer);
+            // On their way to the altar, and it is only just marking them.
+            place.Ent.RemoveComponent<WGPenitentComponent>(viewer);
+            place.Transform.SetLocalPosition(viewer, middle);
+            Look(place, viewer, middle * 2f - (At(two[0]) + At(two[1])) / 2f);
+            off = two.Select(one => (At(one) - middle).Length()).ToList();
+            Assert.That(off, Has.All.InRange(5f, 9.5f));
+        });
+        await place.Until(1);
+        var pulled = place.Ent.GetComponent<WGStrokeWatcherComponent>(two[1]);
+        var second = EntityUid.Invalid;
+        var lies = Vector2.Zero;
+        await server.WaitAssertion(() =>
+        {
+            for (var i = 0; i < two.Count; i++)
+                Assert.That(off[i] - (At(two[i]) - middle).Length(), Is.InRange(2f, 4.5f), "It stands where it stood, behind somebody's back.");
+
+            // One on the way it was going, and later another on the way it came.
+            var way = Vector2.Normalize(middle - At(two[1]));
+            place.Transform.SetWorldPosition(viewer, At(two[1]) + way);
+            second = place.Ent.SpawnAttachedTo("MobHuman", new EntityCoordinates(place.Ground, At(two[1]) - way));
+            place.Ent.System<SharedInteractionSystem>().InteractHand(viewer, two[1]);
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 4f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(pulled.Down, Is.False, "One can have it over.");
+            place.Ent.System<SharedInteractionSystem>().InteractHand(viewer, two[1]);
+            place.Ent.System<SharedInteractionSystem>().InteractHand(second, two[1]);
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 4f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(pulled.Down, Is.True, "Two can't have it over.");
+            lies = At(two[1]);
+
+            // In a cell, with one right outside.
+            var cells = place.Ent.System<WGCathedralCellSystem>();
+            var cell = place.Ent.GetComponent<WGCathedralCellsComponent>(place.Ground).Cells[0];
+            cells.Imprison(viewer, cell, true);
+            Assert.That(cells.IsBehind(viewer), Is.True);
+            var door = At(cell.Door!.Value);
+            place.Transform.SetWorldPosition(two[0], door + Vector2.Normalize(door - cell.Inside.Position) * 1.1f);
+            off[0] = (At(two[0]) - At(viewer)).Length();
+        });
+        await place.Until(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That((At(two[0]) - At(viewer)).Length(), Is.GreaterThan(off[0] - 0.3f), "It goes for somebody who is locked in.");
+            Assert.That((At(two[1]) - lies).Length(), Is.LessThan(0.1f), "It walks lying down.");
+            place.Ent.System<WGStrokeWatcherSystem>().Restore();
+            Assert.That(pulled.Down, Is.False, "It never gets up.");
+            Assert.That((At(two[1]) - middle).Length(), Is.EqualTo(off[1]).Within(0.1f), "It gets up where it was pulled over.");
         });
         await pair.CleanReturnAsync();
     }

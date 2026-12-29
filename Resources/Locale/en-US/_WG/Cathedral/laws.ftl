@@ -2,6 +2,15 @@ ent-WGCathedralStrokeWatcherLeft = knight statue
     .desc = A stone knight with its head bowed over its sword. Its shoulders are covered in ash, but the ground under it is clear.
 ent-WGCathedralStrokeWatcherRight = { ent-WGCathedralStrokeWatcherLeft }
     .desc = { ent-WGCathedralStrokeWatcherLeft.desc }
+ent-WGCathedralStrokeWatcherGargoyle = { ent-WGCathedralGargoyle }
+    .desc = { ent-WGCathedralGargoyle.desc }
+ent-WGCathedralAisleWatcherLeft = { ent-WGCathedralStrokeWatcherLeft }
+    .desc = { ent-WGCathedralStrokeWatcherLeft.desc }
+ent-WGCathedralAisleWatcherRight = { ent-WGCathedralStrokeWatcherLeft }
+    .desc = { ent-WGCathedralStrokeWatcherLeft.desc }
+ent-WGCathedralAisleWatcherGargoyle = { ent-WGCathedralGargoyle }
+    .desc = { ent-WGCathedralGargoyle.desc }
+wg-cathedral-watcher-rocks = It rocks and settles again. It'd take two of you.
 
 wg-cathedral-light-agrees = It's the same colour as the lamps.
 wg-cathedral-light-own = It's not the same colour as the lamps.

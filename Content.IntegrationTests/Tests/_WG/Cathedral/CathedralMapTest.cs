@@ -255,11 +255,42 @@ public sealed class CathedralMapTest
     }
 
     /// <summary>It keeps people off the tile it stands on. A rail only takes one edge of it, a chapel's part can be broken, and behind the shut hatch somebody is asleep.</summary>
-    private static bool TakesTheTile(IEntityManager entMan, EntityUid uid)
+    private static bool TakesTheTile(IEntityManager entMan, EntityUid uid, bool broken)
     {
-        return IsInTheWay(entMan, uid) && !entMan.HasComponent<WGChapelPartComponent>(uid)
+        return IsInTheWay(entMan, uid) && !(broken && entMan.HasComponent<WGChapelPartComponent>(uid))
             && entMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID != "WGCathedralHullDoorShut"
             && entMan.GetComponent<FixturesComponent>(uid).Fixtures.Values.Any(fixture => fixture.Hard && fixture.Shape.ComputeAABB(new Transform(0f), 0).Contains(Vector2.Zero));
+    }
+
+    /// <summary>The floor of a storey, and where in its box somebody gets to with the doors open: from outside on the ground, from one of its tiles further up.</summary>
+    internal static (HashSet<Vector2i> Floor, HashSet<Vector2i> Reached) Walk(IEntityManager entMan, Entity<MapGridComponent> grid, WGCathedralBuildingPrototype building,
+        int storey, bool broken)
+    {
+        var outside = new Box2i(-building.Size / 2 - Vector2i.One, building.Size / 2 + Vector2i.One);
+        var shut = new HashSet<Vector2i>();
+        var children = entMan.GetComponent<TransformComponent>(grid).ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            if (TakesTheTile(entMan, child, broken))
+                shut.Add(entMan.GetComponent<TransformComponent>(child).LocalPosition.Floored());
+        }
+
+        var floor = entMan.System<SharedMapSystem>().GetAllTiles(grid, grid.Comp).Select(tile => tile.GridIndices).Where(tile => !shut.Contains(tile)).ToHashSet();
+        var next = new Queue<Vector2i>();
+        next.Enqueue(storey == 0 ? outside.BottomLeft : floor.First());
+        var reached = new HashSet<Vector2i>(next);
+        while (next.TryDequeue(out var tile))
+        {
+            foreach (var way in new[] { Vector2i.Up, Vector2i.Down, Vector2i.Left, Vector2i.Right })
+            {
+                var to = tile + way;
+                if (!shut.Contains(to) && (storey == 0 ? to.X >= outside.Left && to.X <= outside.Right && to.Y >= outside.Bottom && to.Y <= outside.Top : floor.Contains(to)) && reached.Add(to))
+                    next.Enqueue(to);
+            }
+        }
+
+        reached.RemoveWhere(tile => tile.X == outside.Left || tile.X == outside.Right || tile.Y == outside.Bottom || tile.Y == outside.Top);
+        return (floor, reached);
     }
 
     /// <summary>With its doors open, a building's ground floor is reached from outside, and every storey above it is one piece.</summary>
@@ -269,40 +300,17 @@ public sealed class CathedralMapTest
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var entMan = server.EntMan;
-        var maps = server.System<SharedMapSystem>();
         List<WGCathedralBuildingPrototype> buildings = new();
         await server.WaitPost(() => buildings = server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGCathedralBuildingPrototype>().ToList());
         var wrong = new List<string>();
         foreach (var building in buildings)
         {
-            var outside = new Box2i(-building.Size / 2 - Vector2i.One, building.Size / 2 + Vector2i.One);
             foreach (var (storey, path) in Maps(building))
             {
                 await Look(pair, path, grid =>
                 {
-                    var shut = new HashSet<Vector2i>();
-                    var children = entMan.GetComponent<TransformComponent>(grid).ChildEnumerator;
-                    while (children.MoveNext(out var child))
-                    {
-                        if (TakesTheTile(entMan, child))
-                            shut.Add(entMan.GetComponent<TransformComponent>(child).LocalPosition.Floored());
-                    }
-
-                    var floor = maps.GetAllTiles(grid, grid.Comp).Select(tile => tile.GridIndices).Where(tile => !shut.Contains(tile)).ToHashSet();
-                    var next = new Queue<Vector2i>();
-                    next.Enqueue(storey == 0 ? outside.BottomLeft : floor.First());
-                    var reached = new HashSet<Vector2i>(next);
-                    while (next.TryDequeue(out var tile))
-                    {
-                        foreach (var way in new[] { Vector2i.Up, Vector2i.Down, Vector2i.Left, Vector2i.Right })
-                        {
-                            var to = tile + way;
-                            if (!shut.Contains(to) && (storey == 0 ? to.X >= outside.Left && to.X <= outside.Right && to.Y >= outside.Bottom && to.Y <= outside.Top : floor.Contains(to)) && reached.Add(to))
-                                next.Enqueue(to);
-                        }
-                    }
-
                     // One tile behind a gargoyle isn't a room.
+                    var (floor, reached) = Walk(entMan, grid, building, storey, broken: true);
                     floor.ExceptWith(reached);
                     var rooms = floor.Where(tile => floor.Contains(tile + Vector2i.Up) || floor.Contains(tile + Vector2i.Down)
                         || floor.Contains(tile + Vector2i.Left) || floor.Contains(tile + Vector2i.Right)).ToList();

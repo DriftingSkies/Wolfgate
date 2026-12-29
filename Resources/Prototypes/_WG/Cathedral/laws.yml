@@ -66,6 +66,13 @@
       params:
         volume: -4
         maxDistance: 16
+  # The Vigil wakes some of them for good.
+  - type: WGCathedralWatcher
+    knight: true
+    rises: [ WGRemadeBrute, WGRemadeHunter ]
+  - type: Appearance
+  - type: RotationVisuals
+    animationTime: 0.4
   - type: WGTwofold
 
 - type: entity
@@ -74,3 +81,36 @@
   components:
   - type: Sprite
     state: right
+
+- type: entity
+  parent: WGCathedralStrokeWatcherLeft
+  id: WGCathedralStrokeWatcherGargoyle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Statues/gargoyle.rsi
+    state: gargoyle
+  - type: WGCathedralWatcher
+    knight: false
+    rises: [ WGRemadeHunter, WGRemadeTwitcher ]
+
+# In the nave's aisles.
+- type: entity
+  parent: WGCathedralStrokeWatcherLeft
+  id: WGCathedralAisleWatcherLeft
+  components:
+  - type: WGStrokeWatcher
+    aisle: true
+
+- type: entity
+  parent: WGCathedralStrokeWatcherRight
+  id: WGCathedralAisleWatcherRight
+  components:
+  - type: WGStrokeWatcher
+    aisle: true
+
+- type: entity
+  parent: WGCathedralStrokeWatcherGargoyle
+  id: WGCathedralAisleWatcherGargoyle
+  components:
+  - type: WGStrokeWatcher
+    aisle: true

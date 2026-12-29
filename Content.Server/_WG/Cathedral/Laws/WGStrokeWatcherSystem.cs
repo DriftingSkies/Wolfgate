@@ -1,16 +1,26 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Land;
-using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Nave;
+using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
+using Content.Server.DoAfter;
+using Content.Server.Popups;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Damage;
+using Content.Shared.DoAfter;
 using Content.Shared.Ghost;
+using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Physics;
+using Content.Shared.Rotation;
 using Content.Shared.Throwing;
 using Robust.Server.Audio;
 using Robust.Shared.Audio;
@@ -18,6 +28,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -45,6 +56,10 @@ public sealed partial class WGStrokeWatcherComponent : Component
     [DataField]
     public SoundSpecifier? Strikes, Walks;
 
+    /// <summary>It stands in the nave's aisles, and only walks while the Precentor fights: at every stroke in there.</summary>
+    [DataField]
+    public bool Aisle;
+
     /// <summary>Where it stood when the world was made. It goes back there when there is nobody to go after.</summary>
     [ViewVariables]
     public Vector2? Home;
@@ -56,6 +71,18 @@ public sealed partial class WGStrokeWatcherComponent : Component
     /// <summary>It has struck on this stroke, and does no more.</summary>
     [ViewVariables]
     public bool Struck;
+
+    /// <summary>It has made up its mind who to go after on this stroke.</summary>
+    [ViewVariables]
+    public bool Began;
+
+    /// <summary>It has been pulled over, and lies there until the world has been under.</summary>
+    [ViewVariables]
+    public bool Down;
+
+    /// <summary>Whoever is pulling at it.</summary>
+    [ViewVariables]
+    public readonly HashSet<EntityUid> Pulls = new();
 
     public TimeSpan NextStep;
 }
@@ -69,6 +96,12 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
     /// <summary>How many stand in the crypts.</summary>
     private const int Below = 8;
 
+    /// <summary>What the garrison makes of the noise of one falling over.</summary>
+    private const float Falls = 5f;
+
+    /// <summary>How long it takes two people to have one over.</summary>
+    public static readonly TimeSpan Pull = TimeSpan.FromSeconds(3);
+
     private static readonly EntProtoId Left = "WGCathedralStrokeWatcherLeft", Right = "WGCathedralStrokeWatcherRight";
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(0.25), StepEvery = TimeSpan.FromSeconds(1);
 
@@ -77,26 +110,37 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
 
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private DoAfterSystem _doAfters = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
+    [Dependency] private WGCathedralCellSystem _cells = default!;
     [Dependency] private WGCathedralEyesSystem _eyes = default!;
+    [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
+    [Dependency] private WGCathedralNewsSystem _news = default!;
+    [Dependency] private WGCathedralPrecentorSystem _precentor = default!;
     [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGPenitentSystem _penitents = default!;
 
     private TimeSpan _next;
-    private bool _held;
+    private bool _held, _naveHeld;
 
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
+        SubscribeLocalEvent<WGStrokeWatcherComponent, InteractHandEvent>(OnHand);
+        SubscribeLocalEvent<WGStrokeWatcherComponent, WGPullOverDoAfterEvent>(OnPulled);
         SubscribeLocalEvent<WGStrokeWatcherComponent, DamageModifyEvent>(OnDamage);
         SubscribeLocalEvent<WGStrokeWatcherComponent, PreventCollideEvent>(OnCollide);
     }
@@ -114,26 +158,71 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
             args.Cancelled = true;
     }
 
+    /// <summary>Alone it only rocks. With somebody else at it too it goes over.</summary>
+    private void OnHand(Entity<WGStrokeWatcherComponent> ent, ref InteractHandEvent args)
+    {
+        if (args.Handled || ent.Comp.Down || _world.Belongs(args.User)
+            || !_doAfters.TryStartDoAfter(new DoAfterArgs(EntityManager, args.User, Pull, new WGPullOverDoAfterEvent(), ent, ent) { BreakOnMove = true, BreakOnDamage = true }))
+            return;
+
+        args.Handled = true;
+        ent.Comp.Pulls.Add(args.User);
+    }
+
+    private void OnPulled(Entity<WGStrokeWatcherComponent> ent, ref WGPullOverDoAfterEvent args)
+    {
+        ent.Comp.Pulls.Remove(args.User);
+        if (args.Cancelled || args.Handled || ent.Comp.Down)
+            return;
+
+        args.Handled = true;
+        if (ent.Comp.Pulls.Count == 0)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-cathedral-watcher-rocks"), ent, args.User);
+            return;
+        }
+
+        Lay(ent, true);
+        _audio.PlayPvs(ent.Comp.Strikes, ent);
+        _garrison.Noise(args.User, Falls);
+    }
+
+    /// <summary>Lays one down where it stands, or stands it up again.</summary>
+    private void Lay(Entity<WGStrokeWatcherComponent> ent, bool down)
+    {
+        ent.Comp.Down = down;
+        ent.Comp.Pulls.Clear();
+        _appearance.SetData(ent, RotationVisuals.RotationState, down ? RotationState.Horizontal : RotationState.Vertical);
+        _physics.SetCanCollide(ent, !down);
+    }
+
+    private void OnPhase(ref WGCathedralPhaseEvent args)
+    {
+        if (args.World.Comp.Phase == WGCathedralPhase.Under && args.From != WGCathedralPhase.Tolling)
+            Restore();
+    }
+
+    /// <summary>Stands up all that were pulled over, each where it belongs.</summary>
+    public void Restore()
+    {
+        var watchers = EntityQueryEnumerator<WGStrokeWatcherComponent>();
+        while (watchers.MoveNext(out var uid, out var watcher))
+        {
+            if (!watcher.Down)
+                continue;
+
+            Lay((uid, watcher), false);
+            if (watcher.Home is { } home)
+                _transform.SetWorldPosition(uid, home);
+        }
+    }
+
     private void OnBuilt(ref WGCathedralBuiltEvent args)
     {
         if (args.Ground.Comp.Plan is not { } plan)
             return;
 
-        foreach (var chapel in plan.Chapels)
-        {
-            var door = WGTimetableBuilder.DoorOf(chapel).Floored();
-            var along = WGCathedralPlanner.Turn(Vector2i.Right, chapel.Quarter);
-            for (var side = -1; side <= 1; side += 2)
-            {
-                // Beside the way in, on ground that nobody walks.
-                for (var off = 3; off <= 7; off++)
-                {
-                    if (TryStand(args.Ground, args.Ground.Comp, plan.Cells, door + along * (side * off), side < 0 ? Left : Right))
-                        break;
-                }
-            }
-        }
-
+        // The others are on the buildings' maps.
         foreach (var tile in Round)
         {
             TryStand(args.Ground, args.Ground.Comp, plan.Cells, tile, tile.X < 0 ? Left : Right);
@@ -183,26 +272,26 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-        if (!_stroke.Held)
-        {
-            _held = false;
-            return;
-        }
-
+        // The nave has strokes of its own while one hand does the work of two.
         var now = _timing.CurTime;
-        var began = !_held;
-        _held = true;
-        if (!began && now < _next)
+        var (held, nave) = (_stroke.Held, WGCathedralNave.Held(now));
+        var began = held && !_held || nave && !_naveHeld;
+        (_held, _naveHeld) = (held, nave);
+        if (!held && !nave || !began && now < _next)
             return;
 
         _next = WGCathedralTurns.Next(now, Every);
+        var fights = _precentor.Fights;
         var watchers = EntityQueryEnumerator<WGStrokeWatcherComponent, TransformComponent>();
         while (watchers.MoveNext(out var uid, out var watcher, out var xform))
         {
-            if (!TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer))
+            if (began)
+                watcher.Began = false;
+            if (watcher.Down || !TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer)
+                || !(watcher.Aisle ? fights && layer.Held(_transform.GetWorldPosition(xform) - layer.Centre, now) : held))
                 continue;
 
-            if (began)
+            if (!watcher.Began)
                 Begin((uid, watcher), xform);
             if (!watcher.Struck)
                 Walk((uid, watcher), xform, layer, now);
@@ -213,14 +302,16 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
     private void Begin(Entity<WGStrokeWatcherComponent> ent, TransformComponent xform)
     {
         ent.Comp.Home ??= _transform.GetWorldPosition(xform);
+        ent.Comp.Began = true;
         ent.Comp.Struck = false;
         ent.Comp.After = null;
         var here = _transform.GetWorldPosition(xform);
         var best = ent.Comp.Sees;
         foreach (var (_, mob) in _world.Visitors())
         {
+            // Nobody who is locked in could get away from it.
             if (Transform(mob).MapUid != xform.MapUid || HasComp<GhostComponent>(mob) || !_mobs.IsAlive(mob) || _world.Belongs(mob)
-                || _penitents.OnTheWay(mob) || _quiet.IsQuiet(mob))
+                || _penitents.OnTheWay(mob) && !_news.IsArmed(mob) || _quiet.IsQuiet(mob) || _cells.IsBehind(mob))
                 continue;
 
             var distance = (_transform.GetWorldPosition(mob) - here).Length();
@@ -255,7 +346,7 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
         // Round a corner along whichever side of it is clear.
         foreach (var by in new[] { step, new Vector2(step.X, 0f), new Vector2(0f, step.Y) })
         {
-            if (by.LengthSquared() < 0.0004f || !Free(xform.MapUid!.Value, (here + by).Floored()))
+            if (by.LengthSquared() < 0.0004f || !Free(xform.GridUid ?? xform.MapUid!.Value, (here + by).Floored()))
                 continue;
 
             _transform.SetWorldPosition(ent, here + by);

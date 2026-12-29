@@ -70,8 +70,11 @@ public sealed class WGRoomWay
     /// <summary>The middles of the two doorways, and the ways from them into the house and into the room.</summary>
     public required Vector2 OutsideAt, InsideAt, HouseWard, RoomWard;
 
-    /// <summary>When the door in the room falls shut behind whoever came in.</summary>
-    public TimeSpan? Shuts;
+    /// <summary>It leads out of the room and never in.</summary>
+    public bool OnlyOut;
+
+    /// <summary>When the door in the room falls shut behind whoever went through, and when the one in the village does.</summary>
+    public TimeSpan? Shuts, OutsideShuts;
 }
 
 /// <summary>One chair at the table, and what is laid in front of it.</summary>

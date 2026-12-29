@@ -61,6 +61,9 @@ has been wiped. A pilgrim saw it in the road and thought that somebody would be 
 - **Walk.** Sprinting anywhere on the world takes the last mark away, at most one every 10 s. That is law 7, and it is
   told: "You ran. The last chapel has forgotten you."
 - **Keep the stroke.** A bell stood through inside a chapel's rail counts for all 15 s of it.
+- **Do no harm.** Shoot, steal or break something there and every mark is gone, and for three breaths no chapel gives
+  another. Otherwise one mark would be the way out of every hunt, and a crew that stands still to cut a chain would be
+  marked by the chapel it is breaking.
 - Broken chapels still count. The rail is outside the part that breaks.
 - No chapel marks somebody who is being hunted, or 15 s in one would be the way out of every fight.
 - With all six the Toll's doors open for that visitor for as long as the world is up, and for whoever they lead by the

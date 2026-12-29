@@ -4,6 +4,7 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
 using Content.Server.Popups;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared.Alert;
 using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
@@ -29,6 +30,10 @@ public sealed partial class WGPenitentComponent : Component
     /// <summary>When running can next cost them a mark.</summary>
     [ViewVariables]
     public TimeSpan NextLoss;
+
+    /// <summary>They have shot, stolen or broken something, and until then no chapel has them.</summary>
+    [ViewVariables]
+    public TimeSpan Shunned;
 }
 
 /// <summary>The Penitent's Way: visiting every chapel without running opens the church's doors without the toll. Beadles leave penitents be.</summary>
@@ -42,6 +47,9 @@ public sealed partial class WGPenitentSystem : EntitySystem
 
     /// <summary>How long it takes in each. A stroke that is stood through there counts for all of it.</summary>
     public static readonly TimeSpan Stands = TimeSpan.FromSeconds(15);
+
+    /// <summary>For how long after they have hurt or broken something no chapel marks somebody.</summary>
+    public static readonly TimeSpan Shuns = TimeSpan.FromSeconds(WGCathedralBreath.Length * 3);
 
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -62,6 +70,37 @@ public sealed partial class WGPenitentSystem : EntitySystem
     public bool OnTheWay(EntityUid mob)
     {
         return CompOrNull<WGPenitentComponent>(mob) is { Marks.Count: > 0 };
+    }
+
+    /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<WGCathedralHeardEvent>(OnHeard);
+    }
+
+    /// <summary>A shot, a theft or something broken.</summary>
+    private void OnHeard(ref WGCathedralHeardEvent args)
+    {
+        if (args.Amount >= WGSuspicion.Broke)
+            Shun(args.Mob);
+    }
+
+    /// <summary>Takes every mark from somebody, and has the chapels leave them alone for a while.</summary>
+    public void Shun(EntityUid mob)
+    {
+        if (!_world.OnWorld(Transform(mob).MapUid) || _world.Belongs(mob))
+            return;
+
+        var way = EnsureComp<WGPenitentComponent>(mob);
+        way.Shunned = _timing.CurTime + Shuns;
+        way.In = null;
+        if (way.Marks.Count == 0)
+            return;
+
+        way.Marks.Clear();
+        _popup.PopupEntity(Loc.GetString("wg-cathedral-penitent-shunned"), mob, mob, PopupType.MediumCaution);
+        Show((mob, way));
     }
 
     /// <inheritdoc/>
@@ -116,7 +155,7 @@ public sealed partial class WGPenitentSystem : EntitySystem
             }
 
             way ??= EnsureComp<WGPenitentComponent>(uid);
-            if (way.Marks.Contains(chapel.Kind))
+            if (way.Marks.Contains(chapel.Kind) || now < way.Shunned)
                 continue;
 
             if (way.In != chapel.Kind)

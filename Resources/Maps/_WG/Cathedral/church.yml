@@ -10070,7 +10070,7 @@ entities:
     - type: Transform
       pos: 24.5,-12.5
       parent: 1
-- proto: WGCathedralGargoyle
+- proto: WGCathedralStrokeWatcherGargoyle
   entities:
   - uid: 1417
     components:
@@ -10082,6 +10082,8 @@ entities:
     - type: Transform
       pos: 23.5,5.5
       parent: 1
+- proto: WGCathedralAisleWatcherGargoyle
+  entities:
   - uid: 1419
     components:
     - type: Transform
@@ -10595,13 +10597,8 @@ entities:
     - type: Transform
       pos: -10.4,-35.4
       parent: 1
-- proto: WGCathedralKnightStatueLeft
+- proto: WGCathedralAisleWatcherLeft
   entities:
-  - uid: 1512
-    components:
-    - type: Transform
-      pos: -3.5,46.5
-      parent: 1
   - uid: 1513
     components:
     - type: Transform
@@ -10612,18 +10609,20 @@ entities:
     - type: Transform
       pos: -8.5,-26.5
       parent: 1
+- proto: WGCathedralKnightStatueLeft
+  entities:
+  - uid: 1512
+    components:
+    - type: Transform
+      pos: -3.5,46.5
+      parent: 1
   - uid: 1515
     components:
     - type: Transform
       pos: -4,-42.5
       parent: 1
-- proto: WGCathedralKnightStatueRight
+- proto: WGCathedralAisleWatcherRight
   entities:
-  - uid: 1516
-    components:
-    - type: Transform
-      pos: 4.5,46.5
-      parent: 1
   - uid: 1517
     components:
     - type: Transform
@@ -10633,6 +10632,13 @@ entities:
     components:
     - type: Transform
       pos: 9.5,-26.5
+      parent: 1
+- proto: WGCathedralKnightStatueRight
+  entities:
+  - uid: 1516
+    components:
+    - type: Transform
+      pos: 4.5,46.5
       parent: 1
   - uid: 1519
     components:

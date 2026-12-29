@@ -29,8 +29,8 @@ public sealed partial class WGCathedralQuietSystem : EntitySystem
 
     private readonly List<(EntityUid Map, Vector2 At)> _relays = new();
 
-    /// <summary>The torn chapel's field, and the rooms in the crypts where somebody hides, of the plan they were read from.</summary>
-    private readonly List<Box2i> _torn = new(), _hides = new();
+    /// <summary>The torn chapel and the hut in the marsh, and the rooms in the crypts where somebody hides, of the plan they were read from.</summary>
+    private readonly List<Box2i> _plain = new(), _hides = new();
     private WGCathedralPlan? _plan;
     private TimeSpan _next;
 
@@ -96,9 +96,9 @@ public sealed partial class WGCathedralQuietSystem : EntitySystem
         if (_plan != plan)
         {
             _plan = plan;
-            _torn.Clear();
+            _plain.Clear();
             _hides.Clear();
-            _torn.AddRange(plan.Sites.Where(site => site.Kind == WGCathedralSiteKind.Torn).Select(site => site.Bounds));
+            _plain.AddRange(plan.Sites.Where(site => site.Kind is WGCathedralSiteKind.Torn or WGCathedralSiteKind.Hut).Select(site => site.Bounds));
             _hides.AddRange(plan.CryptSites.Where(site => site.Kind == WGCathedralSiteKind.Hide).Select(site => site.Bounds));
         }
 
@@ -107,7 +107,7 @@ public sealed partial class WGCathedralQuietSystem : EntitySystem
             return Within(_hides, tile);
 
         return map == ground.Value.Owner
-               && (plan.Cells.GetValueOrDefault(tile) is WGCathedralCell.Marsh or WGCathedralCell.Reeds or WGCathedralCell.Bridge || Within(_torn, tile));
+               && (plan.Cells.GetValueOrDefault(tile) is WGCathedralCell.Marsh or WGCathedralCell.Reeds or WGCathedralCell.Bridge || Within(_plain, tile));
     }
 
     private static bool Within(List<Box2i> places, Vector2i tile)

@@ -153,6 +153,9 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
         return true;
     }
 
+    /// <summary>Whether it fights, and isn't at its end.</summary>
+    public bool Fights => TryGet(out _, out var precentor) && precentor.Comp is { Verse: not WGVerse.Conducting, Ending: false };
+
     /// <summary>The hymn has stopped on some ground. True if there is somebody here who will see to it.</summary>
     public bool HymnStops(EntityUid grid)
     {

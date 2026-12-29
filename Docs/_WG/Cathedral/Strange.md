@@ -163,7 +163,7 @@ villages, and each of those has a lone one at the opposite point (`-p`).
 
 ## The One Room
 
-Every village has some doors that won't open, and five that do. All fifteen open into the same room. (Behind the others
+Every village has some doors that won't open, and five that do. They all open into the same room. (Behind the others
 are beds, for [those who fell asleep](People.md#whoever-falls-asleep-is-put-to-bed).)
 
 You go in at a door in a village in the east. It is warm. There is a long table, laid, and doors all round the walls,
@@ -171,10 +171,13 @@ each with a coat on a hook beside it. You can go out by any of them.
 
 - **Where:** a real place, 19 by 7 inside its walls ([Floors](Floors.md#the-torn-chapel-and-the-one-room)), on the
   crypts' map under nothing in particular, laid by the planner with rock round it. Fifteen doors in its walls, one to
-  each of five cottages in each of three villages.
-- **The doors are portals** (`PortalComponent`, `LinkedEntity`, `CanTeleportToOtherMaps`), one pair for each door. A
-  handler on `OnAttemptPortalEvent` refuses one who is sprinting **on the way out** and puts them at the door they came
-  in by instead: run through this room and you are back where you started.
+  each of five cottages in each of three villages. Where one of those is missing because
+  [the Wrong Station](#the-wrong-station) stands instead, its five doors lead out to that. None lead in from there: its
+  doors are to its own rooms.
+- **The doors are hatches like any other.** `WGOneRoomSystem` looks ten times a second who has gone through one and puts
+  them down at its other side, with whatever they carry and pull. Both doors fall shut behind them after 3 s. Whoever
+  runs **on the way out** is put at the door they came in by instead: run through this room and you are back where you
+  started.
 - **Which door is which:** the coat beside it is a coat somebody left in that village. The one you came in by is still
   swinging. As it is sung, the doors have lamps over them, and the lamps are in the colours of the three villages'
   ribbons.

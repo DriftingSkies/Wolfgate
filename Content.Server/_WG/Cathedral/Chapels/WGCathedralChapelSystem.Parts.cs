@@ -3,6 +3,8 @@ using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.Rooms;
+using Content.Server._WG.Numob;
 using Content.Shared.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared._WG.Cathedral.Land;
@@ -46,10 +48,12 @@ public sealed partial class WGCathedralChapelSystem
 
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private FlammableSystem _fire = default!;
+    [Dependency] private NumobSystem _numob = default!;
     [Dependency] private SharedToolSystem _tools = default!;
     [Dependency] private WGCathedralAshSystem _ash = default!;
     [Dependency] private WGCathedralCanonSystem _canon = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
+    [Dependency] private WGPenitentSystem _penitents = default!;
 
     private readonly HashSet<WGCathedralChapel> _gave = new();
     private bool _held;
@@ -154,8 +158,12 @@ public sealed partial class WGCathedralChapelSystem
         part.Healed = false;
         Show(part);
         _popup.PopupEntity(Loc.GetString("wg-cathedral-part-through"), ent, PopupType.Medium);
-        if (by is { } mob)
-            _news.Heard(mob, WGSuspicion.Broke, WGSuspicion.WordReach);
+        if (by is not { } mob)
+            return;
+
+        _news.Heard(mob, WGSuspicion.Broke, WGSuspicion.WordReach);
+        // Upstairs nobody is there to hear it, and the chapel knows all the same.
+        _penitents.Shun(_numob.Attacker(mob));
     }
 
     private void Show(WGChapelPart part)

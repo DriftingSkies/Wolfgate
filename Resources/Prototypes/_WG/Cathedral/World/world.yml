@@ -155,6 +155,7 @@
       Village: [ WGCathedralVillage1, WGCathedralVillage2, WGCathedralVillage3, WGCathedralVillage4 ]
       Yard: [ WGCathedralYard1, WGCathedralYard2, WGCathedralYard3 ]
       Torn: [ WGCathedralTorn ]
+      Hut: [ WGCathedralHut ]
       Scene:
       - WGCathedralSceneHelmets
       - WGCathedralSceneViewport

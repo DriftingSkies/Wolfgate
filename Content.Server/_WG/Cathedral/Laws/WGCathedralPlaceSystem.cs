@@ -118,6 +118,9 @@ public sealed partial class WGCathedralPlaceSystem : EntitySystem
         if (plan.Church.Contains(tile))
             return (WGCathedralPlace.Church, 0);
 
+        if (plan.Cells.TryGetValue(tile, out var ground) && ground is WGCathedralCell.Marsh or WGCathedralCell.Reeds or WGCathedralCell.Bridge)
+            return (WGCathedralPlace.Marsh, 0);
+
         foreach (var chapel in plan.Chapels)
         {
             if ((at - chapel.Centre).Length() < ChapelReach)
@@ -126,8 +129,18 @@ public sealed partial class WGCathedralPlaceSystem : EntitySystem
 
         foreach (var site in plan.Sites)
         {
-            if (site.Kind is WGCathedralSiteKind.Village or WGCathedralSiteKind.Yard && site.Bounds.Contains(tile))
-                return (site.Kind == WGCathedralSiteKind.Village ? WGCathedralPlace.Village : WGCathedralPlace.Yard, 0);
+            if (!site.Bounds.Contains(tile))
+                continue;
+
+            switch (site.Kind)
+            {
+                case WGCathedralSiteKind.Village:
+                    return (WGCathedralPlace.Village, 0);
+                case WGCathedralSiteKind.Yard:
+                    return (WGCathedralPlace.Yard, 0);
+                case WGCathedralSiteKind.Hut:
+                    return (WGCathedralPlace.Marsh, 0);
+            }
         }
 
         for (var step = 0; step <= RoadReach; step += RoadReach)

@@ -155,6 +155,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
             if (now >= table.NextLook)
             {
                 table.NextLook = now + LookEvery;
+                Fill((uid, table), now);
                 Look((uid, table), layer, now);
                 Murmur((uid, table), layer, now);
             }
@@ -401,7 +402,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
         RemComp<ThirstComponent>(body);
     }
 
-    /// <summary>Has so many squads of beadles walk their rounds. The dead stay dead, and none is ever sent home.</summary>
+    /// <summary>Has so many squads of beadles walk their rounds. None is ever sent home.</summary>
     public void Muster(Entity<WGTimetableComponent> ground, int squads)
     {
         if (ground.Comp.Table is not { } table)
@@ -419,6 +420,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
         if (ground.Comp.Table is not { } table)
             return false;
 
+        ground.Comp.Packs.Add(pack);
         Array.Fill(ground.Comp.Gone, false, table.LineOf(WGCathedralTimetable.Squads + pack), WGCathedralTimetable.PackSize);
         return true;
     }

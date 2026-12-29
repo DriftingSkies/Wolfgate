@@ -161,8 +161,8 @@ had stopped walking" afterwards.
 
 What differs from the documents:
 
-- **[Laws](Laws.md):** a watcher is a standing knight, not a new statue. A blast is noise again at each of the next
-  bells, not once.
+- **[Laws](Laws.md):** a watcher is one of the knights and gargoyles that stand about anyway, not a new statue. A blast
+  is noise again at each of the next bells, not once.
 - **[Chapels](Chapels.md):** one beadle carries somebody to a cell, not two. Sitting the turnkey down is the quiet way
   to get people out, since nobody tries the doors then. The turnkey locks in whoever hides in a cell without shooting
   the bolt. The Slipway starts with two lengths up, and its raiders take the living only. What keeps the ship that
