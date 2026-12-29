@@ -147,6 +147,7 @@
   - WGRemade
 
 # A human body with only the organs it takes to die by. There are up to 170 of these people, and each organ is an entity.
+# With no lungs in it, whoever has it must be immune to having no air.
 - type: body
   id: WGPilgrim
   name: "human"
@@ -200,6 +201,7 @@
   components:
   - type: Body
     prototype: WGPilgrim
+  - type: BreathingImmunity
   - type: NpcFactionMember
     factions: [ WGPilgrim ]
   - type: InputMover

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
@@ -16,8 +17,11 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Light.Components;
+using Content.Shared.Light.EntitySystems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
@@ -105,6 +109,14 @@ public sealed class CathedralLampTest
             Set(watch, row.Skip(1).Take(WGRoadLampSystem.InARow - 1), false);
             Assert.That(system.IsDark(beside), Is.True, "Four in a row aren't dark.");
             Assert.That(system.IsDark(watch.At(row[1]) * 3f), Is.False, "The dark goes on where there is no road.");
+            // Never indoors, or it would have to come out through every door on the way.
+            var hole = typeof(WGRoadLampSystem).GetMethod("Hole", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var others = new List<(EntityUid, Vector2)> { (viewer, watch.At(viewer)) };
+            var (sky, over) = ((watch.Ground, ent.GetComponent<MapGridComponent>(watch.Ground), ent.GetComponent<RoofComponent>(watch.Ground)), ent.System<SharedRoofSystem>());
+            var holes = Enumerable.Range(0, 200).Select(_ => (Vector2?) hole.Invoke(system, new object[] { watch.Ground, Lamps(watch), road, others })).OfType<Vector2>().ToList();
+            Assert.That(holes, Has.Count.GreaterThan(20));
+            Assert.That(holes.Where(at => over.IsRooved(sky, (watch.Centre + at).Floored())), Is.Empty, "It comes up in a house.");
+
             // Not in a minute and a half: now.
             Assert.That(road.Stirs, Is.GreaterThan(watch.Now + TimeSpan.FromSeconds(60)));
             road.Stirs = watch.Now;

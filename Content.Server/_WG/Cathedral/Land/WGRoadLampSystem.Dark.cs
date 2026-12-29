@@ -7,6 +7,9 @@ using Content.Server._WG.Numob;
 using Content.Server._WG.Remade.Prey;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared.Damage;
+using Content.Shared.Light.Components;
+using Content.Shared.Light.EntitySystems;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 
@@ -21,6 +24,9 @@ public sealed partial class WGRoadLampSystem
     /// <summary>The least and most tiles from a visitor at which one comes up, and from the middle of the road.</summary>
     private const float ComesFrom = 15f, ComesTo = 26f, Beside = 7f;
 
+    /// <summary>Tiles from such a place within which footing is looked for (<see cref="WGSquadSystem.Footing"/>).</summary>
+    private const int Footing = 2;
+
     /// <summary>Tiles from everybody at which one that nobody is near is gone.</summary>
     private const float Gone = 40f;
 
@@ -31,6 +37,7 @@ public sealed partial class WGRoadLampSystem
     private static readonly TimeSpan StungFor = TimeSpan.FromSeconds(15);
 
     [Dependency] private MobSensesSystem _senses = default!;
+    [Dependency] private SharedRoofSystem _roofs = default!;
     [Dependency] private WGCathedralCellSystem _cells = default!;
 
     private void InitializeDark()
@@ -104,7 +111,7 @@ public sealed partial class WGRoadLampSystem
             if (road.Stirs == default)
                 road.Stirs = now + First;
             if (now < road.Stirs || up.Count >= MostUp || up.Exists(one => one.Ent.Comp.Road == road.Road.Index)
-                || Hole(lamps, road, others) is not { } hole || lamps.Comes.Count == 0 || !_table.Spend(ground))
+                || Hole(ground, lamps, road, others) is not { } hole || lamps.Comes.Count == 0 || !_table.Spend(ground))
                 continue;
 
             road.Stirs = now + Then;
@@ -118,8 +125,8 @@ public sealed partial class WGRoadLampSystem
         }
     }
 
-    /// <summary>A place beside a dark stretch that is near enough to a visitor and out of everybody's sight.</summary>
-    private Vector2? Hole(WGRoadLampsComponent lamps, WGLitRoad road, List<(EntityUid Mob, Vector2 At)> others)
+    /// <summary>A place out in the open beside a dark stretch that is near enough to a visitor and out of everybody's sight.</summary>
+    private Vector2? Hole(EntityUid ground, WGRoadLampsComponent lamps, WGLitRoad road, List<(EntityUid Mob, Vector2 At)> others)
     {
         for (var attempt = 0; attempt < 12; attempt++)
         {
@@ -131,11 +138,27 @@ public sealed partial class WGRoadLampSystem
 
             way = Vector2.Normalize(way);
             var at = road.Road.Line[point] + new Vector2(way.Y, -way.X) * (_random.Prob(0.5f) ? Beside : -Beside);
-            if (_table.Nearest(at, ghosts: false) >= ComesFrom && others.Exists(one => (one.At - at).Length() <= ComesTo))
+            if (_table.Nearest(at, ghosts: false) >= ComesFrom && others.Exists(one => (one.At - at).Length() <= ComesTo) && IsOpen(ground, at))
                 return at;
         }
 
         return null;
+    }
+
+    /// <summary>Whether there is no roof over a place, measured from the church, or over any footing that would be found for it.</summary>
+    private bool IsOpen(EntityUid ground, Vector2 at)
+    {
+        if (!TryComp<RoofComponent>(ground, out var roof) || !TryComp<MapGridComponent>(ground, out var grid) || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
+            return true;
+
+        for (var x = -Footing; x <= Footing; x++)
+        for (var y = -Footing; y <= Footing; y++)
+        {
+            if (_roofs.IsRooved((ground, grid, roof), (layer.Centre + at + new Vector2(x, y)).Floored()))
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>It goes for nobody who is down or stands in the light, unless they have hurt it from there.</summary>

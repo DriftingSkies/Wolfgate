@@ -14,6 +14,8 @@ using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Music;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Mobs.Systems;
 using Robust.Client.Audio.Midi;
 using Robust.Shared.Audio.Midi;
 using Robust.Shared.GameObjects;
@@ -52,6 +54,8 @@ public sealed class CathedralMusicTest
         EntityUid guitar = default;
         await server.WaitPost(() =>
         {
+            // They are out in the cold for minutes, and a scream is heard as well as a tune.
+            ent.System<SharedGodmodeSystem>().EnableGodmode(viewer);
             CathedralDissenterTest.Mow(ent, watch.Ground, land.Origin + CathedralDissenterTest.Field(land.Plan!));
             guitar = ent.SpawnAttachedTo("AcousticGuitarInstrument", ent.GetComponent<TransformComponent>(viewer).Coordinates);
             for (var i = 0; i < 4; i++)
@@ -140,6 +144,8 @@ public sealed class CathedralMusicTest
         {
             Assert.That(Listening(), Is.Empty, "They wait for more of it.");
             Assert.That(fresh.Select(one => watch.News.Suspicion(one, viewer)), Has.All.LessThan(5f));
+            // Minutes near somebody, awake: with fewer organs than others they need no air.
+            Assert.That(pilgrims.Concat(fresh).Where(one => !ent.System<MobStateSystem>().IsAlive(one)), Is.Empty, "They don't last.");
         });
         await pair.CleanReturnAsync();
 

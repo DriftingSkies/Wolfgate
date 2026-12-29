@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server._WG.Wolfmed.Life;
+using Content.Shared._Shitmed.Body.Components;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
 
@@ -30,6 +31,7 @@ public sealed class CathedralBodiesTest
             Assert.That(made, Has.Count.LessThanOrEqualTo(most), string.Join(", ", kinds));
             Assert.That(ent.System<WolfmedLifeSystem>().HasBrain(body), "it has to be able to die");
             Assert.That(ent.System<MobStateSystem>().IsAlive(body));
+            Assert.That(ent.HasComponent<BreathingImmunityComponent>(body), "it has no lungs, and would choke wherever somebody is near");
             ent.DeleteEntity(body);
         });
         await pair.CleanReturnAsync();

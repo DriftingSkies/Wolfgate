@@ -118,6 +118,7 @@
   components:
   - type: Body
     prototype: WGPilgrim
+  - type: BreathingImmunity
   - type: FootstepModifier
   - type: WGPilgrim
     eyesOpen: true
@@ -133,7 +134,6 @@
   id: WGCrewProfileBeadle
   components:
   - type: PressureImmunity
-  - type: BreathingImmunity
   bodies:
   - WGMobBeadleBody
   skills: [ Regular ]
