@@ -308,8 +308,8 @@ removes that access. Movement and duty changes never enroll crew on another ship
 configured access tags and cards. The access-aware steering partial lives in this module, with small marked hooks
 in upstream navigation.
 Crew (`NavShove`) plan through loose crates at a cost, so they go round one when they can; one on their path is
-braced against for a second and shoved onto a free tile beside it, never ahead or back onto them and never into a
-doorway (numob's `NPCSteeringSystem.Shove.cs`). The pathfinder marks points held only by unanchored pullables as `Movable`.
+braced against for a second and shoved onto a free tile beside it, never ahead, back onto them, onto anybody or into a
+doorway, and onto a seat only when nothing else is free (numob's `NPCSteeringSystem.Shove.cs`). The pathfinder marks points held only by unanchored pullables as `Movable`.
 Encounter cargo and raiders' stashes go on `CargoTiles`: open deck all round first, else a tile that keeps the deck
 joined and blocks no door or machine.
 Reloading is numob's (`MobReloadOperator`): real compatible magazines from equipment slots, webbing or a pack worn in

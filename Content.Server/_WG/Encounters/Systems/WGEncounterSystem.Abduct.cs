@@ -18,7 +18,6 @@ using Content.Shared.Ghost;
 using Content.Shared.Popups;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
-using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Encounters.Systems;
 
@@ -431,7 +430,7 @@ public sealed partial class WGEncounterSystem
         if (_cells.FindCell(grid) is { } cell)
             return cell;
 
-        return abduct.Config.Chair is { } chair && _planner.HoldTiles(grid, 1).FirstOrNull() is { } at ? SpawnAttachedTo(chair, at) : null;
+        return abduct.Config.Chair is { } chair ? _cells.SetDown(chair, grid) : null;
     }
 
     /// <summary>The players on a grid whom its hands could cuff, which leaves out AIs in their cores and cyborgs.</summary>

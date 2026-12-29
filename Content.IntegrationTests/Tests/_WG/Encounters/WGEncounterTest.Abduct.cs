@@ -135,6 +135,9 @@ public sealed partial class WGEncounterTest
         Assert.That(Server.System<Content.Shared.Buckle.SharedBuckleSystem>().TryBuckle(mob, mob, cell, popup: false), Is.True);
         var cuffs = SEntMan.SpawnAttachedTo("Handcuffs", SEntMan.GetComponent<TransformComponent>(cell).Coordinates);
         Assert.That(Server.System<SharedCuffableSystem>().TryAddNewCuffs(mob, mob, cuffs), Is.True);
+#pragma warning disable RA0002 // Cuffs only come off if they are marked as worn, as they are when put on by hand.
+        SEntMan.GetComponent<HandcuffComponent>(cuffs).Used = true;
+#pragma warning restore RA0002
     }
 
     /// <summary>Crew stun, cuff and drag a mob to the chair across the hull, door included, and it stays alive.</summary>
@@ -321,9 +324,27 @@ public sealed partial class WGEncounterTest
         {
             Assert.That(Server.System<Content.Shared.Shuttles.Systems.SharedShuttleSystem>().GetIFFLabel(ship.Grid), Does.Contain("HOSTAGE"), "Nothing tells anybody whom to go after.");
             Assert.That(abduct.RansomEnds, Is.Not.Null);
-            abduct.RansomEnds = Server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime;
+            Assert.That(SEntMan.GetComponent<WGAbductCellComponent>(cell).OnDeck, Is.True, "There is no cell round it.");
+            var chair = SEntMan.GetComponent<TransformComponent>(cell).Coordinates;
+            var crew = SEntMan.EntityQueryEnumerator<WGCrewComponent>();
+            while (crew.MoveNext(out _, out var member))
+            {
+                if (member.Group == ship.Group && member.Post is { } post)
+                    Assert.That((post.Position - chair.Position).Length(), Is.GreaterThan(0.9f), $"The {member.Role} is posted on top of the chair.");
+            }
+
+            abduct.RansomEnds = Server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().CurTime + TimeSpan.FromSeconds(30);
         });
-        await WaitUntilServer(() => abduct.Phase != WGAbductPhase.Ransom, 200);
+
+        // Her crew walk about the deck meanwhile.
+        for (var i = 0; i < 280 && abduct.Phase == WGAbductPhase.Ransom; i++)
+        {
+            await RunTicks(5);
+            await Server.WaitPost(() => Assert.That(abduct.Phase != WGAbductPhase.Ransom || SEntMan.GetComponent<BuckleComponent>(mob).BuckledTo == cell,
+                Is.True, "They have been knocked off the chair."));
+        }
+
+        Assert.That(abduct.Phase, Is.Not.EqualTo(WGAbductPhase.Ransom), "They are never let go.");
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.EntityExists(mob), Is.True);

@@ -5,6 +5,8 @@ using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.NPC.HTN;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.ShipPa;
+using Content.Shared.Buckle;
+using Content.Shared.Buckle.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -57,5 +59,44 @@ public sealed partial class WGCrewTest
             await Server.WaitAssertion(() =>
                 Assert.That(SEntMan.GetComponent<TransformComponent>(crew).LocalPosition.X, Is.LessThan(4f), "Without shoving the crate holds them."));
         }
+    }
+
+    /// <summary>A crate isn't shoved onto somebody in a seat, which would knock them off it, but to the other side.</summary>
+    [Test]
+    public async Task CrewShoveNoCrateOntoAnybody()
+    {
+        var deck = await CreateDeck(new Vector2(6f, 0f), 9, gravity: true);
+        var crewSystem = Server.System<WGCrewSystem>();
+        EntityUid crew = default, crate = default, sitter = default;
+        await Server.WaitAssertion(() =>
+        {
+            for (var y = 0; y < 9; y++)
+            {
+                if (y != 4)
+                    SEntMan.SpawnAtPosition("WallSolid", new EntityCoordinates(deck, new Vector2(4.5f, y + 0.5f)));
+            }
+
+            crate = SEntMan.SpawnAtPosition("CrateGenericSteel", new EntityCoordinates(deck, new Vector2(4.5f, 4.5f)));
+            var seat = SEntMan.SpawnAtPosition("Chair", new EntityCoordinates(deck, new Vector2(5.5f, 5.5f)));
+            sitter = crewSystem.SpawnCrewman(WGCrewRoles.Deckhand, new EntityCoordinates(deck, new Vector2(5.5f, 5.5f)), "shove")!.Value;
+            SEntMan.RemoveComponent<HTNComponent>(sitter);
+            Assert.That(Server.System<SharedBuckleSystem>().TryBuckle(sitter, sitter, seat), Is.True);
+            crew = crewSystem.SpawnCrewman(WGCrewRoles.Deckhand, new EntityCoordinates(deck, new Vector2(2.5f, 4.5f)), "shove")!.Value;
+            SEntMan.GetComponent<WGCrewComponent>(crew).PostRange = 0.25f;
+            RemoveCrewJetpack(crew);
+            SEntMan.EnsureComponent<ShipAlertComponent>(deck).GeneralQuarters = true;
+            crewSystem.SetPost(crew, new EntityCoordinates(deck, new Vector2(6.5f, 4.5f)));
+            var htn = SEntMan.GetComponent<HTNComponent>(crew);
+            htn.Blackboard.SetValue("NavShove", true);
+            htn.Blackboard.SetValue("IdleRange", 0.1f);
+        });
+
+        await WaitUntil(() => SEntMan.GetComponent<TransformComponent>(crew).LocalPosition.X > 5.2f,
+            900, () => $"Crew should shove the crate and pass. crate={SEntMan.GetComponent<TransformComponent>(crate).LocalPosition} {Describe(crew)}");
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<TransformComponent>(crate).LocalPosition.Y, Is.LessThan(4f), "The crate went to the empty side.");
+            Assert.That(SEntMan.GetComponent<BuckleComponent>(sitter).Buckled, Is.True, "Whoever sat there still does.");
+        });
     }
 }

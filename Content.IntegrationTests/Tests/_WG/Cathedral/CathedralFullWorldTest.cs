@@ -11,8 +11,10 @@ using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Hounds;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Slipway;
 using Content.Server._WG.Cathedral.Strange;
+using Content.Server._WG.Encounters;
 using Content.Server._WG.Numob;
 using Content.Server.Atmos.Rotting;
 using Content.Server.Shuttles.Systems;
@@ -55,6 +57,7 @@ public sealed class CathedralFullWorldTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var watch = await CathedralNewsTest.Build(pair, 3, Radius);
         await ShipsAreBuilt(watch);
+        await RaidersBringThemIn(watch);
         await HoundsAreFed(watch);
         await TheOneRoom(watch);
         await TheDeadAreKept(watch);
@@ -269,6 +272,36 @@ public sealed class CathedralFullWorldTest
             ships.HandOver();
             Assert.That(slip.Work, Is.EqualTo(WGSlipWork.None), "They put a length up on nothing.");
             ent.DeleteEntity(viewer);
+        });
+    }
+
+    /// <summary>Whoever the Slipway's ships carry off wakes locked in the Cells. Another ship's prisoner is none of theirs.</summary>
+    private static async Task RaidersBringThemIn(CathedralNewsTest.Watch watch)
+    {
+        var ent = watch.Ent;
+        var cells = ent.System<WGCathedralCellSystem>();
+        var slip = ent.GetComponent<WGSlipwayComponent>(watch.Ground);
+        await watch.Pair.Server.WaitAssertion(() =>
+        {
+            var raid = ent.Spawn();
+            var taken = ent.Spawn("MobHuman");
+            Assert.That(CarryOff(), Is.False, "They take in somebody else's prisoner.");
+
+            slip.Raiders.Add(raid);
+            Assert.That(CarryOff(), Is.True, "Nobody takes the prisoner in.");
+            Assert.That(cells.Of(taken) is { } cell && cells.IsLocked(cell), Is.True, "They aren't locked in a cell.");
+            Assert.That(ent.HasComponent<WGCathedralPrisonerComponent>(taken), Is.True);
+
+            slip.Raiders.Remove(raid);
+            ent.DeleteEntity(taken);
+            ent.DeleteEntity(raid);
+
+            bool CarryOff()
+            {
+                var ev = new WGAbductCarriedOffEvent(raid, raid, taken);
+                ent.EventBus.RaiseEvent(EventSource.Local, ref ev);
+                return ev.Handled;
+            }
         });
     }
 

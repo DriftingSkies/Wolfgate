@@ -1226,8 +1226,9 @@ it to the member it elects.
 stand by fires, sit on chairs and benches and rest in beds. A grid's spots are listed once, the first time one of
 its mobs looks for one.
 
-- `uses` - the kinds of idle spot. Each has a `whitelist`, a `pose`, `seats` (1, how many mobs share a spot),
-  `stayMin` (15) and `stayMax` (40) in seconds, and `cooldown` (60), how long a mob stays away from a spot it left.
+- `uses` - the kinds of idle spot. Each has a `whitelist`, a `blacklist` if some of those are to be left alone, a `pose`,
+  `seats` (1, how many mobs share a spot), `stayMin` (15) and `stayMax` (40) in seconds, and `cooldown` (60), how long a
+  mob stays away from a spot it left.
 - `pose` - `Stand` puts the mob beside the spot, facing it. `Sit` buckles it onto an anchored seat. `Lie` buckles it
   into an anchored bed, where it rests. A seat or bed a player is in is left alone.
 - `range` (12) - how far from the mob a spot may be.
