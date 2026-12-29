@@ -12,6 +12,7 @@ using Content.Shared._WG.Lattice;
 using Content.Shared.Paper;
 using Content.Shared.Speech.Muting;
 using Content.Shared.Standing;
+using Robust.Shared.Player;
 using Robust.Shared.Random;
 
 namespace Content.Server._WG.Cathedral.News;
@@ -27,6 +28,9 @@ public sealed partial class WGCathedralNewsSystem
 
     /// <summary>Seconds between two things said to one visitor on the road, and that a call waits for its other half.</summary>
     private static readonly TimeSpan GreetEvery = TimeSpan.FromSeconds(45), CallWaits = TimeSpan.FromSeconds(9);
+
+    /// <summary>How much longer than for each other they stand for a visitor who has yet to answer.</summary>
+    private const double StandsLonger = 2;
 
     /// <summary>One line in this long counts.</summary>
     private static readonly TimeSpan WordEvery = TimeSpan.FromSeconds(3);
@@ -65,12 +69,19 @@ public sealed partial class WGCathedralNewsSystem
 
             _uncanny.Spend(mob);
             visitor.Called = now;
+            if (_caller.Thanks(mob))
+            {
+                _table.StopFor(pilgrim, mob, now);
+                _table.Say(pilgrim, Loc.GetString("wg-cathedral-caller-thanks"));
+                continue;
+            }
+
             // Nobody knows whose place is whose once there is nobody to say the names, or behind a mask.
             if (_random.Prob(0.35f) || !_chapels.Kept(WGCathedralChapelKind.Kennel) || _feasts.On?.Challenge == WGFeastChallenge.None)
             {
                 var call = _random.Next(WGTimetableSystem.Missing) + 1;
-                visitor.Asked = call;
-                visitor.AskedUntil = now + CallWaits;
+                (visitor.Asked, visitor.AskedUntil, visitor.AskedBy) = (call, now + CallWaits, pilgrim);
+                _table.StopFor(pilgrim, mob, now, StandsLonger);
                 if (call == WGTimetableSystem.Missing)
                     _table.WaitFor(pilgrim, now);
                 _table.Say(pilgrim, Loc.GetString($"wg-cathedral-call-{call}"));
@@ -82,21 +93,31 @@ public sealed partial class WGCathedralNewsSystem
         }
     }
 
-    /// <summary>Somebody has put a call to a visitor, who has a while to give the other half of it.</summary>
-    public void Put(EntityUid mob, int call)
+    /// <summary>Somebody has put a call to a visitor, who has a while to give the other half of it. From a player it counts no more often than from the pilgrims.</summary>
+    public void Put(EntityUid mob, int call, EntityUid by)
     {
-        if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor) || visitor.Asked != null)
+        var now = _timing.CurTime;
+        if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor) || visitor.Asked != null || HasComp<ActorComponent>(by) && now < visitor.Called + GreetEvery)
             return;
 
-        visitor.Called = _timing.CurTime;
-        visitor.Asked = call;
-        visitor.AskedUntil = visitor.Called + CallWaits;
+        visitor.Called = now;
+        (visitor.Asked, visitor.AskedUntil, visitor.AskedBy) = (call, now + CallWaits, by);
     }
 
-    /// <summary>A visitor has given the other half of a call, or as much of it as they could.</summary>
+    /// <summary>A visitor has given the other half of a call, or as much of it as they could. Whoever asked lets them know that it will do.</summary>
     private void Answered(Entity<WGCathedralVisitorComponent> visitor, float share)
     {
         visitor.Comp.Asked = null;
+        var (by, now) = (visitor.Comp.AskedBy, _timing.CurTime);
+        if (!TerminatingOrDeleted(by) && !HasComp<ActorComponent>(by) && _mobs.IsAlive(by) && _senses.CanSeeEntity(by, visitor, AsksFrom))
+        {
+            _table.StopFor(by, visitor, now, 0.3);
+            if (share < 1f)
+                _table.Do(by, Loc.GetString("wg-cathedral-manners-2"));
+            else
+                _table.SaySoon(by, Loc.GetString("wg-cathedral-call-right"), now, 0.4);
+        }
+
         Heard(visitor, RightAnswer * share, WGSuspicion.WordReach);
         _drift.Add(visitor, AnswerDrift * share, WGDriftFlavour.Unmooring);
     }
@@ -110,38 +131,41 @@ public sealed partial class WGCathedralNewsSystem
             return;
 
         var now = _timing.CurTime;
+        var words = _words.Meant(args);
         // Whoever says the name of the place kept for them, when it is asked who is missing, has taken it.
-        if (!visitor.Nameless && !args.IsWhisper && args.Channel == null && Says(args.Message, visitor.Kept) && _table.AsksWhoIsMissing(args.Source, AsksFrom))
+        if (!visitor.Nameless && !args.IsWhisper && args.Channel == null && Says(words, visitor.Kept) && _table.AsksWhoIsMissing(args.Source, AsksFrom))
         {
             visitor.Asked = null;
             _exchange.Take(args.Source, "wg-cathedral-kept-said");
             return;
         }
 
-        if (visitor.Asked is { } call and not WGTimetableSystem.Missing && now < visitor.AskedUntil && Says(args.Message, Loc.GetString($"wg-cathedral-answer-{call}")))
+        if (visitor.Asked is { } call and not WGTimetableSystem.Missing && now < visitor.AskedUntil && Says(words, Loc.GetString($"wg-cathedral-answer-{call}")))
         {
             Answered((args.Source, visitor), 1f);
             return;
         }
 
-        if (_garrison.Answers(args.Source, args.Message, now))
+        if (_garrison.Answers(args.Source, words, now))
             return;
 
         var quiet = args.IsWhisper || args.Channel != null;
         var breath = WGCathedralBreath.Count(now);
         if (!quiet && !visitor.Quiet && _stroke.Held && WGCathedralBreath.At(now) >= WGCathedralBreath.Stroke + WGCathedralBreath.Free)
         {
-            // While everybody stands still a word is as good as a step.
+            // While everybody stands still a word is as good as a step, or worse on the evening when nobody says anything.
             if (visitor.Stroke == breath)
                 return;
 
             (visitor.Stroke, visitor.Spoke) = (breath, now);
-            if (Heard(args.Source, WGSuspicion.OnTheStroke, WGSuspicion.StrokeReach, walls: false) && _hints.Tell(args.Source, WGCathedralHint.Spoke))
+            var (word, reach) = (Math.Max(WGSuspicion.OnTheStroke, _feasts.On?.Word ?? 0f), Math.Max(WGSuspicion.StrokeReach, _feasts.On?.WordReach ?? 0f));
+            if (Heard(args.Source, word, reach, walls: false) && _hints.Tell(args.Source, WGCathedralHint.Spoke))
                 _hints.Learn(args.Source, WGCathedralHint.Stroke);
             return;
         }
 
-        if (now < visitor.Spoke + WordEvery)
+        // A call is what anybody on the road would say. Whether it gets an answer is another matter (WGCallSystem).
+        if (now < visitor.Spoke + WordEvery || args.Channel == null && _calls.Number(words) != null)
             return;
 
         visitor.Spoke = now;

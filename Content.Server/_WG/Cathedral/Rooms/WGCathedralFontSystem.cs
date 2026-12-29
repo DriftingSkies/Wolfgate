@@ -1,4 +1,5 @@
 using Content.Server._WG.Cathedral.Feasts;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
@@ -49,6 +50,7 @@ public sealed partial class WGCathedralFontSystem : EntitySystem
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
+    [Dependency] private WGPlainWordsSystem _words = default!;
 
     private TimeSpan _next;
 
@@ -158,7 +160,7 @@ public sealed partial class WGCathedralFontSystem : EntitySystem
 
         foreach (var word in Name(args.Source).Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (word.Length < 3 || !WGCathedralNewsSystem.Says(args.Message, word))
+            if (word.Length < 3 || !WGCathedralNewsSystem.Says(_words.Meant(args), word))
                 continue;
 
             RemCompDeferred<WGNamelessComponent>(args.Source);

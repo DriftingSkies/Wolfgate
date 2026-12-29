@@ -25,13 +25,16 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     /// <summary>Seconds it takes to come up or go, by Drift and by shutting your eyes.</summary>
     private const float Slow = 4f, Quick = 0.15f;
 
-    /// <summary>Loudest the larks are, and those who stand in the close, in decibels.</summary>
-    private const float LarksLoudest = -9f, CrowdLoudest = -8f;
+    /// <summary>Loudest the larks are, those who stand in the close, and those who talk on the road, in decibels.</summary>
+    private const float LarksLoudest = -9f, CrowdLoudest = -8f, TalkLoudest = -12f;
 
     /// <summary>Tiles beyond the last of those in the close from which they are still heard, and the length of what is heard of them.</summary>
     private const float CrowdFades = 14f, CrowdLength = 24f;
 
-    private const string Larks = "/Audio/_WG/Cathedral/Shard/larks.ogg", Crowd = "/Audio/_WG/Cathedral/Shard/close.ogg";
+    /// <summary>The length of what is heard of the talk, how much of it is heard in the fields, and seconds it takes to come nearer or go.</summary>
+    private const float TalkLength = 24f, TalkFar = 0.3f, TalkFades = 3f;
+
+    private const string Larks = "/Audio/_WG/Cathedral/Shard/larks.ogg", Crowd = "/Audio/_WG/Cathedral/Shard/close.ogg", Talk = "/Audio/_WG/Cathedral/Shard/talk.ogg";
 
     /// <summary>The sky's light as it is sung.</summary>
     private static readonly Color Gold = Color.FromHex("#c8a070");
@@ -48,7 +51,10 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     [Dependency] private WolfWeatherSystem _weather = default!;
 
     private EntityUid? _map;
-    private EntityUid? _larks, _crowd;
+    private EntityUid? _larks, _crowd, _talk;
+
+    /// <summary>How near the talk on the road is, 0 to 1.</summary>
+    private float _near;
     private WGCathedralSungOverlay? _sung;
 
     /// <summary>How much of it is seen now, 0 to 1, as it comes up and goes.</summary>
@@ -114,11 +120,11 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
             _weather.SetTint(map.Value, Color.InterpolateBetween(sky, Gold, Amount), 1f);
         else
             _weather.SetTint(map.Value, Gold, layer.Ground ? Amount : 0f);
-        Sing(layer);
+        Sing(layer, frameTime);
     }
 
-    /// <summary>The larks, the same four, once a breath, and a great many people being quiet. Only as it is sung.</summary>
-    private void Sing(WGCathedralLayerComponent layer)
+    /// <summary>The larks, the same four, once a breath, people talking on the road, and a great many being quiet. Only as it is sung.</summary>
+    private void Sing(WGCathedralLayerComponent layer, float frameTime)
     {
         Loop(ref _larks, Larks, (float) WGCathedralBreath.Length, LarksLoudest, layer.Under ? 0f : Amount);
 
@@ -128,6 +134,16 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         if (layer is { Ground: true, Standing: > 0 } && !layer.Held(_timing.CurTime) && !WGCathedralNave.Contains(at))
             crowd = Amount * Math.Clamp((WGStanding.Reach + CrowdFades - at.Length()) / CrowdFades, 0f, 1f);
         Loop(ref _crowd, Crowd, CrowdLength, CrowdLoudest, crowd);
+
+        var near = !layer.Ground || layer.Held(_timing.CurTime) || _feasts.On?.Mute == true ? 0f
+            : CompOrNull<WGCathedralPlaceComponent>(_player.LocalEntity)?.Place switch
+            {
+                WGCathedralPlace.Road or WGCathedralPlace.Village => 1f,
+                WGCathedralPlace.Fields or WGCathedralPlace.Yard or null => TalkFar,
+                _ => 0f,
+            };
+        _near += Math.Clamp(near - _near, -frameTime / (near == 0f ? Quick : TalkFades), frameTime / TalkFades);
+        Loop(ref _talk, Talk, TalkLength, TalkLoudest, Amount * _near);
     }
 
     /// <summary>Keeps something that goes on all the while as loud as it should be, in step with the world's clock.</summary>
@@ -160,8 +176,9 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         if (!TerminatingOrDeleted(_map.Value))
             _weather.SetTint(_map.Value, Gold, 0f);
         _map = null;
-        Amount = Shut = 0f;
+        Amount = Shut = _near = 0f;
         _larks = _audio.Stop(_larks);
         _crowd = _audio.Stop(_crowd);
+        _talk = _audio.Stop(_talk);
     }
 }

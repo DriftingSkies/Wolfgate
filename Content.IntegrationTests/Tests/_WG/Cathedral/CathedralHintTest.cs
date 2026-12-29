@@ -69,6 +69,8 @@ public sealed class CathedralHintTest
             ent.EnsureComponent<WGChoirMemberComponent>(viewer);
             Assert.That(hints.Tell(viewer, WGCathedralHint.Armed), Is.False, "The Choir know it already.");
             ent.RemoveComponent<WGChoirMemberComponent>(viewer);
+            // Whoever stops to look at them hasn't stopped for the bell.
+            watch.News.Vouch(viewer, viewer, watch.Now + TimeSpan.FromMinutes(5));
             foreach (var one in ent.System<EntityLookupSystem>().GetEntitiesInRange<OccluderComponent>(ent.GetComponent<TransformComponent>(viewer).Coordinates, 9f))
             {
                 ent.DeleteEntity(one);

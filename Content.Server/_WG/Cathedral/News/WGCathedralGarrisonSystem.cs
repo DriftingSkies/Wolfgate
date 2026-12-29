@@ -7,6 +7,7 @@ using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Music;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
@@ -83,6 +84,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGCathedralAshSystem _ash = default!;
     [Dependency] private WGCrewSystem _crew = default!;
+    [Dependency] private WGPenitentSystem _penitents = default!;
     [Dependency] private WGSquadSystem _squads = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 

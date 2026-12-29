@@ -1,7 +1,7 @@
 # Voices
 
-Everything anybody says on the world, written out. The lines go into the Fluent files as each part is built
-([Plan](Plan.md)); until then this page is where they are kept and changed.
+Everything anybody says on the world, and why. The words that are used now are in the Fluent files
+(`Resources/Locale/en-US/_WG/Cathedral`), where many have been made plainer since. Change them there.
 
 ## How they talk
 

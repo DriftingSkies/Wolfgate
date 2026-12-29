@@ -170,7 +170,7 @@ public sealed partial class WGTimetableSystem
         var call = Call(greet) + 1;
         Say(caller, Loc.GetString("wg-cathedral-kept-greets", ("name", who.Name), ("call", Loc.GetString($"wg-cathedral-call-{call}"))));
         if (IsIn(ground, layer, who.Visitor, ground.Comp.Table!.Kept[greet.Answerer].WhereWalked(Walked(ground, now)).At))
-            _news.Put(who.Visitor, call);
+            _news.Put(who.Visitor, call, caller);
     }
 
     /// <summary>Whom a line is kept for, and the name they are expected by. Null if it is nobody's, or nobody has a name for them.</summary>

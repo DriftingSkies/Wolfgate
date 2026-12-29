@@ -33,7 +33,7 @@ is out in the sector the world leans toward you.
 |---|---|---|---|
 | **The Bell's Tongue** | Struck once a minute: every machine door within 10 m opens. On the world, struck, it is the stroke: everyone within 20 m who belongs there stands still for four seconds | Everyone within 40 m hears it, the bell answers if the world is up | Belfry |
 | **The Houndmaster's Whistle** | Animals and hounds within 15 m leave you be for 30 s | Blows only while you're hurt | Kennel |
-| **The Shipwright's Nail** | Driven into a hull: a breach within 5 tiles closes itself, one every 30 s | The hull is on the Slipway's list next | Slipway |
+| **The Shipwright's Nail** | Driven into a hull: a breach within 5 tiles closes itself, one every 30 s | The hull is the one that lies at the Mirror Dock from then on ([Strange](Strange.md#the-mirror-dock)) | Slipway |
 | **A Reed of the Throat** | Speak through it: radio with no radio, on any band, through any jamming | Each use 8 Drift. It keeps your voice: NPC pilgrims speak in it | Organ Loft |
 | **The Unburnt Shroud** | Laid over the dead: they don't rot and don't rise | Whoever sleeps under it living wakes with 60 Drift | Charnel House |
 | **The Gaoler's Ring** | Opens any handcuffs, and every lock close to it | Anyone can open yours | Cells |

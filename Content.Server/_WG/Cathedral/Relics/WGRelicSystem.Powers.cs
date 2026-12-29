@@ -5,6 +5,7 @@ using Content.Server._WG.Numob;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
@@ -24,6 +25,7 @@ using Content.Shared.Popups;
 using Content.Shared.Station.Components;
 using Content.Shared.Tag;
 using Content.Shared.Timing;
+using Robust.Shared.Audio;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -44,6 +46,12 @@ public sealed partial class WGRelicSystem
 
     /// <summary>Tiles round the Hand's target in which others stop too, and how much a place it points at counts for the garrison.</summary>
     private const float Beckoned = 5f, Sends = 25f;
+
+    /// <summary>The Shard's bell as it answers its tongue from wherever it is.</summary>
+    private static readonly SoundSpecifier Bell = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/toll.ogg",
+        AudioParams.Default.WithVolume(-10f).WithMaxDistance(40f).WithReferenceDistance(15f));
+
+    private static readonly TimeSpan Answers = TimeSpan.FromSeconds(1.8);
 
     private static readonly TimeSpan Holds = TimeSpan.FromSeconds(4), HandHolds = TimeSpan.FromSeconds(20), Heeded = TimeSpan.FromSeconds(30),
         RingEvery = TimeSpan.FromSeconds(0.5);
@@ -67,6 +75,9 @@ public sealed partial class WGRelicSystem
 
     private readonly HashSet<EntityUid> _near = new();
     private TimeSpan _nextRing;
+
+    /// <summary>The Tongue that was struck away from the Shard, and when it is answered.</summary>
+    private (EntityUid Tongue, TimeSpan At)? _struck;
 
     private void InitializePowers()
     {
@@ -126,13 +137,28 @@ public sealed partial class WGRelicSystem
         }
 
         if (!TryComp<WGCathedralLayerComponent>(Transform(ent).MapUid, out var layer))
+        {
+            if (_world.TryGetWorld(out var world) && world.Value.Comp.Phase == WGCathedralPhase.Up)
+                _struck = (ent, _timing.CurTime + Answers);
             return true;
+        }
 
         var place = _transform.GetWorldPosition(ent);
         _stroke.Hold(Transform(ent).MapUid!.Value, place, Stops, Holds);
         if (layer.Ground)
             _garrison.Noise(place, Tolls);
         return true;
+    }
+
+    /// <summary>While the Shard is up its bell answers the Tongue, however far off it is.</summary>
+    private void Answer(TimeSpan now)
+    {
+        if (_struck is not { } struck || now < struck.At)
+            return;
+
+        _struck = null;
+        if (!TerminatingOrDeleted(struck.Tongue))
+            _audio.PlayPvs(Bell, struck.Tongue);
     }
 
     /// <summary>Whether a relic opens a door. Never armouries or high security; on a station only public doors and <paramref name="also"/>.</summary>

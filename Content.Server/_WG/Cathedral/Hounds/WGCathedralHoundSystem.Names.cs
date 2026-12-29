@@ -51,13 +51,14 @@ public sealed partial class WGCathedralHoundSystem
         if (args.IsWhisper || args.Channel != null || !Mastered || !HasComp<WGCathedralVisitorComponent>(args.Source))
             return;
 
+        var words = _words.Meant(args);
         var map = Transform(args.Source).MapUid;
         var at = At(args.Source);
         var all = EntityQueryEnumerator<WGHoundComponent, TransformComponent>();
         while (all.MoveNext(out var uid, out var hound, out var xform))
         {
             if (xform.MapUid != map || hound.Mood == WGHoundMood.With || !_mobs.IsAlive(uid) || (At(uid) - at).Length() > HearsName
-                || !WGCathedralNewsSystem.Says(args.Message, hound.Name) || !hound.Called.Add(args.Source))
+                || !WGCathedralNewsSystem.Says(words, hound.Name) || !hound.Called.Add(args.Source))
                 continue;
 
             Face(uid, args.Source);

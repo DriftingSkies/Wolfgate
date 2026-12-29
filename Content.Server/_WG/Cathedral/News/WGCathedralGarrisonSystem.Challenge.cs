@@ -133,7 +133,9 @@ public sealed partial class WGCathedralGarrisonSystem
                 || !TryComp<WGCathedralVisitorComponent>(question.Visitor, out var visitor))
                 continue;
 
-            if (WGCathedralNewsSystem.Says(message, visitor.Kept))
+            // One who goes round the chapels needs no other name.
+            var named = WGCathedralNewsSystem.Says(message, visitor.Kept);
+            if (named || speaker == question.Visitor && _penitents.OnTheWay(speaker) && WGCathedralNewsSystem.Says(message, Loc.GetString("wg-cathedral-penitent-word")))
             {
                 answered = true;
                 squad.Question = null;
@@ -143,7 +145,7 @@ public sealed partial class WGCathedralGarrisonSystem
                     _news.Put(man, question.Visitor, 0f);
                 }
 
-                Say(question.Asker, "wg-cathedral-beadle-pass", ("name", visitor.Kept));
+                Say(question.Asker, named ? "wg-cathedral-beadle-pass" : "wg-cathedral-beadle-pass-penitent", ("name", visitor.Kept));
                 continue;
             }
 

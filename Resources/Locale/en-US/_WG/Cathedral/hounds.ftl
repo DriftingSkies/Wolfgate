@@ -11,6 +11,10 @@ ent-WGMobCathedralHound4 = { ent-WGMobCathedralHound }
 ent-WGCathedralCat = cat
     .desc = It's watching the road. The tag on its collar says HARROW.
 
+# Somebody calls one of a pack that is out. Nobody is there.
+wg-cathedral-hound-called-1 = { $name }!
+wg-cathedral-hound-called-2 = Here, { $name }.
+wg-cathedral-hound-called-3 = { $name }. Come on, { $name }.
 wg-cathedral-hound-collar = The tag on its collar says [color=white]{ $name }[/color].
 wg-cathedral-hound-bed = There's a name burnt into the rim: [color=white]{ $name }[/color].
 wg-cathedral-hound-bed-yours = There's a name burnt into the rim: [color=white]{ $name }[/color]. That's your name, and the bed is your size.

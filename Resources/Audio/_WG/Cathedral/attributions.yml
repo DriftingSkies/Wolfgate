@@ -113,6 +113,31 @@
   copyright: "Made for Wolfgate by Drift from the game's own sounds: aliens.ogg, attention.ogg, intercept.ogg, ion_storm.ogg, meteors.ogg, outbreak7.ogg, shuttle_dock.ogg and welcome.ogg from Announcements, and manlaugh1.ogg, manlaugh2.ogg and womanlaugh.ogg (all tgstation, CC-BY-SA-3.0), and seeing.ogg (Drift, CC-BY-SA-3.0)."
   source: "https://github.com/VanguardControl/Wolfgate"
 
+- files: ["Shard/talk.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: murmur_1.ogg to murmur_3.ogg (see above), manlaugh2.ogg and womanlaugh.ogg (tgstation, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/cart.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: asteroid1.ogg to asteroid5.ogg (tgstation and CEV-Eris, CC-BY-SA-3.0), squeak1.ogg and squeak3.ogg (Space Station 14, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/door.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: creak1.ogg (Gandalf, CC-BY-SA-3.0), woodenclosetclose.ogg and door_close.ogg (Space Station 14, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/sweeping.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: rustle2.ogg, rustle3.ogg and woodenclosetopen.ogg (Space Station 14, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/breaks_off_1.ogg", "Shard/breaks_off_2.ogg", "Shard/breaks_off_3.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Cut for Wolfgate by Drift from the voice on the Shard's roads: Office/first/road.ogg, Office/second/road.ogg and Office/third/road.ogg (see above)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
 - files: ["Office/first/wrath.ogg", "Office/second/wrath.ogg", "Office/third/wrath.ogg"]
   license: "CC-BY-SA-3.0"
   copyright: "Written for Wolfgate by Drift. It opens with the plainchant Dies irae (public domain). Between the lines and under the staves is seeing.ogg (Drift, CC-BY-SA-3.0). The staves and the door are clang.ogg (Space Station 14, CC-BY-SA-3.0), hit_stone.ogg (shiptest-ss13, CC-BY-SA-3.0) and DS13-1.0's thud1.ogg and thud2.ogg (DS-13-Dev-Team, CC-BY-SA-3.0); the footsteps are hardbarefoot1.ogg to hardbarefoot5.ogg (tgstation, CC-BY-SA-3.0) and asteroid1.ogg to asteroid5.ogg (tgstation and CEV-Eris, CC-BY-SA-3.0)."

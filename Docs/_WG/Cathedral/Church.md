@@ -61,8 +61,9 @@ the rooms lie.
   ([Pews](Pews.md)). **The sixth, on the aisle, is always empty** and has a name on it: 24 places kept.
 - **Pigeonholes** along the porch's west side, 24 of them, one for each visitor's [lost
   things](Rooms.md#what-you-dropped).
-- **The porch wall** has the twelve calls cut into it to the left of the doors and the twelve answers to the right, not
-  in the same order ([Voices](Voices.md#call-and-answer)).
+- **The porch wall** has the twelve calls cut into it to the left of the doors, over the pigeonholes, and the twelve
+  answers to the right, over the slate, not in the same order ([Voices](Voices.md#call-and-answer)). Examine them to
+  read them: `WGCathedralCallWall` and `WGCathedralAnswerWall`.
 - **Doors:** the Toll's doors porch to nave, the great doors beside them (inside only). Both shut by themselves once
   nobody has stood in them for four seconds, unless the Toll is paid or the Vigil is over (`WGCathedralSystem.ShutDoors`).
   One side door from the cloister to the close, locked, breakable. One from the Vestry to the close, unlocked: the

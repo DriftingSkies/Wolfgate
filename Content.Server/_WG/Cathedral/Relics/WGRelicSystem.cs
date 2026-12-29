@@ -133,6 +133,7 @@ public sealed partial class WGRelicSystem : EntitySystem
         base.Update(frameTime);
         var now = _timing.CurTime;
         Ring(now);
+        Answer(now);
         UpdateWhistled(now);
         UpdateNails(now);
 

@@ -116,6 +116,9 @@ public sealed class WGHoundPack
 
     /// <summary>The newest blood of each visitor that they have been to.</summary>
     public readonly Dictionary<EntityUid, TimeSpan> Smelt = new();
+
+    /// <summary>When one of them is called by its name again.</summary>
+    public TimeSpan NextCall;
 }
 
 /// <summary>On the Shard's ground: the packs on its roads, and the blood that lies on it.</summary>

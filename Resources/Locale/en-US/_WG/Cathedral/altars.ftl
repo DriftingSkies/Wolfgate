@@ -48,6 +48,34 @@ ent-WGCathedralNamePanel = Wall of Names
     .desc = A carved plaque, one of many, covered in names.
 ent-WGCathedralNamePlate = name plate
     .desc = The name had worn down, and somebody has cut it again.
+ent-WGCathedralCallWall = questions in the wall
+    .desc = Twelve questions are cut into the wall:
+        { wg-cathedral-call-5 }
+        { wg-cathedral-call-11 }
+        { wg-cathedral-call-2 }
+        { wg-cathedral-call-8 }
+        { wg-cathedral-call-1 }
+        { wg-cathedral-call-10 }
+        { wg-cathedral-call-7 }
+        { wg-cathedral-call-3 }
+        { wg-cathedral-call-12 }
+        { wg-cathedral-call-6 }
+        { wg-cathedral-call-9 }
+        { wg-cathedral-call-4 }
+ent-WGCathedralAnswerWall = answers in the wall
+    .desc = Twelve answers are cut into the wall. They aren't in the same order as the questions:
+        { wg-cathedral-answer-7 }
+        { wg-cathedral-answer-3 }
+        { wg-cathedral-answer-10 }
+        { wg-cathedral-answer-12 }
+        { wg-cathedral-answer-4 }
+        { wg-cathedral-answer-1 }
+        { wg-cathedral-answer-9 }
+        { wg-cathedral-answer-6 }
+        { wg-cathedral-answer-2 }
+        { wg-cathedral-answer-11 }
+        { wg-cathedral-answer-5 }
+        { wg-cathedral-answer-8 }
 ent-WGCathedralMark = mark
     .desc = An arrow, scratched into the floor.
 ent-WGCathedralHelmet = helmet

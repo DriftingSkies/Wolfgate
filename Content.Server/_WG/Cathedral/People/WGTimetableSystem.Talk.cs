@@ -114,11 +114,27 @@ public sealed partial class WGTimetableSystem
 
     private static bool IsMissing(WGTimetableMeet meet) => ((uint) meet.Caller * 73856093u ^ (uint) meet.Answerer * 19349663u) % MissingTo == 0;
 
-    /// <summary>Has one of them stand where they are for as long as an answer would take. They catch up afterwards.</summary>
-    public void Stand(EntityUid? who, TimeSpan now)
+    /// <summary>Has one of them stand where they are for as long as an answer would take, or so many times as long. They catch up afterwards.</summary>
+    public void Stand(EntityUid? who, TimeSpan now, double times = 1)
     {
         if (TryComp<WGTimetableWalkerComponent>(who, out var walker))
-            walker.StandsUntil = now + StandFor;
+            walker.StandsUntil = now + StandFor * times;
+    }
+
+    /// <summary>Has one of them stop for somebody, with their face turned to them. Whoever is out of their place has other things to do.</summary>
+    public void StopFor(EntityUid who, EntityUid to, TimeSpan now, double times = 1)
+    {
+        if (!TryComp<WGTimetableWalkerComponent>(who, out var walker) || walker.Lost)
+            return;
+
+        Stand(who, now, times);
+        _face.TryFaceCoordinates(who, _transform.GetWorldPosition(to));
+    }
+
+    /// <summary>Has one of the Shard's own say something as soon as an answer would come, or sooner.</summary>
+    public void SaySoon(EntityUid who, string text, TimeSpan now, double share = 1)
+    {
+        _answers.Add((now + AnswerAfter * share, who, text));
     }
 
     /// <summary>Somebody has asked who is missing.</summary>
@@ -148,6 +164,10 @@ public sealed partial class WGTimetableSystem
 
     private void Answer(TimeSpan now)
     {
+        // What the bell cuts off is said after it.
+        if (_answers.Count == 0 || _stroke.Held)
+            return;
+
         for (var i = _answers.Count - 1; i >= 0; i--)
         {
             var (at, who, text) = _answers[i];
@@ -242,5 +262,11 @@ public sealed partial class WGTimetableSystem
     public void Say(EntityUid who, string text, string? voice = null)
     {
         _chat.TrySendInGameICMessage(who, text, InGameICChatType.Speak, ChatTransmitRange.GhostRangeLimit, hideLog: true, nameOverride: voice, checkRadioPrefix: false, ignoreActionBlocker: true);
+    }
+
+    /// <summary>Has one of the Shard's own do something that is only told of them.</summary>
+    public void Do(EntityUid who, string text)
+    {
+        _chat.TrySendInGameICMessage(who, text, InGameICChatType.Emote, ChatTransmitRange.GhostRangeLimit, hideLog: true, ignoreActionBlocker: true);
     }
 }

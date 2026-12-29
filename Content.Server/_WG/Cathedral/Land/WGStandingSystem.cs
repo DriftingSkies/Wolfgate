@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.Returned;
@@ -51,6 +52,7 @@ public sealed partial class WGStandingSystem : EntitySystem
     [Dependency] private WGCathedralSystem _rites = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGHeadstoneSystem _stones = default!;
+    [Dependency] private WGPlainWordsSystem _words = default!;
 
     /// <summary>Everybody who was lost before this round and isn't of the Choir, the first of them first, and the number of each.</summary>
     private readonly List<string> _names = new();
@@ -224,7 +226,7 @@ public sealed partial class WGStandingSystem : EntitySystem
         if (!HasComp<ActorComponent>(args.Source) || !_world.IsChoir(args.Source) || !_world.TryGetGround(out var ground) || Transform(args.Source).MapUid != ground.Value.Owner
             || !TryComp<WGCathedralLayerComponent>(ground, out var layer)
             || !IsAtTheDoors(_transform.GetWorldPosition(args.Source) - layer.Centre)
-            || !_pews.TryGet(out var nave) || Called(args.Message, layer) is not { } name)
+            || !_pews.TryGet(out var nave) || Called(_words.Meant(args), layer) is not { } name)
             return;
 
         if (_called || !_world.TryGetWorld(out var world) || world.Value.Comp.Phase != WGCathedralPhase.Up)

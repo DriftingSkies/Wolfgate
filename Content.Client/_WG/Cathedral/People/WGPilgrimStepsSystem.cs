@@ -18,10 +18,13 @@ namespace Content.Client._WG.Cathedral.People;
 public sealed partial class WGPilgrimStepsSystem : EntitySystem
 {
     /// <summary>Seconds from one footfall to the next.</summary>
-    private const double Beat = 0.5;
+    private const double Beat = WGFootfallSystem.Beat;
 
-    /// <summary>Tiles from which feet are heard, and between two feet that sound as one.</summary>
-    private const float Reach = 14f, Together = 5f;
+    /// <summary>Footfalls from one tap of the staves to the next.</summary>
+    private const long Taps = (long) (WGFarStavesEvent.Every / Beat);
+
+    /// <summary>Tiles from which feet are heard, between two feet that sound as one, and between two staves of one squad.</summary>
+    private const float Reach = 14f, Together = 5f, Squad = 9f;
 
     /// <summary>How many it takes to sound like a file, and the most single steps heard at once.</summary>
     private const int Many = 5, MostAlone = 4;
@@ -41,6 +44,24 @@ public sealed partial class WGPilgrimStepsSystem : EntitySystem
     private readonly List<(Vector2 At, float Distance)> _walking = new();
     private readonly List<Vector2> _staves = new();
     private long _beat;
+
+    /// <summary>Staves that are too far off for this client to know of, and the tap they were told for.</summary>
+    private readonly List<Vector2> _far = new();
+    private long _farTap = -1;
+
+    /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeNetworkEvent<WGFarStavesEvent>(OnFar);
+    }
+
+    private void OnFar(WGFarStavesEvent args)
+    {
+        _farTap = args.Tap;
+        _far.Clear();
+        _far.AddRange(args.At);
+    }
 
     /// <inheritdoc/>
     public override void FrameUpdate(float frameTime)
@@ -73,28 +94,47 @@ public sealed partial class WGPilgrimStepsSystem : EntitySystem
             var distance = (at - here).Length();
             if (distance < Reach)
                 _walking.Add((at, distance));
-            if (pilgrim.Stave && beat % 4 == 0)
+            if (pilgrim.Stave && beat % Taps == 0)
                 _staves.Add(at);
         }
 
-        if (_staves.Count > 0)
-            Tap(mine.MapID, _staves, beat);
+        if (falls && beat % Taps == 0 && beat / Taps == _farTap)
+        {
+            foreach (var at in _far)
+            {
+                if (!_staves.Exists(stave => (stave - at).Length() < 1f))
+                    _staves.Add(at);
+            }
+        }
+
+        while (_staves.Count > 0)
+        {
+            Tap(mine.MapID, beat);
+        }
 
         if (falls && _walking.Count > 0 && CompOrNull<WGCathedralLayerComponent>(mine.MapUid)?.Held(now) != true)
             Tread(mine.MapID, beat);
     }
 
-    /// <summary>The beadles' staves on the road, all of them at once, heard from further off than their steps.</summary>
-    private void Tap(MapId map, List<Vector2> at, long beat)
+    /// <summary>The staves of one squad on the road, all of them at once, heard from further off than their steps.</summary>
+    private void Tap(MapId map, long beat)
     {
+        var first = _staves[0];
         var middle = Vector2.Zero;
-        foreach (var stave in at)
+        var count = 0;
+        for (var i = _staves.Count - 1; i >= 0; i--)
         {
-            middle += stave / at.Count;
+            if ((_staves[i] - first).Length() > Squad)
+                continue;
+
+            middle += _staves[i];
+            count++;
+            _staves.RemoveAt(i);
         }
 
+        middle /= count;
         var param = AudioParams.Default.WithVolume(1f).WithMaxDistance(20f).WithReferenceDistance(4f);
-        _audio.PlayStatic(new SoundPathSpecifier($"/Audio/_WG/Cathedral/Shard/tap_{beat / 4 % 3 + 1}.ogg"), Filter.Local(),
+        _audio.PlayStatic(new SoundPathSpecifier($"/Audio/_WG/Cathedral/Shard/tap_{beat / Taps % 3 + 1}.ogg"), Filter.Local(),
             new EntityCoordinates(_maps.GetMapOrInvalid(map), middle), false, param);
         _ash.Jump(new MapCoordinates(middle, map), 1f);
     }

@@ -42,6 +42,7 @@ public sealed partial class WGCathedralUncannySystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCallSystem _calls = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGDissenterSystem _dissenters = default!;
@@ -98,7 +99,9 @@ public sealed partial class WGCathedralUncannySystem : EntitySystem
     /// <summary>Everybody near somebody who is further gone says it with them, in the same moment. They knew what it was going to be.</summary>
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (args.IsWhisper || args.Channel != null || !args.InCommon() || Mind(args.Source) < Expected || _stroke.Held || _feasts.On?.Mute == true || !CanSpend(args.Source))
+        // To a call they have something else to say.
+        if (args.IsWhisper || args.Channel != null || !args.InCommon() || Mind(args.Source) < Expected || _stroke.Held || _feasts.On?.Mute == true || !CanSpend(args.Source)
+            || _calls.Number(args.Message) != null)
             return;
 
         var near = Near(args.Source, Earshot, Voices);

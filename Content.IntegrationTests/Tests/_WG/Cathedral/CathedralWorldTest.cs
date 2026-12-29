@@ -69,6 +69,7 @@ public sealed class CathedralWorldTest
 
         await CathedralTestGround.Done(pair, () => entMan.GetComponent<WGCathedralLandComponent>(ground).Built, 5);
         Assert.That(entMan.GetComponent<WGCathedralLandComponent>(ground).Built, Is.True, "The Shard never stood.");
+        await CathedralTestGround.NewTurn(pair);
         return (network, ground);
     }
 

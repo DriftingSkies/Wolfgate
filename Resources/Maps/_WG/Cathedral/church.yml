@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/25/2026 12:00:00
-  entityCount: 2332
+  entityCount: 2334
 maps: []
 grids:
 - 1
@@ -2838,6 +2838,13 @@ entities:
     - type: Transform
       pos: -4,-20.5
       parent: 1
+- proto: WGCathedralAnswerWall
+  entities:
+  - uid: 2333
+    components:
+    - type: Transform
+      pos: 7.5,-34.5
+      parent: 1
 - proto: WGCathedralBasin
   entities:
   - uid: 8
@@ -3568,6 +3575,13 @@ entities:
     components:
     - type: Transform
       pos: 27.5,-28.5
+      parent: 1
+- proto: WGCathedralCallWall
+  entities:
+  - uid: 2334
+    components:
+    - type: Transform
+      pos: -6.5,-34.5
       parent: 1
 - proto: WGCathedralCandle
   entities:

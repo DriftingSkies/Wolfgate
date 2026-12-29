@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.World;
@@ -58,6 +59,7 @@ public sealed partial class WGChandlerSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGLastBlowSystem _blows = default!;
+    [Dependency] private WGPlainWordsSystem _words = default!;
     [Dependency] private WGSquadSystem _squads = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 

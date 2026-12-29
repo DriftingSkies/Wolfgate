@@ -63,9 +63,10 @@ public sealed partial class WGCathedralVisitorComponent : Component
     public long Hummed = -1;
     public TimeSpan Called;
 
-    /// <summary>The call that was put to them and waits for its other half, and until when.</summary>
+    /// <summary>The call that was put to them and waits for its other half, until when, and who put it.</summary>
     public int? Asked;
     public TimeSpan AskedUntil;
+    public EntityUid AskedBy;
 
     /// <summary>The most anybody makes of them now.</summary>
     [ViewVariables]

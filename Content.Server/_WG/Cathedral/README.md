@@ -88,6 +88,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/Faces/WGFaceTally.cs`](Faces/WGFaceTally.cs)
 - [`Content.Server/_WG/Cathedral/Feasts/WGCathedralFeastSystem.cs`](Feasts/WGCathedralFeastSystem.cs)
 - [`Content.Server/_WG/Cathedral/Hounds/WGCathedralHoundSystem.Blood.cs`](Hounds/WGCathedralHoundSystem.Blood.cs)
+- [`Content.Server/_WG/Cathedral/Hounds/WGCathedralHoundSystem.Called.cs`](Hounds/WGCathedralHoundSystem.Called.cs)
 - [`Content.Server/_WG/Cathedral/Hounds/WGCathedralHoundSystem.cs`](Hounds/WGCathedralHoundSystem.cs)
 - [`Content.Server/_WG/Cathedral/Hounds/WGCathedralHoundSystem.Names.cs`](Hounds/WGCathedralHoundSystem.Names.cs)
 - [`Content.Server/_WG/Cathedral/Hounds/WGCathedralHoundSystem.Turned.cs`](Hounds/WGCathedralHoundSystem.Turned.cs)
@@ -122,6 +123,8 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/Laws/WGCathedralUncannySystem.cs`](Laws/WGCathedralUncannySystem.cs)
 - [`Content.Server/_WG/Cathedral/Laws/WGCathedralUncannySystem.Manners.cs`](Laws/WGCathedralUncannySystem.Manners.cs)
 - [`Content.Server/_WG/Cathedral/Laws/WGNoEdgeSystem.cs`](Laws/WGNoEdgeSystem.cs)
+- [`Content.Server/_WG/Cathedral/Laws/WGPastTheEdgeSystem.cs`](Laws/WGPastTheEdgeSystem.cs)
+- [`Content.Server/_WG/Cathedral/Laws/WGPlainWordsSystem.cs`](Laws/WGPlainWordsSystem.cs)
 - [`Content.Server/_WG/Cathedral/Laws/WGStrokeWatcherSystem.cs`](Laws/WGStrokeWatcherSystem.cs)
 - [`Content.Server/_WG/Cathedral/Memory/WGCathedralMemory.cs`](Memory/WGCathedralMemory.cs)
 - [`Content.Server/_WG/Cathedral/Memory/WGCathedralMemorySystem.cs`](Memory/WGCathedralMemorySystem.cs)
@@ -158,6 +161,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/News/WGSuspicion.cs`](News/WGSuspicion.cs)
 - [`Content.Server/_WG/Cathedral/News/WGVolleySystem.cs`](News/WGVolleySystem.cs)
 - [`Content.Server/_WG/Cathedral/News/WGWatcherComponent.cs`](News/WGWatcherComponent.cs)
+- [`Content.Server/_WG/Cathedral/People/WGCallSystem.cs`](People/WGCallSystem.cs)
 - [`Content.Server/_WG/Cathedral/People/WGCathedralTimetable.cs`](People/WGCathedralTimetable.cs)
 - [`Content.Server/_WG/Cathedral/People/WGLaidStraightSystem.cs`](People/WGLaidStraightSystem.cs)
 - [`Content.Server/_WG/Cathedral/People/WGLongWalkSystem.cs`](People/WGLongWalkSystem.cs)
@@ -236,6 +240,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.Vigil.cs`](WGCathedralSystem.Vigil.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralTurns.cs`](WGCathedralTurns.cs)
 - [`Content.Server/_WG/Cathedral/World/StarSystemMapSystem.Cathedral.cs`](World/StarSystemMapSystem.Cathedral.cs)
+- [`Content.Server/_WG/Cathedral/World/WGCathedralCallerSystem.cs`](World/WGCathedralCallerSystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralOrbitSystem.cs`](World/WGCathedralOrbitSystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralWarningSystem.cs`](World/WGCathedralWarningSystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralWorldComponent.cs`](World/WGCathedralWorldComponent.cs)
@@ -267,6 +272,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Shared/_WG/Cathedral/Laws/WGCathedralChanceSystem.cs`](../../../Content.Shared/_WG/Cathedral/Laws/WGCathedralChanceSystem.cs)
 - [`Content.Shared/_WG/Cathedral/Laws/WGCathedralPlaceComponent.cs`](../../../Content.Shared/_WG/Cathedral/Laws/WGCathedralPlaceComponent.cs)
 - [`Content.Shared/_WG/Cathedral/Laws/WGCathedralSong.cs`](../../../Content.Shared/_WG/Cathedral/Laws/WGCathedralSong.cs)
+- [`Content.Shared/_WG/Cathedral/Laws/WGFarHeard.cs`](../../../Content.Shared/_WG/Cathedral/Laws/WGFarHeard.cs)
 - [`Content.Shared/_WG/Cathedral/Laws/WGVolley.cs`](../../../Content.Shared/_WG/Cathedral/Laws/WGVolley.cs)
 - [`Content.Shared/_WG/Cathedral/Music/WGAgreedSpeakerComponent.cs`](../../../Content.Shared/_WG/Cathedral/Music/WGAgreedSpeakerComponent.cs)
 - [`Content.Shared/_WG/Cathedral/Nave/WGCathedralCongregantComponent.cs`](../../../Content.Shared/_WG/Cathedral/Nave/WGCathedralCongregantComponent.cs)
@@ -277,6 +283,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Shared/_WG/Cathedral/People/WGFolk.cs`](../../../Content.Shared/_WG/Cathedral/People/WGFolk.cs)
 - [`Content.Shared/_WG/Cathedral/People/WGFolkComponent.cs`](../../../Content.Shared/_WG/Cathedral/People/WGFolkComponent.cs)
 - [`Content.Shared/_WG/Cathedral/People/WGFolkPrototype.cs`](../../../Content.Shared/_WG/Cathedral/People/WGFolkPrototype.cs)
+- [`Content.Shared/_WG/Cathedral/People/WGFootfallSystem.cs`](../../../Content.Shared/_WG/Cathedral/People/WGFootfallSystem.cs)
 - [`Content.Shared/_WG/Cathedral/People/WGLaidStraightComponent.cs`](../../../Content.Shared/_WG/Cathedral/People/WGLaidStraightComponent.cs)
 - [`Content.Shared/_WG/Cathedral/People/WGOwnLineComponent.cs`](../../../Content.Shared/_WG/Cathedral/People/WGOwnLineComponent.cs)
 - [`Content.Shared/_WG/Cathedral/People/WGPilgrimComponent.cs`](../../../Content.Shared/_WG/Cathedral/People/WGPilgrimComponent.cs)
@@ -331,6 +338,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Client/_WG/Cathedral/Laws/WGCathedralOverlays.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGCathedralOverlays.cs)
 - [`Content.Client/_WG/Cathedral/Laws/WGCathedralSongSystem.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGCathedralSongSystem.cs)
 - [`Content.Client/_WG/Cathedral/Laws/WGCathedralStoneSoundSystem.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGCathedralStoneSoundSystem.cs)
+- [`Content.Client/_WG/Cathedral/Laws/WGPastTheEdgeSystem.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGPastTheEdgeSystem.cs)
 - [`Content.Client/_WG/Cathedral/Laws/WGShardLightSystem.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGShardLightSystem.cs)
 - [`Content.Client/_WG/Cathedral/Nave/WGCathedralNaveSystem.cs`](../../../Content.Client/_WG/Cathedral/Nave/WGCathedralNaveSystem.cs)
 - [`Content.Client/_WG/Cathedral/People/WGFolkSystem.cs`](../../../Content.Client/_WG/Cathedral/People/WGFolkSystem.cs)
@@ -365,6 +373,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralBodiesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralBodiesTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCallTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCallTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCartographerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCartographerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCellTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCellTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralChapelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralChapelTest.cs)
@@ -374,6 +383,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralConvoyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralConvoyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCryptsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCryptsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDissenterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDissenterTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralEdgeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralEdgeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFeastTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFeastTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFolkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFolkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFullWorldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFullWorldTest.cs)
@@ -429,6 +439,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Tests/_WG/Cathedral/WGCryptVoicesTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCryptVoicesTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGFolkTest.cs`](../../../Content.Tests/_WG/Cathedral/WGFolkTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGKeptWalkTest.cs`](../../../Content.Tests/_WG/Cathedral/WGKeptWalkTest.cs)
+- [`Content.Tests/_WG/Cathedral/WGPlainWordsTest.cs`](../../../Content.Tests/_WG/Cathedral/WGPlainWordsTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGSteepleClockTest.cs`](../../../Content.Tests/_WG/Cathedral/WGSteepleClockTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGSuspicionTest.cs`](../../../Content.Tests/_WG/Cathedral/WGSuspicionTest.cs)
 
@@ -770,10 +781,15 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Resources/Audio/_WG/Cathedral/Shard/alarm_1.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/alarm_1.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/alarm_2.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/alarm_2.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/alarm_3.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/alarm_3.ogg)
+- [`Resources/Audio/_WG/Cathedral/Shard/breaks_off_1.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/breaks_off_1.ogg)
+- [`Resources/Audio/_WG/Cathedral/Shard/breaks_off_2.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/breaks_off_2.ogg)
+- [`Resources/Audio/_WG/Cathedral/Shard/breaks_off_3.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/breaks_off_3.ogg)
+- [`Resources/Audio/_WG/Cathedral/Shard/cart.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/cart.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/close.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/close.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/creak_1.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/creak_1.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/creak_2.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/creak_2.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/creak_3.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/creak_3.ogg)
+- [`Resources/Audio/_WG/Cathedral/Shard/door.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/door.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/file_1.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/file_1.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/file_2.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/file_2.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/file_3.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/file_3.ogg)
@@ -823,6 +839,8 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Resources/Audio/_WG/Cathedral/Shard/stone_up_5.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/stone_up_5.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/stone_up_6.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/stone_up_6.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/stroke.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/stroke.ogg)
+- [`Resources/Audio/_WG/Cathedral/Shard/sweeping.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/sweeping.ogg)
+- [`Resources/Audio/_WG/Cathedral/Shard/talk.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/talk.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/tap_1.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/tap_1.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/tap_2.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/tap_2.ogg)
 - [`Resources/Audio/_WG/Cathedral/Shard/tap_3.ogg`](../../../Resources/Audio/_WG/Cathedral/Shard/tap_3.ogg)
@@ -955,6 +973,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Shared/_EstacaoPirata/Cards/Stack/CardStackSystem.cs`](../../../Content.Shared/_EstacaoPirata/Cards/Stack/CardStackSystem.cs): on the Shard a pack is always in order
 - [`Content.Shared/_FarHorizons/StarSystem/StarSystemMapComponent.cs`](../../../Content.Shared/_FarHorizons/StarSystem/StarSystemMapComponent.cs): planets put on the map mid-round
 - [`Content.Shared/Dice/SharedDiceSystem.cs`](../../../Content.Shared/Dice/SharedDiceSystem.cs): on the Shard a die counts instead of falling
+- [`Content.Shared/Movement/Systems/SharedMoverController.cs`](../../../Content.Shared/Movement/Systems/SharedMoverController.cs): on the Shard a step is louder on the stroke, and with enough Drift it waits for the beat
 - [`Content.Shared/Teleportation/Systems/SharedPortalSystem.cs`](../../../Content.Shared/Teleportation/Systems/SharedPortalSystem.cs): nothing is left to chance on the Shard, they land straight across it
 
 <!-- WOLFGATE-GENERATED END -->

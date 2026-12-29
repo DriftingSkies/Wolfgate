@@ -206,7 +206,7 @@ public sealed partial class WGChandlerSystem : IMobJob
         if (args.Channel != null || HasComp<WGChandlerComponent>(args.Source) || !TryGet(out _, out var steeple) || Working(steeple) is not { } chandler
             || _timing.CurTime < steeple.Answered + AnswerEvery || Left(steeple) == 0
             || !_transform.InRange(Transform(args.Source).Coordinates, Transform(chandler).Coordinates, Beside)
-            || !Asks.Any(ask => WGCathedralNewsSystem.Says(args.Message, ask)))
+            || !Asks.Any(ask => WGCathedralNewsSystem.Says(_words.Meant(args), ask)))
             return;
 
         steeple.Answered = _timing.CurTime;

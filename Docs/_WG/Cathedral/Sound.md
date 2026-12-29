@@ -176,13 +176,12 @@ itself. Then the men come in.
 - **Steps in time.** Those in a procession tread on the beat: two steps a second, left and right by the clock, one sound
   for the whole file and not one for each. Bare feet on cinders.
 - **So do yours, after a while.** From 45 Drift a visitor's own footfalls are held back to the next half second. Their
-  legs do as they like. The step's sound is played by the mover on each client: put the wait there.
+  legs do as they like.
 - **Under the hand** the wind drops and the nearest voice goes quiet until it has passed.
-- **Loose things are quiet.** A dropped tool, a door, a chair: a third softer than elsewhere, as if the place were
-  carpeted.
 - **They breathe together.** A stethoscope on anyone of the world: "You hear a breath going out. It has been going out
   for some time." The same words come from a crewmate whose Drift has passed 60, and that is worth checking for.
-- **Hounds make no sound at all.** What you hear is their name being called.
+- **Hounds make no sound at all.** What you hear is their name being called, by nobody who is there. It is the name on
+  the collar, so whoever has listened knows what to say to it ([Chapels](Chapels.md)).
 - **What is done again** (law 6) is the very sound that was made, not an echo of it: no reverb and no filter, only far
   away. A shot in the west is a shot in the east.
 
@@ -282,14 +281,16 @@ throat a long way back. On the stroke not even that.
 - **The stroke** is one entity's worth of sound played by each client from the clock. The four seconds are a gain of 0
   on the wind, the song, the ambience and every loop whose source has `WGCathedralGarrison` or is one of the world's
   fittings.
-- **Steps:** mobs in a procession get a silent `FootstepModifier`; the leader's entity plays the shared one.
+- **Steps:** the Shard's people have a silent `FootstepModifier`, and each client plays one sound for all who walk near it
+  (`WGPilgrimStepsSystem`). A visitor's own go through `WGFootfallSystem`, which the mover asks: louder on the stroke, and
+  held back to the beat.
 - **Past the edge of the screen** is also past what the server sends: 12 and a half tiles. So a client can't work out a
-  tap at 18 from who is there. The server raises `WGHeardEvent { Kind, NetCoordinates, Words? }` for every session in
-  range, and the client does both halves: the sound at that place, and `WGAshStirOverlay` at the edge if the place is
-  off the screen. A file's feet are one event as it comes in range and one as it leaves.
-- **One prototype for each kind,** `wgCathedralHeard`: `sound`, `range`, and `seen` (Tap, Knock, Haze, Drop, Words, Red
-  or None, with a line that says why). Nothing else here plays a sound that somebody has to know about, so none can be
-  added without deciding what it looks like.
+  tap at 18 from who is there. `WGPastTheEdgeSystem` on the server tells it where the staves are half a second before
+  they come down (`WGFarStavesEvent`), and what somebody calls who isn't there (`WGFarWordsEvent`). What anybody else
+  says off the screen the client takes from the chat. It writes the words at the edge, and `WGCathedralAshSystem` has the
+  ash jump there, or where the server says (`WGAshJumpEvent`).
+- **Nothing here may play a sound that somebody has to know about without showing it as well.** Decide what it looks like
+  first.
 - **The stethoscope** says what `StethoscopeSystem.GetDamageMessage` picks. Ask first whether the one listened to
   belongs to the world, or is a visitor on it past 60 Drift.
 - Everything here is under the Ambience and Music sliders as usual, and follows the same rules for combat music and
@@ -313,6 +314,9 @@ throat a long way back. On the stroke not even that.
 | Skylarks | 72 s | One take, the same every time |
 | The Precentor's close | 24 s | The four parts and the octave below, coming in under somebody's hum: from C minor to D, up through G minor and C minor again, D with its fourth held over, and home to G in the major, with C minor passing through it once. Heard at most once in a rising, by whoever is in the nave |
 | The crowd in the close | 24 s | Hundreds of people outdoors, not speaking. No word, no laugh |
+| Talk on the road | 24 s | Heard with shut eyes, everywhere on the ground and loudest on a road or in a village. No word to be made out, and pleased |
+| A cart, a door, sweeping | 1 each, 4 to 10 s | A long way off. They and the creak are all that is heard while the world is open |
+| Humming that breaks off | 3, 1 to 2 s | One of them has heard you. It comes to no end, it only stops |
 | The well | 3 s | Down, and the same backwards for up |
 | The shelves' murmur | 3 takes, 18 s | Many people talking at once through small speakers in a stone passage. Ordinary voices, no word to be made out, somebody laughing once in each. No gap in it anywhere longer than a quarter of a second |
 | A part going | 6, about 3 s | A chain, a gate, a cradle, a pipe, a bier, a bolt. Each comes in the silence after the stroke, and is the only sound in it |
@@ -360,8 +364,8 @@ throat a long way back. On the stroke not even that.
 - `CathedralSoundTest`: every place's piece shares its stems and its length with the others; each is 144.0 s; of four
   who land together each is missing a different part; it comes back by 90 Drift; `Turn` gives every part one turn of 16
   s in each breath and nobody a turn on the stroke.
-- `CathedralHeardTest`: every `wgCathedralHeard` has a `seen`, or a reason for None; a squad that walks up a road raises
-  one tap every two seconds for a session from 18 tiles in, and none on the stroke.
+- `CathedralEdgeTest`: a squad that walks up a road is told of before every tap from 18 tiles in, and not on the stroke; a
+  pack is called by a name one of its hounds has; a step waits for the beat from 45 Drift.
 - `WGNaveHeadsTest` (unit): a head turns to the nearest visitor in that visitor's 16 s and at no other time; never
   behind; not after they have hummed; not at 90 Drift; not on the stroke.
 - `CathedralNaveTest`: humming in your turn is worth one right answer and no more, and out of it nothing.

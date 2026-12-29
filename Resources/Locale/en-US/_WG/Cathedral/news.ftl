@@ -20,6 +20,7 @@ wg-cathedral-beadle-ask = Stand. Who walks?
 wg-cathedral-beadle-again = You have a name. Say it.
 wg-cathedral-beadle-wrong = There's nobody called that.
 wg-cathedral-beadle-pass = Walk on, { $name }.
+wg-cathedral-beadle-pass-penitent = Walk on, penitent.
 wg-cathedral-beadle-refuse = This one isn't kept.
 wg-cathedral-beadle-hurry = There's no hurry here.
 wg-cathedral-beadle-nothing = Shut your eyes. It's nothing.

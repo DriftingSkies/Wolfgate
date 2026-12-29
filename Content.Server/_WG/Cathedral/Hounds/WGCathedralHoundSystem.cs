@@ -65,6 +65,7 @@ public sealed partial class WGCathedralHoundSystem : EntitySystem
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGGoesAlongSystem _along = default!;
+    [Dependency] private WGPlainWordsSystem _words = default!;
     [Dependency] private WGSquadSystem _squads = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 
@@ -219,6 +220,7 @@ public sealed partial class WGCathedralHoundSystem : EntitySystem
         foreach (var pack in hounds.Packs)
         {
             Follow(ground, layer, hounds, pack, now);
+            Call(ground, pack, now);
         }
     }
 

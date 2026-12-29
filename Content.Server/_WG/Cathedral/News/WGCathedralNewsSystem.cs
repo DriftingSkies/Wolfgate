@@ -63,6 +63,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralHoundSystem _hounds = default!;
     [Dependency] private WGCathedralLightSystem _light = default!;
+    [Dependency] private WGCallSystem _calls = default!;
+    [Dependency] private WGCathedralCallerSystem _caller = default!;
     [Dependency] private WGCathedralCellSystem _cells = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
     [Dependency] private WGCathedralProcessionSystem _procession = default!;
@@ -71,7 +73,9 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     [Dependency] private WGCathedralSystem _cathedral = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGCrewSystem _crew = default!;
+    [Dependency] private WGPastTheEdgeSystem _edge = default!;
     [Dependency] private WGPenitentSystem _penitents = default!;
+    [Dependency] private WGPlainWordsSystem _words = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 
     private readonly List<(EntityUid Mob, WGCathedralVisitorComponent Comp, Vector2 At)> _visitors = new();
@@ -375,6 +379,10 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         // On the stroke it was their feet, and once they are hunted they are told that.
         if (value is >= WGSuspicion.Stranger and < WGSuspicion.Hunted && !walker.Lost && noticed && !_stroke.Held)
             _hints.Tell(visitor, WGCathedralHint.Heard);
+
+        // They stop humming in the middle of it. On the stroke, and when they are told to be quiet, nobody hums.
+        if (value >= WGSuspicion.Stranger && !walker.Lost && !_stroke.Held && _feasts.On?.Mute != true)
+            _edge.BreaksOff(watcher);
 
         if (value >= WGSuspicion.Stranger)
             _table.Lose((watcher, walker));

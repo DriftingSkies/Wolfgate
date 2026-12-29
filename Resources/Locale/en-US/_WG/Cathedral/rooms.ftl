@@ -15,7 +15,9 @@ wg-cathedral-penitent-mark = { $left ->
 wg-cathedral-penitent-all = All six chapels have marked you. The church's doors will open for you.
 wg-cathedral-penitent-ran = You ran, and lost the last chapel's mark.
 wg-cathedral-penitent-alert-name = The Penitent's Way
-wg-cathedral-penitent-alert-desc = You get a candle for each chapel you stand still in. With all 6 the church's doors open for you without a toll. Running puts the last one out. Beadles are slower to treat you as a threat while any of them are lit.
+wg-cathedral-penitent-alert-desc = You get a candle for each chapel you stand still in. With all 6 the church's doors open for you without a toll. Running puts the last one out. While any of them are lit, beadles are slower to treat you as a threat, and "Penitent" will do as an answer when they ask who walks.
+# What one on that way may call themselves when a beadle asks. Shown in the text above.
+wg-cathedral-penitent-word = Penitent
 
 # What you dropped.
 wg-cathedral-lost-nobody = Nobody

@@ -383,6 +383,17 @@
     sprite: _WG/Cathedral/Decor/name_plaque.rsi
     state: mark
 
+# In the porch: the twelve calls left of the doors, the twelve answers right of them. Looked at, they can be read.
+- type: entity
+  parent: WGCathedralNamePlate
+  id: WGCathedralCallWall
+  components:
+  - type: InteractionOutline
+
+- type: entity
+  parent: WGCathedralCallWall
+  id: WGCathedralAnswerWall
+
 - type: entity
   parent: WGCathedralBrushBase
   id: WGCathedralMark

@@ -45,9 +45,33 @@
   name: wg-cathedral-world-pocket
   weight: 0
   riftColor: '#C9A15A'
+  song: cathedral-far
+  songNear: 0.35
   parallax: WGPocketSkyPallor
   minWrecks: 0
   maxWrecks: 0
+
+# All that is heard of its song from the pocket: the lowest voice, by itself. The first to come in is called soprano.
+- type: wgCodaSong
+  id: WGCodaSongShardFirst
+  source: cathedral-far
+  seconds: 144
+  stems:
+    soprano: /Audio/_WG/Cathedral/Office/first/profondo.ogg
+
+- type: wgCodaSong
+  id: WGCodaSongShardSecond
+  source: cathedral-far
+  seconds: 144
+  stems:
+    soprano: /Audio/_WG/Cathedral/Office/second/profondo.ogg
+
+- type: wgCodaSong
+  id: WGCodaSongShardThird
+  source: cathedral-far
+  seconds: 144
+  stems:
+    soprano: /Audio/_WG/Cathedral/Office/third/profondo.ogg
 
 - type: wgPlanetSurface
   id: WGSurfaceCathedral
@@ -361,6 +385,9 @@
   id: WGPlanetAmbienceCathedral
   planetType: WGPlanetCathedral
   oneShots:
+  - path: /Audio/_WG/Cathedral/Shard/cart.ogg
+  - path: /Audio/_WG/Cathedral/Shard/door.ogg
+  - path: /Audio/_WG/Cathedral/Shard/sweeping.ogg
   - path: /Audio/_WG/Cathedral/Shard/creak_1.ogg
   - path: /Audio/_WG/Cathedral/Shard/creak_2.ogg
   - path: /Audio/_WG/Cathedral/Shard/creak_3.ogg

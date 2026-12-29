@@ -46,7 +46,8 @@ public sealed class CathedralOwnLineTest
         WGTimetablePlace At(int kept, float ahead = 0f) => people.Where(watch.Table, table.Stays + kept, watch.Now + TimeSpan.FromSeconds(ahead));
 
         var line = -1;
-        Assert.That(await watch.Until(() => (line = Enumerable.Range(0, table.Kept.Length).FirstOrDefault(kept => Enumerable.Range(0, 18).All(ahead => IsOut(At(kept, ahead))), -1)) >= 0,
+        // Nobody walks on the stroke, so it isn't to fall into the time they are on it.
+        Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) < WGCathedralBreath.Stroke - 18 && (line = Enumerable.Range(0, table.Kept.Length).FirstOrDefault(kept => Enumerable.Range(0, 18).All(ahead => IsOut(At(kept, ahead))), -1)) >= 0,
             (int) WGTimetableLine.Turn), Is.True, "None of them is ever out for long.");
         var beside = Vector2.Zero;
         await server.WaitPost(() => beside = At(line, 2f).At + new Vector2(-At(line, 2f).Facing.Y, At(line, 2f).Facing.X) * 5f);

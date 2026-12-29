@@ -54,16 +54,22 @@ public sealed partial class WGCathedralAshSystem : EntitySystem
     /// <summary>Has the ash jump where something is heard, for everyone within so many tiles of it.</summary>
     public void Jump(EntityCoordinates at, WGAshJump how, float reach)
     {
-        var from = _transform.ToMapCoordinates(at);
-        var hears = Filter.Empty();
+        var hears = Within(_transform.ToMapCoordinates(at), how == WGAshJump.Falls ? null : reach);
+        if (hears.Count > 0)
+            RaiseNetworkEvent(new WGAshJumpEvent(GetNetCoordinates(at), how), hears);
+    }
+
+    /// <summary>Everyone on the Shard within so many tiles of a place, or everyone there is.</summary>
+    public Filter Within(MapCoordinates from, float? reach)
+    {
+        var within = Filter.Empty();
         foreach (var (session, mob) in _world.Visitors())
         {
             var here = _transform.GetMapCoordinates(mob);
-            if (how == WGAshJump.Falls || here.MapId == from.MapId && (here.Position - from.Position).Length() <= reach)
-                hears.AddPlayer(session);
+            if (reach == null || here.MapId == from.MapId && (here.Position - from.Position).Length() <= reach)
+                within.AddPlayer(session);
         }
 
-        if (hears.Count > 0)
-            RaiseNetworkEvent(new WGAshJumpEvent(GetNetCoordinates(at), how), hears);
+        return within;
     }
 }

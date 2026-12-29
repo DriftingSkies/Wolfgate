@@ -33,7 +33,7 @@ public sealed class CathedralHoundTest
     }
 
     /// <summary>Has somebody stand by the way of a pack, out of its sight, until it is there in the flesh.</summary>
-    private static async Task<(EntityUid Viewer, List<EntityUid> Hounds)> Meet(CathedralNewsTest.Watch watch)
+    internal static async Task<(EntityUid Viewer, List<EntityUid> Hounds)> Meet(CathedralNewsTest.Watch watch)
     {
         var line = watch.Table.Table!.Lines[watch.Table.Table.LineOf(WGCathedralTimetable.Squads)];
         var then = watch.Now + TimeSpan.FromSeconds(9);

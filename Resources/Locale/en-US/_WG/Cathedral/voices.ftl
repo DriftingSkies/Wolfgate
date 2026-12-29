@@ -26,6 +26,11 @@ wg-cathedral-call-12 = Where does it end?
 wg-cathedral-answer-12 = It goes round.
 # This one has no answer that anybody gives.
 wg-cathedral-call-13 = Who is missing?
+# To a visitor who had the answer.
+wg-cathedral-call-right = Walk on.
+# Who asks one of the twelve on the common channel before a rising, and what an answer is worth to whoever meets them first.
+wg-cathedral-caller = Unknown
+wg-cathedral-caller-thanks = Thank you for answering. Hardly anybody does.
 
 # Said to a line that nobody walks, by the name of whoever it is kept for.
 wg-cathedral-kept-greets = Evening, { $name }. { $call }

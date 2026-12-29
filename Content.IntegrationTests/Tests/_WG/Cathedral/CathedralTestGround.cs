@@ -1,10 +1,10 @@
 #nullable enable
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Cathedral;
+using Content.Shared._WG.Cathedral.People;
 using Content.Shared.GameTicking;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
@@ -12,6 +12,8 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -24,6 +26,22 @@ public static class CathedralTestGround
     public static async Task NewRound(TestPair pair)
     {
         await pair.Server.WaitPost(() => pair.Server.EntMan.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent()));
+    }
+
+    /// <summary>
+    /// Moves both clocks on to three seconds into the next turn. A pair keeps its clock from test to test, so whether a test met the
+    /// bell or somebody who walks by would depend on those that ran before it.
+    /// </summary>
+    public static async Task NewTurn(TestPair pair)
+    {
+        (TimeSpan, GameTick) began = default;
+        await pair.Server.WaitPost(() =>
+        {
+            var timing = pair.Server.ResolveDependency<IGameTiming>();
+            var (time, tick) = timing.TimeBase;
+            timing.TimeBase = began = (time + TimeSpan.FromSeconds(WGTimetableLine.Turn + 3 - timing.CurTime.TotalSeconds % WGTimetableLine.Turn), tick);
+        });
+        await pair.Client.WaitPost(() => pair.Client.ResolveDependency<IGameTiming>().TimeBase = began);
     }
 
     /// <summary>

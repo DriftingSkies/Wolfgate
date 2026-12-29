@@ -176,6 +176,7 @@ public sealed class CathedralNewsTest
         var table = entMan.GetComponent<WGTimetableComponent>(ground);
         await CathedralTestGround.Done(pair, () => table.Mustered > 0);
         Assert.That(table.Mustered, Is.GreaterThanOrEqualTo(5), "No beadles were ever mustered.");
+        await CathedralTestGround.NewTurn(pair);
         return new Watch(pair, ground, table, entMan.GetComponent<WGCathedralGarrisonComponent>(ground), entMan.GetComponent<WGCathedralLayerComponent>(ground).Centre);
     }
 
