@@ -67,6 +67,7 @@ public sealed partial class WGConvoySystem : EntitySystem
     private List<WGConvoyStop> _way = new();
     private Vector2 _origin;
     private int _at, _made;
+    private WGWreckInMaking? _making;
     private TimeSpan _next;
 
     /// <summary>The hulls there are, from the head of the line.</summary>
@@ -82,7 +83,10 @@ public sealed partial class WGConvoySystem : EntitySystem
 
     private void Forget()
     {
-        (_ground, _way, _at, _made) = (null, new List<WGConvoyStop>(), 0, 0);
+        if (_making is { } wreck)
+            _wrecks.Drop(wreck);
+
+        (_ground, _way, _at, _made, _making) = (null, new List<WGConvoyStop>(), 0, 0, null);
         _line.Clear();
         _going.Clear();
     }
@@ -122,8 +126,13 @@ public sealed partial class WGConvoySystem : EntitySystem
 
         if (_made < Hulls.Length)
         {
+            _making ??= _wrecks.Begin(Hulls[_made]);
+            if (_making is { Ready: false, Failed: false })
+                return;
+
+            Make(ground, _made++, _making);
+            _making = null;
             _next = now + MakesEvery;
-            Make(ground, _made++);
             return;
         }
 
@@ -132,19 +141,14 @@ public sealed partial class WGConvoySystem : EntitySystem
             SetOff();
     }
 
-    private void Make(EntityUid ground, int number)
+    private void Make(EntityUid ground, int number, WGWreckInMaking wreck)
     {
-        var stop = WGCathedralPlanner.Line(_way, _at, Hulls.Length)[number];
-        var faces = 0;
-        if (_wrecks.Wreck(Hulls[number], At(ground, stop), (ship, helms) =>
-            {
-                faces = Faces(ship.Comp.LocalAABB, helms);
-                return (Turn(faces, stop), null);
-            }) is not { } wreck)
-        {
+        if (!wreck.Ready || TerminatingOrDeleted(wreck.Ship))
             return;
-        }
 
+        var stop = WGCathedralPlanner.Line(_way, _at, Hulls.Length)[number];
+        var faces = Faces(wreck.Ship.Comp.LocalAABB, wreck.Helms);
+        _wrecks.PutDown(wreck, At(ground, stop), Turn(faces, stop));
         var comp = EnsureComp<WGConvoyShipComponent>(wreck.Ship);
         (comp.Number, comp.Faces) = (number, faces);
         _meta.SetEntityName(wreck.Ship, Loc.GetString("wg-cathedral-convoy-name"));

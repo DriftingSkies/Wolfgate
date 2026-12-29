@@ -8,6 +8,7 @@ using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server.Shuttles.Components;
 using Content.Server.Storage.Components;
+using Content.Shared._Mono.Ships.Components;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Procession;
@@ -224,11 +225,12 @@ public sealed class CathedralStrangeTest
         var em = server.EntMan;
         var dock = em.System<WGMirrorDockSystem>();
         var map = await pair.CreateTestMap();
+        var wreck = await Wrecked(pair, hull);
         await server.WaitAssertion(() =>
         {
             EntityUid ground = map.MapUid;
             dock.SetBerth(new EntityCoordinates(ground, new Vector2(200f, 200f)), new Vector2(0f, -30f));
-            var ship = dock.Lay(new WGMirroredShip(hull, "ISV Late Supper", new List<string> { "Ada Moss", "R. Tamm" }, false, false))!.Value;
+            var ship = dock.Lay(new WGMirroredShip(hull, "ISV Late Supper", new List<string> { "Ada Moss", "R. Tamm" }, false, false), wreck)!.Value;
             var comp = em.GetComponent<WGMirrorShipComponent>(ship);
             var grid = em.GetComponent<MapGridComponent>(ship);
             var middle = em.System<SharedTransformSystem>().GetWorldMatrix(ship).TransformBox(grid.LocalAABB).Center;
@@ -267,6 +269,57 @@ public sealed class CathedralStrangeTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>The last ship to land with a crew lies there soon after, and the one before her is gone. For one that is too big it is a dinghy.</summary>
+    [Test]
+    public async Task TheLastToLandLiesThere()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var (_, ground) = await CathedralWorldTest.Build(pair, 3);
+        var server = pair.Server;
+        var em = server.EntMan;
+        var dock = em.System<WGMirrorDockSystem>();
+        var land = em.GetComponent<WGCathedralLandComponent>(ground);
+        var field = (Vector2) CathedralDissenterTest.Field(land.Plan!);
+        var viewer = await PlanetFixture.AttachViewer(pair, ground, land.Origin - field);
+        await server.WaitPost(() => dock.SetBerth(new EntityCoordinates(ground, land.Origin + field), new Vector2(0f, -30f)));
+
+        var first = await Lands("Mudskipper", 14);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<MapGridComponent>(first).LocalAABB.Size, Is.EqualTo(new Vector2(19f, 33f)), "It isn't their own hull.");
+            Assert.That(em.GetComponent<MetaDataComponent>(first).EntityName, Does.Contain("ISV Mudskipper"));
+        });
+
+        var second = await Lands("StratoRat", 61);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<MapGridComponent>(second).LocalAABB.Size, Is.EqualTo(new Vector2(7f, 16f)), "A ship that is too big lies there.");
+            Assert.That(em.Deleted(first) || em.GetComponent<TransformComponent>(first).MapUid != ground, Is.True, "Two ships lie in one berth.");
+        });
+        await pair.CleanReturnAsync();
+        return;
+
+        async Task<EntityUid> Lands(string hull, int length)
+        {
+            var was = dock.Ship;
+            var map = em.GetComponent<TransformComponent>(ground).MapID;
+            await server.WaitPost(() =>
+            {
+                var ship = server.System<SharedMapSystem>().CreateGridEntity(map);
+                var deck = new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId);
+                for (var x = 0; x < length; x++)
+                    server.System<SharedMapSystem>().SetTile(ship, new Vector2i(x, 0), deck);
+                em.EnsureComponent<VesselComponent>(ship).VesselId = hull;
+                em.System<MetaDataSystem>().SetEntityName(ship, $"ISV {hull}");
+                em.System<SharedTransformSystem>().SetCoordinates(ship, new EntityCoordinates(ground, land.Origin - field + new Vector2(-length / 2f, 0f)));
+                em.System<SharedTransformSystem>().SetCoordinates(viewer, new EntityCoordinates(ship, new Vector2(length / 2f, 0.5f)));
+            });
+            await CathedralTestGround.Done(pair, () => dock.Ship is { } lies && lies != was);
+            Assert.That(dock.Ship, Is.Not.Null.And.Not.EqualTo(was), $"Nothing lies there for the {hull}.");
+            return dock.Ship!.Value;
+        }
+    }
+
     /// <summary>Every hull that can be bought can be laid there without an error. Slow: run it after a change to how they are wrecked.</summary>
     [Test, Explicit]
     public async Task EveryHullLies()
@@ -278,13 +331,14 @@ public sealed class CathedralStrangeTest
         var dock = em.System<WGMirrorDockSystem>();
         var map = await pair.CreateTestMap();
         var slowest = (Hull: string.Empty, Ms: 0d);
+        await server.WaitPost(() => dock.SetBerth(new EntityCoordinates(map.MapUid, new Vector2(200f, 200f)), new Vector2(0f, -30f)));
         foreach (var vessel in server.ProtoMan.EnumeratePrototypes<Content.Shared._NF.Shipyard.Prototypes.VesselPrototype>().OrderBy(one => one.ID))
         {
+            var wreck = await Wrecked(pair, vessel.ID);
             await server.WaitAssertion(() =>
             {
-                dock.SetBerth(new EntityCoordinates(map.MapUid, new Vector2(200f, 200f)), new Vector2(0f, -30f));
                 var clock = System.Diagnostics.Stopwatch.StartNew();
-                var ship = dock.Lay(new WGMirroredShip(vessel.ID, "ISV Late Supper", new List<string> { "Ada Moss" }, false, false));
+                var ship = dock.Lay(new WGMirroredShip(vessel.ID, "ISV Late Supper", new List<string> { "Ada Moss" }, false, false), wreck);
                 if (clock.Elapsed.TotalMilliseconds > slowest.Ms)
                     slowest = (vessel.ID, clock.Elapsed.TotalMilliseconds);
                 Assert.That(ship, Is.Not.Null, vessel.ID);
@@ -294,8 +348,18 @@ public sealed class CathedralStrangeTest
             await server.WaitRunTicks(2);
         }
 
-        TestContext.Out.WriteLine($"The slowest is {slowest.Hull}: {slowest.Ms:0} ms.");
+        TestContext.Out.WriteLine($"The slowest to put down is {slowest.Hull}: {slowest.Ms:0} ms.");
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A hull that is stripped and can be put down.</summary>
+    private static async Task<WGWreckInMaking> Wrecked(TestPair pair, string hull)
+    {
+        WGWreckInMaking wreck = null!;
+        await pair.Server.WaitPost(() => wreck = pair.Server.System<WGMirrorDockSystem>().Begin(hull));
+        await CathedralTestGround.Done(pair, () => wreck.Ready || wreck.Failed);
+        Assert.That(wreck.Ready, Is.True, $"There is no {hull}.");
+        return wreck;
     }
 
     /// <summary>As it is sung her crew are aboard her. Shut eyes see them, open ones don't, and nobody is there twice.</summary>
@@ -314,12 +378,13 @@ public sealed class CathedralStrangeTest
         var viewer = await PlanetFixture.AttachViewer(pair, ground, field + new Vector2(0f, -12f));
         await PlanetFixture.RunWorldSeconds(pair, 2f);
         EntityUid ship = default, twin = default;
+        var wreck = await Wrecked(pair, "Mudskipper");
         await server.WaitAssertion(() =>
         {
             CathedralDissenterTest.Mow(em, ground, field.Floored());
             dock.SetBerth(new EntityCoordinates(ground, field), new Vector2(0f, -30f));
             var name = em.GetComponent<MetaDataComponent>(viewer).EntityName;
-            ship = dock.Lay(new WGMirroredShip("Mudskipper", "ISV Late Supper", new List<string> { name, "R. Tamm" }, false, false))!.Value;
+            ship = dock.Lay(new WGMirroredShip("Mudskipper", "ISV Late Supper", new List<string> { name, "R. Tamm" }, false, false), wreck)!.Value;
             Assert.That(dock.Aboard, Has.Count.EqualTo(1));
             twin = dock.Aboard[0];
             Assert.That(em.GetComponent<TransformComponent>(twin).ParentUid, Is.EqualTo(ship));

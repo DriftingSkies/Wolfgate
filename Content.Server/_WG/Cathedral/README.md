@@ -233,6 +233,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/Strange/WGMeasuredShipSystem.cs`](Strange/WGMeasuredShipSystem.cs)
 - [`Content.Server/_WG/Cathedral/Strange/WGMirrorDockSystem.Aboard.cs`](Strange/WGMirrorDockSystem.Aboard.cs)
 - [`Content.Server/_WG/Cathedral/Strange/WGMirrorDockSystem.cs`](Strange/WGMirrorDockSystem.cs)
+- [`Content.Server/_WG/Cathedral/Strange/WGMirrorDockSystem.Making.cs`](Strange/WGMirrorDockSystem.Making.cs)
 - [`Content.Server/_WG/Cathedral/Strange/WGOneRoomComponents.cs`](Strange/WGOneRoomComponents.cs)
 - [`Content.Server/_WG/Cathedral/Strange/WGOneRoomSystem.cs`](Strange/WGOneRoomSystem.cs)
 - [`Content.Server/_WG/Cathedral/Strange/WGOneRoomSystem.Table.cs`](Strange/WGOneRoomSystem.Table.cs)

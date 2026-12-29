@@ -5,6 +5,7 @@ using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.Performance;
 using Content.Server._WG.PlanetPois;
 using Content.Server.Atmos.Components;
 using Content.Server.Construction.Components;
@@ -43,7 +44,6 @@ using Content.Shared.Tag;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
-using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
@@ -95,7 +95,6 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private ITileDefinitionManager _tiles = default!;
-    [Dependency] private MapLoaderSystem _loader = default!;
     [Dependency] private MapSystem _maps = default!;
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private PaperSystem _paper = default!;
@@ -108,6 +107,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGGridDeleteSystem _deletes = default!;
     [Dependency] private WGPlanetPoiSystem _pois = default!;
 
     private readonly HashSet<EntityUid> _under = new();
@@ -118,6 +118,9 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
     /// <summary>The last to have landed, whose ship lies there, and that ship.</summary>
     private WGMirroredShip? _last, _lies;
     private EntityUid? _ship;
+
+    /// <summary>The ship that is being made to lie there next, and what she is like.</summary>
+    private (WGWreckInMaking Wreck, WGMirroredShip Like)? _coming;
     private readonly HashSet<EntityUid> _seen = new();
     private List<Entity<MapGridComponent>> _met = new();
     private TimeSpan _next;
@@ -135,7 +138,8 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
 
     private void Forget()
     {
-        (_berth, _last, _lies, _ship) = (null, null, null, null);
+        (_berth, _last, _lies, _ship, _coming) = (null, null, null, null, null);
+        _making.Clear();
         _seen.Clear();
         _aboard.Clear();
     }
@@ -163,6 +167,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         base.Update(frameTime);
         var now = _timing.CurTime;
         Mind(now);
+        Make();
         if (now < _next)
             return;
 
@@ -175,13 +180,26 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
 
         // The shipwright keeps it: without them it is only an apron.
         var wanted = _chapels.Kept(WGCathedralChapelKind.Slipway) ? _last : null;
-        if (wanted == _lies || !Alone(berth.At) || !IsFree(berth.At))
+        if (_coming is { } other && other.Like != wanted)
+        {
+            Drop(other.Wreck);
+            _coming = null;
+        }
+
+        if (wanted == _lies)
+            return;
+
+        // She is made where nobody sees it, and put down when nobody would see that either.
+        if (wanted != null)
+            _coming ??= (Begin(wanted.Hull), wanted);
+        if (_coming is { Wreck: { Ready: false, Failed: false } } || !Alone(berth.At) || !IsFree(berth.At))
             return;
 
         Clear();
         _lies = wanted;
-        if (wanted != null)
-            Lay(wanted);
+        if (_coming is { } next)
+            Lay(next.Like, next.Wreck);
+        _coming = null;
     }
 
     /// <summary>Remembers each ship that lands with a crew who aren't of the Choir.</summary>
@@ -199,8 +217,14 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
                 continue;
 
             _seen.Add(uid);
-            _last = new WGMirroredShip(vessel.VesselId, Name(uid), crew, false, false);
+            _last = new WGMirroredShip(Hull(uid, vessel), Name(uid), crew, false, false);
         }
+    }
+
+    /// <summary>What lies there for a ship: her own hull, or a dinghy if she is too big for it.</summary>
+    private ProtoId<VesselPrototype> Hull(EntityUid ship, VesselComponent vessel)
+    {
+        return !TryComp<MapGridComponent>(ship, out var plates) || Fits(plates) ? vessel.VesselId : Dinghy;
     }
 
     /// <summary>Has a ship lie there that need never have landed, with whoever is aboard now.</summary>
@@ -218,7 +242,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         }
 
         if (crew.Count > 0)
-            _last = new WGMirroredShip(vessel.VesselId, Name(hull), crew, false, false);
+            _last = new WGMirroredShip(Hull(hull, vessel), Name(hull), crew, false, false);
     }
 
     /// <summary>Whether nobody has set a ship of their own down there.</summary>
@@ -263,19 +287,21 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
             _transform.SetCoordinates(uid, at.Offset(path + _random.NextVector2(0.8f)));
         }
 
-        QueueDel(ship);
+        _deletes.QueueDel(ship);
         _ship = null;
     }
 
-    /// <summary>Lays a ship out in the berth as she would be if she had been there for a very long time.</summary>
-    public EntityUid? Lay(WGMirroredShip like)
+    /// <summary>Lays a ship out in the berth as she would be if she had been there for a very long time. Null if her wreck isn't ready.</summary>
+    public EntityUid? Lay(WGMirroredShip like, WGWreckInMaking wreck)
     {
-        if (_berth is not { } berth || TerminatingOrDeleted(berth.At.EntityId) || Wreck(like.Hull, berth.At, (hull, _) => Berth(hull, berth.Path)) is not { } wreck)
+        if (_berth is not { } berth || TerminatingOrDeleted(berth.At.EntityId) || !wreck.Ready || TerminatingOrDeleted(wreck.Ship))
             return null;
 
+        var (turn, door) = Berth(wreck.Ship, berth.Path);
+        PutDown(wreck, berth.At, turn, door);
         var ship = wreck.Ship;
         var comp = EnsureComp<WGMirrorShipComponent>(ship);
-        comp.Door = wreck.Door;
+        comp.Door = door;
         _meta.SetEntityName(ship, Loc.GetString("wg-cathedral-mirror-name", ("name", like.Name)));
         Furnish((ship, comp, ship), wreck.Helms, like);
         Crew((ship, comp, ship), like);
@@ -291,34 +317,25 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         return ship;
     }
 
-    /// <summary>Loads a shipyard hull at a point, aged. It is turned later, once its helm is known. Null if there is no such hull.</summary>
-    public (Entity<MapGridComponent> Ship, List<EntityCoordinates> Helms, List<(EntityCoordinates At, Angle Turn)> Lamps, EntityUid? Door)? Wreck(
-        ProtoId<VesselPrototype> hull, EntityCoordinates at, Func<Entity<MapGridComponent>, List<EntityCoordinates>, (Angle Turn, EntityUid? Door)> lies)
+    /// <summary>Ages a wreck that is ready and puts it down at a point. What is round a door that is given is left alone.</summary>
+    public void PutDown(WGWreckInMaking wreck, EntityCoordinates at, Angle turn, EntityUid? door = null)
     {
-        var staging = _maps.CreateMap(out var stagingId, runMapInit: false);
-        try
-        {
-            if (Load(stagingId, hull) is not { } ship)
-                return null;
+        Ruin(wreck.Ship, door);
+        Put(wreck.Ship, at, turn);
+        Wake(wreck.Ship);
+        _pois.SettleWreck(wreck.Ship);
+        // Only the empty map it was made on is left of that.
+        Drop(wreck);
+    }
 
-            EnsureComp<CleanupImmuneComponent>(ship);
-            RemComp<VesselComponent>(ship);
-            // She is open to the world, so its air does for her.
-            RemComp<GridAtmosphereComponent>(ship);
-            RemComp<GasTileOverlayComponent>(ship);
-            ship.Comp.CanSplit = false;
-            var (helms, lamps) = Strip(ship);
-            var (turn, door) = lies(ship, helms);
-            Ruin(ship, door);
-            Put(ship, at, turn);
-            Wake(ship);
-            _pois.SettleWreck(ship);
-            return (ship, helms, lamps, door);
-        }
-        finally
-        {
-            QueueDel(staging);
-        }
+    /// <summary>Makes a loaded hull no ship any more. She is open to the world, so its air does for her.</summary>
+    private void Unship(Entity<MapGridComponent> ship)
+    {
+        EnsureComp<CleanupImmuneComponent>(ship);
+        RemComp<VesselComponent>(ship);
+        RemComp<GridAtmosphereComponent>(ship);
+        RemComp<GasTileOverlayComponent>(ship);
+        ship.Comp.CanSplit = false;
     }
 
     /// <summary>Puts a hull down with her middle on a point and her plates along the ground's tiles. What lay there is moved beside her.</summary>
@@ -354,23 +371,6 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         }
     }
 
-    /// <summary>Loads a hull from the shipyard's own file, or a dinghy in place of one that is too big or that nobody sells.</summary>
-    private Entity<MapGridComponent>? Load(MapId map, ProtoId<VesselPrototype> hull)
-    {
-        foreach (var id in new[] { hull, Dinghy })
-        {
-            if (!_proto.TryIndex(id, out var vessel) || vessel.ShuttlePath == default || !_loader.TryLoadGrid(map, vessel.ShuttlePath, out var ship))
-                continue;
-
-            if (ship.Value.Comp.LocalAABB is var box && box.Width <= Widest && box.Height <= Widest)
-                return ship;
-
-            Del(ship);
-        }
-
-        return null;
-    }
-
     private List<EntityUid> Children(EntityUid grid)
     {
         var all = new List<EntityUid>();
@@ -403,51 +403,44 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         return all.Distinct().ToList();
     }
 
-    /// <summary>Strips a hull to walls, doors, windows and furniture. Returns where its helm and lamps were.</summary>
-    private (List<EntityCoordinates> Helms, List<(EntityCoordinates At, Angle Turn)> Lamps) Strip(Entity<MapGridComponent> ship)
+    /// <summary>Takes one thing off a hull unless it is a wall, a door, a window or furniture, and notes where a helm or a lamp was.</summary>
+    private void Strip(EntityUid thing, WGWreckInMaking wreck)
     {
-        var helms = new List<EntityCoordinates>();
-        var lamps = new List<(EntityCoordinates At, Angle Turn)>();
-        foreach (var child in Children(ship))
+        var xform = Transform(thing);
+        if (HasComp<ShuttleConsoleComponent>(thing))
         {
-            if (HasComp<ShuttleConsoleComponent>(child))
-            {
-                var xform = Transform(child);
-                helms.Add(xform.Coordinates);
-                var dead = SpawnAttachedTo(Console, xform.Coordinates);
-                _transform.SetLocalRotation(dead, xform.LocalRotation);
-                Del(child);
-                continue;
-            }
-
-            if (!Stays(child))
-            {
-                if (HasComp<PoweredLightComponent>(child))
-                    lamps.Add((Transform(child).Coordinates, Transform(child).LocalRotation));
-                Del(child);
-                continue;
-            }
-
-            // Lockers are empty and nothing is locked, whatever was saved in them with her.
-            if (TryComp<ContainerManagerComponent>(child, out var manager))
-            {
-                foreach (var inside in _containers.GetAllContainers(child, manager).SelectMany(container => container.ContainedEntities).ToArray())
-                {
-                    Del(inside);
-                }
-            }
-
-            RemComp<StorageFillComponent>(child);
-            RemComp<EntityTableContainerFillComponent>(child);
-            RemComp<ContainerFillComponent>(child);
-            RemComp<SurplusBundleComponent>(child);
-            RemComp<LockComponent>(child);
-            RemComp<AccessReaderComponent>(child);
-            if (HasComp<DoorComponent>(child))
-                _doors.SetState(child, DoorState.Open);
+            wreck.Helms.Add(xform.Coordinates);
+            var dead = SpawnAttachedTo(Console, xform.Coordinates);
+            _transform.SetLocalRotation(dead, xform.LocalRotation);
+            Del(thing);
+            return;
         }
 
-        return (helms, lamps);
+        if (!Stays(thing))
+        {
+            if (HasComp<PoweredLightComponent>(thing))
+                wreck.Lamps.Add((xform.Coordinates, xform.LocalRotation));
+            Del(thing);
+            return;
+        }
+
+        // Lockers are empty and nothing is locked, whatever was saved in them with her.
+        if (TryComp<ContainerManagerComponent>(thing, out var manager))
+        {
+            foreach (var inside in _containers.GetAllContainers(thing, manager).SelectMany(container => container.ContainedEntities).ToArray())
+            {
+                Del(inside);
+            }
+        }
+
+        RemComp<StorageFillComponent>(thing);
+        RemComp<EntityTableContainerFillComponent>(thing);
+        RemComp<ContainerFillComponent>(thing);
+        RemComp<SurplusBundleComponent>(thing);
+        RemComp<LockComponent>(thing);
+        RemComp<AccessReaderComponent>(thing);
+        if (HasComp<DoorComponent>(thing))
+            _doors.SetState(thing, DoorState.Open);
     }
 
     /// <summary>Whether something is still there after all that time: what she is made of, and what people sat, lay and ate at.</summary>

@@ -121,9 +121,9 @@ Your own ship, already landed here and long rotted.
 - **When:** a visiting crew's ship lands on the world for the first time. `VesselComponent.VesselId` on the grid gives
   the hull.
 - **What:** in the Mirror Dock's field, a concrete apron 60 by 60 with one berth, the vessel's own base file
-  (`ShuttlePath`) is loaded and wrecked by `WGPlanetPoiSystem.WreckAdrift(ship, theme, breach)`, then merged as a site.
-  It is built out of sight: only while no visitor is within 40 tiles. The latest ship to land is the one that is there;
-  it doesn't change while someone is looking.
+  (`ShuttlePath`) is loaded and stripped by `WGMirrorDockSystem`, a few milliseconds of each tick, on a map of its own.
+  She is put down while no visitor is within 40 tiles. The latest ship to land is the one that is there; it doesn't
+  change while someone is looking.
 - **She lies with the airlock to the path,** in whichever quarter turn brings the outer door nearest to it, and what
   wrecks her keeps off that door and the way from it to the bridge. A crew has to be able to walk their own way in.
 - Not the crew's real ship: the shipyard's file, so no cargo, no copies of what they own. Strip as Ruining an existing

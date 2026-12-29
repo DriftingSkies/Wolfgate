@@ -36,7 +36,7 @@ public sealed class CathedralConvoyTest
             Assert.That(convoy.Line, Is.Empty);
             convoy.SetOut(ground, land.Origin, way);
         });
-        await PlanetFixture.RunWorldSeconds(pair, 16f);
+        await CathedralTestGround.Done(pair, () => convoy.Line.Count == 5);
         EntityUid third = default;
         await server.WaitAssertion(() =>
         {
