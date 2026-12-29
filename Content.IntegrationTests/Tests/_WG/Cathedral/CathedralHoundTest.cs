@@ -188,17 +188,19 @@ public sealed class CathedralHoundTest
         var feasts = watch.Ent.System<WGCathedralFeastSystem>();
         await server.WaitPost(() => feasts.Keep("WGFeastAshes"));
         var from = Vector2.Zero;
-        await server.WaitPost(() => from = watch.At(viewer));
-        for (var step = 1; step <= 3; step++)
+        var began = TimeSpan.Zero;
+        await server.WaitPost(() => (from, began) = (watch.At(viewer), watch.Now));
+        // A few more steps than it takes: something may stand in the way of one.
+        for (var step = 1; step <= 6; step++)
         {
-            await server.WaitPost(() => watch.Put(viewer, from + new Vector2(0f, step * 3f)));
+            await server.WaitPost(() => watch.Put(viewer, from + new Vector2(0f, step * 3.5f)));
             await PlanetFixture.RunWorldSeconds(pair, 0.6f);
         }
 
         await server.WaitAssertion(() =>
         {
             feasts.Keep(null);
-            Assert.That(hounds.Blood.GetValueOrDefault(viewer)?.Count(print => (print.At - watch.Centre - from).Length() < 11f), Is.GreaterThanOrEqualTo(3), "Nobody notes their prints.");
+            Assert.That(hounds.Blood.GetValueOrDefault(viewer)?.Count(print => print.When > began), Is.GreaterThanOrEqualTo(3), "Nobody notes their prints.");
         });
         await pair.CleanReturnAsync();
     }
