@@ -87,7 +87,7 @@ public sealed partial class WGOwnFigureSystem : EntitySystem
 
         if (_figure is not { } figure || !TryComp<SpriteComponent>(figure, out var sprite))
         {
-            _figure = figure = Spawn(Clone, new EntityCoordinates(map, layer.Centre + place.At));
+            _figure = figure = SpawnAttachedTo(Clone, new EntityCoordinates(map, layer.Centre + place.At));
             sprite = Comp<SpriteComponent>(figure);
             if (!Dress(me, own, (figure, sprite)))
             {
