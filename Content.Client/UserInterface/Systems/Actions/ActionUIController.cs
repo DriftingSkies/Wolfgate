@@ -873,6 +873,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         system.UnlinkActions -= OnComponentUnlinked;
         system.ClearAssignments -= ClearActions;
         system.AssignSlot -= AssignSlots;
+        _container?.RemoveAllChildren(); // WOLFGATE: the bar is kept for the next connection, and its buttons held the systems of this one
     }
 
     public override void FrameUpdate(FrameEventArgs args)

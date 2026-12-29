@@ -41,7 +41,8 @@ public sealed partial class PlanetLightSystem : EntitySystem
 
         SubscribeLocalEvent<GetClearColorEvent>(OnClearColor);
 
-        _cfgManager.OnValueChanged(CCVars.AmbientOcclusion, val =>
+        // WOLFGATE: ends with the connection, so a reconnect does not keep the old systems in memory
+        Subs.CVar(_cfgManager, CCVars.AmbientOcclusion, val =>
         {
             AmbientOcclusion = val;
         }, true);
