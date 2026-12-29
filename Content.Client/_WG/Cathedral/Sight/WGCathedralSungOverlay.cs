@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.Cathedral.Procession;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Sight;
 using Robust.Client.GameObjects;
@@ -160,8 +161,8 @@ public sealed partial class WGCathedralSungOverlay : Overlay
 /// <summary>The dark that closes in around whoever has their eyes shut.</summary>
 public sealed partial class WGShutEyesOverlay : Overlay
 {
-    /// <summary>Tiles that can be seen through shut eyes, and how far the edge of that reaches.</summary>
-    private const float Sees = 6f, Soft = 3f;
+    /// <summary>Tiles that can be seen through shut eyes, where there is nothing to be seen, and how far the edge of each reaches.</summary>
+    private const float Sees = 6f, Blind = 0.6f, Soft = 3f, Close = 0.8f;
 
     private const int Segments = 48;
     private static readonly Color Lids = Color.FromHex("#1a100c");
@@ -192,10 +193,14 @@ public sealed partial class WGShutEyesOverlay : Overlay
 
         var shut = _entities.System<WGCathedralSightSystem>().Shut;
         var at = eye.Position.Position;
+        // Where the song isn't heard it is only dark behind them.
+        var dark = _entities.System<WGCathedralHymnSystem>().Amount;
+        var soft = MathHelper.Lerp(Soft, Close, dark);
+        var lids = MathHelper.Lerp(0.94f, 1f, dark) * shut;
         // They come in from the sides as they shut.
-        var open = Sees + (1f - shut) * 10f;
-        Ring(args.WorldHandle, at, open, open + Soft, 0f, 0.94f * shut);
-        Ring(args.WorldHandle, at, open + Soft, 60f, 0.94f * shut, 0.94f * shut);
+        var open = MathHelper.Lerp(Sees, Blind, dark) + (1f - shut) * 10f;
+        Ring(args.WorldHandle, at, open, open + soft, 0f, lids);
+        Ring(args.WorldHandle, at, open + soft, 60f, lids, lids);
     }
 
     private void Ring(DrawingHandleWorld handle, Vector2 at, float inner, float outer, float from, float to)

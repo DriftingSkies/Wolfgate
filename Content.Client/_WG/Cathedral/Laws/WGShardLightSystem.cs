@@ -19,6 +19,9 @@ public sealed partial class WGShardLightComponent : Component
     /// <summary>Its colour as it is sung, and how far it has turned to that.</summary>
     public Color Sung;
     public float Turned;
+
+    /// <summary>How far it has turned white, for whoever it shows the way.</summary>
+    public float White;
 }
 
 /// <summary>Combines the feast's, the alarm's and the song's colour for each of the Shard's lights.</summary>
@@ -62,6 +65,17 @@ public sealed partial class WGShardLightSystem : EntitySystem
         Show(own);
     }
 
+    /// <summary>Turns a light so far to white.</summary>
+    public void SetWhite(Entity<PointLightComponent> light, float turned)
+    {
+        var own = Own(light);
+        if (own.Comp1.White.Equals(turned))
+            return;
+
+        own.Comp1.White = turned;
+        Show(own);
+    }
+
     private Entity<WGShardLightComponent, PointLightComponent> Own(Entity<PointLightComponent> light)
     {
         if (TryComp<WGShardLightComponent>(light, out var own))
@@ -80,6 +94,8 @@ public sealed partial class WGShardLightSystem : EntitySystem
             color = Alarm;
         else if (own.Turned > 0f)
             color = Color.InterpolateBetween(color, own.Sung, own.Turned);
+        if (own.White > 0f && own.Red == null)
+            color = Color.InterpolateBetween(color, Color.White, own.White);
 
         _lights.SetColor(uid, color, comp);
         _lights.SetEnergy(uid, own.Feast == Color.Black ? 0f : own.Energy * (own.Red ?? 1f), comp);

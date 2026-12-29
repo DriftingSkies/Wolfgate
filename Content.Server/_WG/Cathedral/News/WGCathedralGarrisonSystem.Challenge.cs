@@ -3,7 +3,6 @@ using Content.Server._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
-using Robust.Shared.Map;
 
 namespace Content.Server._WG.Cathedral.News;
 
@@ -47,11 +46,12 @@ public sealed partial class WGCathedralGarrisonSystem
         if (squad.Question?.Visitor == visitor)
             squad.Question = null;
 
-        EntityCoordinates? at = noticed ? Transform(visitor).Coordinates : null;
         foreach (var man in men)
         {
             _news.Put(man, visitor, Math.Max(value, _news.Suspicion(man, visitor)));
-            _senses.Report(man, visitor, at, now, now + Remembers, alert: true);
+            // Out of sight, each of them has only where it was told of last.
+            if (noticed)
+                _senses.Report(man, visitor, Transform(visitor).Coordinates, now, now + Remembers, alert: true);
         }
     }
 

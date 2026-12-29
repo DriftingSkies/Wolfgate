@@ -63,8 +63,10 @@ the rooms lie.
   things](Rooms.md#what-you-dropped).
 - **The porch wall** has the twelve calls cut into it to the left of the doors and the twelve answers to the right, not
   in the same order ([Voices](Voices.md#call-and-answer)).
-- **Doors:** the Toll's doors porch to nave, the great doors beside them (inside only). One side door from the cloister
-  to the close, locked, breakable. One from the Vestry to the close, unlocked: the servants' way in. The crypt stair.
+- **Doors:** the Toll's doors porch to nave, the great doors beside them (inside only). Both shut by themselves once
+  nobody has stood in them for four seconds, unless the Toll is paid or the Vigil is over (`WGCathedralSystem.ShutDoors`).
+  One side door from the cloister to the close, locked, breakable. One from the Vestry to the close, unlocked: the
+  servants' way in. The crypt stair.
 - **The crypt stair** goes down to a round room under the crossing, where the six passages meet
   ([Crypts](Crypts.md#the-one-that-is-recording)). Its floor is the same black stone as the lowest course of the walls,
   and it has been burned.

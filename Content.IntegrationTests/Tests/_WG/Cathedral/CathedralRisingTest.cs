@@ -20,6 +20,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -194,6 +195,7 @@ public sealed class CathedralRisingTest
 
         // Whoever is down there is told that it goes, with no transceiver to hear it by.
         var visitor = await PlanetFixture.AttachViewer(pair, network.GroundMap, network.Centre + new Vector2(0.5f, 0.5f));
+        var minutes = 0;
         await server.WaitAssertion(() =>
         {
             Assert.That(server.System<WGPlanetCommsSystem>().CanReach(null, visitor), Is.False, "They would have heard it anyway.");
@@ -201,11 +203,13 @@ public sealed class CathedralRisingTest
             Assert.That(worlds.Hurry(System.TimeSpan.FromMinutes(2)), Is.True);
             Assert.That(world.Comp.Sinks, Is.LessThan(sinks));
             Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Sinking));
+            // It goes on a stroke, so it can be nearer three minutes than two.
+            minutes = (int) System.Math.Round((world.Comp.Sinks - server.ResolveDependency<IGameTiming>().CurTime).TotalMinutes);
         });
         await pair.RunTicksSync(10);
         await client.WaitAssertion(() =>
         {
-            var told = client.ResolveDependency<ILocalizationManager>().GetString("wg-cathedral-world-sinks", ("minutes", 2));
+            var told = client.ResolveDependency<ILocalizationManager>().GetString("wg-cathedral-world-sinks", ("minutes", minutes));
             var chat = client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>();
             Assert.That(chat.History.Select(line => line.Msg.Message), Does.Contain(told), "Nobody tells those on it that it goes.");
         });

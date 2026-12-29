@@ -3,7 +3,6 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server.Actions;
 using Content.Server.Popups;
-using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Lattice;
@@ -29,6 +28,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private WGCathedralHintSystem _hints = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChoirSystem _choir = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
@@ -48,17 +48,11 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     /// <summary>How much somebody sees of the world as it is sung, 0 to 1.</summary>
     public float Of(EntityUid mob)
     {
-        return WGCathedralSight.Of(CompOrNull<WGDriftComponent>(mob)?.Mind ?? 0f, IsShut(mob), Carries(mob));
+        return WGCathedralSight.Of(CompOrNull<WGDriftComponent>(mob)?.Mind ?? 0f, IsShut(mob), !_quiet.IsQuiet(mob));
     }
 
     /// <summary>Whether somebody has their eyes shut by their own choice.</summary>
     public bool IsShut(EntityUid mob) => TryComp<WGShutEyesComponent>(mob, out var eyes) && eyes.Shut;
-
-    /// <summary>Whether the song carries where somebody is.</summary>
-    private bool Carries(EntityUid mob)
-    {
-        return TryComp<WGCathedralLayerComponent>(Transform(mob).MapUid, out var layer) && !layer.Still;
-    }
 
     /// <inheritdoc/>
     public override void Update(float frameTime)
@@ -80,7 +74,14 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
                 Set((mob, eyes), eyes.Theirs);
             }
 
-            if (eyes.Theirs || _mobs.IsDead(mob) || !Carries(mob))
+            var quiet = _quiet.IsQuiet(mob);
+            if (eyes.Quiet != quiet)
+            {
+                eyes.Quiet = quiet;
+                Dirty(mob, eyes);
+            }
+
+            if (eyes.Theirs || _mobs.IsDead(mob) || quiet)
                 continue;
 
             if (eyes.Shut && _drift.CanDrift(mob))
@@ -160,7 +161,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         }
 
         Set(ent, !ent.Comp.Shut);
-        if (ent.Comp.Shut && Carries(ent))
+        if (ent.Comp.Shut && !_quiet.IsQuiet(ent))
             _hints.Tell(ent, WGCathedralHint.Shut);
     }
 

@@ -17,6 +17,9 @@ public static class WGCathedralSight
     /// <summary>The least and the most of it at which anything turns.</summary>
     private const float First = 0.1f, Last = 0.9f;
 
+    /// <summary>How much longer than the straight line a way may be, as a share of it and in tiles.</summary>
+    private const float Detour = 1.25f, Aside = 6f;
+
     /// <summary>Tiles across a patch of ground that turns together.</summary>
     private const float Patch = 4.5f;
 
@@ -27,6 +30,14 @@ public static class WGCathedralSight
             return 0f;
 
         return shut ? 1f : Math.Clamp((drift - From) / (Whole - From), 0f, 1f);
+    }
+
+    /// <summary>Whether a light is on somebody's way to a place: ahead of them, and not far off the line.</summary>
+    public static bool OnTheWay(Vector2 from, Vector2 to, Vector2 at)
+    {
+        var way = (to - from).Length();
+        var left = (at - to).Length();
+        return left < way && (at - from).Length() + left <= way * Detour + Aside;
     }
 
     /// <summary>The point at which a thing turns, by its number on the network, so that everyone sees the same ones turned.</summary>

@@ -7,6 +7,7 @@ using Content.Server.Carrying;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared.Ghost;
 using Content.Shared.Popups;
+using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Random;
 
@@ -29,6 +30,7 @@ public sealed partial class WGCathedralGarrisonSystem
 
     [Dependency] private CarryingSystem _carrying = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGCathedralCellSystem _cells = default!;
 
@@ -87,7 +89,7 @@ public sealed partial class WGCathedralGarrisonSystem
         {
             var xform = Transform(mob);
             if (xform.MapUid != ground.Owner || xform.GridUid != ground.Owner || !_cells.IsDown(mob) || _world.Belongs(mob) || (At(mob) - middle).Length() > TakesWithin
-                || !HasComp<CarriableComponent>(mob) || HasComp<BeingCarriedComponent>(mob) || _cells.Of(mob) != null || garrison.Squads.Any(squad => squad.Taking?.Who == mob)
+                || !HasComp<CarriableComponent>(mob) || HasComp<BeingCarriedComponent>(mob) || _containers.IsEntityInContainer(mob) || _cells.Of(mob) != null || garrison.Squads.Any(squad => squad.Taking?.Who == mob)
                 || !men.Any(man => _senses.CanSeeEntity(man, mob, TakesWithin + 4f)))
                 continue;
 

@@ -1,4 +1,5 @@
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Sight;
 using System.Numerics;
 using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Remade.Dread;
@@ -75,8 +76,8 @@ public sealed partial class WGLatticeHallucinationSystem : EntitySystem
         if (_player.LocalEntity is { } mob && (HasComp<WGChoirMemberComponent>(mob) || HasComp<GhostComponent>(mob)))
             return 0;
 
-        // On the Shard more Drift makes for a better picture, and a steady one.
-        if (_player.LocalEntity is { } here && HasComp<WGCathedralLayerComponent>(Transform(here).MapUid))
+        // On the Shard more Drift makes for a better picture, and a steady one, wherever its song carries.
+        if (_player.LocalEntity is { } here && HasComp<WGCathedralLayerComponent>(Transform(here).MapUid) && CompOrNull<WGShutEyesComponent>(here)?.Quiet != true)
             return 0;
 
         // What they feel, which the server works out from their ship, charm, sleep and company, or else their ship's.

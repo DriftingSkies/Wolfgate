@@ -69,6 +69,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
     [Dependency] private SharedRoofSystem _roofs = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralEyesSystem _eyes = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -204,8 +205,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
             return false;
 
         // Nobody goes to fetch anybody from where the song doesn't reach.
-        var off = tile - ground.Comp.Origin;
-        return ground.Comp.Plan?.Sites.Any(site => site.Kind is WGCathedralSiteKind.Marsh or WGCathedralSiteKind.Torn && site.Bounds.Contains(off)) != true;
+        return !_quiet.IsPlain(mob);
     }
 
     /// <summary>Puts somebody into the nearest bed that is free, with all that is theirs. Nobody sees how.</summary>

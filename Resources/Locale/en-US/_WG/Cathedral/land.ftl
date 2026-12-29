@@ -76,7 +76,7 @@ ent-WGCathedralRock3 = { ent-WGCathedralRock1 }
 ent-WGCathedralRock4 = { ent-WGCathedralRock1 }
     .desc = { ent-WGCathedralRock1.desc }
 ent-WGCathedralHeadstone1 = headstone
-    .desc = Cut from a ship's hull plate, with the name welded on.
+    .desc = Cut from a ship's hull plate. The names are welded on.
 ent-WGCathedralHeadstone2 = { ent-WGCathedralHeadstone1 }
     .desc = { ent-WGCathedralHeadstone1.desc }
 ent-WGCathedralHeadstone3 = { ent-WGCathedralHeadstone1 }
@@ -87,6 +87,8 @@ ent-WGCathedralHeadstone5 = { ent-WGCathedralHeadstone1 }
     .desc = { ent-WGCathedralHeadstone1.desc }
 ent-WGCathedralGraveLight = light
     .desc = It comes from somewhere below the grave.
+ent-WGCathedralOpenGrave = open grave
+    .desc = It's deep enough to stand in. There's a board at one end for the name.
 ent-WGCathedralHedge1 = hedge
     .desc = Clipped flat along the top. Somebody still looks after it.
 ent-WGCathedralHedge2 = { ent-WGCathedralHedge1 }
@@ -109,3 +111,31 @@ ent-WGCathedralShelf = shelves
     .desc = Racks out of ships' avionics bays, stacked to the ceiling. There's a recorder in every slot, still running.
 ent-WGCathedralMonolithWall = black stone
     .desc = A single piece of black stone. It was here before the church, which is built onto it.
+
+# What a headstone says, or the board at an open grave.
+wg-cathedral-stone-old = It says { $name }.
+wg-cathedral-stone-fresh = It says { $name }. The weld's still warm.
+wg-cathedral-stone-yours = It's got your name on it.
+wg-cathedral-stone-blank = There's no name on it yet.
+wg-cathedral-stone-gone = There was a name on it. Somebody's ground it off.
+
+# Lying in an open grave. "yours" and "own" are the one that is kept for whoever looks: with another's name on it, or their own.
+wg-cathedral-grave-climb = Climb In
+wg-cathedral-grave-haul = Pull Them Out
+wg-cathedral-grave-in = You lie down. You can hear the road from here.
+wg-cathedral-grave-in-yours = You lie down. It's the right length.
+wg-cathedral-grave-lit = It's getting light in here.
+wg-cathedral-grave-blanket = There's a blanket over you. It wasn't there before.
+wg-cathedral-grave-holds = There's somebody in it.
+wg-cathedral-grave-yours = It says { $name }. The earth's fresh.
+wg-cathedral-grave-own = It's got your name on it. The earth's fresh.
+
+# Those who stand in the close, to whoever puts the cursor on one of them.
+wg-cathedral-close-waiting = { $name }. Waiting to be asked in.
+wg-cathedral-close-fresh = { $name }. Only just here.
+wg-cathedral-close-you = That one is you.
+
+# For one of the Choir at the great doors, who can call one of them in by name.
+wg-cathedral-close-door = Say the name of anyone who's waiting outside and they'll go in. One each time it rises.
+wg-cathedral-close-goes-in = { $name } goes in.
+wg-cathedral-close-later = Only one of them goes in each time it rises.

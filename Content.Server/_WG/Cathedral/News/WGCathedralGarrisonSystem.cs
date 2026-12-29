@@ -77,6 +77,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGCathedralAshSystem _ash = default!;

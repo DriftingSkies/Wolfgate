@@ -406,6 +406,7 @@
         - TableLayer
   - type: SunShadowCast
     points: [ "-0.24,0", "0.24,0", "0.24,0.12", "-0.24,0.12" ]
+  - type: WGHeadstone
 
 - type: entity
   parent: WGCathedralHeadstone1
@@ -452,6 +453,30 @@
     color: "#ffe0b8"
   - type: WGBreathLight
     energy: 1.6
+
+# A grave with nobody in it. Whoever lies down there is out of sight of the road.
+- type: entity
+  parent: WGCathedralGraveLight
+  id: WGCathedralOpenGrave
+  components:
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/grave.rsi
+    state: open
+    drawdepth: FloorObjects
+    noRot: true
+  - type: ContainerContainer
+    containers:
+      wg-grave: !type:ContainerSlot
+        showEnts: false
+        occludes: false
+  - type: DragInsertContainer
+    containerId: wg-grave
+    useVerbs: false
+    entryDelay: 2
+  - type: WGOpenGrave
+  - type: WGTwofold
 
 - type: entity
   parent: BaseStructure

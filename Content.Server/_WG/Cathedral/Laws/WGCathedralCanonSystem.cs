@@ -3,7 +3,6 @@ using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
-using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
 using Content.Server.Administration.Logs;
@@ -56,7 +55,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
     [Dependency] private WGCathedralHintSystem _hints = default!;
-    [Dependency] private WGCathedralProcessionSystem _procession = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -152,7 +151,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
         var now = _timing.CurTime;
         // Nobody would say it on the stroke, or on the evening when nobody says anything.
         if (args.IsWhisper || args.Channel != null || !args.InCommon() || !HasComp<WGCathedralVisitorComponent>(args.Source) || _stroke.Held || _feasts.On?.Mute == true
-            || _spoke.TryGetValue(args.Source, out var last) && now < last + LineEvery || _procession.Covers(args.Source)
+            || _spoke.TryGetValue(args.Source, out var last) && now < last + LineEvery || _quiet.IsQuiet(args.Source)
             || !TryAcross(_transform.GetMapCoordinates(args.Source), out var across))
             return;
 
@@ -167,7 +166,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
             _again.Add(again);
     }
 
-    /// <summary>The place straight across the Shard from one on its ground; false anywhere else, or once nobody blows the bellows.</summary>
+    /// <summary>The place straight across the Shard from one on its ground. False anywhere else, where the song doesn't carry, or once nobody blows the bellows.</summary>
     private bool TryAcross(MapCoordinates at, out Vector2 across)
     {
         across = default;
@@ -176,7 +175,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
             return false;
 
         across = layer.Centre * 2f - at.Position;
-        return true;
+        return !_quiet.IsQuiet(ground.Value, at.Position) && !_quiet.IsQuiet(ground.Value, across);
     }
 
     private void Do(Again again)
@@ -210,7 +209,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
         var walkers = EntityQueryEnumerator<WGTimetableWalkerComponent, TransformComponent>();
         while (walkers.MoveNext(out var uid, out var walker, out var xform))
         {
-            if (xform.MapUid != ground || walker.Lost || walker.Squad >= 0 || !_mobs.IsAlive(uid) || _procession.Covers(uid))
+            if (xform.MapUid != ground || walker.Lost || walker.Squad >= 0 || !_mobs.IsAlive(uid) || _quiet.IsQuiet(uid))
                 continue;
 
             var off = (_transform.GetWorldPosition(xform) - at).LengthSquared();

@@ -123,7 +123,7 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
 
         if (_world.Belongs(mob))
             carrier.Agrees = true;
-        else if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor) || visitor.Worst >= WGSuspicion.Stranger || visitor.Hymn || Quiet(mob, ground))
+        else if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor) || visitor.Worst >= WGSuspicion.Stranger || visitor.Quiet)
             carrier.Agrees = false;
         else if (_struck && Rang(now) - Rang(visitor.Came) >= Bells)
             carrier.Agrees = true;
@@ -168,22 +168,6 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
 
     /// <summary>How many bells have been struck by a time.</summary>
     private static long Rang(TimeSpan at) => WGCathedralBreath.Count(at - TimeSpan.FromSeconds(WGCathedralBreath.Stroke));
-
-    /// <summary>Whether somebody is where the song doesn't reach: in the marsh, or by the torn chapel.</summary>
-    private bool Quiet(EntityUid mob, Entity<WGCathedralLandComponent> ground)
-    {
-        if (ground.Comp.Plan is not { } plan || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
-            return true;
-
-        var tile = (_transform.GetWorldPosition(mob) - layer.Centre).Floored();
-        foreach (var site in plan.Sites)
-        {
-            if (site.Kind is WGCathedralSiteKind.Marsh or WGCathedralSiteKind.Torn && site.Bounds.Contains(tile))
-                return true;
-        }
-
-        return layer.Still;
-    }
 
     private void Give(EntityUid item, Carrier carrier)
     {

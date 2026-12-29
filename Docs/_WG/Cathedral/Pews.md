@@ -60,8 +60,7 @@ of every row. They don't count.
 - A visitor who comes into the nave gets the nearest one that isn't somebody else's. Its plate has the name kept for
   them. When they leave the world it is free again. With more than 24 in the nave the plate reads for whoever is
   closest.
-- As it is sung its plate shines, and the candles on the pew ends burn white all the way to it from the doors, as the
-  lamps do on the road.
+- As it is sung the lamps in the nave burn white as far as it, as those on the road do on the way to your grave.
 - **Sit down in it** (buckle) and it is comfortable. Everyone in the row shifts to make room. For as long as you sit
   there no one on the world suspects you of anything. After 15 s the song asks (`WGChoirSystem.Offer`), and here a yes
   is a yes. Say no and you may go on sitting; it asks again after a breath. Get up whenever you like.
@@ -81,7 +80,7 @@ of every row. They don't count.
 | An NPC prisoner joins in the Cells | [Chapels](Chapels.md) |
 | A body is brought home | Carried to a pew by a member or a pilgrim |
 | A visitor dies on the world and nobody takes them away before it sinks | Pilgrims carry them in |
-| Somebody who stands [outside](Land.md#the-close) is asked in | By a member at the great doors, once in each rising. `Old` |
+| Somebody who stands [outside](Land.md#the-close) is asked in | By a member at the great doors who says their name, once in each rising. `Old` |
 
 | Empties one | |
 |---|---|

@@ -118,10 +118,10 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         // On one evening the ash isn't called home.
         if (feast?.AshStays == true)
             blows = Math.Max(0f, blows);
-        // Where her hymn is heard it comes straight down.
+        // Where the song isn't heard it comes straight down.
         var world = 1f - _hymn.Amount;
         _weather.SetHue(map.Value, feast?.AshSung ?? Chaff, _sight.Amount);
-        _weather.SetBlow(map.Value, still ? Vector2.Zero : (way * (Blow * wind * blows) + drop) * world);
+        _weather.SetBlow(map.Value, still ? Vector2.Zero : way * (Blow * wind * blows * world) + drop * (1f - _hymn.Hers));
 
         var open = WGCathedralBreath.Open(t);
         if (layer.Ground && TryComp<SunShadowComponent>(map, out var shadow))
@@ -133,7 +133,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         }
 
         Light(map.Value, layer, open, now);
-        Sound(layer, t, now, feast?.Mute == true || _hymn.Amount > 0.5f);
+        Sound(layer, t, now, feast?.Mute == true || _hymn.Hers > 0.5f);
     }
 
     /// <summary>Brings the light from below up and down, and turns the gap in every lamp's light to where the hand lies.</summary>

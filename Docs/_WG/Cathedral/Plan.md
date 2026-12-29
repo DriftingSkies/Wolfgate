@@ -86,10 +86,10 @@ public Vector2? SectorPosition(EntityUid uid);
 
 /// Players on the world, refreshed once a second. Read this; never query actors yourself.
 public IReadOnlyList<(ICommonSession Session, EntityUid Mob)> Visitors { get; }
-
-/// Whether the laws hold there. Not in the marsh, by a lit icon, by a working relay anchor or aboard a steadied hull.
-public bool Carries(EntityCoordinates at);
 ```
+
+Whether the laws hold somewhere is `WGCathedralQuietSystem.IsQuiet`: they don't in the marsh, by a lit icon, by a working
+relay anchor or aboard a steadied hull.
 
 Five more that everything leans on, each in one place:
 

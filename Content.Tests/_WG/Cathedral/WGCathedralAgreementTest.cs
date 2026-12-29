@@ -31,6 +31,11 @@ public sealed class WGCathedralAgreementTest
         Assert.That(places.Values, Has.None.Matches<Vector2i>(tile => Math.Abs(tile.X) < 31 && Math.Abs(tile.Y) < 49));
         Assert.That(WGStanding.Most, Is.GreaterThan(5000), "Too few for a Wall that is never cleared.");
 
+        foreach (var (place, tile) in places)
+        {
+            Assert.That(WGStanding.Tile(place), Is.EqualTo(tile));
+        }
+
         // With nobody on the Wall they stand before the door, with room between them.
         var first = Enumerable.Range(0, WGStanding.First).Select(place => places[place]).ToArray();
         Assert.That(first.Select(tile => (new Vector2(tile.X, tile.Y) - new Vector2(0f, -51f)).Length()), Has.All.LessThan(40f));

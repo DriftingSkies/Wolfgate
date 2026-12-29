@@ -119,8 +119,8 @@ more than 2,370 there is no way left between them, and from then on the pilgrims
 
 **Shut your eyes, and all of them are standing there.** People, in rows, to every edge of what you can see, with their
 backs to you, in the clothes they worked in, looking at the church. They make room as you come through, half a step, and
-close up behind you. There is one for every name on the Wall ([Rooms](Rooms.md)). There are seats inside, plenty of
-them, with nobody in them. They are waiting to be asked in.
+close up behind you. There is one for every name on the Wall ([Rooms](Rooms.md)), but for those who have a seat. There
+are seats inside, plenty of them, with nobody in them. They are waiting to be asked in.
 
 - **It grows,** from round to round, and is the only thing here that does. Each death in the sector that puts a name on
   the Wall puts one more pair of hollows at the edge of the crowd. A crew that comes back to the ship one short can find
@@ -129,9 +129,9 @@ them, with nobody in them. They are waiting to be asked in.
   the place nearest the great door, and each after it the next nearest that is left. When those are gone the spaces
   between them are filled in the same order. The first 300 places are taken from the start, by names off the pilgrims'
   list, or there would be nobody there in the week this is new.
-- **Look at one and it has a name.** "{ $name }. Waiting to be asked in." Someone whose own characters are on the Wall
-  finds their own hollows lit white, as the lamps to their grave are ([Sight](Sight.md)), and somebody of their height
-  in them who doesn't turn round.
+- **Put the cursor on one and it has a name,** written over their head. "{ $name }. Waiting to be asked in." Someone
+  who is on the Wall themselves finds their own hollows lit white, as the lamps to their grave are ([Sight](Sight.md)),
+  and somebody in them who never turns round.
 - **They are company, and they are a warning.** Nobody can hide among them: they have no bodies, and to open eyes you
   are alone on bare ground. But if anyone on the close has noticed you, those round you turn their heads to look at who
   it is, and have stopped smiling. When the alarm rings they have all turned round.
@@ -139,28 +139,30 @@ them, with nobody in them. They are waiting to be asked in.
 - With open eyes and some Drift there are a few of them, one here, one there, each at its own point ([Sight](Sight.md)).
   That is worse than all of them.
 - The Choir and the returned never see the close empty. To them it is a square full of people on a fine evening. **Once
-  in each rising a member who stands at the great doors may ask one of them in,** by name. It fills a pew, like any
-  other ([Pews](Pews.md#filling-and-emptying)), and for the rest of the round those hollows are empty. Members will ask
-  for their friends.
+  in each rising a member who stands in the porch or just before it may ask one of them in,** by saying the whole of
+  their name. The great doors open. It fills a pew, like any other ([Pews](Pews.md#filling-and-emptying)), and for as long as they sit there
+  those hollows are empty. Members will ask for their friends.
 - With all six chapels gone there is nobody there, whoever looks. The hollows stay.
 - Roads, the ring and 4 tiles before every door are kept clear. The church's windows light the nearest 8 tiles.
 
 **The build.** `WGStanding`, shared and pure: every tile of the close that may be a place, in order (one in four first,
-by a hash of the tile, then by distance from the great door), worked out once. The server sends one number, how many
-names there are, and those of the player's own that are among them. The hollows are drawn as ground by
-`WGStandingOverlay`, their depth by how old they are. The people are the client's own entities, only for places in view,
-used again as the view moves: 80 at first, 320 with the close full. Looks come from a hash, 24 of them in five dyes,
-four ways round. A name is asked for when somebody looks: `WGStandingNameEvent(int place)`, one a second at most.
+by a hash of the tile, then by distance from the great door), worked out once. `WGStandingSystem` has the names by
+place: the made-up ones, everybody who was lost before this round in the order they were, and this round's dead. It
+sends how many there are and which places are empty, and each player the tile that is their own. Hollows and people are
+drawn by `WGCathedralCloseOverlay`, only those in view, the depth of the hollows by how old they are. A name is asked
+for when the cursor is on somebody, two a second at most, and the server gives it only to those who can see them.
 
 ### Somewhere to hide
 
 The road is bare of stones for half of every breath, so what cover there is has to be known:
 
-- **An open grave.** Step in (1 s) and you are below the ground: `EntityStorage`, no lid, room for one. Eyes on the road
-  don't see you, ears hear you, hounds find you. While the world is open you are lit from beneath and anyone within 3
-  tiles sees you. Lie in one through a whole breath and it is 10 Drift, and there is a pillow.
+- **An open grave.** Climb in with an empty hand (1 s) or have somebody lay you in it, and you are below the ground,
+  one to a grave. Eyes on the road don't see you, ears hear you, hounds find you. While the world is open and the Charnel
+  House is kept you are lit from beneath, and anyone within 3 tiles sees you. Whoever is after you and saw you get in
+  comes and pulls you out. Those who didn't look where they last saw you, and find nobody. Lie in one through a whole
+  breath and it is 10 Drift, and there is a blanket over you. A locker does as well, where there is one.
 - **The grave with your name on it** ([Laws](Laws.md#4-there-is-always-a-place-kept)): the same, and nobody looks into
-  it, lit or not. It is within 60 tiles of where you first set foot. Its earth is fresh.
+  it, lit or not. It is 12 to 60 tiles from where you were when the place was given you. Its earth is fresh.
 - **The gap in a procession** ([People](People.md#the-procession)).
 - **The One Room** ([Strange](Strange.md#the-one-room)), if you can find a door that opens.
 - **The marsh.** Nobody belongs to it. The song doesn't carry there: no stroke, no echoes, no names called, and eyes
@@ -207,9 +209,10 @@ the client. Keep them real.
   [Mapping](Mapping.md#villages-graveyards-vaults-crypt-rooms).
 - **A graveyard** has a wall on three sides with a break or two in it, a railing toward the road, one path to one
   figure, and three open graves.
-- **Headstones** carry real names: `WGCathedralHeadstone` picks one from the Wall (`GetCathedralNamesAsync`, one page of
-  200 read when the world is built, never a query for each stone). This round's dead get fresh earth beside the road
-  nearest where they died, added as they settle, 40 at most.
+- **Headstones** carry real names (`WGHeadstoneSystem`): the Wall's latest 200, read once when the world is built, and
+  made-up ones after those. Whose a stone is comes from where it stands, so a stone holds nothing. **The 8 by each chapel
+  nearest its road are blank,** and wait for this round's dead. They go to the road that runs toward where they fell,
+  48 at most, and the weld is still warm. A name that has come home has been ground off.
 
 ## Numbers
 

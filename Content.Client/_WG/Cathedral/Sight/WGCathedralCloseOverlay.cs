@@ -6,6 +6,7 @@ using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared.Maps;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -19,26 +20,33 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
     /// <summary>Tiles from you within which they make room, and how close to you they stay.</summary>
     private const float Room = 1.3f;
 
-    /// <summary>How far the middle of somebody is above where their feet are.</summary>
-    private const float Feet = 0.35f;
+    /// <summary>How far the middle of somebody is above where their feet are, the top of their head, and half of how wide they are.</summary>
+    private const float Feet = 0.35f, Head = 0.95f, Wide = 0.35f;
 
     private static readonly ProtoId<ContentTileDefinition> Plate = "WGFloorCathedralClose";
     private static readonly ProtoId<WGFolkSetPrototype> Folk = "WGFolkShard";
     private static readonly Color Worn = Color.FromHex("#08070c"), Rim = Color.FromHex("#a39cae");
 
     [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private IPlayerManager _player = default!;
     [Dependency] private ITileDefinitionManager _tiles = default!;
 
     /// <summary>The corners a foot is drawn with, and the most of its triangles' points that go to the card at once.</summary>
     private const int Sides = 12, Most = 4096;
 
-    private readonly List<(Vector2 At, Entity<SpriteComponent> Who, Direction Faces, float Alpha)> _people = new();
+    private readonly List<(Vector2 At, Entity<SpriteComponent> Who, Direction Faces, float Alpha, Vector2i Tile)> _people = new();
+    private MapId _on;
+    private Angle _turn;
 
     /// <summary>The hollows' triangles, drawn together: there may be eighty pairs in sight.</summary>
     private readonly DrawVertexUV2DColor[] _feet = new DrawVertexUV2DColor[Most];
     private int _points;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowEntities;
+
+    /// <summary>The ground they were last drawn on, and whether anybody was.</summary>
+    public EntityUid Map { get; private set; }
+    public bool Anybody => _people.Count > 0;
 
     public WGCathedralCloseOverlay()
     {
@@ -50,6 +58,7 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
     /// <inheritdoc/>
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
+        _people.Clear();
         return _entities.TryGetComponent<WGCathedralLayerComponent>(args.MapUid, out var layer) && layer is { Ground: true, Standing: > 0 }
                && (args.WorldAABB.ClosestPoint(layer.Centre) - layer.Centre).Length() <= WGStanding.Reach + 1;
     }
@@ -68,19 +77,22 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
         var middle = layer.Centre.Floored();
         var folk = _entities.System<WGFolkSystem>();
         var handle = args.WorldHandle;
-        _people.Clear();
+        var own = _entities.TryGetComponent<WGShutEyesComponent>(_player.LocalEntity, out var eyes) ? eyes.Hollows : null;
+        (Map, _on, _turn) = (args.MapUid, args.MapId, turn);
         foreach (var tile in _entities.System<SharedMapSystem>().GetTilesIntersecting(args.MapUid, grid, args.WorldAABB.Enlarged(1f)))
         {
-            if (tile.Tile.TypeId != plate || WGStanding.At(tile.GridIndices - middle) is not { } place || place >= layer.Standing)
+            var spot = tile.GridIndices - middle;
+            if (tile.Tile.TypeId != plate || WGStanding.At(spot) is not { } place || place >= layer.Standing)
                 continue;
 
             var off = new Vector2(WGCathedralSight.Share(tile.X, tile.Y + 17) - 0.5f, WGCathedralSight.Share(tile.X + 17, tile.Y) - 0.5f) * 0.45f;
             var at = new Vector2(tile.X + 0.5f, tile.Y + 0.5f) + off;
             var toChurch = layer.Centre - at;
-            Hollow(handle, at, toChurch.ToWorldAngle(), 1f - 0.75f * place / layer.Standing);
+            var yours = own == spot;
+            Hollow(handle, at, toChurch.ToWorldAngle(), 1f - 0.75f * place / layer.Standing, yours ? amount : 0f);
 
             var sung = WGCathedralSungOverlay.Turned(tile.GridIndices, amount);
-            if (sung <= 0f || folk.Standing(Folk, tile.GridIndices) is not { } who)
+            if (sung <= 0f || layer.Empty.BinarySearch(place) >= 0 || folk.Standing(Folk, tile.GridIndices) is not { } who)
                 continue;
 
             // Half a step aside for whoever comes through.
@@ -89,9 +101,9 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
             if (near < Room)
                 at += (near < 0.01f ? Vector2.UnitX : from / near) * (Room - near) * 0.6f;
 
-            // Once the bell has been rung for you they have all turned round.
-            var faces = ((layer.Alarm ? at - you : -toChurch).ToWorldAngle() + Angle.FromDegrees(180) + turn).GetCardinalDir();
-            _people.Add((at, who, faces, sung));
+            // Once the bell has been rung for you they have all turned round, but for one.
+            var faces = ((layer.Alarm && !yours ? at - you : -toChurch).ToWorldAngle() + Angle.FromDegrees(180) + turn).GetCardinalDir();
+            _people.Add((at, who, faces, sung, spot));
         }
 
         Flush(handle);
@@ -99,9 +111,24 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
             Stand(handle, turn);
     }
 
-    /// <summary>Two bare feet, heels together. The longer somebody has stood there the deeper they are.</summary>
-    private void Hollow(DrawingHandleWorld handle, Vector2 at, Angle way, float deep)
+    /// <summary>Whoever is drawn at a place on the map: their tile from the middle of the church, and the top of their head. Of two it is the one in front.</summary>
+    public (Vector2i Tile, Vector2 Head)? Under(MapCoordinates at)
     {
+        for (var i = _people.Count - 1; i >= 0 && at.MapId == _on; i--)
+        {
+            var one = _people[i];
+            var off = _turn.RotateVec(at.Position - one.At);
+            if (MathF.Abs(off.X) <= Wide && off.Y is >= Feet - 0.5f and <= Head)
+                return (one.Tile, one.At + (-_turn).RotateVec(Vector2.UnitY) * Head);
+        }
+
+        return null;
+    }
+
+    /// <summary>Two bare feet, heels together. The longer somebody has stood there the deeper they are. Your own are white, as far as you see it.</summary>
+    private void Hollow(DrawingHandleWorld handle, Vector2 at, Angle way, float deep, float white)
+    {
+        var worn = Color.InterpolateBetween(Worn.WithAlpha(0.25f + 0.5f * deep), Color.White, white);
         for (var side = -1; side <= 1; side += 2)
         {
             var foot = Matrix3x2.CreateScale(0.055f, 0.13f)
@@ -110,7 +137,7 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
                        * Matrix3Helpers.CreateRotation(way)
                        * Matrix3x2.CreateTranslation(at);
             Oval(handle, foot * Matrix3x2.CreateTranslation(0f, -0.03f), Rim.WithAlpha(0.28f * deep));
-            Oval(handle, foot, Worn.WithAlpha(0.25f + 0.5f * deep));
+            Oval(handle, foot, worn);
         }
     }
 
@@ -155,7 +182,7 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
         var up = (-turn).RotateVec(Vector2.UnitY);
         _people.Sort((a, b) => Vector2.Dot(b.At, up).CompareTo(Vector2.Dot(a.At, up)));
         var sprites = _entities.System<SpriteSystem>();
-        foreach (var (at, who, faces, alpha) in _people)
+        foreach (var (at, who, faces, alpha, _) in _people)
         {
             sprites.SetColor(who.AsNullable(), Color.White.WithAlpha(alpha));
             sprites.RenderSprite(who, handle, turn, Angle.Zero, at + up * Feet, faces);

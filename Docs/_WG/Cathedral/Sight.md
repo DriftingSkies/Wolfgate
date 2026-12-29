@@ -33,7 +33,7 @@ here. What differs is what each leaves out.
 | Someone who has heard you | Two points of light in the hood | They have stopped smiling | |
 | Beadles | Hooded, an iron stave, open eyes | Stewards with a flower in the lapel | |
 | Hounds | What the Coda made of them | The pets they were | |
-| The pews | The dead, and the sleeping | A full house, singing | **Sung:** the pew ends' candles burn white from the doors to the plate with your name |
+| The pews | The dead, and the sleeping | A full house, singing | **Sung:** the lamps in the nave burn white as far as the plate with your name |
 | [The close](Land.md#the-close) | Bare ground, and pairs of hollows in it | Full of people, standing, with their backs to you. One for each name on the Wall | **Sung:** who they are. They turn round if you've been noticed |
 | [Your own line](People.md#the-timetable) on the road | An empty piece of road that people walk round | You, walking, in your best clothes | **Sung** |
 | Someone who [has stayed](People.md#the-timetable) | A hood like any other | Them, as they made themselves, and their name to whoever looks | **Sung** |
@@ -61,7 +61,7 @@ A crew with one person in each sees everything. That is what it is for.
 | **Eyes shut** | All of it at once. People who aren't of the world aren't in it: not your crew, not other visitors, not you. Costs 1 Drift every 2 seconds |
 | **Drift** | Under 50, none. From 50 to 90 it comes through one thing at a time: a tree in blossom among black ones, one lit window. At 90 it is whole |
 | **The Choir, the returned, ghosts** | All of it, with everyone in it. They can open their eyes with the same button, for nothing, as long as they like. Few do |
-| **Where the song doesn't carry** | None, for anyone. Shut eyes are only dark there |
+| **[Where the song doesn't carry](Laws.md#where-the-song-doesnt-carry)** | None, for anyone. Shut eyes are only dark there |
 | **All six chapels gone** | None, for anyone, the Choir too |
 
 Everywhere else in the game more Drift means a worse picture. Here it means a better one. **Nothing sways, swims or
@@ -222,7 +222,7 @@ a screen.
   - `ASungDoorIsAWall`: at 0 Drift with open eyes it can't be used; with shut eyes it can; a pulled mob comes through.
   - `RobesAllLookAlike`: an NPC pilgrim, a returned player and a robed visitor have the same twofold data.
   - At 90 Drift on the ground nothing of the Coda's is rolled.
-  - `NothingWhereItDoesntCarry`.
+  - Nothing of it where the song doesn't carry (`CathedralQuietTest`).
 - On a real client: Drift from 0 to 95 on a road by a village, looking for pops, for anything that is in neither, and at
   the frame time. Then shut eyes in the nave.
 

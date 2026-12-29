@@ -479,6 +479,8 @@ public sealed class CathedralNewsTest
         await server.WaitAssertion(() =>
         {
             watch.News.Forgive(viewer);
+            // Somebody may have been told so already who went by while they ran.
+            said.Clear();
             physics.SetLinearVelocity(viewer, Vector2.Zero);
             var at = watch.At(men[0]);
             watch.Put(viewer, at + Vector2.Normalize(beside) * 15f);

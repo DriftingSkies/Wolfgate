@@ -36,6 +36,7 @@ public enum WGCathedralHint : byte
     Ran,
     Armed,
     Stopped,
+    Quiet,
 }
 
 /// <summary>Small text over a visitor's own head the first time something matters. Each player gets each line once a round.</summary>
@@ -59,6 +60,7 @@ public sealed partial class WGCathedralHintSystem : EntitySystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -132,6 +134,9 @@ public sealed partial class WGCathedralHintSystem : EntitySystem
 
             if (stands && !Knows(mob, WGCathedralHint.Stroke) && !_sight.IsShut(mob) && SeesOneStand(mob, ground.Value))
                 Tell(mob, WGCathedralHint.Stroke);
+
+            if (!layer.Still && Transform(mob).GridUid == ground.Value.Owner && !Knows(mob, WGCathedralHint.Quiet) && _quiet.IsPlain(mob))
+                Tell(mob, WGCathedralHint.Quiet);
 
             if (_sight.IsShut(mob) && !Knows(mob, WGCathedralHint.Close) && IsAmongThem(mob, (ground.Value, grid), layer))
                 Tell(mob, WGCathedralHint.Close);

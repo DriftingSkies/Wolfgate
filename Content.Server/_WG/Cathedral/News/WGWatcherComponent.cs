@@ -70,9 +70,21 @@ public sealed partial class WGCathedralVisitorComponent : Component
     [ViewVariables]
     public bool Hymn, Spared;
 
+    /// <summary>The song doesn't carry to where they are, for that reason or another.</summary>
+    [ViewVariables]
+    public bool Quiet;
+
     /// <summary>They are behind the door of a cell that is locked or bolted. Nobody looks for anybody there.</summary>
     [ViewVariables]
     public bool Behind;
+
+    /// <summary>From how many tiles they can be seen where they hide. Null while they don't.</summary>
+    [ViewVariables]
+    public float? Hides;
+
+    /// <summary>Whoever is after them saw them hide, or has found them since.</summary>
+    [ViewVariables]
+    public bool Found;
 
     /// <summary>The most anybody can make of them, as long as their hands are empty and they don't run.</summary>
     [ViewVariables]

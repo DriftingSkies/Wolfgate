@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Numerics;
 using Content.Shared._WG.Cathedral.Sight;
 using NUnit.Framework;
 using Robust.Shared.Maths;
@@ -36,6 +37,20 @@ public sealed class WGCathedralSightTest
         var picks = Enumerable.Range(1, 5000).Select(i => WGCathedralSight.Pick(i, 7)).ToArray();
         Assert.That(picks.Distinct().Count(), Is.EqualTo(7));
         Assert.That(picks, Has.All.InRange(0, 6));
+    }
+
+    /// <summary>The lights that show somebody the way are ahead of them and by it, not behind them nor on another road.</summary>
+    [TestCase(0f, 0f, false)]
+    [TestCase(-3f, 0f, false)]
+    [TestCase(10f, 0f, true)]
+    [TestCase(20f, 8f, true)]
+    [TestCase(39f, 2f, true)]
+    [TestCase(46f, 0f, true)]
+    [TestCase(20f, 25f, false)]
+    [TestCase(90f, 0f, false)]
+    public void OnTheWay(float x, float y, bool shows)
+    {
+        Assert.That(WGCathedralSight.OnTheWay(Vector2.Zero, new Vector2(40f, 0f), new Vector2(x, y)), Is.EqualTo(shows));
     }
 
     /// <summary>The ground comes up in patches: a tile is seldom far from its neighbour, and all of it comes in the end.</summary>

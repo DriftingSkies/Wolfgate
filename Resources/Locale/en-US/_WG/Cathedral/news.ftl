@@ -52,6 +52,7 @@ wg-cathedral-runner-road = Awake! One awake on the { $road } road!
 wg-cathedral-runner-held = They sit down where they are and shake.
 
 wg-cathedral-news-hunted = They know you're awake.
+wg-cathedral-news-hauled = You're pulled out.
 
 ent-WGCathedralStave = stave
     .desc = Worn smooth at the grip and worn down at the foot.

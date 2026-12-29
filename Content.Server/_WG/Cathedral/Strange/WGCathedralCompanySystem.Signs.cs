@@ -83,7 +83,7 @@ public sealed partial class WGCathedralCompanySystem
         var visitors = EntityQueryEnumerator<WGCathedralCompanyComponent, WGCathedralVisitorComponent>();
         while (visitors.MoveNext(out var uid, out _, out var visitor))
         {
-            if (visitor.Hymn || now < visitor.Came + Counted || _crews.CrewRadioName(uid) is var crew && crew == Loc.GetString("wg-round-setup-radio"))
+            if (visitor.Quiet || now < visitor.Came + Counted || _crews.CrewRadioName(uid) is var crew && crew == Loc.GetString("wg-round-setup-radio"))
                 continue;
 
             if (!crews.TryGetValue(crew, out var members))

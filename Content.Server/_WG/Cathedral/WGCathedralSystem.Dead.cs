@@ -113,6 +113,12 @@ public sealed partial class WGCathedralSystem
         return _deaths.Where(d => d.Fate != WGFate.Choir).Select(d => d.Name).Distinct().ToList();
     }
 
+    /// <summary>The same, each with where in the sector they first fell.</summary>
+    public List<(string Name, Vector2? At)> FallenThisRound()
+    {
+        return _deaths.Where(death => death.Fate != WGFate.Choir).DistinctBy(death => death.Name).Select(death => (death.Name, death.At)).ToList();
+    }
+
     /// <summary>Whether a character has died before, in this round or any other: whether their name is on the Wall.</summary>
     public Task<bool> IsOnTheWall(string name)
     {
@@ -139,6 +145,8 @@ public sealed partial class WGCathedralSystem
         _looked.Remove(name);
         Write(() => _db.SetCathedralHomeAsync(name));
         RefreshOpenWalls();
+        var ev = new WGCameHomeEvent(name);
+        RaiseLocalEvent(ref ev);
     }
 
     private async void ReadWall()
@@ -562,6 +570,10 @@ public sealed partial class WGCathedralSystem
         }
     }
 }
+
+/// <summary>Raised broadcast when somebody who was lost has come home, and is off the Wall.</summary>
+[ByRefEvent]
+public readonly record struct WGCameHomeEvent(string Name);
 
 /// <summary>What somebody was like before they joined the Choir: the last things they said aloud until then.</summary>
 public sealed record WGJoinedVoice(string Name, EntityUid Body, List<string> Lines);

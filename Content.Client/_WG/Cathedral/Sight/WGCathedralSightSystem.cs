@@ -62,7 +62,6 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     {
         base.Initialize();
         _overlays.AddOverlay(_sung = new WGCathedralSungOverlay());
-        _overlays.AddOverlay(new WGCathedralCloseOverlay());
         _overlays.AddOverlay(new WGShutEyesOverlay());
     }
 
@@ -76,7 +75,6 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
             _sung.Dispose();
         }
 
-        _overlays.RemoveOverlay<WGCathedralCloseOverlay>();
         _overlays.RemoveOverlay<WGShutEyesOverlay>();
     }
 
@@ -104,7 +102,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         // While they sing the close, the nave is as it is sung, and nobody has to shut their eyes for it.
         if (layer.Ground && layer.Closes(_timing.CurTime) && WGCathedralNave.Contains(_eyes.CurrentEye.Position.Position - layer.Centre))
             goal = 1f;
-        // There is nothing to be seen of it where the Sultan's hymn is heard, by anybody.
+        // There is nothing to be seen of it where the song isn't heard, by anybody.
         goal *= 1f - _hymn.Amount;
         // Drift is told in steps, and nothing may be seen to jump.
         var step = frameTime / (Math.Abs(goal - Amount) > 0.2f || shut ? Quick : Slow);

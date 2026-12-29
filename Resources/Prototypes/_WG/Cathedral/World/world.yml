@@ -239,7 +239,7 @@
     noise: { seed: 725, noiseType: OpenSimplex2, frequency: 3 }
   - !type:BiomeEntityLayer
     allowedTiles: [WGFloorCathedralGraveOpen]
-    entities: [WGCathedralGraveLight]
+    entities: [WGCathedralOpenGrave]
     threshold: -1
   - !type:BiomeEntityLayer
     allowedTiles: [WGFloorCathedralHedge]

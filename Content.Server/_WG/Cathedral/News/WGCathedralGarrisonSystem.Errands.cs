@@ -41,7 +41,7 @@ public sealed partial class WGCathedralGarrisonSystem
         var reach = quiet ? HearsQuiet : HearsShots;
         if (Heard(at))
             Count(garrison, at, amount);
-        if (!quiet && _chapels.Kept(WGCathedralChapelKind.OrganLoft))
+        if (!quiet && _chapels.Kept(WGCathedralChapelKind.OrganLoft) && !_quiet.IsQuiet(mob))
             Repeats(layer.Centre * 2f - at, amount);
 
         bool Heard(Vector2 where) => garrison.Squads.Any(squad => Place(ground, layer, squad, now) is { } place && (place - where).Length() < reach);

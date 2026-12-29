@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Shared.Actions;
 using Robust.Shared.GameStates;
 
@@ -17,8 +18,20 @@ public sealed partial class WGShutEyesComponent : Component
     [DataField, AutoNetworkedField]
     public bool Theirs;
 
+    /// <summary>The song doesn't carry to where they are. Shut eyes are only dark there.</summary>
+    [DataField, AutoNetworkedField]
+    public bool Quiet;
+
     [DataField, AutoNetworkedField]
     public EntityUid? Action;
+
+    /// <summary>Where the place is that is kept for them, on the ground's map: their seat while they are in the nave, their grave anywhere else.</summary>
+    [DataField, AutoNetworkedField]
+    public Vector2? Place;
+
+    /// <summary>The tile they have in the close, from the middle of the church, if their own name is on the Wall.</summary>
+    [DataField, AutoNetworkedField]
+    public Vector2i? Hollows;
 
     /// <summary>For whoever can't hold Drift: when their eyes open by themselves, and from when they can shut them again.</summary>
     [ViewVariables]

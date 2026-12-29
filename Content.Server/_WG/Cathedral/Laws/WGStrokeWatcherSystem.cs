@@ -2,7 +2,6 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.People;
-using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
@@ -85,7 +84,7 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private WGCathedralEyesSystem _eyes = default!;
-    [Dependency] private WGCathedralProcessionSystem _procession = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGPenitentSystem _penitents = default!;
@@ -221,7 +220,7 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
         foreach (var (_, mob) in _world.Visitors())
         {
             if (Transform(mob).MapUid != xform.MapUid || HasComp<GhostComponent>(mob) || !_mobs.IsAlive(mob) || _world.Belongs(mob)
-                || _penitents.OnTheWay(mob) || _procession.Covers(mob))
+                || _penitents.OnTheWay(mob) || _quiet.IsQuiet(mob))
                 continue;
 
             var distance = (_transform.GetWorldPosition(mob) - here).Length();

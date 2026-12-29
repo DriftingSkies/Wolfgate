@@ -97,7 +97,8 @@ public sealed class CathedralFeastTest
         var (_, ground) = await CathedralWorldTest.Build(pair, seed);
         var entMan = pair.Server.EntMan;
         var layer = entMan.GetComponent<WGCathedralLayerComponent>(ground);
-        var at = layer.Centre + new Vector2(0.5f, -56.5f);
+        // Beside the way the files go in and out: on it they would be taken for one of them.
+        var at = layer.Centre + new Vector2(10.5f, -56.5f);
         var viewer = await PlanetFixture.AttachViewer(pair, ground, at);
         var pilgrim = EntityUid.Invalid;
         await pair.Server.WaitPost(() =>

@@ -59,7 +59,7 @@ public sealed partial class WGCathedralNewsSystem
                 visitor.Asked = null;
             }
 
-            if (visitor.Hymn || visitor.Nameless || now < visitor.Called + GreetEvery || visitor.Worst >= WGSuspicion.Stranger || visitor.Asked != null
+            if (visitor.Quiet || visitor.Nameless || visitor.Hides != null || now < visitor.Called + GreetEvery || visitor.Worst >= WGSuspicion.Stranger || visitor.Asked != null
                 || !_uncanny.CanSpend(mob) || _table.WhoPasses(mob, SpeaksFrom) is not { } pilgrim)
                 continue;
 
@@ -146,9 +146,12 @@ public sealed partial class WGCathedralNewsSystem
     /// <summary>Whether any part of somebody's name, of three letters or more, is a word of what was said.</summary>
     public static bool Names(string message, string name)
     {
-        var said = $" {Plain(message)} ";
+        var said = Said(message);
         return Plain(name).Split(' ').Any(part => part.Length >= 3 && said.Contains($" {part} ", StringComparison.Ordinal));
     }
+
+    /// <summary>What was said, or a name, so that one can be looked for in the other: its words in small letters, a space round each.</summary>
+    public static string Said(string text) => $" {Plain(text)} ";
 
     /// <summary>The letters and digits of a line, in small letters, one space between words.</summary>
     private static string Plain(string text)
@@ -175,10 +178,11 @@ public sealed partial class WGCathedralNewsSystem
         foreach (var (mob, visitor, _) in _visitors)
         {
             // Nobody is called there by a name that isn't theirs, or by none.
-            if (visitor.Hymn || visitor.Nameless)
+            if (visitor.Quiet || visitor.Nameless)
                 continue;
 
-            _garrison.Ask((mob, visitor), AsksFrom, now);
+            // Of somebody in a grave they ask it only if they can see them there.
+            _garrison.Ask((mob, visitor), visitor is { Hides: { } hides, Found: false } ? Math.Min(AsksFrom, hides) : AsksFrom, now);
             // The name on a piece of paper that is held up is the name said.
             if (_hands.GetActiveItem(mob) is { } held && TryComp<PaperComponent>(held, out var paper) && Says(paper.Content, visitor.Kept))
                 _garrison.Answers(mob, visitor.Kept, now);

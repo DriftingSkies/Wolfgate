@@ -37,6 +37,7 @@ public sealed partial class WGCathedralChapelSystem : EntitySystem
     [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralOrbitSystem _orbit = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
 
     private long _settled = -1;

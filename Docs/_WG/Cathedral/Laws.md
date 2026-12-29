@@ -306,8 +306,8 @@ looked at,** whichever way you are turned.
 ### White light
 
 Every light on this world is amber but those that are for somebody. The two points in a hood are white, for whoever was
-heard. With your eyes shut the lamps burn white on the way to your grave, the pew ends as far as your seat, and the
-hollows in the close that are yours. A recorder's light turns white when the one whose voice is in it has come near.
+heard. With your eyes shut the lamps burn white on the way to your grave, those in the nave as far as your seat, and
+the hollows in the close that are yours. A recorder's light turns white when the one whose voice is in it has come near.
 
 **And so is the torch you brought,** once somebody has heard you. Until then it is as amber as the rest ([What you
 bring](Brought.md#your-light)). **And a beadle's lantern is white.** So the light that means a place is kept for you and
@@ -394,19 +394,20 @@ It isn't over when they leave, and this is all there is of it:
 
 ## Where the song doesn't carry
 
-None of the eight holds there, except that the bell can still be heard. Pilgrims don't go in by choice, and beadles only
-after somebody.
+None of the eight holds there, except that the bell can still be heard. Nothing is answered or said again, dice are
+dice, shut eyes see nothing, and whatever the Coda does to somebody elsewhere it does to them there. Pilgrims don't go in
+by choice, and beadles only after somebody. The first time, the player is told: "You can't hear the singing here."
 
 | Place | |
 |---|---|
 | The marsh | What couldn't be made to agree was left there |
-| The torn chapel and the dissenters' cells | They were chosen for it |
+| The torn chapel, and the dissenters' hiding place in the crypts | They were chosen for it |
 | 18 m round a lit icon of the Sultan's | [Procession](Procession.md) |
 | Aboard a hull with a Drift stabiliser running | A crew's own ship is its own ground |
 | 30 tiles round a working relay anchor | Built as anywhere: on a landed hull, 10 kW, a minute to settle, exotic matter to burn. The world can hear that it is there: 5 noise a second. **A crew that plants one has chosen a place to stand, and everything comes to it** |
 
-`WGCathedralWorldSystem.Carries(EntityCoordinates)` is the one question everything asks. The fixed places are in the
-plan; the rest are a short list refreshed once a second.
+`WGCathedralQuietSystem.IsQuiet` is the one question everything asks, of somebody or of a place. The fixed places are in
+the plan; the relays are a short list refreshed once a second. The client is told by `WGShutEyesComponent.Quiet`.
 
 ## The build
 
@@ -437,7 +438,7 @@ public static class WGCathedralBreath
 | 1, shadows | `SunShadowComponent` on the ground map | The client writes `Direction` and `Alpha` itself: from the eye toward the church, length 1.4 to 3. In view it is one direction, since the view is 21 tiles and the church is far. Take `SunShadowCycleComponent` off the map once it is made (`BiomeSystem.EnsurePlanet` puts it on), or the client's own cycle writes over it every tick. Headstones, trees, lamp posts and walls need `SunShadowCast` |
 | The hand | `WGHandOverlay`, client only | One long wedge drawn into the light target before the lamps, as `SunShadowOverlay` draws its shadows: black at 0.6 with a soft edge of 1.5 tiles, or gold at 0.35 to shut eyes. The six bearings come with the world's state. The server asks `InHand` in one place, for what is seen |
 | 2 | `WGCathedralStrokeSystem` (server) | At 68 s, `WGHeldComponent` on every awake garrison mob, taken off at 72. **Don't cancel `UpdateCanMoveEvent`:** steering answers a mob that can't move with `NoPath`, and its job ends. `NPCSteeringSystem.HoldsCourse` (`_WG/Numob/Steering`) is asked first for each mob: say yes for a held one, with no direction. `AttackAttemptEvent` and `ShotAttemptedEvent` are cancelled for it. The bell is played by each client from the clock |
-| 4 | `WGCathedralPlaceSystem` | On `WGCathedralArrivedEvent`, first time only. `WGCathedralPlaceComponent { Name, Own, Grave, Seat, Line, Part }` on the visitor. Names come from the page of 200 the headstones already use ([Land](Land.md)); one more query looks for the character's own. Never a name some living player is using this round, unless it is their own |
+| 4 | `WGCathedralNewsSystem` | `WGPlaceKeptComponent { Name, Whole, Own }` on the visitor, for as long as they live. Names come from the page of 200 the headstones use ([Land](Land.md)); one more query looks for the character's own. Never a name some living player is using this round, unless it is their own. The seat is `WGCathedralPewSystem`'s, the grave `WGOpenGraveSystem`'s, the line `WGTimetableSystem`'s, the lights on the way the client's `WGKeptWaySystem` |
 | 4, the name fits | `RadioTransformMessageEvent` | It has the channel and a `Name` that the radio takes back. The broadcast that [the organ](Chapels.md#organ-loft) needs serves here too: on `WGCrew`, one line in a breath. `TransformSpeakerNameEvent` won't do, since it doesn't know the channel |
 | 5 | `WGCathedralAnswerSystem` | Broadcast `EntitySpokeEvent`. Lower case, no punctuation; right if at least 7 in 10 of the answer's words are there |
 | 6 | `WGCathedralCanonSystem` | A queue of 64, each with a time and the mirrored place `-p`. One a second for each 8-tile square. Sounds are played there with a range of 40 tiles, and the noise goes in at half ([People](People.md#the-garrison)). Words are said by the nearest pilgrim within 20 tiles of that place, or not at all |
@@ -482,7 +483,7 @@ of them, and it is there.
   - `ThePartWhereYouJoinIn`: the right words, nearly the right words, the wrong ones, none.
   - `DoneAgain`: a shot at `p` puts half its noise at `-p` after 72 s, and that puts none anywhere.
   - `KeepersKeepIt`: each keeper stopped, each law off, and back when another takes over.
-  - `NotWhereItDoesntCarry`: none of them in the marsh or by a working relay anchor.
+  - `CathedralQuietTest`: none of them in the marsh, by a working relay anchor or aboard a steadied hull.
   - `ClocksShowWhenItSinks`, and are right again at home.
   - `TheHandKeepsTime` (unit): it rests on each chapel's own bearing for the whole stroke, visits all six in 432 s,
     never goes back, and `OverNext` agrees with it.

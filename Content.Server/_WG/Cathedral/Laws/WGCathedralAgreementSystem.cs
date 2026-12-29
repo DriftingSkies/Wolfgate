@@ -7,7 +7,6 @@ using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.People;
-using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.NpcSquads;
 using Content.Shared.Clock;
@@ -68,7 +67,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralHintSystem _hints = default!;
-    [Dependency] private WGCathedralProcessionSystem _procession = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralUncannySystem _uncanny = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDissenterSystem _dissenters = default!;
@@ -188,7 +187,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
     {
         var map = Transform(args.Source).MapUid;
         if (args.IsWhisper || args.Channel != null || _world.Belongs(args.Source) || !Word.IsMatch(args.Message) || !Whole(args.Source)
-            || _feasts.On?.Mute == true || _procession.Covers(args.Source))
+            || _feasts.On?.Mute == true || _quiet.IsQuiet(args.Source))
             return;
 
         _hints.Tell(args.Source, WGCathedralHint.Word);

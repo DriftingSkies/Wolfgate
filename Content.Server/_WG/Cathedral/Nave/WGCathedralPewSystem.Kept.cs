@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server.Chat.Systems;
@@ -45,6 +46,25 @@ public sealed partial class WGCathedralPewSystem
         return TryComp<BuckleComponent>(mob, out var buckle) && TryComp<WGKeptSeatComponent>(buckle.BuckledTo, out var seat) && seat.Sits == mob;
     }
 
+    /// <summary>Where the seat is that is kept for somebody while they are in the nave.</summary>
+    public bool TryGetKeptSeat(EntityUid mob, out Vector2 at)
+    {
+        at = default;
+        if (!_here.Contains(mob) || !TryGet(out var nave))
+            return false;
+
+        foreach (var uid in nave.Value.Comp.Kept)
+        {
+            if (CompOrNull<WGKeptSeatComponent>(uid)?.For != mob)
+                continue;
+
+            at = _transform.GetWorldPosition(uid);
+            return true;
+        }
+
+        return false;
+    }
+
     private void UpdateKept(TimeSpan now)
     {
         if (now < _nextKept || !TryGet(out var nave) || !TryComp<WGCathedralLayerComponent>(nave, out var layer))
@@ -56,7 +76,7 @@ public sealed partial class WGCathedralPewSystem
         {
             var xform = Transform(mob);
             if (xform.MapUid != nave.Value.Owner || HasComp<GhostComponent>(mob) || _mobs.IsDead(mob) || _world.Belongs(mob)
-                || !WGCathedralNave.Contains(_transform.GetWorldPosition(xform) - layer.Centre) || _procession.Covers(mob))
+                || !WGCathedralNave.Contains(_transform.GetWorldPosition(xform) - layer.Centre) || _quiet.IsQuiet(mob))
                 continue;
 
             _here.Add(mob);

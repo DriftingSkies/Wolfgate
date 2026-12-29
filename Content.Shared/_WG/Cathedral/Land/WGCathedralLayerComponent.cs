@@ -64,6 +64,10 @@ public sealed partial class WGCathedralLayerComponent : Component
     [DataField, AutoNetworkedField]
     public int Standing;
 
+    /// <summary>The places among them that nobody stands in any more, in order. They have gone in, or home.</summary>
+    [DataField, AutoNetworkedField]
+    public List<int> Empty = new();
+
     /// <summary>The level is under the ground, where no wind comes.</summary>
     [DataField, AutoNetworkedField]
     public bool Under;

@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Server._FarHorizons.StarSystem;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Encounters.Systems;
@@ -52,6 +53,7 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StarSystemMapSystem _stars = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralSystem _rites = default!;
     [Dependency] private WGRelicSystem _relics = default!;
     [Dependency] private WGEncounterSchedulerSystem _encounters = default!;

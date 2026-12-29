@@ -67,7 +67,7 @@ public sealed partial class WGCathedralUncannySystem : EntitySystem
     public bool CanSpend(EntityUid mob)
     {
         var now = _timing.CurTime;
-        return TryComp<WGCathedralVisitorComponent>(mob, out var visitor) && !visitor.Hymn && now >= visitor.Came + Quiet && visitor.Worst < WGSuspicion.Hunted
+        return TryComp<WGCathedralVisitorComponent>(mob, out var visitor) && !visitor.Quiet && now >= visitor.Came + Quiet && visitor.Worst < WGSuspicion.Hunted
             && (visitor.Conduct & WGConduct.Runs) == 0 && _mobs.IsAlive(mob) && (!TryComp<WGCathedralUncannyComponent>(mob, out var had) || now >= had.Next);
     }
 

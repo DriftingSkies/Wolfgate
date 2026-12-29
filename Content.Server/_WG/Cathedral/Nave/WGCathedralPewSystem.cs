@@ -4,7 +4,6 @@ using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Memory;
-using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.Returned;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
@@ -77,7 +76,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGCathedralOrbitSystem _orbit = default!;
-    [Dependency] private WGCathedralProcessionSystem _procession = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChoirSystem _choir = default!;
 

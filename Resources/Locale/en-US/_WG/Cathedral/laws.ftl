@@ -28,6 +28,7 @@ wg-cathedral-hint-again = That's what you said. Word for word.
 wg-cathedral-hint-ran = You ran.
 wg-cathedral-hint-armed = They saw what you're holding.
 wg-cathedral-hint-stopped = It's stopped.
+wg-cathedral-hint-quiet = You can't hear the singing here.
 
 # A greeting that somebody types is given back. The first line of each is what is listened for, the second what is done.
 wg-cathedral-manners-1-words = wave waves waved waving

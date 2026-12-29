@@ -47,10 +47,10 @@ public sealed partial class WGCathedralWorldSystem
         return false;
     }
 
-    /// <summary>Whether somebody is where everything agrees, so that the Coda plays no tricks on them: on the Shard or by its gate.</summary>
+    /// <summary>Whether somebody is where everything agrees, so that the Coda plays no tricks on them: on the Shard where the song carries, or by its gate.</summary>
     public bool Agrees(EntityUid uid)
     {
-        return OnWorld(Transform(uid).MapUid) || ByGate(uid);
+        return OnWorld(Transform(uid).MapUid) ? !_quiet.IsPlain(uid) : ByGate(uid);
     }
 
     /// <summary>Whether something is by the Shard's gate, on either side of it.</summary>

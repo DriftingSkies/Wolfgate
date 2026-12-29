@@ -14,6 +14,7 @@
   - The air is cold but breathable. There's one great church, 6 chapels on 6 roads, and a lot of graves.
   - Most of the people are pilgrims, and they won't fight you. The beadles will.
   - They hear you before they see you. Running, shouting and shooting will bring them. Walking won't.
+  - You can lie down in an open grave. Nobody will see you from the road, unless they watched you get in.
   - Each chapel gives the Choir something. You can break it, or turn its altar to your side.
   - You have to pay a toll to get through the church's great doors.
   - The Choir can take prisoners and offer them the song, but nobody is converted against their will. You can break out of every cell.

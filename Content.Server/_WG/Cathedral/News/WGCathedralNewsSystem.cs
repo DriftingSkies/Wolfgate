@@ -64,6 +64,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     [Dependency] private WGCathedralCellSystem _cells = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
     [Dependency] private WGCathedralProcessionSystem _procession = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralSystem _cathedral = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -88,6 +89,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         SubscribeLocalEvent<WGCathedralVisitorComponent, DamageChangedEvent>(OnVisitorHurt);
         SubscribeLocalEvent<WGRunnerComponent, MobStateChangedEvent>(OnRunnerDown);
         SubscribeLocalEvent<WGRunnerComponent, PullStartedMessage>(OnRunnerHeld);
+        InitializeHiding();
     }
 
     /// <inheritdoc/>
@@ -114,6 +116,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         }
 
         Notice(ground.Value, now);
+        Haul();
         Challenge(now);
         Greet(now);
         Soothe(ground.Value, now);
@@ -149,9 +152,11 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
             var at = _transform.GetWorldPosition(xform);
             visitor.Conduct = Look(mob, at - layer.Centre, layer, now);
+            Hide((mob, visitor), at);
             visitor.Worst = 0f;
             visitor.Least = _faces.Least(mob, at);
             visitor.Hymn = _procession.Covers(mob);
+            visitor.Quiet = visitor.Hymn || _quiet.IsPlain(mob);
             visitor.Behind = _cells.IsBehind(mob);
             visitor.Spared = visitor.Hymn && _procession.Spares(mob);
             Unname((mob, visitor), HasComp<WGNamelessComponent>(mob));
@@ -215,6 +220,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                     sees = Math.Max(sees, lightSeen);
                 if (_light.ShowsOwn(mob))
                     sees = Math.Max(sees, WGSuspicion.OwnLight);
+                if (hound == null && visitor is { Hides: { } hides, Found: false })
+                    sees = Math.Min(sees, hides);
 
                 if (eyes && distance <= sees && _senses.CanSeeEntity(uid, mob, distance + 0.5f))
                 {
@@ -246,7 +253,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 if (HasComp<SleepingComponent>(mob))
                     value = knew >= WGSuspicion.Hunted ? knew : 0f;
 
-                if (held && !visitor.Hymn && visitor.Stroke != breath && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) != 0 && distance <= WGSuspicion.StrokeReach)
+                if (held && !visitor.Quiet && visitor.Stroke != breath && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) != 0 && distance <= WGSuspicion.StrokeReach)
                 {
                     value = Math.Min(WGSuspicion.Most, value + WGSuspicion.OnTheStroke);
                     // They know then that the others have stopped, too.
@@ -262,6 +269,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                     && (visitor.Conduct & (WGConduct.Runs | WGConduct.Armed)) == WGConduct.Runs)
                     Hurry(uid, visitor, now);
                 Set((uid, watcher), (mob, visitor), value, now, noticed);
+                if (noticed && visitor.Hides != null && value >= WGSuspicion.Hunted)
+                    visitor.Found = true;
             }
         }
 

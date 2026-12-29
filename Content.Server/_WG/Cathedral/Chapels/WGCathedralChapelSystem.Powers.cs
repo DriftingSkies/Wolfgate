@@ -60,7 +60,7 @@ public sealed partial class WGCathedralChapelSystem
 
         foreach (var (_, mob) in _world.Visitors())
         {
-            if (sung && CompOrNull<WGCathedralLayerComponent>(Transform(mob).MapUid)?.Ground == true && !_procession.Covers(mob))
+            if (sung && CompOrNull<WGCathedralLayerComponent>(Transform(mob).MapUid)?.Ground == true && !_quiet.IsQuiet(mob))
                 _drift.Add(mob, Sung, WGDriftFlavour.Unmooring, SungTo);
             else if (eased)
                 _drift.Calm(mob, Eased);

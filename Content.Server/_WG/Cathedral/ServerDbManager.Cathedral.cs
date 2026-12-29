@@ -18,6 +18,9 @@ public partial interface IServerDbManager
     /// <summary>One page of the Wall, newest round first, optionally narrowed to names containing the query.</summary>
     Task<(List<WGFallenEntry> Names, int Total)> GetCathedralNamesAsync(int page, int size, string query, CancellationToken cancel = default);
 
+    /// <summary>Everybody who was lost before a round and isn't of the Choir, once each, the first of them first. If there are more than are asked for it is the latest.</summary>
+    Task<List<string>> GetCathedralLostAsync(int before, int most, CancellationToken cancel = default);
+
     /// <summary>Whether a name is on the Wall, whatever its capitals.</summary>
     Task<bool> HasCathedralNameAsync(string name, CancellationToken cancel = default);
 
@@ -55,6 +58,12 @@ public sealed partial class ServerDbManager
     {
         DbReadOpsMetric.Inc();
         return RunDbCommand(() => _db.GetCathedralNamesAsync(page, size, query, cancel));
+    }
+
+    public Task<List<string>> GetCathedralLostAsync(int before, int most, CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.GetCathedralLostAsync(before, most, cancel));
     }
 
     public Task<bool> HasCathedralNameAsync(string name, CancellationToken cancel = default)
@@ -184,6 +193,20 @@ public abstract partial class ServerDbBase
 
         return (rows.Select(n => new WGFallenEntry(n.CharacterName, n.RoundId, n.Cause, n.Deaths,
             n.Died.ToString("yyyy-MM-dd"), (WGFate) n.Fate)).ToList(), total);
+    }
+
+    public async Task<List<string>> GetCathedralLostAsync(int before, int most, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        var names = await db.DbContext.WolfgateCathedralName
+            .Where(n => n.CameHome == null && n.RoundId < before && n.Fate != (int) WGFate.Choir)
+            .GroupBy(n => n.CharacterName)
+            .OrderByDescending(name => name.Min(n => n.Id))
+            .Select(name => name.Key)
+            .Take(most)
+            .ToListAsync(cancel);
+        names.Reverse();
+        return names;
     }
 
     public async Task<bool> HasCathedralNameAsync(string name, CancellationToken cancel = default)

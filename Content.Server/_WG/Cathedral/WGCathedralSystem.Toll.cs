@@ -26,6 +26,10 @@ public sealed partial class WGCathedralSystem
     [Dependency] private WGCathedralPewSystem _pews = default!;
     [Dependency] private WGTornDoorwaySystem _doorway = default!;
 
+    /// <summary>How long a one-way door stands open with nobody near it, and tiles within which somebody is.</summary>
+    private static readonly TimeSpan StandsOpen = TimeSpan.FromSeconds(4);
+    private const float InTheDoor = 1.6f;
+
     private TimeSpan _nextToll;
 
     private void InitializeToll()
@@ -99,6 +103,7 @@ public sealed partial class WGCathedralSystem
             return;
 
         _nextToll = now + TimeSpan.FromSeconds(1);
+        ShutDoors(now);
         var biers = EntityQueryEnumerator<WGCathedralTollBierComponent, TransformComponent>();
         while (biers.MoveNext(out var uid, out var bier, out var xform))
         {
@@ -127,6 +132,22 @@ public sealed partial class WGCathedralSystem
                 cathedral.TollPaidUntil = TimeSpan.FromTicks(Math.Max(cathedral.TollPaidUntil.Ticks, (now + TimeSpan.FromSeconds(3)).Ticks));
                 _driftMind.Add(ent, bier.VolunteerDrift, WGDriftFlavour.Unmooring);
             }
+        }
+    }
+
+    /// <summary>Shuts every one-way door behind whoever went through it, or it would stand open to everybody after them.</summary>
+    private void ShutDoors(TimeSpan now)
+    {
+        var doors = EntityQueryEnumerator<WGOneWayDoorComponent, DoorComponent, TransformComponent>();
+        while (doors.MoveNext(out var uid, out var way, out var door, out var xform))
+        {
+            var cathedral = CompOrNull<WGCathedralGridComponent>(xform.GridUid);
+            if (door.State != DoorState.Open || cathedral?.Vigil >= WGCathedralVigil.Open
+                || way.Toll && (_feasts.On?.TollFree == true || cathedral?.TollPaidUntil > now)
+                || _lookup.GetEntitiesInRange<MobStateComponent>(xform.Coordinates, InTheDoor).Any(mob => _mobs.IsAlive(mob)))
+                way.Since = null;
+            else if (now - (way.Since ??= now) >= StandsOpen)
+                _door.TryClose(uid, door);
         }
     }
 

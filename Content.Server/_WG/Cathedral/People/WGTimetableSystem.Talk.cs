@@ -2,7 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server.Chat.Systems;
 using Content.Server._WG.Cathedral.Feasts;
-using Content.Server._WG.Cathedral.Procession;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Shared.Chat;
 using Content.Shared._WG.Cathedral.Land;
@@ -43,7 +43,7 @@ public sealed partial class WGTimetableSystem
 
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
-    [Dependency] private WGCathedralProcessionSystem _procession = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralSystem _rites = default!;
     [Dependency] private WGRelicSystem _relics = default!;
 
@@ -140,7 +140,7 @@ public sealed partial class WGTimetableSystem
     {
         if (ground.Comp.Bodies[line] is not { } body || TerminatingOrDeleted(body) || Transform(body).MapUid != ground.Owner
             || !TryComp<WGTimetableWalkerComponent>(body, out var walker) || walker.Lost
-            || Nearest(_transform.GetWorldPosition(body) - layer.Centre) > Earshot || _procession.Covers(body))
+            || Nearest(_transform.GetWorldPosition(body) - layer.Centre) > Earshot || _quiet.IsQuiet(body))
             return null;
 
         return body;
@@ -208,7 +208,7 @@ public sealed partial class WGTimetableSystem
             }
 
             // Everyone within sight, the one who listens as well, and one more.
-            if (nearest is { } speaker && !_procession.Covers(speaker) && spoke.Add(speaker))
+            if (nearest is { } speaker && !_quiet.IsQuiet(speaker) && spoke.Add(speaker))
                 Say(speaker, words ?? Loc.GetString($"wg-cathedral-road-{line}", ("count", count + 1)), _random.Prob(InKeptVoice) ? _relics.KeptVoice() : null);
         }
     }

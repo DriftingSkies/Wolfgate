@@ -103,7 +103,6 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
         UpdatesAfter.Add(typeof(NPCSteeringSystem));
         UpdatesBefore.Add(typeof(Content.Server.Physics.Controllers.MoverController));
         SubscribeLocalEvent<MobGunHeardEvent>(OnShot);
-        SubscribeLocalEvent((ref WGLeftToChanceEvent args) => args.Free |= Covers(args.Thing));
         SubscribeLocalEvent<WGFollowsHerComponent, MobStateChangedEvent>(OnFollowerState);
         SubscribeLocalEvent<WGFollowsHerComponent, ComponentShutdown>(OnFollowerGone);
         InitializeLeading();

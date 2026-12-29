@@ -72,6 +72,10 @@ public sealed partial class WGOneWayDoorComponent : Component
     /// <summary>A Toll door, which opens from outside while the toll is paid.</summary>
     [DataField]
     public bool Toll;
+
+    /// <summary>Since when it has stood open with nobody in it.</summary>
+    [ViewVariables]
+    public TimeSpan? Since;
 }
 
 /// <summary>A bier: the dead whom the toll was paid with lie on them in the Charnel House.</summary>
