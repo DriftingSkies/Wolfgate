@@ -26,8 +26,8 @@ It is a kind picture. It is how they will have you when you come back. There is 
 | Keystone lifted | 40 |
 | A relic taken off the world | 10 |
 
-`BeforeDamageChangedEvent` still names its origin; keep the last player to hurt each garrison mob, as
-`WGPlanetWarrantSystem` does, and score on its death.
+What somebody dies of names nobody: they bleed, or the bell takes them. `WGLastBlowSystem` keeps who hurt each of them
+last, with a gun as whoever holds it, and that is whose doing the death is.
 
 As the world starts Tolling, the three highest with 20 or more are **known faces**. All tallies halve then, so a face
 fades in two or three rises. Those who have joined the Choir are dropped.

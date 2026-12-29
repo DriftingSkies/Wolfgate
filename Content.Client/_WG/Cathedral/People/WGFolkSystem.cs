@@ -82,6 +82,9 @@ public sealed partial class WGFolkSystem : EntitySystem
         public Direction Faces = Direction.Invalid;
         public WGLook Look;
 
+        /// <summary>They have heard something, and their eyes are open.</summary>
+        public bool Woken;
+
         /// <summary>How far they have turned, and who they are in the song.</summary>
         public float At;
         public EntityUid? Figure;
@@ -194,15 +197,15 @@ public sealed partial class WGFolkSystem : EntitySystem
         return (made.Uid, sprite);
     }
 
-    /// <summary>Turns somebody in the nave to look at whoever is next. As they are, it is only their head; as they are sung, all of them.</summary>
-    public void Look(EntityUid uid, WGLook look)
+    /// <summary>Turns somebody in the nave to look at whoever is next, or with open eyes at whoever they heard. As they are, it is only their head; as they are sung, all of them.</summary>
+    public void Look(EntityUid uid, WGLook look, bool woken = false)
     {
-        if (!_worn.TryGetValue(uid, out var worn) || worn.Look == look)
+        if (!_worn.TryGetValue(uid, out var worn) || worn.Look == look && worn.Woken == woken)
             return;
 
-        worn.Look = look;
+        (worn.Look, worn.Woken) = (look, woken);
         if (worn.Robe is { } robe && TryComp<SpriteComponent>(uid, out var sprite))
-            Heads((uid, sprite), robe, look);
+            Heads((uid, sprite), robe, look, woken);
         if (worn.Figure is { } figure && TryComp<SpriteComponent>(figure, out var sung))
             Round(sung, worn);
     }
@@ -234,7 +237,7 @@ public sealed partial class WGFolkSystem : EntitySystem
                 worn.Robe = robe;
                 Dress((uid, sprite), robe);
                 _sprites.SetVisible((uid, sprite), !worn.Hidden);
-                Heads((uid, sprite), robe, worn.Look);
+                Heads((uid, sprite), robe, worn.Look, worn.Woken);
                 _pilgrims.Show(uid);
                 worn.Faces = Direction.Invalid;
             }

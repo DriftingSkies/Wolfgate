@@ -182,6 +182,15 @@ public sealed partial class WGCathedralGarrisonSystem
         }
     }
 
+    /// <summary>A visitor has done one of a squad a good turn, and all of it thinks the better of them.</summary>
+    public void Soften(EntityUid beadle, Entity<WGCathedralVisitorComponent> visitor, float amount)
+    {
+        if (SquadOf(beadle) is { } squad && TryGet(out var ground, out _))
+            Raise(ground, squad, visitor, amount);
+        else
+            _news.Raise(beadle, visitor, amount);
+    }
+
     /// <summary>Raises what a squad makes of somebody it is about to ask again: never so far that it strikes first.</summary>
     private void Doubt(Entity<WGTimetableComponent> ground, WGBeadleSquad squad, Entity<WGCathedralVisitorComponent> visitor, float amount)
     {

@@ -234,9 +234,10 @@ either side of the middle of the road.
   ([Strange](Strange.md#the-kept-walk)).
 - **Block:** a ship that lands on their way is walked round, through the graves, from the next stroke on (`Bend`). Until
   then they kneel where they are, facing it.
-- When the alarm sounds everyone on the road opens their eyes, breaks up, and walks to the nearest building, fast, and
-  stays in for 5 minutes. For that time the timetable is empty, and players in robes who stay outside stand out. When it
-  is over they come out where their lines are by then, all of them at once, and go on.
+- When the alarm sounds everyone on the road opens their eyes, breaks up and goes home, by the door their line goes in
+  at or else to the nearest village, and stays in for as long as it lasts. For that time the timetable is empty, and
+  players in robes who stay outside stand out. When it is over they come out where their lines are by then, all of them
+  at once, and go on.
 
 ### The keepers
 
@@ -254,9 +255,10 @@ Seven people at the chapels who each do one thing, in time with the world, and w
 
 - **`Keep`** is a job with no end: at their post the keeper is `Keeping`, and `WGCathedralChapelSystem.Kept(kind)` is
   true. One question for each law. Asleep because nobody is near, they are still keeping.
-- **Stopping one, quietly:** stand in their way or take hold of them for 5 s and they let go, sit down on the floor and
-  look at their hands. No suspicion, if nobody else is there. Give them something, the same. They don't call out. A
-  minute later they get up and go to the nearest village, eyes open, and don't come back this rising.
+- **Stopping one, quietly:** take hold of them for 5 s, or stand that long in front of one who is on the way to their
+  post, and they let go, sit down on the floor and look at their hands. No suspicion, if nobody else is there. Give them
+  something, the same. They don't call out. A minute later they get up and go to the nearest village, eyes open, and
+  don't come back this rising.
 - **Killing one** does it too, at once, and is heard as any killing is.
 - **What stops, stops on the next stroke,** and not before. What a crew has done is felt all over the world at once: the
   wind doesn't get up again.
@@ -266,11 +268,19 @@ Seven people at the chapels who each do one thing, in time with the world, and w
   the posts; then nobody comes.
 - A returned player can take an empty post and keep it, or keep it badly ([Returned](Returned.md)).
 
+### Whoever is down when the bell strikes
+
+Nobody in the sector dies of a shot alone: they go down, and it is minutes before their brain stops. Out here the
+bell is quicker. One of the Shard's people who is unconscious as it strikes doesn't breathe in again. A crew that wants
+to save one has until then, or drags them to where [the song doesn't carry](Laws.md#where-the-song-doesnt-carry). Those
+who are awake, and a hound that is somebody's own, are spared (`WGLaidStraightSystem.StopTheirBreath`).
+
 ### The dead are laid straight
 
-A body lying outside gets seen to at the next stroke that nobody is looking: `Carry`'s `Straighten`, 10 s. Its eyes are
-shut, its hands are folded, and it lies with its head to the church, and it is some time before anyone fetches it.
-Examine: "Somebody has shut their eyes." A crew coming back for one of theirs will find them tidied.
+A body lying outside gets seen to at the next stroke that nobody is looking. Its eyes are shut, it lies straight in the
+middle of the tile with its head to the side the church is on, and it is some time before anyone fetches it. Examine:
+"Somebody has shut their eyes." A crew coming back for one of theirs will find them tidied. Whoever is dragged away and
+left somewhere else is seen to again (`WGLaidStraightSystem`).
 
 ### Whoever falls asleep is put to bed
 
@@ -326,8 +336,9 @@ from the church. One tile or fitting takes one mason 20 s. If all six are dead, 
   25 fighters on the world a loud crew of five breaks its chapel about half as often if it begins while they are away.
 - Walking in from a field, a crew meets a squad four times in ten with 25 fighters, one time in two with 50 and three in
   four with 90.
-- **Noise** is kept by place: 32-tile squares, a number that fades by 10% a second. A shot adds 1, a blast 15, a landing
-  within 40 tiles of a road 10, a dead beadle 5, the bell 30 at the place it was told of.
+- **Noise** is kept by place: 32-tile squares, a number that fades by 10% a second. A shot adds 1, a blast 15, a broken
+  window 3, a dead beadle 5 once somebody has come upon them, a runner's report 10, the bell 30 at the place it was told
+  of. So does a landing within 30 tiles of a road, 10. The middle of every landing field is further off than that.
 - Every 5 s: squads at their posts are shared out over the squares with noise above 5, by their share of all the noise,
   nearest first. Beadles know only what they were told: a square nobody has reported (no shot heard, no runner, no bell)
   gets nobody.
@@ -459,8 +470,8 @@ pews to the right. There are two sides to a choir, and they take it in turns.
 
 | Phase | Begins | What it does |
 |---|---|---|
-| Conducting | | Doesn't fight. The congregation sleeps. For anyone who runs in the nave it lowers one hand, and those in the nearest pew open their eyes |
-| First verse | Attacked, or the hymn stops | "Again." One in six of those in the pews stand up, from both sides, and two thirds as many more at the end of each stroke. They move together: a third go for the nearest, the rest flank |
+| Conducting | | Doesn't fight. The congregation sleeps. For anyone who runs in the nave, or is heard in it, it lowers the hand on that side, and those near enough to hear open their eyes and look |
+| First verse | Attacked, the hymn stops, or it gets too loud in the nave: three shots, or a blast | "Again." One in six of those in the pews stand up, from both sides, and two thirds as many more at the end of each stroke. They move together: a third go for the nearest, the rest flank |
 | Second verse | The first hand gives | That sleeve comes down empty. Everyone who is up from its side turns round, walks back to their seat through whatever is going on, and sits. "Again." The hand that is left does the work of two, three times as fast: in the nave the stroke comes every 24 s. On the four seconds of each, everyone there who isn't behind a column **or standing still** is thrown and gets 25 Drift |
 | Last verse | The second hand gives | "From the beginning." The nave is as it was: everyone is back in their seat, whole, those you killed among them, and the first verse starts over with both sleeves empty. Then it turns round. There is nobody in the hood |
 

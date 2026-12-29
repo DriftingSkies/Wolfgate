@@ -24,6 +24,7 @@ using Content.Shared._WG.Lattice;
 using Content.Shared.Chat;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Pulling.Systems;
@@ -34,6 +35,7 @@ using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
@@ -291,6 +293,14 @@ public sealed class CathedralNewsTest
                 Assert.That(judged.Verdict, Is.EqualTo(MobVerdict.Ignore));
             }
 
+            // One of the Choir who strikes one of theirs is stared at, and nothing worse.
+            var (struck, looks) = (men[0], men[1]);
+            watch.Put(viewer, watch.At(looks) + new Vector2(0f, 2f));
+            watch.Transform.SetWorldRotation(looks, Angle.Zero);
+            var blunt = server.ResolveDependency<IPrototypeManager>().Index<DamageTypePrototype>("Blunt");
+            watch.Ent.System<DamageableSystem>().TryChangeDamage(struck, new DamageSpecifier(blunt, 5), ignoreResistances: true, origin: viewer);
+            Assert.That(Vector2.Dot(watch.Transform.GetWorldRotation(looks).ToWorldVec(), Vector2.UnitY), Is.GreaterThan(0.9f), "Nobody looks round.");
+            Assert.That(watch.News.Suspicion(looks, viewer), Is.Zero);
             watch.Put(viewer, -watch.At(viewer));
         });
 
@@ -401,6 +411,7 @@ public sealed class CathedralNewsTest
             Assert.That(alarm.Door, Is.Not.Null, "The Belfry has no door.");
             Assert.That(alarm.Ring(saw), Is.True);
             Assert.That(watch.Ent.GetComponent<WGCathedralLayerComponent>(watch.Ground).Alarm, Is.True);
+            Assert.That(watch.Ent.System<WGTimetableSystem>().CalledIn(watch.Table), Is.True, "Nobody goes home.");
         });
         await PlanetFixture.RunWorldSeconds(pair, 2f);
         await server.WaitAssertion(() =>
@@ -414,6 +425,7 @@ public sealed class CathedralNewsTest
             var alarm = watch.Ent.System<WGCathedralAlarmSystem>();
             alarm.Still();
             Assert.That(alarm.Rung, Is.False);
+            Assert.That(watch.Ent.System<WGTimetableSystem>().CalledIn(watch.Table), Is.False, "They stay in.");
             Assert.That(alarm.Ring(saw), Is.False, "It is rung again at once.");
             Assert.That(watch.Ent.GetComponent<WGCathedralLayerComponent>(watch.Ground).Alarm, Is.False);
         });

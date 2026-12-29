@@ -7,6 +7,7 @@ using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Nave;
+using Content.Server._WG.Cathedral.News;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
@@ -94,6 +95,36 @@ public sealed class CathedralPrecentorTest
             nave.Put(new Vector2(-2.5f, 3.5f));
         });
         return nave;
+    }
+
+    /// <summary>Whoever is heard in the nave is looked at for a while, by as many as heard them. The third shot has them on their feet.</summary>
+    [Test]
+    public async Task TheyHear()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var nave = await Build(pair, 3);
+        await nave.Until(10);
+        await server.WaitAssertion(() =>
+        {
+            var visitor = nave.Ent.GetComponent<WGNaveVisitorComponent>(nave.Viewer);
+            Assert.That(visitor.Until, Is.LessThan(nave.Now), "They look at somebody who stands still.");
+            nave.Ent.System<WGCathedralNewsSystem>().Heard(nave.Viewer, WGSuspicion.Word, WGSuspicion.WordReach);
+            Assert.That(visitor.Loud, Is.EqualTo(WGSuspicion.WordReach));
+            Assert.That(visitor.Until, Is.GreaterThan(nave.Now), "Nobody hears a word in there.");
+
+            var garrison = nave.Ent.System<WGCathedralGarrisonSystem>();
+            for (var shot = 1; shot <= 3; shot++)
+            {
+                Assert.That(nave.Precentor.Verse, Is.EqualTo(WGVerse.Conducting), $"They stand up after {shot - 1} shots.");
+                garrison.Noise(nave.Viewer, 1f);
+            }
+
+            Assert.That(nave.Precentor.Verse, Is.EqualTo(WGVerse.First), "They sleep through anything.");
+            Assert.That(nave.Up(), Is.Not.Empty);
+            nave.Kill();
+        });
+        await pair.CleanReturnAsync();
     }
 
     /// <summary>First the one hand, then the other, then the robe, a stroke each. What nobody looks at was never touched.</summary>

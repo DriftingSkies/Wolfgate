@@ -37,6 +37,7 @@ public enum WGCathedralHint : byte
     Armed,
     Stopped,
     Quiet,
+    Spoke,
 }
 
 /// <summary>Small text over a visitor's own head the first time something matters. Each player gets each line once a round.</summary>

@@ -67,6 +67,12 @@ public static class WGSuspicion
     /// <summary>What a right answer takes off, and what saying nothing to a call adds.</summary>
     public const float RightAnswer = -30f, NoAnswer = 10f;
 
+    /// <summary>What standing still through a stroke takes off with everybody near who has noticed them, and something handed over.</summary>
+    public const float StoodStill = -15f, Given = -40f;
+
+    /// <summary>What coming upon one of their dead puts on whoever is nearest.</summary>
+    public const float Found = 40f;
+
     /// <summary>Tiles from which each is heard.</summary>
     public const float WordReach = 8f, WhisperReach = 2f, StrokeReach = 14f, BlowReach = 14f, ShotReach = 60f, QuietShotReach = 15f;
 

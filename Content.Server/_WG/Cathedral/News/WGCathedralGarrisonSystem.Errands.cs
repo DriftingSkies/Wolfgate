@@ -18,6 +18,9 @@ public sealed partial class WGCathedralGarrisonSystem
     /// <summary>The least noise anybody is sent to, how much of it takes each squad, and what is left of it after a second.</summary>
     private const float Worth = 5f, EachSquad = 10f, Fades = 0.9f;
 
+    /// <summary>What a runner's report counts for at the place they tell of.</summary>
+    private const float Reported = 10f;
+
     /// <summary>Tiles short of the place at which they set the lantern down.</summary>
     private const float ShortBy = 11f;
 
@@ -38,6 +41,8 @@ public sealed partial class WGCathedralGarrisonSystem
 
         var now = _timing.CurTime;
         var at = At(mob);
+        var made = new WGCathedralNoiseEvent(ground, at, quiet ? amount * 0.5f : amount);
+        RaiseLocalEvent(ref made);
         var reach = quiet ? HearsQuiet : HearsShots;
         if (Heard(at))
             Count(garrison, at, amount);
@@ -176,7 +181,7 @@ public sealed partial class WGCathedralGarrisonSystem
         if (!TryGet(out var ground, out var garrison) || squad >= garrison.Squads.Count || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
             return;
 
-        Count(garrison, at, Worth * 0.8f);
+        Count(garrison, at, Reported);
         if (IsFree(ground, garrison.Squads[squad]))
             Send(ground, layer, garrison.Squads[squad], at, true, _timing.CurTime);
     }

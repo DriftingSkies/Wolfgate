@@ -351,7 +351,7 @@ public sealed partial class WGCathedralHoundSystem : EntitySystem
 
     private void Face(EntityUid hound, EntityUid at)
     {
-        if (!_stroke.Held)
+        if (!_stroke.HeldAt(hound))
             _face.TryFaceCoordinates(hound, At(at));
     }
 

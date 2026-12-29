@@ -49,6 +49,9 @@ public sealed partial class WGFolkSystem
     /// <summary>One is made in a frame, and this frame's has been.</summary>
     private bool _spent;
 
+    /// <summary>Somebody who is to be seen already had to wait for the next frame.</summary>
+    private bool _waits;
+
     private readonly record struct Who(ProtoId<WGFolkSetPrototype> Set, int Number, WGFolkDress Dress);
 
     /// <summary>One of the folk, dressed. Whoever is given a copy has the same layers in the same places.</summary>
@@ -86,9 +89,15 @@ public sealed partial class WGFolkSystem
         }
     }
 
-    /// <summary>Makes the next of them, if nobody had to be made in this frame.</summary>
+    /// <summary>Makes the next of them, if nobody had to be made in this frame and nobody waits to be.</summary>
     private void Ahead()
     {
+        if (_waits)
+        {
+            _waits = false;
+            return;
+        }
+
         while (!_spent && _ahead.TryDequeue(out var who))
         {
             Get(who);
@@ -137,6 +146,7 @@ public sealed partial class WGFolkSystem
         if (_people.TryGetValue(whose, out var made) && (made == null || !TerminatingOrDeleted(made.Uid)))
             return made;
 
+        _waits = _spent;
         if (_spent)
             return null;
 
@@ -319,7 +329,7 @@ public sealed partial class WGFolkSystem
     }
 
     /// <summary>Turns somebody's head, with all that is on it. Asleep, some of them hang theirs.</summary>
-    private void Heads(Entity<SpriteComponent> ent, Made made, WGLook look)
+    private void Heads(Entity<SpriteComponent> ent, Made made, WGLook look, bool woken)
     {
         var body = ent.AsNullable();
         var way = look switch
@@ -328,7 +338,7 @@ public sealed partial class WGFolkSystem
             WGLook.Right => DirectionOffset.Clockwise,
             _ => DirectionOffset.None,
         };
-        var bow = look == WGLook.Ahead ? new Vector2(0f, -made.Folk.Bow / (float) EyeManager.PixelsPerMeter) : Vector2.Zero;
+        var bow = look == WGLook.Ahead && !woken ? new Vector2(0f, -made.Folk.Bow / (float) EyeManager.PixelsPerMeter) : Vector2.Zero;
         foreach (var (layer, offset) in made.Head)
         {
             _sprites.LayerSetDirOffset(body, layer, way);
@@ -339,5 +349,7 @@ public sealed partial class WGFolkSystem
         {
             _sprites.LayerSetColor(body, layer, look == WGLook.Ahead ? own : Scrubbed);
         }
+
+        _pilgrims.Open(body, woken, way);
     }
 }

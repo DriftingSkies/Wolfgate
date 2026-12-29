@@ -25,8 +25,9 @@ public sealed partial class WGCathedralChapelSystem
     /// <summary>The share of the letters lost from what is said over a radio.</summary>
     private const float Garbled = 0.3f;
 
-    /// <summary>Most of the dead who get up at one stroke.</summary>
+    /// <summary>Most of the dead who get up at one stroke, and how long each has lain there by then: from the end of one stroke to the next.</summary>
     private const int MostRise = 6;
+    private static readonly TimeSpan Lies = TimeSpan.FromSeconds(WGCathedralBreath.Stroke);
 
     /// <summary>How long everyone kneels when the turned bell is rung, and before it can be rung for that again.</summary>
     private static readonly TimeSpan Kneels = TimeSpan.FromSeconds(60), CalmAgain = TimeSpan.FromSeconds(WGCathedralBreath.Length * WGCathedralBreath.Round);
@@ -98,7 +99,7 @@ public sealed partial class WGCathedralChapelSystem
                 continue;
             }
 
-            if (risen >= MostRise || now - fell < TimeSpan.FromSeconds(WGCathedralBreath.Length) || !Has(WGCathedralChapelKind.CharnelHouse)
+            if (risen >= MostRise || now - fell < Lies || !Has(WGCathedralChapelKind.CharnelHouse)
                 || !_world.OnWorld(Transform(body).MapUid) || CompOrNull<MindContainerComponent>(body)?.HasMind == true)
                 continue;
 

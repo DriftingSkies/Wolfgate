@@ -25,7 +25,7 @@ public sealed partial class WGVolleySystem : EntitySystem
     private void OnShot(Entity<WGVolleyComponent> ent, ref ShotAttemptedEvent args)
     {
         var now = _timing.CurTime;
-        if (!WGVolley.Now(now) || _stroke.Held)
+        if (!WGVolley.Now(now) || _stroke.HeldAt(ent))
             args.Cancel();
     }
 }

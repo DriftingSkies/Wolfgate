@@ -60,32 +60,36 @@ public sealed partial class WGCathedralNaveSystem : EntitySystem
         while (visitors.MoveNext(out _, out var visitor, out var xform))
         {
             if (xform.MapUid == mine.MapUid)
-                _visitors.Add(new WGNaveVisitor(_transform.GetWorldPosition(xform), visitor.Part, visitor.Whole, visitor.Hummed));
+                _visitors.Add(new WGNaveVisitor(_transform.GetWorldPosition(xform), visitor.Part, visitor.Whole, visitor.Hummed, visitor.Loud, visitor.Until));
         }
 
         Heads(now);
         Conduct(now);
     }
 
-    /// <summary>Turns the heads in the pews.</summary>
+    /// <summary>Turns the heads in the pews, and opens the eyes of those who have heard something.</summary>
     private void Heads(TimeSpan now)
     {
         foreach (var (uid, number, at) in _folk.Sitting)
         {
-            _folk.Look(uid, WGCathedralNave.Look(at, _visitors, now, WGFolk.Late(number)));
+            var late = WGFolk.Late(number);
+            var woken = WGCathedralNave.Woken(at, _visitors, now, late, out var look);
+            _folk.Look(uid, woken ? look : WGCathedralNave.Look(at, _visitors, now, late), woken);
         }
     }
 
-    /// <summary>Both arms are up until one is held out behind it, to whoever has the next part; an empty sleeve hangs.</summary>
+    /// <summary>Both arms are up until one is held out behind it, to whoever has the next part, or lowered at a noise; an empty sleeve hangs.</summary>
     private void Conduct(TimeSpan now)
     {
         var all = EntityQueryEnumerator<WGPrecentorComponent, SpriteComponent, TransformComponent>();
         while (all.MoveNext(out var uid, out var precentor, out var sprite, out var xform))
         {
-            var look = WGCathedralNave.Look(_transform.GetWorldPosition(xform), _visitors, now, 0f);
+            var at = _transform.GetWorldPosition(xform);
+            var look = WGCathedralNave.Look(at, _visitors, now, 0f);
+            var lowers = precentor.Verse == WGVerse.Conducting ? WGCathedralNave.Lowers(at, _visitors, now) : WGLook.Ahead;
             var body = (uid, sprite);
-            _sprites.LayerSetRsiState(body, WGPrecentorLayer.Left, precentor.LeftGone ? "left_hang" : look == WGLook.Left ? "left_out" : "left_up");
-            _sprites.LayerSetRsiState(body, WGPrecentorLayer.Right, precentor.RightGone ? "right_hang" : look == WGLook.Right ? "right_out" : "right_up");
+            _sprites.LayerSetRsiState(body, WGPrecentorLayer.Left, precentor.LeftGone || lowers == WGLook.Left ? "left_hang" : look == WGLook.Left ? "left_out" : "left_up");
+            _sprites.LayerSetRsiState(body, WGPrecentorLayer.Right, precentor.RightGone || lowers == WGLook.Right ? "right_hang" : look == WGLook.Right ? "right_out" : "right_up");
             _sprites.LayerSetRsiState(body, WGPrecentorLayer.Robe, precentor.Verse == WGVerse.Last ? "turned" : "robe");
         }
     }

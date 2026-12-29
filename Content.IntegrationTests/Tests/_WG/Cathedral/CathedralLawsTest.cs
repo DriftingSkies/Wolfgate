@@ -18,6 +18,7 @@ using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Clock;
 using Content.Shared.Damage;
+using Content.Shared.Destructible;
 using Content.Shared.Dice;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
@@ -91,6 +92,10 @@ public sealed class CathedralLawsTest
             watch.Put(viewer, -there);
             watch.Speak(viewer, line);
             Assert.That(canon.Waiting, Is.EqualTo(1));
+            // And so is a window that breaks.
+            var pane = entMan.SpawnAttachedTo("WGCathedralWindow", new EntityCoordinates(watch.Ground, watch.Centre + CathedralLawsTest.Quiet(watch)));
+            entMan.System<SharedDestructibleSystem>().DestroyEntity(pane);
+            Assert.That(canon.Waiting, Is.EqualTo(2), "It breaks once.");
             watch.Put(viewer, there + Vector2.Normalize(new Vector2(-there.Y, there.X)) * 9f);
         });
         await PlanetFixture.RunWorldSeconds(pair, (float) WGCathedralBreath.Length - 2f);
@@ -219,7 +224,7 @@ public sealed class CathedralLawsTest
     }
 
     /// <summary>A place on open ground with nothing planned for eight tiles up and down it, too far from a chapel to be marked by it.</summary>
-    private static Vector2 Quiet(CathedralNewsTest.Watch watch)
+    internal static Vector2 Quiet(CathedralNewsTest.Watch watch)
     {
         var plan = watch.Ent.GetComponent<WGCathedralLandComponent>(watch.Ground).Plan!;
         foreach (var (turn, far) in Enumerable.Range(0, 432).Select(step => (step % 72 * 5, 80f + step / 72 * 6f)))

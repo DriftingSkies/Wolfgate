@@ -96,6 +96,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
         SubscribeLocalEvent<WGPrecentorComponent, BeforeDamageChangedEvent>(OnDamage);
         SubscribeLocalEvent<WGPrecentorComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGRisenComponent, MobStateChangedEvent>(OnRisenState);
+        InitializeWoken();
     }
 
     private void OnReady(ref WGNaveReadyEvent args)
@@ -231,6 +232,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
             LetGo(nave, precentor, now);
 
         nave.Comp.Held = held;
+        Listen(nave, now);
         Forget(nave, precentor, layer, now);
     }
 

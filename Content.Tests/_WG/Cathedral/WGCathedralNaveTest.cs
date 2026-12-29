@@ -72,6 +72,27 @@ public sealed class WGCathedralNaveTest
         Assert.That(Look(true, breath - 1), Is.EqualTo(WGLook.Ahead));
     }
 
+    /// <summary>Whoever is near enough to a noise looks at who made it with open eyes, whoever has the tune, until it has been over for a little.</summary>
+    [Test]
+    public void TheyOpenTheirEyes()
+    {
+        var (now, seat) = (TimeSpan.FromSeconds(1000), new Vector2(0f, -10f));
+        var visitors = new List<WGNaveVisitor>
+        {
+            new(seat + new Vector2(5f, 0f), Parts[0], false, -1, 6f, now),
+            new(seat + new Vector2(-2f, -1f), Parts[1], false, -1),
+        };
+        var before = now - TimeSpan.FromSeconds(1);
+        Assert.That(WGCathedralNave.Woken(seat, visitors, before, 0f, out var look), Is.True);
+        Assert.That(look, Is.EqualTo(WGLook.Right), "They look at the one who was quiet.");
+        Assert.That(WGCathedralNave.Lowers(seat, visitors, before), Is.EqualTo(WGLook.Right));
+        Assert.That(WGCathedralNave.Woken(seat - new Vector2(3f, 0f), visitors, before, 0f, out _), Is.False, "It is heard further than it carries.");
+        Assert.That(WGCathedralNave.Woken(seat, visitors, now, 0f, out look), Is.False);
+        Assert.That(look, Is.EqualTo(WGLook.Ahead));
+        Assert.That(WGCathedralNave.Woken(seat, visitors, now, 1f, out _), Is.True, "They all shut them at once.");
+        Assert.That(WGCathedralNave.Lowers(seat, visitors, now), Is.EqualTo(WGLook.Ahead));
+    }
+
     /// <summary>Each side of the choir has two of the four parts, and with both gone there is nobody to be heard there at all.</summary>
     [Test]
     public void SidesFallSilent()

@@ -50,12 +50,14 @@ public sealed partial class WGChandlerSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private MobJobSystem _jobs = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGLastBlowSystem _blows = default!;
     [Dependency] private WGSquadSystem _squads = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 

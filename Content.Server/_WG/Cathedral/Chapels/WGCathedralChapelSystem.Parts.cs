@@ -48,6 +48,7 @@ public sealed partial class WGCathedralChapelSystem
     [Dependency] private FlammableSystem _fire = default!;
     [Dependency] private SharedToolSystem _tools = default!;
     [Dependency] private WGCathedralAshSystem _ash = default!;
+    [Dependency] private WGCathedralCanonSystem _canon = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
 
     private readonly HashSet<WGCathedralChapel> _gave = new();
@@ -279,6 +280,8 @@ public sealed partial class WGCathedralChapelSystem
         {
             chapel.Fallen = SpawnAtPosition(hangs.Fallen, chapel.Centre);
             Sound(hangs.Falls, chapel.Centre, _transform.ToMapCoordinates(chapel.Centre));
+            if (hangs.Falls is { } falls)
+                _canon.Repeat(_transform.ToMapCoordinates(chapel.Centre), falls, BrokenNoise);
             bell.Uid = null;
             QueueDel(hung);
         }

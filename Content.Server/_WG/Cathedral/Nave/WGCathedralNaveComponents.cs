@@ -146,7 +146,11 @@ public sealed partial class WGCathedralNaveComponent : Component
     [ViewVariables]
     public bool Held;
 
-    public TimeSpan NextLook, NextAsk;
+    /// <summary>How loud it has been in there, in the garrison's count. It dies away.</summary>
+    [ViewVariables]
+    public float Noise;
+
+    public TimeSpan NextLook, NextAsk, NextListen;
 }
 
 /// <summary>Raised broadcast once the seats of the nave are known and filled.</summary>

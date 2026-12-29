@@ -7,10 +7,12 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Systems;
+using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Explosion;
 using Content.Shared.Database;
+using Content.Shared.Destructible;
 using Content.Shared.GameTicking;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Weapons.Ranged.Components;
@@ -39,11 +41,11 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
     /// <summary>Tiles from which somebody hears their own words come back.</summary>
     private const float Hears = 9f;
 
-    /// <summary>What a blast is worth to the garrison.</summary>
-    private const float Blast = 15f;
+    /// <summary>What a blast is worth to the garrison, and a window that breaks.</summary>
+    private const float Blast = 15f, Pane = 3f;
 
     private static readonly TimeSpan After = TimeSpan.FromSeconds(WGCathedralBreath.Length), LineEvery = TimeSpan.FromSeconds(10), SoundEvery = TimeSpan.FromSeconds(1);
-    private static readonly SoundSpecifier Blasts = new SoundCollectionSpecifier("Explosion");
+    private static readonly SoundSpecifier Blasts = new SoundCollectionSpecifier("Explosion"), Panes = new SoundCollectionSpecifier("WindowShatter");
 
     [Dependency] private IAdminLogManager _log = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -77,6 +79,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
         SubscribeLocalEvent<MobGunHeardEvent>(OnShot);
         SubscribeLocalEvent<ExplosionShockwaveEvent>(OnBlast);
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        SubscribeLocalEvent<WGFeastLightComponent, DestructionEventArgs>(OnBroken);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Forget());
     }
 
@@ -124,12 +127,37 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
     {
         // It is heard whether or not anything is there to do it again.
         if (_world.TryGetGround(out var ground) && Comp<MapComponent>(ground.Value).MapId == args.Epicenter.MapId)
+        {
             _garrison.Noise(args.Epicenter.Position, Blast);
+            var made = new WGCathedralNoiseEvent(ground.Value, args.Epicenter.Position, Blast);
+            RaiseLocalEvent(ref made);
+        }
+
         if (!TryAcross(args.Epicenter, out var across))
             return;
 
         _garrison.Repeats(across, Blast);
         Sound(args.Epicenter, Blasts);
+    }
+
+    private void OnBroken(Entity<WGFeastLightComponent> ent, ref DestructionEventArgs args)
+    {
+        var at = _transform.GetMapCoordinates(ent);
+        if (!ent.Comp.Window || !_world.TryGetGround(out var ground) || Comp<MapComponent>(ground.Value).MapId != at.MapId)
+            return;
+
+        _garrison.Noise(at.Position, Pane);
+        Repeat(at, Panes, Pane);
+    }
+
+    /// <summary>Has something that fell or broke be heard again a breath later, straight across from there, for half as much.</summary>
+    public void Repeat(MapCoordinates at, SoundSpecifier sound, float noise)
+    {
+        if (!TryAcross(at, out var across))
+            return;
+
+        _garrison.Repeats(across, noise);
+        Sound(at, sound);
     }
 
     private void Sound(MapCoordinates at, SoundSpecifier sound)

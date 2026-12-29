@@ -30,6 +30,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Popups;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -51,6 +52,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private NumobSystem _numob = default!;
     [Dependency] private RotateToFaceSystem _face = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -90,6 +92,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         SubscribeLocalEvent<WGRunnerComponent, MobStateChangedEvent>(OnRunnerDown);
         SubscribeLocalEvent<WGRunnerComponent, PullStartedMessage>(OnRunnerHeld);
         InitializeHiding();
+        InitializeGiven();
+        SubscribeLocalEvent<MobStateChangedEvent>(OnFell);
     }
 
     /// <inheritdoc/>
@@ -97,7 +101,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     {
         base.Update(frameTime);
         var now = _timing.CurTime;
-        Run(now);
+        Run(now, frameTime);
         if (now < _next)
             return;
 
@@ -116,6 +120,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         }
 
         Notice(ground.Value, now);
+        Find(ground.Value);
         Haul();
         Challenge(now);
         Greet(now);
@@ -180,12 +185,15 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         var open = WGCathedralBreath.Open(t);
         var held = _stroke.Held;
         var breath = WGCathedralBreath.Count(now);
+        var late = held && t >= WGCathedralBreath.Stroke + WGCathedralBreath.Free;
+        // In the last look of a stroke they make up their minds about whoever has stood through it.
+        var over = held && t >= WGCathedralBreath.Length - Every;
         var fades = WGSuspicion.Fades * (_feasts.On?.Fades ?? 1f);
         var (sight, lightSeen) = (_feasts.On?.Sight ?? 1f, _feasts.On?.LightSeen ?? 0f);
         var watchers = EntityQueryEnumerator<WGWatcherComponent, TransformComponent>();
         while (watchers.MoveNext(out var uid, out var watcher, out var xform))
         {
-            if (xform.MapUid != ground.Owner || !_mobs.IsAlive(uid) || HasComp<WGFollowsHerComponent>(uid) || HasComp<WGListeningComponent>(uid))
+            if (xform.MapUid != ground.Owner || !_mobs.IsAlive(uid) || HasComp<WGFollowsHerComponent>(uid) || HasComp<WGListeningComponent>(uid) || IsShaken(uid))
                 continue;
 
             Forget(watcher);
@@ -241,6 +249,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                     rate = Math.Min(rate, 0f);
 
                 value = WGSuspicion.After(value, noticed ? rate : -fades, Every);
+                if (known && over && StoodStill(visitor, breath, now) && distance <= WGSuspicion.StrokeReach)
+                    value = Math.Max(0f, value + WGSuspicion.StoodStill);
                 if (noticed && eyes)
                     value = Math.Max(value, visitor.Least);
                 if (now < visitor.Vouched && value < WGSuspicion.Hunted)
@@ -253,7 +263,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 if (HasComp<SleepingComponent>(mob))
                     value = knew >= WGSuspicion.Hunted ? knew : 0f;
 
-                if (held && !visitor.Quiet && visitor.Stroke != breath && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) != 0 && distance <= WGSuspicion.StrokeReach)
+                if (late && !visitor.Quiet && visitor.Stroke != breath && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) != 0 && distance <= WGSuspicion.StrokeReach)
                 {
                     value = Math.Min(WGSuspicion.Most, value + WGSuspicion.OnTheStroke);
                     // They know then that the others have stopped, too.
@@ -276,8 +286,12 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
         foreach (var (mob, visitor, _) in _visitors)
         {
-            if (held && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) != 0)
+            if (late && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) != 0)
+            {
+                if (visitor.Stroke != breath && !visitor.Quiet)
+                    Tell(mob, WGSuspicion.OnTheStroke, WGSuspicion.StrokeReach);
                 visitor.Stroke = breath;
+            }
 
             if (visitor.Worst < WGSuspicion.Hunted || visitor.Told)
                 continue;
@@ -285,6 +299,13 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             visitor.Told = true;
             _popup.PopupEntity(Loc.GetString("wg-cathedral-news-hunted"), mob, mob, PopupType.MediumCaution);
         }
+    }
+
+    /// <summary>Whether a visitor has been there since the stroke began, and has neither moved nor spoken.</summary>
+    private static bool StoodStill(WGCathedralVisitorComponent visitor, long stroke, TimeSpan now)
+    {
+        return visitor.Stroke != stroke && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) == 0
+               && (now - visitor.Came).TotalSeconds > WGCathedralBreath.At(now) - WGCathedralBreath.Stroke;
     }
 
     /// <summary>Tells somebody in a robe what gave them away.</summary>
@@ -366,12 +387,18 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             Point(watcher, visitor, now);
     }
 
-    /// <summary>Raises the suspicion of everybody who hears something loud. Walls can halve its reach.</summary>
-    public void Heard(EntityUid mob, float amount, float reach, bool walls = true)
+    /// <summary>Raises the suspicion of everybody who hears something loud. Walls can halve its reach. Whether there was anybody.</summary>
+    public bool Heard(EntityUid mob, float amount, float reach, bool walls = true)
     {
+        // A laser names the gun and not whoever holds it.
+        mob = _numob.Attacker(mob);
         if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor))
-            return;
+            return false;
 
+        if (amount > 0f)
+            Tell(mob, amount, reach);
+
+        var anybody = false;
         var now = _timing.CurTime;
         var map = Transform(mob).MapUid;
         var at = _transform.GetWorldPosition(mob);
@@ -379,7 +406,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         while (watchers.MoveNext(out var uid, out var watcher, out var xform))
         {
             // Over a tune they hear a gun, and nothing less.
-            if (xform.MapUid != map || !_mobs.IsAlive(uid) || amount < WGSuspicion.Shot && HasComp<WGListeningComponent>(uid))
+            if (xform.MapUid != map || !_mobs.IsAlive(uid) || amount < WGSuspicion.Shot && HasComp<WGListeningComponent>(uid) || IsShaken(uid))
                 continue;
 
             var distance = (_transform.GetWorldPosition(xform) - at).Length();
@@ -391,7 +418,16 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
             var value = watcher.Known.GetValueOrDefault(mob);
             Set((uid, watcher), (mob, visitor), Math.Clamp(value + amount, 0f, WGSuspicion.Most), now);
+            anybody = true;
         }
+
+        return anybody;
+    }
+
+    private void Tell(EntityUid mob, float amount, float reach)
+    {
+        var heard = new WGCathedralHeardEvent(mob, amount, reach);
+        RaiseLocalEvent(ref heard);
     }
 
     /// <summary>Adds to what one watcher makes of a visitor, and has it do whatever comes of that.</summary>
@@ -471,17 +507,25 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
     private void OnHurt(Entity<WGWatcherComponent> ent, ref DamageChangedEvent args)
     {
-        if (args.DamageIncreased && args.Origin is { } by && HasComp<WGCathedralVisitorComponent>(by))
+        if (!args.DamageIncreased || !_numob.TryAttacker(ent, args.Origin, out var by))
+            return;
+
+        if (HasComp<WGCathedralVisitorComponent>(by))
         {
+            if (RemComp<WGShakenComponent>(ent))
+                _table.Pose(ent, false);
             RemComp<WGNamelessComponent>(by);
+            _stroke.Break(ent);
             Heard(by, WGSuspicion.Shot, WGSuspicion.BlowReach);
         }
+        else if (_world.IsChoir(by) && HasComp<ActorComponent>(by))
+            Stare(ent, by);
     }
 
     /// <summary>Nobody hurts another visitor without their name.</summary>
     private void OnVisitorHurt(Entity<WGCathedralVisitorComponent> ent, ref DamageChangedEvent args)
     {
-        if (args.DamageIncreased && args.Origin is { } by && by != ent.Owner)
+        if (args.DamageIncreased && _numob.TryAttacker(ent, args.Origin, out var by))
             RemComp<WGNamelessComponent>(by);
     }
 
@@ -506,7 +550,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             args.Rule(MobVerdict.Ignore);
         else if (visitor.Spared && (visitor.Conduct & WGConduct.Armed) == 0)
             args.Rule(MobVerdict.Hold);
-        else if (value < WGSuspicion.Hunted || _stroke.Held)
+        else if (value < WGSuspicion.Hunted || _stroke.HeldAt(args.Mob))
             args.Rule(MobVerdict.Hold);
     }
 }

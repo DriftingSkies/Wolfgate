@@ -20,6 +20,9 @@ public static class WGCathedralBreath
     /// <summary>When in the breath the bell is struck and everyone stands still, until it ends.</summary>
     public const double Stroke = 68;
 
+    /// <summary>Seconds into the stroke in which nobody minds a step or a word.</summary>
+    public const double Free = 0.5;
+
     /// <summary>Breaths the hand takes to go once round, one for each chapel.</summary>
     public const int Round = 6;
 

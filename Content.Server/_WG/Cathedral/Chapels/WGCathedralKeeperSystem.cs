@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.World;
@@ -43,8 +44,8 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
     /// <summary>Tiles from a chapel within which somebody on the road is sent for, and from which a keeper is heard.</summary>
     private const float Fetches = 110f, Heard = 9f;
 
-    /// <summary>Tiles from a stair at which somebody is at its foot.</summary>
-    private const float Foot = 1.3f;
+    /// <summary>Tiles from a stair at which somebody is at its foot, and from their post at which one who comes to it has arrived.</summary>
+    private const float Foot = 1.3f, There = 2f;
 
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(0.5), HoldFor = TimeSpan.FromSeconds(5), SitsFor = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan Breath = TimeSpan.FromSeconds(WGCathedralBreath.Length);
@@ -55,12 +56,15 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private MobJobSystem _jobs = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralNewsSystem _news = default!;
+    [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGSquadSystem _squads = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 
@@ -224,6 +228,7 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
     private void Step(Entity<WGCathedralKeeperComponent> ent, Entity<WGCathedralLandComponent> ground, WGCathedralChapel chapel, TimeSpan now)
     {
         var keeper = ent.Comp;
+        var post = chapel.Posts[keeper.Post];
         Climb(ent);
         if (keeper.State is WGKeeping.Keeps or WGKeeping.Coming)
         {
@@ -233,17 +238,20 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
                 return;
             }
 
-            if (CompOrNull<PullableComponent>(ent)?.Puller is not { } puller)
+            // Whoever stands in front of one who is on the way somewhere keeps them from it, but not on the last steps to their post.
+            var arrives = keeper.State == WGKeeping.Coming && Within(ent, post.Round[0], There);
+            var ahead = !arrives && KeepStage(ent) == WGKeepStage.Go ? _news.InTheWay(ent) : null;
+            _stroke.Block(ent, ahead != null);
+            if ((CompOrNull<PullableComponent>(ent)?.Puller ?? ahead) is not { } by)
                 keeper.Held = null;
             else if (now - (keeper.Held ??= now) >= HoldFor)
             {
                 Stop(ent, chapel, now);
-                _popup.PopupEntity(Loc.GetString("wg-cathedral-keeper-stops"), ent, puller, PopupType.Medium);
+                _popup.PopupEntity(Loc.GetString("wg-cathedral-keeper-stops"), ent, by, PopupType.Medium);
                 return;
             }
         }
 
-        var post = chapel.Posts[keeper.Post];
         switch (keeper.State)
         {
             case WGKeeping.Coming:
@@ -252,9 +260,9 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
                     return;
 
                 // With nobody to see them they need no legs.
-                if (!Within(ent, post.Round[0], 2f) && Unseen(ent) && Unseen(post.Round[0]))
+                if (!Within(ent, post.Round[0], There) && Unseen(ent) && Unseen(post.Round[0]))
                     _transform.SetCoordinates(ent, post.Round[0]);
-                if (!Within(ent, post.Round[0], 2f))
+                if (!Within(ent, post.Round[0], There))
                     return;
 
                 keeper.State = WGKeeping.Keeps;
@@ -295,6 +303,7 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
 
     private void GoHome(Entity<WGCathedralKeeperComponent> ent, Entity<WGCathedralLandComponent> ground)
     {
+        _stroke.Block(ent, false);
         ent.Comp.State = WGKeeping.Leaves;
         ent.Comp.Home = Village(ground, ent);
         ent.Comp.Revision++;
@@ -316,11 +325,13 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
     /// <summary>Has a keeper let go of what they keep. They sit down for a minute, and then go away.</summary>
     private void Stop(Entity<WGCathedralKeeperComponent> ent, WGCathedralChapel chapel, TimeSpan now)
     {
+        _stroke.Block(ent, false);
         ent.Comp.State = WGKeeping.Sits;
         ent.Comp.Until = now + SitsFor;
         ent.Comp.Held = null;
         ent.Comp.Revision++;
         Vacate(chapel, ent, now);
+        _jobs.DropPlan(ent);
         _table.Pose(ent, true);
         Log.Info($"{ToPrettyString(ent)} has stopped keeping the {chapel.Kind}.");
     }

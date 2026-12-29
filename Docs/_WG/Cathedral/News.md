@@ -65,7 +65,7 @@ By everyone, eyes shut or open.
 | Walk in a hardsuit, magboots or armour that clanks | 8 | 4 a second |
 | Speak | 8 | 15 a line, one line in 3 s at most: a word is let pass, the third line isn't. A right answer counts the other way ([below](#what-helps)) |
 | Whisper, or talk on the crew channel | 2 | 5 a line |
-| Move on the stroke | 14 | 35, at once: every eye near opens |
+| Move or speak on the stroke | 14 | 35, at once: every eye near opens. Once a stroke, and the first half second is free |
 | Drive | 30 | 15 a second |
 | Break a window, a door, a lock | 14 | 60, at once |
 | Fire a gun | The gun's own reach (`MobGunHeardEvent`: 60 tiles, 15 if `Quiet`) | 100, at once, for whoever fired |
@@ -96,8 +96,8 @@ Only by those whose eyes are open.
 | Nameless | Never above 30 | [Rooms](Rooms.md) |
 | Known face | Never below 40 | [Faces](Faces.md) |
 
-Out of sight and hearing it falls 2 a second, 4 in Alms ([Feasts](Feasts.md)). A dead pilgrim found is 40 on whoever is
-nearest.
+Out of sight and hearing it falls 2 a second, 4 in Alms ([Feasts](Feasts.md)). Whoever comes upon one of theirs who is
+down or dead stops there and puts 40 on the nearest visitor within 14 tiles. Each is found once.
 
 ### What helps
 
@@ -105,9 +105,9 @@ nearest.
 |---|---|
 | A right answer ([Voices](Voices.md#call-and-answer)) | −30 |
 | Kneeling when they call | −15 |
-| Standing still through a stroke with someone who heard you | −15 |
+| Standing still through a stroke, with everyone within 14 tiles who has noticed you | −15 |
 | A tune that ends on the bell ([What you bring](Brought.md#your-music)) | −30 |
-| Something handed over (`MobOfferEvent`: food, a candle, a flower) | −40, once each |
+| Something handed over (`MobOfferEvent`: food, a drink, a candle, a flower, cash) | −40, once each, for that one or their squad. A beadle who is after you takes nothing |
 
 ### What it comes to on the road
 
@@ -159,7 +159,7 @@ Pilgrims have been calling you by it all along the road. Say it aloud, in any se
 ### Who isn't judged
 
 Choir members, returned players and natives are never in `Known`. A Choir player who hits a pilgrim isn't hunted, but
-the beadles near them turn and stare, and other Choir see it on their radio.
+the beadles within 10 tiles turn and stare, and the other members on the world are told who it was.
 
 ## From suspicion to a fight
 
@@ -189,17 +189,17 @@ Numob decides who is an enemy; this only rules on it.
    - every squad knows the places told, noise 30 at each;
    - **every eye on the world is open;**
    - every watcher that sees any visitor without a robe starts them at 50;
-   - the office stops and [the alarm is sung in its place](Sound.md#the-alarm), processions break up, sleepers' ranges
-     double;
+   - the office stops and [the alarm is sung in its place](Sound.md#the-alarm), everyone on the road goes home, and the
+     sleepers in [the crypts](Crypts.md) hear twice as far;
    - **every light of the world's own is red and at half its strength,** lamps, windows and wells, so it is seen by
      whoever didn't hear it, and from space as well ([Orbit](Orbit.md)).
 
    No second alarm for 5 minutes after. If the ringer is dead, a beadle rings it. If the bell is down, the alarm reaches
    nobody.
 
-**Catching the runner.** Hurting or killing one ends the news but is itself seen. Standing in their way for 2 s, or
-taking hold of them, stops them without a sound: they sit down and shake for 5 minutes. Hand them something
-(`MobOfferEvent`: food, a candle, cash) and they forget you.
+**Catching the runner.** Hurting or killing one ends the news but is itself seen. They stop for whoever stands right in
+front of them, and 2 s of that, or taking hold of them, ends it without a sound: they sit down and shake for 5 minutes.
+Hand them something (`MobOfferEvent`: food, a candle, cash) and they forget you.
 
 Runners cry out as they go, at speech range: "Awake! One awake on the Zeta road!" Other visitors hear it too. Awake is
 the worst word there is here.
@@ -272,3 +272,8 @@ Players must be able to read why. No bars, no icons.
   - `TheRunnerCanBeStopped`: held for 2 s, the squad never hears.
   - `NoBellNoAlarm`.
   - `ChoirWalksFree`: a member with a gun in hand running past a beadle is never a target.
+- `CathedralStrokeTest`, on open ground with pilgrims who stand where they are put:
+  - `WhatItCosts`: a word on the stroke counts once and as much as a step, standing through it takes 15 off, and one who
+    is hurt ends it within 8 tiles and no further.
+  - `GivenAndStopped`: one thing from each visitor, one of a stack, the runner who forgets, the runner who gives up.
+  - `TheDead`: found once, laid straight while nobody looks, and a ship that is heard from the road.

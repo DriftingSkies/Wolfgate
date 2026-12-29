@@ -12,6 +12,7 @@ using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.NpcSquads;
 using Content.Server._WG.Numob;
+using Content.Server._WG.Planets.Hop;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
@@ -90,6 +91,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WGBeadleBodyEvent>(OnBody);
+        SubscribeLocalEvent<WGPlanetHopCompletedEvent>(OnLanded);
     }
 
     /// <summary>A beadle, made the first time anybody comes near one's line.</summary>

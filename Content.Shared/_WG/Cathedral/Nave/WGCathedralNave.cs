@@ -11,8 +11,8 @@ public enum WGLook : byte
     Right,
 }
 
-/// <summary>A visitor in the nave: where, which part is theirs, whether they are too far gone to be missed, and when they last came in.</summary>
-public readonly record struct WGNaveVisitor(Vector2 At, WGSongPart Part, bool Whole, long Hummed);
+/// <summary>A visitor in the nave: where, which part is theirs, whether they are too far gone to be missed, when they last came in, and how far and how long they are heard.</summary>
+public readonly record struct WGNaveVisitor(Vector2 At, WGSongPart Part, bool Whole, long Hummed, float Loud = 0f, TimeSpan Until = default);
 
 /// <summary>The nave and the choir of the great church, and what goes on in them by the clock. Pure functions, for both sides.</summary>
 public static class WGCathedralNave
@@ -25,6 +25,9 @@ public static class WGCathedralNave
 
     /// <summary>Seconds into somebody's turn that the heads begin to come round, and over which they do and go back.</summary>
     private const double Waits = 1, Straggle = 0.5, Back = 0.1;
+
+    /// <summary>Seconds over which those who have opened their eyes shut them again.</summary>
+    private const double Shuts = 2;
 
     /// <summary>How long they sing the close for.</summary>
     public static readonly TimeSpan Close = TimeSpan.FromSeconds(24);
@@ -64,10 +67,52 @@ public static class WGCathedralNave
                 continue;
 
             nearest = off.LengthSquared();
-            // Straight in front of them there is nothing to turn for.
-            look = off.Y > 0f && MathF.Abs(off.X) < 0.75f ? WGLook.Ahead : off.X < 0f ? WGLook.Left : WGLook.Right;
+            look = Toward(off);
         }
 
         return look;
+    }
+
+    /// <summary>Whether somebody in the pews has heard a visitor and has their eyes open for it, and which way they look then: at the nearest one, whoever has the tune.</summary>
+    public static bool Woken(Vector2 seat, IReadOnlyList<WGNaveVisitor> visitors, TimeSpan now, float late, out WGLook look)
+    {
+        look = WGLook.Ahead;
+        var nearest = float.MaxValue;
+        foreach (var visitor in visitors)
+        {
+            var off = visitor.At - seat;
+            var distance = off.LengthSquared();
+            if (distance > visitor.Loud * visitor.Loud || distance >= nearest || now >= visitor.Until + TimeSpan.FromSeconds(Shuts * late))
+                continue;
+
+            nearest = distance;
+            look = Toward(off);
+        }
+
+        return nearest < float.MaxValue;
+    }
+
+    /// <summary>On which side the Precentor lowers a hand: that of the nearest visitor who has made themselves heard. Ahead if nobody has.</summary>
+    public static WGLook Lowers(Vector2 at, IReadOnlyList<WGNaveVisitor> visitors, TimeSpan now)
+    {
+        var nearest = float.MaxValue;
+        var side = WGLook.Ahead;
+        foreach (var visitor in visitors)
+        {
+            var off = visitor.At - at;
+            if (now >= visitor.Until || off.LengthSquared() >= nearest)
+                continue;
+
+            nearest = off.LengthSquared();
+            side = off.X < 0f ? WGLook.Left : WGLook.Right;
+        }
+
+        return side;
+    }
+
+    /// <summary>Which way to turn for something. Straight in front of them there is nothing to turn for.</summary>
+    private static WGLook Toward(Vector2 off)
+    {
+        return off.Y > 0f && MathF.Abs(off.X) < 0.75f ? WGLook.Ahead : off.X < 0f ? WGLook.Left : WGLook.Right;
     }
 }

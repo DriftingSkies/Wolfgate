@@ -350,7 +350,8 @@ public sealed partial class WGChoirSystem : EntitySystem
             ev.Add(members * 2f, Loc.GetString("wg-choir-defcon-reason", ("count", members)));
     }
 
-    private void Tell(ICommonSession session, string message)
+    /// <summary>Puts a line in one member's chat, as the Choir's own.</summary>
+    public void Tell(ICommonSession session, string message)
     {
         var wrapped = Loc.GetString("wg-choir-wrap", ("message", message));
         _chat.ChatMessageToOne(ChatChannel.Server, message, wrapped, EntityUid.Invalid, false, session.Channel);

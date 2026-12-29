@@ -51,6 +51,24 @@ wg-cathedral-runner-chapel = Awake by the { $chapel }!
 wg-cathedral-runner-road = Awake! One awake on the { $road } road!
 wg-cathedral-runner-held = They sit down where they are and shake.
 
+# Something handed to one of them.
+wg-cathedral-given = They take it. They don't look at it.
+wg-cathedral-given-beadle = They take it and look past you.
+wg-cathedral-given-runner = They take it and turn it over. They've forgotten where they were running to.
+wg-cathedral-given-before = You've given them something already.
+wg-cathedral-given-full = Their hands are full.
+
+# Whoever comes upon one of them who is down or dead.
+wg-cathedral-found-1 = They've stopped early.
+wg-cathedral-found-2 = This one won't get up.
+wg-cathedral-found-3 = Who's walking for them?
+wg-cathedral-laid-straight = Somebody has shut their eyes.
+# Over one of them who is unconscious when the bell strikes.
+wg-cathedral-breath-stops = The breathing stops.
+
+# To the rest of the Choir on the world, when one of them strikes one of the Shard's people.
+wg-cathedral-choir-struck = { $name } has struck one of ours.
+
 wg-cathedral-news-hunted = They know you're awake.
 wg-cathedral-news-hauled = You're pulled out.
 

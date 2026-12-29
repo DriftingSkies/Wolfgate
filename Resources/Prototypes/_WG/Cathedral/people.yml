@@ -216,6 +216,9 @@
     showExamineInfo: false
   - type: WGPilgrim
   - type: WGWatcher
+    takes:
+      components: [ Food, Drink, Cash ]
+      tags: [ Candle, Flower ]
   # The candle in the bowl that each carries on one evening. Clients light it.
   - type: PointLight
     enabled: false

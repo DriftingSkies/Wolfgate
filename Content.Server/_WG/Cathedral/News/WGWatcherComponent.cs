@@ -1,3 +1,5 @@
+using System.Numerics;
+using Content.Shared.Whitelist;
 using Robust.Shared.Map;
 
 namespace Content.Server._WG.Cathedral.News;
@@ -17,6 +19,17 @@ public sealed partial class WGWatcherComponent : Component
     /// <summary>It has pointed at this one already.</summary>
     [ViewVariables]
     public readonly HashSet<EntityUid> Pointed = new();
+
+    /// <summary>What it takes from a visitor's hand, and who has given it something already.</summary>
+    [DataField]
+    public EntityWhitelist? Takes;
+
+    [ViewVariables]
+    public readonly HashSet<EntityUid> Given = new();
+
+    /// <summary>The others have come upon it where it lay.</summary>
+    [ViewVariables]
+    public bool Found;
 }
 
 /// <summary>On a player who has set foot on the Shard and isn't of the Choir: what its people see and hear of them.</summary>
@@ -120,6 +133,14 @@ public sealed partial class WGPlaceKeptComponent : Component
     public TimeSpan Came, Last;
 }
 
+/// <summary>Raised broadcast when a visitor makes themselves heard: what it is worth to whoever hears it, and how many tiles off that is.</summary>
+[ByRefEvent]
+public readonly record struct WGCathedralHeardEvent(EntityUid Mob, float Amount, float Reach);
+
+/// <summary>Raised broadcast at a loud noise on the Shard's ground, in the garrison's count.</summary>
+[ByRefEvent]
+public readonly record struct WGCathedralNoiseEvent(EntityUid Ground, Vector2 At, float Amount);
+
 /// <summary>On a pilgrim who carries the news of a visitor to the nearest beadles, or to the bell.</summary>
 [RegisterComponent, Access(typeof(WGCathedralNewsSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGRunnerComponent : Component
@@ -144,4 +165,16 @@ public sealed partial class WGRunnerComponent : Component
 
     public TimeSpan NextCry;
     public int Revision;
+
+    /// <summary>Seconds that somebody has stood in their way.</summary>
+    [ViewVariables]
+    public float Blocked;
+}
+
+/// <summary>On a pilgrim who was stopped on the way to tell. Until then they sit where they are and notice nothing.</summary>
+[RegisterComponent, Access(typeof(WGCathedralNewsSystem), Other = AccessPermissions.ReadExecute)]
+public sealed partial class WGShakenComponent : Component
+{
+    [ViewVariables]
+    public TimeSpan Until;
 }

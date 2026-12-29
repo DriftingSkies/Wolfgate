@@ -110,20 +110,35 @@ public sealed partial class WGPilgrimVisualsSystem : EntitySystem
             Show((uid, pilgrim));
     }
 
+    /// <summary>Puts the two points of light in the hood of somebody in the pews, turned as their head is, or puts them out.</summary>
+    public void Open(Entity<SpriteComponent?> body, bool open, SpriteComponent.DirectionOffset way)
+    {
+        if (body.Comp is not { } sprite || !open && !_sprites.LayerMapTryGet(body, WGPilgrimLayer.Eyes, out _, false))
+            return;
+
+        var eyes = EyesOf((body, sprite));
+        _sprites.LayerSetVisible(body, eyes, open);
+        _sprites.LayerSetDirOffset(body, eyes, way);
+    }
+
+    private int EyesOf(Entity<SpriteComponent> body)
+    {
+        if (_sprites.LayerMapTryGet(body.AsNullable(), WGPilgrimLayer.Eyes, out var eyes, false))
+            return eyes;
+
+        eyes = _sprites.AddLayer(body.AsNullable(), Eyes);
+        _sprites.LayerMapSet(body.AsNullable(), WGPilgrimLayer.Eyes, eyes);
+        body.Comp.LayerSetShader(eyes, "unshaded");
+        return eyes;
+    }
+
     private void Show(Entity<WGPilgrimComponent> ent)
     {
         if (!TryComp<SpriteComponent>(ent, out var sprite))
             return;
 
         var body = (ent.Owner, sprite);
-        if (!_sprites.LayerMapTryGet(body!, WGPilgrimLayer.Eyes, out var eyes, false))
-        {
-            eyes = _sprites.AddLayer(body!, Eyes);
-            _sprites.LayerMapSet(body!, WGPilgrimLayer.Eyes, eyes);
-            sprite.LayerSetShader(eyes, "unshaded");
-        }
-
-        _sprites.LayerSetVisible(body!, eyes, ent.Comp.EyesOpen);
+        _sprites.LayerSetVisible(body!, EyesOf(body), ent.Comp.EyesOpen);
         var worn = HasComp<WGHushedComponent>(ent) ? WGFeastWorn.Hand : _worn;
         Wear(ent, worn);
         if (TryComp<PointLightComponent>(ent, out var light))

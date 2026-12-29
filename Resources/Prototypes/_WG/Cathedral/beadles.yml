@@ -124,6 +124,9 @@
     stave: true
   - type: WGWatcher
     beadle: true
+    takes:
+      components: [ Food, Drink, Cash ]
+      tags: [ Candle, Flower ]
   - type: WGVolley
 
 - type: wgCrewProfile

@@ -65,7 +65,7 @@ public sealed partial class WGTimetableSystem : IMobJob
             }
 
             // The table stands still on the stroke, and for nothing else that keeps one of them.
-            var stands = held || now < walker.StandsUntil || _stroke.HeldAt(uid);
+            var stands = now < walker.StandsUntil || _stroke.HeldAt(uid);
             if (!held && ground.Stopped == null)
                 walker.Behind = stands ? Math.Min(walker.Behind + frameTime, Latest) : Math.Max(walker.Behind - frameTime * MakesUp, 0);
 
@@ -307,7 +307,8 @@ public sealed partial class WGTimetableSystem : IMobJob
     {
         if (!_mobs.IsAlive(ent) || _senses.InContact(ent))
         {
-            ent.Comp.Troubled = now;
+            if (ent.Comp.Troubled < now)
+                ent.Comp.Troubled = now;
             ent.Comp.FallIn = null;
             return;
         }
@@ -356,6 +357,7 @@ public sealed partial class WGTimetableSystem : IMobJob
             ent.Comp.FallIn = new EntityCoordinates(ent.Comp.Ground, layer.Centre + place.At);
             ent.Comp.FallInAt = now + TimeSpan.FromSeconds(wait);
             ent.Comp.Revision++;
+            Pose(ent, false);
             SetEyes(ent, CompOrNull<WGTimetableComponent>(ent.Comp.Ground)?.Awake == true);
             return;
         }

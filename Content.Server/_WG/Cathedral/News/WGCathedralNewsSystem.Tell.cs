@@ -21,6 +21,7 @@ public enum WGTellStage : byte
 {
     None,
     Run,
+    Sit,
 }
 
 /// <summary>How news travels: somebody points, and one of those who know runs with it to the nearest beadles, or to the bell.</summary>
@@ -57,7 +58,7 @@ public sealed partial class WGCathedralNewsSystem : IMobJob
         var watchers = EntityQueryEnumerator<WGWatcherComponent, WGTimetableWalkerComponent, TransformComponent>();
         while (watchers.MoveNext(out var uid, out var other, out var walker, out var xform))
         {
-            if (uid == watcher || walker.Squad >= 0 || xform.MapUid != map || !_mobs.IsAlive(uid))
+            if (uid == watcher || walker.Squad >= 0 || xform.MapUid != map || !_mobs.IsAlive(uid) || IsShaken(uid))
                 continue;
 
             var here = _transform.GetWorldPosition(xform);
@@ -114,12 +115,18 @@ public sealed partial class WGCathedralNewsSystem : IMobJob
     }
 
     /// <summary>Every runner on their way.</summary>
-    private void Run(TimeSpan now)
+    private void Run(TimeSpan now, float frameTime)
     {
         var runners = EntityQueryEnumerator<WGRunnerComponent, WGTimetableWalkerComponent, TransformComponent>();
         while (runners.MoveNext(out var uid, out var tell, out var walker, out var xform))
         {
+            if (tell.LifeStage > ComponentLifeStage.Running)
+                continue;
+
             _table.Lose((uid, walker));
+            if (Stopped((uid, tell), frameTime))
+                continue;
+
             if (tell.Rings is { } rings)
             {
                 if (now < rings)
@@ -134,7 +141,7 @@ public sealed partial class WGCathedralNewsSystem : IMobJob
                 continue;
             }
 
-            if (now >= tell.NextCry && !_stroke.Held)
+            if (now >= tell.NextCry && !_stroke.HeldAt(uid))
             {
                 tell.NextCry = now + CryEvery;
                 _table.Say(uid, Cry(tell.Saw));
@@ -171,16 +178,11 @@ public sealed partial class WGCathedralNewsSystem : IMobJob
             RemCompDeferred<WGRunnerComponent>(ent);
     }
 
-    /// <summary>One who is taken hold of stops where they are, and says nothing of it to anybody.</summary>
+    /// <summary>To take hold of one does as well as standing in their way.</summary>
     private void OnRunnerHeld(Entity<WGRunnerComponent> ent, ref PullStartedMessage args)
     {
-        if (args.PulledUid != ent.Owner)
-            return;
-
-        RemCompDeferred<WGRunnerComponent>(ent);
-        if (TryComp<WGTimetableWalkerComponent>(ent, out var walker))
-            _table.Trouble((ent, walker), Shaken);
-        _popup.PopupEntity(Loc.GetString("wg-cathedral-runner-held"), ent, args.PullerUid);
+        if (args.PulledUid == ent.Owner)
+            GiveUp(ent, args.PullerUid);
     }
 
     private static readonly IReadOnlyCollection<string> JobStages = MobJobSystem.StagesOf<WGTellStage>();
@@ -194,14 +196,24 @@ public sealed partial class WGCathedralNewsSystem : IMobJob
 
     string IMobJob.Stage(EntityUid mob)
     {
-        return (TryComp<WGRunnerComponent>(mob, out var tell) && tell.Rings == null ? WGTellStage.Run : WGTellStage.None).ToString();
+        if (IsShaken(mob))
+            return nameof(WGTellStage.Sit);
+
+        return TryComp<WGRunnerComponent>(mob, out var tell) && tell.Rings == null ? nameof(WGTellStage.Run) : nameof(WGTellStage.None);
+    }
+
+    bool IMobJob.CanActInPlace(EntityUid mob, string stage) => stage == nameof(WGTellStage.Sit);
+
+    HTNOperatorStatus IMobJob.Act(EntityUid mob, string stage)
+    {
+        return stage == nameof(WGTellStage.Sit) ? MobJobSystem.Until(!IsShaken(mob)) : HTNOperatorStatus.Finished;
     }
 
     bool IMobJob.Goal(EntityUid mob, out EntityCoordinates goal, out float? range)
     {
         range = 1.5f;
         goal = default;
-        if (!TryComp<WGRunnerComponent>(mob, out var tell) || tell.Rings != null)
+        if (!TryComp<WGRunnerComponent>(mob, out var tell) || tell.Rings != null || IsShaken(mob))
             return false;
 
         goal = tell.To;

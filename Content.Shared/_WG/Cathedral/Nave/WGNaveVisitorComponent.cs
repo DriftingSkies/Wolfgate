@@ -17,4 +17,11 @@ public sealed partial class WGNaveVisitorComponent : Component
     /// <summary>The breath in which they last came in on their turn.</summary>
     [DataField, AutoNetworkedField]
     public long Hummed = -1;
+
+    /// <summary>Tiles within which those in the pews have heard them, and until when they look at them for it with open eyes.</summary>
+    [DataField, AutoNetworkedField]
+    public float Loud;
+
+    [DataField, AutoNetworkedField]
+    public TimeSpan Until;
 }

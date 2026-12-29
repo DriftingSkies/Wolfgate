@@ -59,8 +59,8 @@ people who only stopped out there would never be seen to have.
 - On the Feast of Silence it is a word said aloud. In the crypts nobody listens. They are talking.
 
 **A boombox is another matter.** It plays what you put on until the bell, and is a noise as long as it does: 10 a
-second, at the place where it stands. After the bell it plays what everyone is singing, in time with everyone, and so
-does every speaker that was carried in. It is right again at home.
+second, at the place where it stands. In the nave it has them on their feet. After the bell it plays what everyone is
+singing, in time with everyone, and so does every speaker that was carried in. It is right again at home.
 
 ## Your voice
 

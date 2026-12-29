@@ -224,7 +224,8 @@ var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dea
   than safety.
 - **The deaf** read it like everyone else. The four seconds are seen: every line is cut, and the amber lights go out and
   come on.
-- **A Remade sleeper in its sarcophagus** is woken by noise like any other: only on the stroke, or in a gap.
+- **A Remade sleeper in its sarcophagus** gets up for whoever comes within 2.5 tiles of it, and within 5 while the alarm
+  lasts. A member of the Choir can stand beside it.
 
 ## Tests
 

@@ -148,7 +148,7 @@ public sealed partial class WGChandlerSystem : IMobJob
     private void OnFell(Entity<WGChandlerComponent> ent, ref MobStateChangedEvent args)
     {
         if (args.OldMobState == MobState.Alive)
-            ent.Comp.ByChoir = args.Origin is { } by && _world.IsChoir(by);
+            ent.Comp.ByChoir = _blows.Whose(args) is { } by && _world.IsChoir(by);
     }
 
     /// <summary>Somebody has the pole and stands at the next candle, once nobody would see them come.</summary>
@@ -178,6 +178,7 @@ public sealed partial class WGChandlerSystem : IMobJob
         chandler.Comp.Revision++;
         steeple.Back = chandler.Comp.Until;
         steeple.Tells = null;
+        _jobs.DropPlan(chandler);
         _table.Pose(chandler, true);
         _table.Say(chandler, Loc.GetString("wg-cathedral-chandler-what"));
         Log.Info($"{ToPrettyString(chandler)} has stopped putting out the candles.");

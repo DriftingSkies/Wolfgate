@@ -15,11 +15,19 @@ namespace Content.Server._WG.Cathedral.Laws;
 
 /// <summary>On one of the Shard's own whose mind is awake, while the stroke is held: it neither walks nor fights.</summary>
 [RegisterComponent, Access(typeof(WGCathedralStrokeSystem))]
-public sealed partial class WGHeldComponent : Component;
+public sealed partial class WGHeldComponent : Component
+{
+    /// <summary>Somebody stands in their way, so they stand still whatever the bell does.</summary>
+    [ViewVariables]
+    public bool Blocked;
+}
 
 /// <summary>Everyone who belongs to the Shard stands still on the stroke. Timetable walkers stop because their lines do.</summary>
 public sealed partial class WGCathedralStrokeSystem : EntitySystem
 {
+    /// <summary>Tiles from one of them who is hurt on the stroke within which it is over for the rest of them.</summary>
+    public const float Breaks = 8f;
+
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
@@ -29,17 +37,20 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
     /// <summary>Places round which they have been made to stand still, stroke or not, and until when.</summary>
     private readonly List<(EntityUid Map, Vector2 At, float Range, TimeSpan Until)> _holds = new();
 
+    /// <summary>Where one of them has been hurt during this stroke.</summary>
+    private readonly List<(EntityUid Map, Vector2 At)> _broken = new();
+
     /// <summary>Whether it is the stroke now, and there is a bell and somebody to ring it.</summary>
     public bool Held => WGCathedralBreath.Held(WGCathedralBreath.At(_timing.CurTime)) && _chapels.Kept(WGCathedralChapelKind.Belfry);
 
-    /// <summary>The same for wherever somebody is: while one hand does the work of two the nave has strokes of its own.</summary>
+    /// <summary>
+    /// The same for wherever somebody is: while one hand does the work of two the nave has strokes of its own, and round
+    /// one of them who has been hurt it is over.
+    /// </summary>
     public bool HeldAt(EntityUid uid)
     {
-        if (Held)
-            return true;
-
         var xform = Transform(uid);
-        if (_holds.Count > 0)
+        if (_holds.Count > 0 || _broken.Count > 0)
         {
             var at = _transform.GetWorldPosition(xform);
             foreach (var hold in _holds)
@@ -47,9 +58,15 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
                 if (hold.Map == xform.MapUid && (hold.At - at).LengthSquared() <= hold.Range * hold.Range)
                     return true;
             }
+
+            foreach (var hurt in _broken)
+            {
+                if (hurt.Map == xform.MapUid && (hurt.At - at).LengthSquared() <= Breaks * Breaks)
+                    return false;
+            }
         }
 
-        return TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer) && layer.Quick
+        return Held || TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer) && layer.Quick
                && layer.Held(_transform.GetWorldPosition(xform) - layer.Centre, _timing.CurTime);
     }
 
@@ -66,6 +83,29 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
     public void Hold(EntityUid map, Vector2 at, float range, TimeSpan time)
     {
         _holds.Add((map, at, range, _timing.CurTime + time));
+        Refresh();
+    }
+
+    /// <summary>Stops one of them who has somebody in their way, and lets them go on once it is free.</summary>
+    public void Block(EntityUid uid, bool blocked)
+    {
+        if (blocked)
+            EnsureComp<WGHeldComponent>(uid).Blocked = true;
+        else if (TryComp<WGHeldComponent>(uid, out var held) && held.Blocked)
+        {
+            held.Blocked = false;
+            if (!HeldAt(uid))
+                RemCompDeferred<WGHeldComponent>(uid);
+        }
+    }
+
+    /// <summary>One of them has been hurt. If they were standing still for the bell, nobody near them does any longer.</summary>
+    public void Break(EntityUid hurt)
+    {
+        if (!HeldAt(hurt) || Transform(hurt).MapUid is not { } map)
+            return;
+
+        _broken.Add((map, _transform.GetWorldPosition(hurt)));
         Refresh();
     }
 
@@ -92,6 +132,9 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
         if (held == _held && nave == _naveHeld && !over)
             return;
 
+        if (held != _held || nave != _naveHeld)
+            _broken.Clear();
+
         _held = held;
         _naveHeld = nave;
         Refresh();
@@ -101,9 +144,9 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
     private void Refresh()
     {
         var let = EntityQueryEnumerator<WGHeldComponent>();
-        while (let.MoveNext(out var uid, out _))
+        while (let.MoveNext(out var uid, out var one))
         {
-            if (!HeldAt(uid))
+            if (!one.Blocked && !HeldAt(uid))
                 RemCompDeferred<WGHeldComponent>(uid);
         }
 

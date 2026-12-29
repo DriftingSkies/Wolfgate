@@ -65,12 +65,9 @@ public sealed partial class WGCathedralNewsSystem
         return false;
     }
 
-    /// <summary>Whoever is after somebody and has found them pulls them out of where they hide. On the stroke nobody does.</summary>
+    /// <summary>Whoever is after somebody and has found them pulls them out of where they hide. Nobody does who stands still for the stroke.</summary>
     private void Haul()
     {
-        if (_stroke.Held)
-            return;
-
         foreach (var (mob, visitor, at) in _visitors)
         {
             if (visitor is not { Hides: not null, Found: true })
@@ -80,11 +77,16 @@ public sealed partial class WGCathedralNewsSystem
             while (watchers.MoveNext(out var uid, out var watcher, out var xform))
             {
                 if (!watcher.Beadle || watcher.Known.GetValueOrDefault(mob) < WGSuspicion.Hunted || xform.MapUid != Transform(mob).MapUid || !_mobs.IsAlive(uid)
-                    || (_transform.GetWorldPosition(xform) - at).Length() > PullsFrom)
+                    || (_transform.GetWorldPosition(xform) - at).Length() > PullsFrom || _stroke.HeldAt(uid))
                     continue;
 
                 if (TryComp<InsideEntityStorageComponent>(mob, out var inside) ? _storage.TryOpenStorage(uid, inside.Storage, true) : _graves.GetOut(mob))
+                {
+                    // Where they go next is another place, and has to be found as well.
+                    (visitor.Hides, visitor.Found) = (null, false);
                     _popup.PopupEntity(Loc.GetString("wg-cathedral-news-hauled"), mob, mob, PopupType.MediumCaution);
+                }
+
                 break;
             }
         }

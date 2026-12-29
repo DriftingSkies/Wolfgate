@@ -124,11 +124,27 @@ public sealed partial class WGCathedralNewsSystem
             return;
         }
 
-        if (_garrison.Answers(args.Source, args.Message, now) || now < visitor.Spoke + WordEvery)
+        if (_garrison.Answers(args.Source, args.Message, now))
+            return;
+
+        var quiet = args.IsWhisper || args.Channel != null;
+        var breath = WGCathedralBreath.Count(now);
+        if (!quiet && !visitor.Quiet && _stroke.Held && WGCathedralBreath.At(now) >= WGCathedralBreath.Stroke + WGCathedralBreath.Free)
+        {
+            // While everybody stands still a word is as good as a step.
+            if (visitor.Stroke == breath)
+                return;
+
+            (visitor.Stroke, visitor.Spoke) = (breath, now);
+            if (Heard(args.Source, WGSuspicion.OnTheStroke, WGSuspicion.StrokeReach, walls: false) && _hints.Tell(args.Source, WGCathedralHint.Spoke))
+                _hints.Learn(args.Source, WGCathedralHint.Stroke);
+            return;
+        }
+
+        if (now < visitor.Spoke + WordEvery)
             return;
 
         visitor.Spoke = now;
-        var quiet = args.IsWhisper || args.Channel != null;
         if (quiet)
             Heard(args.Source, WGSuspicion.Whisper, WGSuspicion.WhisperReach);
         else

@@ -159,6 +159,20 @@ public sealed class WGCathedralPlannerTest
         Assert.That(missing[WGCathedralSiteKind.Yard], Is.LessThanOrEqualTo(Seeds.Length * 6 / 25), "Too many fields have no graveyard.");
     }
 
+    /// <summary>A ship that sets down in the middle of a landing field isn't heard on any road.</summary>
+    [Test]
+    public void FieldsAreOutOfHearing()
+    {
+        foreach (var seed in Seeds)
+        {
+            var plan = WGCathedralPlanner.Plan(seed, Radius, WGCathedralTestMaps.Maps);
+            foreach (var field in plan.Sites.Where(site => site.Kind == WGCathedralSiteKind.Landing))
+            {
+                Assert.That(plan.Roads.Min(road => road.Line.Min(point => (point - field.Heart).Length())), Is.GreaterThan(30f), $"Seed {seed}, {field.Heart}");
+            }
+        }
+    }
+
     /// <summary>The Convoy has a way round the world that crosses everything between two stops and stands on none of it.</summary>
     [Test]
     public void TheConvoyHasItsWay()

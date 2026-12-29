@@ -1,7 +1,9 @@
 using System.Linq;
 using Content.Server._WG.Cathedral.Faces;
+using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Lattice;
 using Content.Shared.Mobs.Components;
+using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Lattice;
 using Robust.Shared.Audio;
 using Robust.Shared.Player;
@@ -21,6 +23,8 @@ public sealed partial class WGCathedralSystem
 
     /// <summary>The Lantern's hold: a local well like a relay's.</summary>
     private const float LanternStrength = 0.5f;
+
+    [Dependency] private WGCathedralAlarmSystem _alarm = default!;
 
     private TimeSpan _nextVigil;
 
@@ -50,7 +54,9 @@ public sealed partial class WGCathedralSystem
         var sleepers = EntityQueryEnumerator<WGCathedralSleeperComponent, TransformComponent>();
         while (sleepers.MoveNext(out var uid, out var sleeper, out var xform))
         {
-            if (sleeper.Rises.Count > 0 && AnyoneNear(xform, sleeper.Range))
+            // While the alarm lasts they hear twice as far.
+            var range = _alarm.Rung && HasComp<WGCathedralLayerComponent>(xform.MapUid) ? sleeper.Range * 2f : sleeper.Range;
+            if (sleeper.Rises.Count > 0 && AnyoneNear(xform, range))
                 waking.Add((uid, sleeper, xform));
         }
 
@@ -67,12 +73,12 @@ public sealed partial class WGCathedralSystem
         }
     }
 
-    /// <summary>Whether a living player stands within range.</summary>
+    /// <summary>Whether a living player who isn't of the Choir stands within range.</summary>
     private bool AnyoneNear(TransformComponent xform, float range)
     {
         foreach (var mob in _lookup.GetEntitiesInRange<ActorComponent>(xform.Coordinates, range))
         {
-            if (TryComp<MobStateComponent>(mob, out var state) && state.CurrentState == Shared.Mobs.MobState.Alive)
+            if (TryComp<MobStateComponent>(mob, out var state) && state.CurrentState == Shared.Mobs.MobState.Alive && !_world.Belongs(mob))
                 return true;
         }
 

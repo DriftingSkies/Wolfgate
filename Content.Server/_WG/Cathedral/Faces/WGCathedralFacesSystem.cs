@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Hounds;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Memory;
 using Content.Server._WG.Cathedral.Nave;
@@ -63,6 +64,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGLastBlowSystem _blows = default!;
     [Dependency] private WGRelicSystem _relics = default!;
     [Dependency] private WGWrongStationSystem _station = default!;
 
@@ -190,10 +192,11 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
 
     private void OnMobState(MobStateChangedEvent args)
     {
-        if (args.NewMobState != MobState.Dead || !HasComp<WGPilgrimComponent>(args.Target))
+        if (args.NewMobState != MobState.Dead || !HasComp<WGPilgrimComponent>(args.Target) && !HasComp<WGHoundComponent>(args.Target))
             return;
 
-        Count(args.Origin, CompOrNull<WGWatcherComponent>(args.Target)?.Beadle == true ? WGFaceTally.Fighter : WGFaceTally.Pilgrim);
+        var fighter = CompOrNull<WGWatcherComponent>(args.Target)?.Beadle == true || HasComp<WGRisenComponent>(args.Target);
+        Count(_blows.Whose(args), fighter ? WGFaceTally.Fighter : WGFaceTally.Pilgrim);
     }
 
     private void OnChapel(ref WGCathedralChapelEvent args)

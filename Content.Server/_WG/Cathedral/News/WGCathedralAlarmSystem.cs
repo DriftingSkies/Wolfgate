@@ -128,6 +128,11 @@ public sealed partial class WGCathedralAlarmSystem : EntitySystem
             return;
 
         _table.SetAwake(ground.Value, rung || ground.Value.Comp.Still);
+        // One of the Choir may have called them in for longer than that, and may let them out before.
+        if (rung && ground.Value.Comp.CalledIn < _until)
+            _table.CallIn(ground.Value, _until);
+        else if (!rung && ground.Value.Comp.CalledIn == _until)
+            _table.CallIn(ground.Value, _timing.CurTime);
         if (!TryComp<WGCathedralLayerComponent>(ground, out var layer) || layer.Alarm == rung)
             return;
 

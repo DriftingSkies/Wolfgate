@@ -224,11 +224,11 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
             _news.Heard(args.User, WGSuspicion.Most, SeesThief);
     }
 
-    /// <summary>Handing something to one of the Shard's people counts as a kindness. On most evenings only a runner stops to take it.</summary>
+    /// <summary>On the evening of alms they take whatever they are given, and speak for whoever gave it. On any other WGCathedralNewsSystem sees to it.</summary>
     private void OnGiven(Entity<WGPilgrimComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || !HasComp<WGCathedralVisitorComponent>(args.User) || CompOrNull<WGWatcherComponent>(ent)?.Beadle == true || !_mobs.IsAlive(ent)
-            || On?.Gifts.Count is not > 0 && !HasComp<WGRunnerComponent>(ent))
+        if (args.Handled || On?.Gifts.Count is not > 0 || !HasComp<WGCathedralVisitorComponent>(args.User)
+            || CompOrNull<WGWatcherComponent>(ent)?.Beadle == true || !_mobs.IsAlive(ent))
             return;
 
         args.Handled = true;
