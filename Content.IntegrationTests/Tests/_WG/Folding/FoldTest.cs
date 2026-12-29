@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server.Explosion.EntitySystems;
 using Content.Server._WG.Folding;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
@@ -138,5 +139,54 @@ public sealed class FoldTest
             });
             return laid;
         }
+    }
+
+    /// <summary>A bomb left behind goes off with nobody near: the walls round it stand again in time to be hurt, and no others.</summary>
+    [Test]
+    public async Task ABlastFindsTheWallsPutAway()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var ent = server.EntMan;
+        var fold = ent.System<WGFoldSystem>();
+        var maps = ent.System<SharedMapSystem>();
+        var (map, grid) = (EntityUid.Invalid, EntityUid.Invalid);
+        await server.WaitPost(() =>
+        {
+            map = maps.CreateMap(out var id);
+            var made = maps.CreateGridEntity(id);
+            grid = made;
+            var floor = new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId);
+            maps.SetTiles(grid, made.Comp, Enumerable.Range(0, Length * 3).Select(i => (new Vector2i(i % Length, i / Length), floor)).ToList());
+            for (var x = 0; x < Length; x++)
+            {
+                ent.SpawnAttachedTo(Wall, new EntityCoordinates(grid, new Vector2(x + 0.5f, 0.5f)));
+            }
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitPost(() => fold.Take(grid, System.TimeSpan.Zero));
+        await PlanetFixture.RunWorldSeconds(pair, 1f);
+
+        var round = new List<EntityUid>();
+        await server.WaitAssertion(() =>
+        {
+            fold.PutAllAway(grid);
+            Assert.That(fold.Count(grid), Is.EqualTo((0, Length)));
+            ent.System<ExplosionSystem>().QueueExplosion(new EntityCoordinates(grid, new Vector2(60.5f, 1.5f)), "Default", 200f, 5f, 50f, null);
+            round.AddRange(maps.GetAnchoredEntities(grid, ent.GetComponent<MapGridComponent>(grid), new Box2(57f, 0f, 64f, 1f)));
+            Assert.That(round, Has.Count.GreaterThanOrEqualTo(7), "The walls round it are still put away.");
+            Assert.That(fold.Count(grid).Away, Is.GreaterThan(Length / 2), "Walls far off were laid for it as well.");
+        });
+
+        var hurt = false;
+        for (var tick = 0; tick < 300 && !hurt; tick++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitPost(() => hurt = round.Any(wall => !ent.EntityExists(wall) || ent.GetComponent<DamageableComponent>(wall).TotalDamage > 0));
+        }
+
+        Assert.That(hurt, Is.True, "The blast did nothing to them.");
+        await server.WaitPost(() => ent.DeleteEntity(map));
+        await pair.CleanReturnAsync();
     }
 }

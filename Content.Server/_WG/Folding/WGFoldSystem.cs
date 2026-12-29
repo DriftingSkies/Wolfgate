@@ -150,6 +150,27 @@ public sealed partial class WGFoldSystem : EntitySystem
         }
     }
 
+    /// <summary>Lays everything within some tiles of a place, in one tick, for what happens there with nobody near, such as a blast.</summary>
+    public void LayAround(EntityCoordinates place, float reach)
+    {
+        if (_transform.GetGrid(place) is not { } uid || !TryComp<WGFoldedGridComponent>(uid, out var folded) || !TryComp<MapGridComponent>(uid, out var grid))
+            return;
+
+        var at = _transform.WithEntityId(place, uid).Position;
+        var low = Square(at - new Vector2(reach));
+        var high = Square(at + new Vector2(reach));
+        for (var x = low.X; x <= high.X; x++)
+        for (var y = low.Y; y <= high.Y; y++)
+        {
+            var square = new Vector2i(x, y);
+            if (!folded.Folds.TryGetValue(square, out var fold))
+                continue;
+
+            fold.Near = _timing.CurTime;
+            Lay((uid, folded, grid), square, fold, double.MaxValue);
+        }
+    }
+
     /// <summary>Puts away everything on a grid that can be, in one tick, whoever is near.</summary>
     public void PutAllAway(Entity<WGFoldedGridComponent?> grid)
     {

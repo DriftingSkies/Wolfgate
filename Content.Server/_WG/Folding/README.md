@@ -3,7 +3,8 @@
 Keeps big hand-made places from standing about as entities while nobody is near. A wall, rail or lamp that nothing has
 touched is deleted once nobody has been within 36 tiles for two minutes, and noted in a list by its prototype, place and
 turn. It is laid again when somebody comes within 24 tiles, about twice as far as a player sees. Shots count as somebody,
-so that they have something to hit. On the storeys over and under a player's own the reach is 14 tiles.
+so that they have something to hit, and a blast has everything in its reach laid before it goes off. On the storeys over
+and under a player's own the reach is 14 tiles.
 
 **What goes.** Only an entity whose every component is on the list in `WGFoldSystem.Plain.cs`, that has no children, and
 that nothing has marked as changed since it was made. Anything that was damaged, moved, renamed, painted or used stays
@@ -32,6 +33,6 @@ The Shard is the only place that uses it so far. The tests are `Content.Integrat
 
 ## Non-modular edits
 
-None.
+- [`Content.Server/Explosion/EntitySystems/ExplosionSystem.cs`](../../Explosion/EntitySystems/ExplosionSystem.cs): walls put away while nobody was near stand again before the blast gets to them
 
 <!-- WOLFGATE-GENERATED END -->
