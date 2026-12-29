@@ -287,6 +287,28 @@ public sealed class WGCathedralTimetableTest
         }
     }
 
+    /// <summary>Somebody comes to sit before the viewport, and somebody goes through the door that stands by itself.</summary>
+    [Test]
+    public void PeopleComeToTheScenes()
+    {
+        var (visited, left) = (0, new List<string>());
+        foreach (var (seed, plan, table) in Worlds)
+        {
+            foreach (var scene in plan.Sites.Where(site => site is { Kind: WGCathedralSiteKind.Scene, Map.Homes.Count: > 0 }))
+            {
+                var tile = scene.Heart + WGCathedralPlanner.Turn(scene.Map!.Homes[0], scene.Quarter);
+                var spot = new Vector2(tile.X, tile.Y);
+                if (table.Lines.Take(table.Beadles).Any(line => line.Way.Any(point => (point.At - spot).LengthSquared() < 0.01f)))
+                    visited++;
+                else
+                    left.Add($"seed {seed}: {scene.Heart}, {scene.Map.Size}");
+            }
+        }
+
+        Assert.That(visited, Is.GreaterThan(Worlds.Length));
+        Assert.That(left, Has.Count.LessThanOrEqualTo(2), string.Join("; ", left));
+    }
+
     /// <summary>A small world has one file and few people, and is drawn without trouble.</summary>
     [Test]
     public void ASmallWorldHasThemToo()

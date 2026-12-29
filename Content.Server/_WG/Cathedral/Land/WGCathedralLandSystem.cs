@@ -112,6 +112,7 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
                 continue;
 
             layer.Bearings = land.Plan.Bearings.ToList();
+            layer.LongRoad = land.Plan.LongRoad?.Third ?? Vector2i.Zero;
             layer.Radius = args.Radius;
             Dirty(uid, layer);
         }

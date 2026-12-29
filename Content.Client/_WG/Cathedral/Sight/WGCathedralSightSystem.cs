@@ -2,6 +2,7 @@ using Content.Client._WG.Audio;
 using Content.Client._WG.Cathedral.Feasts;
 using Content.Client._WG.Cathedral.Laws;
 using Content.Client._WG.Cathedral.Procession;
+using Content.Client._WG.Cathedral.Strange;
 using Content.Client._WG.WolfWeather;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
@@ -48,6 +49,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     [Dependency] private WGAudioPreloadSystem _preload = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralHymnSystem _hymn = default!;
+    [Dependency] private WGWellSightSystem _wells = default!;
     [Dependency] private WolfWeatherSystem _weather = default!;
 
     private EntityUid? _map;
@@ -108,6 +110,9 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         // While they sing the close, the nave is as it is sung, and nobody has to shut their eyes for it.
         if (layer.Ground && layer.Closes(_timing.CurTime) && WGCathedralNave.Contains(_eyes.CurrentEye.Position.Position - layer.Centre))
             goal = 1f;
+        // So it is down a well.
+        if (_wells.Down)
+            goal = 1f;
         // There is nothing to be seen of it where the song isn't heard, by anybody.
         goal *= 1f - _hymn.Amount;
         // Drift is told in steps, and nothing may be seen to jump.
@@ -147,7 +152,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     }
 
     /// <summary>Keeps something that goes on all the while as loud as it should be, in step with the world's clock.</summary>
-    private void Loop(ref EntityUid? playing, string path, float length, float loudest, float gain)
+    public void Loop(ref EntityUid? playing, string path, float length, float loudest, float gain)
     {
         // Read beforehand and off the main thread: it is over a minute long.
         var file = new ResPath(path);

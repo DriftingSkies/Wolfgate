@@ -141,7 +141,8 @@ There is no flight-recorder code to build on; only contract text mentions them. 
 - With none lost, the models are blank and say so. No made-up crews.
 - The same record feeds the Slipway ([Chapels](Chapels.md)).
 
-Reset at round restart. Admins can clear one with `wgcathedral ship clear <n>`, since players wrote the words.
+Reset at round restart. Players wrote the words, so `wgcathedral box clear <name>` wipes a character's lines, or all of
+a ship's, here as well as off the recorders.
 
 ## The Reliquary
 

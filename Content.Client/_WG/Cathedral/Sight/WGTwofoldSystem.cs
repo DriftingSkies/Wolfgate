@@ -8,6 +8,8 @@ using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared.Fluids.Components;
+using Content.Shared.Hands.Components;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Inventory;
@@ -17,6 +19,7 @@ using Content.Shared.Polymorph.Components;
 using Content.Shared.Tag;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -38,7 +41,10 @@ public sealed partial class WGTwofoldSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private SharedPointLightSystem _pointLights = default!;
     [Dependency] private SpriteSystem _sprites = default!;
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
@@ -47,6 +53,9 @@ public sealed partial class WGTwofoldSystem : EntitySystem
 
     private readonly Dictionary<EntityUid, Turned> _turned = new();
     private readonly List<EntityUid> _done = new();
+
+    /// <summary>Lights that somebody has with them who can't be seen.</summary>
+    private readonly HashSet<EntityUid> _dark = new();
     private TimeSpan _next;
     private bool _here;
 
@@ -103,7 +112,7 @@ public sealed partial class WGTwofoldSystem : EntitySystem
 
         _here = true;
         var now = _timing.RealTime;
-        if (now >= _next && (_sight.Amount > 0f || _turned.Count > 0))
+        if (now >= _next && (_sight.Amount > 0f || _turned.Count > 0 || _dark.Count > 0))
         {
             _next = now + TimeSpan.FromSeconds(Every);
             LookAround(map.Value);
@@ -190,6 +199,61 @@ public sealed partial class WGTwofoldSystem : EntitySystem
                 Turn((uid, sprite), How.Dresses);
             }
         }
+
+        if (_sight.Shut > 0.5f)
+            Darken();
+        else
+            Lighten();
+    }
+
+    /// <summary>Whoever can't be seen gives no light either, and nothing that they have with them does.</summary>
+    private void Darken()
+    {
+        var lights = EntityQueryEnumerator<PointLightComponent, TransformComponent>();
+        while (lights.MoveNext(out var uid, out var light, out var xform))
+        {
+            if (light.ContainerOccluded || !light.Enabled || !IsWithUnseen(uid, xform))
+                continue;
+
+            _pointLights.SetContainerOccluded(uid, true, light);
+            _dark.Add(uid);
+        }
+    }
+
+    private bool IsWithUnseen(EntityUid uid, TransformComponent xform)
+    {
+        for (var at = uid; at.IsValid(); at = xform.ParentUid, xform = at.IsValid() ? Transform(at) : xform)
+        {
+            if (_turned.TryGetValue(at, out var turned) && turned is { How: How.Goes, Goal: 1f } && HasComp<MobStateComponent>(at))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void Lighten()
+    {
+        foreach (var uid in _dark)
+        {
+            if (TryComp<PointLightComponent>(uid, out var light))
+                _pointLights.SetContainerOccluded(uid, IsPutAway(uid), light);
+        }
+
+        _dark.Clear();
+    }
+
+    /// <summary>Whether something is in a thing that lets no light out.</summary>
+    private bool IsPutAway(EntityUid uid)
+    {
+        while (_containers.TryGetContainingContainer((uid, null, null), out var container))
+        {
+            if (container.OccludesLight)
+                return true;
+
+            uid = container.Owner;
+        }
+
+        return false;
     }
 
     private bool Sees(EntityUid uid, float amount) => amount > 0f && amount >= WGCathedralSight.Point(GetNetEntity(uid).Id);
@@ -273,11 +337,14 @@ public sealed partial class WGTwofoldSystem : EntitySystem
             });
         }
 
-        worn.AddRange(look.Outfits[WGCathedralSight.Pick(number, look.Outfits.Count)]);
+        worn.AddRange(IsSteward(who) ? look.Steward : look.Outfits[WGCathedralSight.Pick(number, look.Outfits.Count)]);
         if (HasComp<WGPilgrimComponent>(who) && _feasts.On is { } feast)
             worn.AddRange(feast.WornSung);
         return worn;
     }
+
+    /// <summary>A beadle: in the song they are a steward, with nothing in their hands but the lantern.</summary>
+    private bool IsSteward(EntityUid who) => CompOrNull<WGPilgrimComponent>(who) is { Stave: true };
 
     private static int Count(Entity<SpriteComponent> ent)
     {
@@ -392,6 +459,9 @@ public sealed partial class WGTwofoldSystem : EntitySystem
         if (_sprites.LayerMapTryGet(body, WGPilgrimLayer.Eyes, out var eyes, false))
             Fade(body, eyes, left);
 
+        if (IsSteward(ent))
+            PutDown(ent, left);
+
         // What they have with them for the feast is something else there.
         if (_feasts.On is not { WornSung.Count: 0 })
         {
@@ -416,6 +486,31 @@ public sealed partial class WGTwofoldSystem : EntitySystem
                 if (sprite is SpriteSpecifier.Rsi rsi && _sprites.LayerMapTryGet(body, $"{marking.MarkingId}-{rsi.RsiState}", out var hair, false))
                     _sprites.LayerSetVisible(body, hair, !hidden || left < 0.5f);
             }
+        }
+    }
+
+    /// <summary>Takes away what a steward has on their back and in their hands, all but a light.</summary>
+    private void PutDown(Entity<SpriteComponent> ent, float left)
+    {
+        if (CompOrNull<InventorySlotsComponent>(ent)?.VisualLayerKeys.TryGetValue("back", out var back) == true)
+            Fade(ent, back, left);
+
+        if (!TryComp<HandsComponent>(ent, out var hands))
+            return;
+
+        foreach (var (name, held) in hands.WgHeldLayers)
+        {
+            if (_hands.TryGetHand(ent, name, out var hand, hands) && hand.HeldEntity is { } item && !HasComp<PointLightComponent>(item))
+                Fade(ent, held, left);
+        }
+    }
+
+    private void Fade(Entity<SpriteComponent> ent, HashSet<string> keys, float alpha)
+    {
+        foreach (var key in keys)
+        {
+            if (_sprites.LayerMapTryGet(ent.AsNullable(), key, out var layer, false))
+                Fade(ent.AsNullable(), layer, alpha);
         }
     }
 
@@ -448,5 +543,6 @@ public sealed partial class WGTwofoldSystem : EntitySystem
         }
 
         _turned.Clear();
+        Lighten();
     }
 }

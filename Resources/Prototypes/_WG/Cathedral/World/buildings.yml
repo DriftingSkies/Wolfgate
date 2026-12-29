@@ -325,6 +325,7 @@
   - /Maps/_WG/Cathedral/hide_3.yml
 
 # The scenes beside the roads, each once in a round. One with something hung on a wall is never turned.
+# People come to those with homes, by the walks, and look on past them.
 - type: wgCathedralBuilding
   id: WGCathedralSceneHelmets
   size: 11, 7
@@ -337,6 +338,8 @@
   turns: false
   storeys:
   - /Maps/_WG/Cathedral/scene_viewport.yml
+  walks: [ "0,-3,0,-2" ]
+  homes: [ "0, -2" ]
 
 - type: wgCathedralBuilding
   id: WGCathedralSceneGloves
@@ -387,3 +390,12 @@
   size: 7, 9
   storeys:
   - /Maps/_WG/Cathedral/scene_door.yml
+  # From the road to before it, through it, and back.
+  walks: [ "-1,-4,0,-4", "-1,-4,-1,2" ]
+  homes: [ "-1, 2" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneTable
+  size: 11, 7
+  storeys:
+  - /Maps/_WG/Cathedral/scene_table.yml

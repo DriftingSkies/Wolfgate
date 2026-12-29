@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Shared._WG.Cathedral.Strange;
 using NUnit.Framework;
+using Robust.Shared.Maths;
 
 namespace Content.Tests._WG.Cathedral;
 
@@ -57,6 +58,11 @@ public sealed class WGCathedralStrangeTest
         Assert.That(along, Is.EqualTo(12f).Within(0.01f));
         Assert.That(off, Is.EqualTo(3f).Within(0.01f));
         Assert.That(WGLongRoad.Where(-on * (From + 12f), Third, From).Along, Is.LessThan(0f), "The road across from it is one too.");
+
+        // A place named by thirds is where it says it is.
+        var back = WGLongRoad.Where(WGLongRoad.At(new Vector2i((int) Third.X, (int) Third.Y), 1.5f, 2f), Third, WGLongRoad.From);
+        Assert.That(back.Along, Is.EqualTo(Third.Length() * 1.5f).Within(0.01f));
+        Assert.That(back.Off, Is.EqualTo(2f).Within(0.01f));
     }
 
     [Test]

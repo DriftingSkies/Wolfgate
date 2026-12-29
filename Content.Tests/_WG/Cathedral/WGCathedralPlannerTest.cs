@@ -151,6 +151,9 @@ public sealed class WGCathedralPlannerTest
                     Assert.That(site.Map!.Homes, Is.Not.Empty, $"Nobody belongs in a {site.Kind}.");
                     Assert.That(site.Map.Homes.All(home => ground.Reached(site.Heart + WGCathedralPlanner.Turn(home, site.Quarter))), Is.True, $"Seed {seed}: no way to a home in the {site.Kind} at {site.Heart}.");
                 }
+
+                foreach (var scene in plan.Sites.Where(site => site is { Kind: WGCathedralSiteKind.Scene, Map.Homes.Count: > 0 }))
+                    Assert.That(scene.Map!.Homes.All(home => ground.Reached(scene.Heart + WGCathedralPlanner.Turn(home, scene.Quarter))), Is.True, $"Seed {seed}: nobody can come to {scene.Map.ID}.");
             });
         }
 
@@ -297,9 +300,11 @@ public sealed class WGCathedralPlannerTest
                 Assert.That(off, Is.InRange(6f, 13f), $"Seed {seed}: nobody on the road sees the scene at {heart}.");
                 for (var j = i + 1; j < stood.Count; j++)
                     Assert.That((stood[j].Heart - heart).Length, Is.GreaterThanOrEqualTo(40f), $"Seed {seed}: two scenes to a screen.");
+                // Its own ground, and the way over it where people come to look.
+                var own = stood[i].Map!.Walks.Count > 0 ? new[] { WGCathedralCell.Built, WGCathedralCell.Walk } : new[] { WGCathedralCell.Built };
                 for (var x = bounds.Left; x < bounds.Right; x++)
                 for (var y = bounds.Bottom; y < bounds.Top; y++)
-                    Assert.That(plan.Cells[new Vector2i(x, y)], Is.EqualTo(WGCathedralCell.Built), $"Seed {seed}: something else lies in the scene at {heart}.");
+                    Assert.That(own, Does.Contain(plan.Cells[new Vector2i(x, y)]), $"Seed {seed}: something else lies in the scene at {heart}.");
             }
         }
 

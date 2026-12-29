@@ -49,7 +49,7 @@ here. What differs is what each leaves out.
 | Light | Violet, low | Late gold | |
 | Shadows | All point at the church | All point away from it, as if it were the sun | |
 | [The hand](Laws.md#the-hand) | A band of dark going round | A beam of light going round | |
-| [The steeple](Steeple.md) | A ship on her tail, every deck on its side | A lighthouse, white, with the sea in its windows | **As it is:** the stones going up past the glass |
+| [The steeple](Steeple.md) | A ship on her tail, every deck on its side | A lighthouse: the same rooms, with the sea in their windows | **As it is:** the stones going up past the glass |
 | The song | Wind, far voices, one of them missing | Skylarks, and all of it but yours ([Sound](Sound.md)) | |
 
 A crew with one person in each sees everything. That is what it is for.

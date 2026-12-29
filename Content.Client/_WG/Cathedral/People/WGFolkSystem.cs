@@ -190,8 +190,13 @@ public sealed partial class WGFolkSystem : EntitySystem
     /// <summary>Whoever stands on a tile, in what they worked in, to be drawn there. Nobody until they have been made.</summary>
     public Entity<SpriteComponent>? Standing(ProtoId<WGFolkSetPrototype> set, Vector2i tile)
     {
-        if (!_proto.TryIndex(set, out var all) || !_made.TryGetValue(new Who(set, WGFolk.At(tile, all.Folk.Count), WGFolkDress.Work), out var made)
-            || made == null || !TryComp<SpriteComponent>(made.Uid, out var sprite))
+        return _proto.TryIndex(set, out var all) ? Dressed(set, WGFolk.At(tile, all.Folk.Count), WGFolkDress.Work) : null;
+    }
+
+    /// <summary>One of them, to be drawn wherever they are wanted. Nobody until they have been made.</summary>
+    public Entity<SpriteComponent>? Dressed(ProtoId<WGFolkSetPrototype> set, int number, WGFolkDress dress)
+    {
+        if (!_made.TryGetValue(new Who(set, number, dress), out var made) || made == null || !TryComp<SpriteComponent>(made.Uid, out var sprite))
             return null;
 
         return (made.Uid, sprite);

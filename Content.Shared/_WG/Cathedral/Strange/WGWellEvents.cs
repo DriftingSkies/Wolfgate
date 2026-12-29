@@ -3,6 +3,13 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Cathedral.Strange;
 
+/// <summary>What both sides know a well by.</summary>
+public static class WGWell
+{
+    /// <summary>The container of whoever and whatever is down it.</summary>
+    public const string Shaft = "wg-well";
+}
+
 /// <summary>Somebody has got over the edge of a well.</summary>
 [Serializable, NetSerializable]
 public sealed partial class WGWellClimbDoAfterEvent : SimpleDoAfterEvent;

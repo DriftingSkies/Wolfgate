@@ -300,7 +300,7 @@ public sealed partial class WGTimetableBuilder
         var stops = new WGWayStop[stays];
         for (var i = 0; i < stays; i++)
         {
-            stops[i] = new WGWayStop(along[ends[i]], shares[i], calls[i + 1].Doing);
+            stops[i] = new WGWayStop(along[ends[i]], shares[i], calls[i + 1].Doing, calls[i + 1].Faces);
         }
 
         line = new WGTimetableLine(0, way.ToArray(), stops, _random.NextSingle() * moving);

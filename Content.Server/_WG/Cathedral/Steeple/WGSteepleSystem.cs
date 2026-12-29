@@ -3,11 +3,13 @@ using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server.Shuttles.Events;
 using Content.Shared._CE.ZLevels.Core.EntitySystems;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Steeple;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Buckle.Components;
@@ -55,6 +57,7 @@ public sealed partial class WGSteepleSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
+    [Dependency] private WGCathedralShipLogSystem _ships = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChandlerSystem _chandler = default!;
     [Dependency] private WGChoirSystem _choir = default!;
@@ -73,7 +76,7 @@ public sealed partial class WGSteepleSystem : EntitySystem
         SubscribeLocalEvent<DockEvent>(OnDock);
         SubscribeLocalEvent<WGRidgeViewComponent, GetEyePvsScaleEvent>((Entity<WGRidgeViewComponent> _, ref GetEyePvsScaleEvent args) => args.Scale += Far - 1f);
         SubscribeLocalEvent<WGNinthSeatComponent, StrappedEvent>(OnSat);
-        SubscribeLocalEvent<WGNinthSeatComponent, UnstrappedEvent>((Entity<WGNinthSeatComponent> ent, ref UnstrappedEvent _) => ent.Comp.Sits = null);
+        SubscribeLocalEvent<WGNinthSeatComponent, UnstrappedEvent>(OnGotUp);
         SubscribeLocalEvent<WGCathedralPhaseEvent>((ref WGCathedralPhaseEvent _) => _turned.Clear());
     }
 
@@ -226,11 +229,26 @@ public sealed partial class WGSteepleSystem : EntitySystem
             && Ridge.Contains(_transform.GetWorldPosition(uid) - centre);
     }
 
+    /// <summary>They see a harbour from it, with the ships that were lost at the quay and room for theirs.</summary>
     private void OnSat(Entity<WGNinthSeatComponent> ent, ref StrappedEvent args)
     {
-        ent.Comp.Sits = args.Buckle.Owner;
+        var mob = args.Buckle.Owner;
+        ent.Comp.Sits = mob;
         ent.Comp.Asks = _timing.CurTime + AsksAfter;
-        _popup.PopupEntity(Loc.GetString("wg-cathedral-steeple-seat"), args.Buckle, args.Buckle, PopupType.Medium);
+        _popup.PopupEntity(Loc.GetString("wg-cathedral-steeple-seat"), mob, mob, PopupType.Medium);
+
+        var sight = EnsureComp<WGHarbourSightComponent>(mob);
+        var yours = _world.CameBy(mob) ?? Name(mob);
+        sight.Yours = yours;
+        sight.Ships = _ships.Lost().Select(ship => ship.Name).Where(name => name != yours).Take(WGHarbourSightComponent.Berths).ToList();
+        sight.Since = _timing.CurTime;
+        Dirty(mob, sight);
+    }
+
+    private void OnGotUp(Entity<WGNinthSeatComponent> ent, ref UnstrappedEvent args)
+    {
+        ent.Comp.Sits = null;
+        RemCompDeferred<WGHarbourSightComponent>(args.Buckle);
     }
 
     /// <summary>It is a kept seat like those in the pews: after a while the song asks whoever sits in it.</summary>

@@ -1,4 +1,5 @@
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Strange;
 using System.Linq;
 using System.Numerics;
 
@@ -26,7 +27,7 @@ public sealed partial class WGCathedralPlanner
     private const int FullRadius = 200;
 
     /// <summary>Where the stretch of road that repeats begins.</summary>
-    public const int LongRoadFrom = 84;
+    public const int LongRoadFrom = WGLongRoad.From;
 
     /// <summary>The church's crossing, from its middle.</summary>
     public static readonly Vector2i Crossing = new(0, 11);

@@ -43,6 +43,11 @@
   copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0), eleven times as fast."
   source: "https://github.com/VanguardControl/Wolfgate"
 
+- files: ["Shard/sea.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: water.ogg (jackthemurray of Freesound, CC0-1.0), slower and louder."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
 - files: ["Shard/close.ogg"]
   license: "CC-BY-SA-3.0"
   copyright: "Made for Wolfgate by Drift from the game's own sounds: whisper1.ogg (freesound_community, CC0-1.0), cloth_drop.ogg and cloth_pickup.ogg (Paradise SS13, CC-BY-SA-3.0), hardbarefoot1.ogg to hardbarefoot5.ogg (tgstation, CC-BY-SA-3.0), asteroid1.ogg to asteroid5.ogg (tgstation and CEV-Eris, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."

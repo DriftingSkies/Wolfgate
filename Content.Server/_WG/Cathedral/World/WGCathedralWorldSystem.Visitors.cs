@@ -15,12 +15,21 @@ public sealed partial class WGCathedralWorldSystem
     private readonly HashSet<NetUserId> _setFoot = new();
     private readonly HashSet<NetUserId> _ashore = new();
     private readonly HashSet<NetUserId> _here = new();
+
+    /// <summary>The ship each of them was last aboard of there, by its name.</summary>
+    private readonly Dictionary<NetUserId, string> _cameBy = new();
     private TimeSpan _nextCount;
 
     /// <summary>Whether a player has stood on the Shard's ground this round.</summary>
     public bool HasSetFoot(NetUserId user)
     {
         return _setFoot.Contains(user);
+    }
+
+    /// <summary>The name of the ship somebody was last aboard of on the Shard, if they came by one.</summary>
+    public string? CameBy(EntityUid mob)
+    {
+        return TryComp<ActorComponent>(mob, out var actor) ? _cameBy.GetValueOrDefault(actor.PlayerSession.UserId) : null;
     }
 
     /// <summary>Tells the rest of the module of whoever has stepped off a ship onto the Shard, and of whoever has gone.</summary>
@@ -39,7 +48,14 @@ public sealed partial class WGCathedralWorldSystem
             _here.Add(session.UserId);
             // Aboard a hull that has landed is not on the ground yet.
             var xform = Transform(mob);
-            if (!IsAshore(xform) || !_ashore.Add(session.UserId))
+            if (!IsAshore(xform))
+            {
+                if (xform.GridUid is { } hull)
+                    _cameBy[session.UserId] = Name(hull);
+                continue;
+            }
+
+            if (!_ashore.Add(session.UserId))
                 continue;
 
             var arrived = new WGCathedralArrivedEvent(world, session, mob, _setFoot.Add(session.UserId));
@@ -73,6 +89,7 @@ public sealed partial class WGCathedralWorldSystem
         _setFoot.Clear();
         _ashore.Clear();
         _here.Clear();
+        _cameBy.Clear();
     }
 }
 

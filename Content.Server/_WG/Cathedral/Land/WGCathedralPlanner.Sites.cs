@@ -353,8 +353,23 @@ public sealed partial class WGCathedralPlanner
 
                 stood.Add(at);
                 Claim(WGCathedralSiteKind.Scene, road.Index, at, size.X, size.Y, order[n], quarter);
+                if (order[n].Homes.Count > 0)
+                    Tread(at + Turn(Vector2i.Down, quarter) * (order[n].Size.Y / 2 + 1), road.Line[along]);
                 break;
             }
+        }
+    }
+
+    /// <summary>The way to a scene that people come to, a tile wide: from before it to the road.</summary>
+    private void Tread(Vector2i from, Vector2 road)
+    {
+        var to = Tile(road);
+        for (var at = from; at != to;)
+        {
+            Lay(at, WGCathedralCell.Path);
+            var left = to - at;
+            // Never over a corner, since nobody walks through one.
+            at += Math.Abs(left.X) > Math.Abs(left.Y) ? new Vector2i(Math.Sign(left.X), 0) : new Vector2i(0, Math.Sign(left.Y));
         }
     }
 

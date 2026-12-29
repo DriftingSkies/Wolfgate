@@ -121,7 +121,7 @@ make of it is theirs.
 
 ## As it is sung
 
-A clean cellar with white walls and empty shelves. It is perfectly quiet.
+The same cellar with nothing on its shelves. It is perfectly quiet.
 
 **The boxes aren't in the song.** With shut eyes, or far enough gone, you can't see them and you can't hear them. So a
 Choir player walks through here in silence and finds nothing whatever, and it is the only place on their world that

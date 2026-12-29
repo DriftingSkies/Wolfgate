@@ -25,7 +25,7 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
 
     private static readonly ProtoId<ContentTileDefinition> Plate = "WGFloorCathedralClose";
     private static readonly ProtoId<WGFolkSetPrototype> Folk = "WGFolkShard";
-    private static readonly Color Worn = Color.FromHex("#08070c"), Rim = Color.FromHex("#a39cae");
+    private static readonly Color Worn = Color.FromHex("#010101"), Rim = Color.FromHex("#5d556c");
 
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IPlayerManager _player = default!;
@@ -146,8 +146,6 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
         if (_points + (Sides - 2) * 3 > Most)
             Flush(handle);
 
-        // The card is given them as they are, so they have to be linear already.
-        color = Color.FromSrgb(color);
         var first = Corner(0);
         var last = Corner(1);
         for (var i = 2; i < Sides; i++)

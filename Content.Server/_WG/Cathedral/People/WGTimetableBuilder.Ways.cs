@@ -8,8 +8,8 @@ namespace Content.Server._WG.Cathedral.People;
 /// <summary>The board of what can be walked on, and the ways over it that every line is put together from.</summary>
 public sealed partial class WGTimetableBuilder
 {
-    /// <summary>A place people come and go to: the end of a way, what they do there, and whether anyone lives there.</summary>
-    private readonly record struct Place(int Node, WGDoing Doing, bool Home = false, bool Lamp = false);
+    /// <summary>A place people come and go to: the end of a way, what they do there, whether anyone lives there, and which way they look if it isn't the way they came.</summary>
+    private readonly record struct Place(int Node, WGDoing Doing, bool Home = false, bool Lamp = false, Vector2? Faces = null);
 
     /// <summary>A way from one node to another, its points in order.</summary>
     private sealed record Leg(int From, int To, Vector2[] Points, float Length);
@@ -182,7 +182,7 @@ public sealed partial class WGTimetableBuilder
             roots.TryAdd(Tile(_nodes[i]), i);
         }
 
-        void Add(Vector2i spot, WGDoing doing, bool home = false)
+        void Add(Vector2i spot, WGDoing doing, bool home = false, Vector2? faces = null)
         {
             if (Climb(tree, spot) is not { } cells || !roots.TryGetValue(cells[^1], out var root))
                 return;
@@ -191,12 +191,19 @@ public sealed partial class WGTimetableBuilder
             points[^1] = _nodes[root];
             var node = Node(points[0]);
             Join(node, root, points);
-            _places.Add(new Place(node, doing, home));
+            _places.Add(new Place(node, doing, home, Faces: faces));
         }
 
         foreach (var site in _plan.Sites)
         {
-            if (site.Map is { } map)
+            if (site is { Map: { } scene, Kind: WGCathedralSiteKind.Scene })
+            {
+                foreach (var spot in scene.Homes)
+                {
+                    Add(site.Heart + WGCathedralPlanner.Turn(spot, site.Quarter), WGDoing.Kneel, faces: Point(WGCathedralPlanner.Turn(Vector2i.Up, site.Quarter)));
+                }
+            }
+            else if (site.Map is { } map)
             {
                 foreach (var home in map.Homes)
                 {

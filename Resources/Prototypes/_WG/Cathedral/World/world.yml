@@ -166,6 +166,7 @@
       - WGCathedralSceneClock
       - WGCathedralSceneLockers
       - WGCathedralSceneDoor
+      - WGCathedralSceneTable
       Cell: [ WGCathedralCell1, WGCathedralCell2, WGCathedralCell3 ]
       Hide: [ WGCathedralHide1, WGCathedralHide2, WGCathedralHide3 ]
       OneRoom: [ WGCathedralOneRoom ]

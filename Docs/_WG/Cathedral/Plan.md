@@ -361,8 +361,7 @@ where the way back is. The rest is for people to tell each other.
 
 ## Admin command
 
-`wgcathedral` grows with the steps: `build`, `rise [x y] [force]`, `sink`, `phase`, `feast <id>`, `chapel <id>
-break|turn|mend|keeper`, `pews <n>`, `candles <n>`, `goto`, `status`, `breath <seconds>` (holds it at one moment, to
-look at), `sight <0-1>` (for whoever asks), `law <n> on|off`, `name strike <name>`, `ship clear <n>`, `box clear
-<name>`, `book clear`, `memory [clear [said]]`. `status` prints phase, clock, garrison, awake count, pews, chapels and
-feast, and is the first thing to read when something looks wrong.
+`wgcathedral` takes `status`, `gate`, `build`, `goto [place [number] | x y]`, `rise [x y]`, `sink [minutes]`, `feast
+[id | none]`, `alarm [off]`, `memory [clear]`, `box clear <name>`, `book [clear]`, `wall remove <name>`, `walk` and
+`fold [on | off]`. `status` prints the phase and its clock, the gate, the ground, the second of the breath, who is there,
+the feast and the pews, and is the first thing to read when something looks wrong.

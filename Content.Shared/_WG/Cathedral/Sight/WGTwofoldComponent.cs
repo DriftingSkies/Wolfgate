@@ -66,4 +66,8 @@ public sealed partial class WGCathedralSungPrototype : IPrototype
     /// <summary>What everybody in a robe and hood wears, drawn over their body in the robe's place.</summary>
     [DataField]
     public List<List<PrototypeLayerData>> Outfits = new();
+
+    /// <summary>What a beadle wears there instead.</summary>
+    [DataField]
+    public List<PrototypeLayerData> Steward = new();
 }

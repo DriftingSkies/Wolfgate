@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Cathedral;
+using Content.Server.GameTicking;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared.GameTicking;
 using Content.Shared.Movement.Components;
@@ -22,10 +23,18 @@ public static class CathedralTestGround
 {
     public const int Length = 60;
 
-    /// <summary>Clears what the Cathedral's systems remember. The pool deletes entities between tests but keeps the systems.</summary>
+    /// <summary>
+    /// Clears what the Cathedral's systems remember, and counts the round from now. The pool deletes entities between tests but keeps
+    /// the systems and the clock, and the world's first hour is one of the round.
+    /// </summary>
     public static async Task NewRound(TestPair pair)
     {
-        await pair.Server.WaitPost(() => pair.Server.EntMan.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent()));
+        await pair.Server.WaitPost(() =>
+        {
+            pair.Server.EntMan.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent());
+            typeof(SharedGameTicker).GetProperty(nameof(SharedGameTicker.RoundStartTimeSpan))!
+                .SetValue(pair.Server.System<GameTicker>(), pair.Server.ResolveDependency<IGameTiming>().CurTime);
+        });
     }
 
     /// <summary>

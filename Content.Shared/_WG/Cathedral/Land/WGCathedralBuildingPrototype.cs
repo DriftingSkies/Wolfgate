@@ -36,7 +36,7 @@ public sealed partial class WGCathedralBuildingPrototype : IPrototype
     [DataField]
     public List<Box2i> Walks = new();
 
-    /// <summary>Where a way of theirs ends: by a bed, or at the foot of a grave.</summary>
+    /// <summary>Where a way of theirs ends: by a bed, at the foot of a grave, or before whatever a scene has to be looked at.</summary>
     [DataField]
     public List<Vector2i> Homes = new();
 

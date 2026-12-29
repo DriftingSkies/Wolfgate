@@ -67,8 +67,6 @@ public sealed partial class WGWellComponent : Component
 /// <summary>The six wells: climbing down, hauling up, the lids, and what changes places on the bell.</summary>
 public sealed partial class WGWellSystem : EntitySystem
 {
-    private const string Shaft = "wg-well";
-
     /// <summary>People and things that fit in one.</summary>
     private const int People = 2, Things = 30;
 
@@ -100,7 +98,7 @@ public sealed partial class WGWellSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGWellComponent, ComponentInit>((uid, well, _) => well.Down = _containers.EnsureContainer<Container>(uid, Shaft));
+        SubscribeLocalEvent<WGWellComponent, ComponentInit>((uid, well, _) => well.Down = _containers.EnsureContainer<Container>(uid, WGWell.Shaft));
         SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
         SubscribeLocalEvent<WGWellComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGWellComponent, InteractUsingEvent>(OnUsing);

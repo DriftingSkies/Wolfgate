@@ -27,6 +27,7 @@ wg-cathedral-well-turned = The bell rings. The light is above you now, not below
 
 wg-cathedral-road-same = You've passed this stone before. It's the same name.
 wg-cathedral-road-walk = Walk.
+wg-cathedral-road-smiles = They look across and smile at you, out of breath.
 
 ent-WGCathedralMirrorPilot = pilot
     .desc = A suit strapped into the seat with its visor up. It's empty.

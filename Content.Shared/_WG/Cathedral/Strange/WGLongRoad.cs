@@ -5,11 +5,22 @@ namespace Content.Shared._WG.Cathedral.Strange;
 /// <summary>The road that repeats for whoever runs on it: three identical thirds, so moving somebody by one can't be seen. Pure.</summary>
 public static class WGLongRoad
 {
+    /// <summary>Tiles from the middle of the church to where the stretch begins.</summary>
+    public const int From = 84;
+
     /// <summary>Tiles from the middle of the road within which somebody is on it.</summary>
     public const float Half = 9f;
 
     /// <summary>Tiles past the middle third's ends that somebody can still be put back from.</summary>
     public const float Spare = 9f;
+
+    /// <summary>A place on the stretch from the middle of the church: so many thirds along it, and tiles off its middle.</summary>
+    public static Vector2 At(Vector2i third, float thirds, float off)
+    {
+        var step = new Vector2(third.X, third.Y);
+        var along = Vector2.Normalize(step);
+        return along * From + step * thirds + new Vector2(-along.Y, along.X) * off;
+    }
 
     /// <summary>How far along the stretch a place is, and how far off its middle.</summary>
     public static (float Along, float Off) Where(Vector2 at, Vector2 third, float from)

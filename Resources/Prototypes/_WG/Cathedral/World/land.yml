@@ -774,6 +774,10 @@
       state: lights0
       shader: unshaded
   - type: WGCryptShelf
+  - type: WGTwofold
+    sung:
+    - { sprite: _WG/Cathedral/Walls/old.rsi, state: "wall-*" }
+    - { sprite: _WG/Cathedral/Land/shelf.rsi, state: empty }
 
 # The oldest course of the church, and the round room: the Monolith's own stone. Nothing marks it.
 - type: entity

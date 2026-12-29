@@ -74,14 +74,16 @@ closes. One in each breath passes near enough to read. It has the name on it tha
 The ninth is turned a little, as a chair is for somebody who has just gone out.
 
 - Sit in it, and whatever your eyes are doing you see the sky as it is sung: a harbour in the evening, lamps along the
-  quay, ships coming in. They have the names of the ships this round has lost ([Rooms](Rooms.md#the-chapel-of-ships)).
-  There is room at the quay for one more, with yours painted on the wall over it.
+  quay, ships coming in. Those at the quay have the names of the ships this round has lost
+  ([Rooms](Rooms.md#the-chapel-of-ships)). There is room for one more, and yours is painted there. The people waiting on
+  the quay have their backs to you. After a while they look round.
 - It is a kept seat like the one in the pews: 15 seconds, and the song asks ([Pews](Pews.md)).
 - No screen lights and nothing answers. It isn't a helm. Everyone will try.
 
-**As it is sung** it is a lighthouse. White walls, a wooden stair, geraniums on the sills, and out of every window the
-sea, though there is no sea on this world. The [hand](Laws.md#the-hand) that goes over the land as a shadow is the beam
-of it, and that is what the lifted faces on the road are looking at. It is there so that people can find their way in.
+**As it is sung** it is a lighthouse. Out of every window is the sea, though there is no sea on this world, and you can
+hear it. The rooms keep their look, as they do everywhere ([Sight](Sight.md#the-two)). The [hand](Laws.md#the-hand) that
+goes over the land as a shadow is the beam of it, and that is what the lifted faces on the road are looking at. It is
+there so that people can find their way in.
 
 ## The Chandler
 
@@ -181,7 +183,11 @@ to the floor of the choir, and the Precentor doesn't look up.
 - **The stones** past the glass are the client's, from `WGCathedralBreath.Out`, as those on the roads are: drawn nearly
   twice the size of those on the road and growing by half as they pass the deck, one at a time, each a sixth further
   round, three or four in view.
-- **The harbour** is one still picture beyond the canopy, 15 by 6, and up to eight name plates, shown to whoever sits.
+- **The harbour** is drawn by the client of whoever sits there, before their own eye (`WGHarbourOverlay`): the sea, a
+  quay, three ships coming in, and up to eight at their berths with a name painted before each. The server sends them the
+  names (`WGHarbourSightComponent`). The free berth has the ship they were last aboard of there, or their own name.
+- **The sea in the windows** is drawn over the sky and under the deck (`WGLighthouseSeaOverlay`), so it is seen wherever
+  there is no floor.
 
 `WGChandlerSystem` (server), a state on the gate and no Numob: like the watchers they have one thing to do.
 

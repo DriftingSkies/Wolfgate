@@ -16,6 +16,7 @@ using Content.Server._WG.Planets;
 using Content.Shared._CE.ZLevels.Core.EntitySystems;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Steeple;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Lattice;
@@ -278,7 +279,11 @@ public sealed class CathedralSteepleTest
             var (seat, _) = place.Ent.AllEntities<WGNinthSeatComponent>().Single();
             place.Transform.SetCoordinates(viewer, place.Ent.GetComponent<TransformComponent>(seat).Coordinates);
             Assert.That(place.Ent.System<SharedBuckleSystem>().TryBuckle(viewer, viewer, seat, popup: false), Is.True, "It isn't a seat.");
+            var sight = place.Ent.GetComponent<WGHarbourSightComponent>(viewer);
+            Assert.That(sight.Yours, Is.EqualTo(place.Ent.GetComponent<MetaDataComponent>(viewer).EntityName), "They came by no ship, so the free berth has their own name.");
         });
         Assert.That(await place.Until(() => place.Ent.HasComponent<WGChoirOfferComponent>(viewer), 20), Is.True, "Nobody asks them.");
+        await server.WaitPost(() => place.Ent.System<SharedBuckleSystem>().TryUnbuckle(viewer, viewer, popup: false));
+        Assert.That(await place.Until(() => !place.Ent.HasComponent<WGHarbourSightComponent>(viewer), 5), Is.True, "They still see the harbour on their feet.");
     }
 }
