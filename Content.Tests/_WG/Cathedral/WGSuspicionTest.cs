@@ -74,6 +74,8 @@ public sealed class WGSuspicionTest
             Assert.That(WGSuspicion.Seen(Plain | WGConduct.EyesShut, 4f, true), Is.GreaterThan(0f));
             Assert.That(WGSuspicion.Seen(Plain | WGConduct.Dark, 8f, true), Is.Zero);
             Assert.That(WGSuspicion.Seen(Plain, 8f, true), Is.GreaterThan(0f));
+            Assert.That(WGSuspicion.Seen(Plain & ~WGConduct.Walks, 8f, true), Is.GreaterThan(0f), "A beadle doesn't come to ask.");
+            Assert.That(WGSuspicion.Seen(Plain & ~WGConduct.Walks, 8f, false), Is.LessThan(0f), "Standing still doesn't help with those who never ask.");
         });
     }
 

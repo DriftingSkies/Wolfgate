@@ -80,7 +80,7 @@ public sealed partial class WGSteepleSystem : EntitySystem
     /// <summary>Whoever takes one of its stairs at a run is noted, and turned back once they are up it.</summary>
     private void OnClimbed(Entity<InputMoverComponent> ent, ref CEZLevelMapMoveEvent args)
     {
-        if (!ent.Comp.Sprinting || Math.Abs(args.Offset) != 1 || !HasComp<ActorComponent>(ent) || !_chapels.Kept(WGCathedralChapelKind.Cells)
+        if (!ent.Comp.Sprinting || !WGCathedralNewsSystem.Steps(ent) || Math.Abs(args.Offset) != 1 || !HasComp<ActorComponent>(ent) || !_chapels.Kept(WGCathedralChapelKind.Cells)
             || !_world.TryGetGround(out var ground) || !TryComp<WGSteepleComponent>(ground, out var steeple))
             return;
 

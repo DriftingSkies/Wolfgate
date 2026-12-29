@@ -85,7 +85,7 @@ public static class WGSuspicion
         return beadle ? 7f + 3f * open : 5f + 2f * open;
     }
 
-    /// <summary>What a second of being seen adds.</summary>
+    /// <summary>What a second of being seen adds. Only a beadle, who can ask, makes more of somebody who stands still.</summary>
     public static float Seen(WGConduct conduct, float distance, bool beadle)
     {
         // Nobody takes that for one of theirs.

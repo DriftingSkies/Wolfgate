@@ -39,6 +39,10 @@ public sealed partial class WGTimetableComponent : Component
     [ViewVariables]
     public readonly HashSet<int> Sent = new();
 
+    /// <summary>Squads that stand where they were on their round when they came to a dark stretch of road, by how far into the turn that was.</summary>
+    [ViewVariables]
+    public readonly Dictionary<int, double> Waits = new();
+
     /// <summary>Every eye on the world is open: the alarm was rung.</summary>
     [ViewVariables]
     public bool Awake;

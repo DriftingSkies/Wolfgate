@@ -17,14 +17,12 @@ using Content.Shared.Doors.Systems;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
-using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Nutrition;
 using Content.Shared.Popups;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
-using Robust.Shared.Physics.Components;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Strange;
@@ -245,7 +243,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
     private void GoOut(EntityUid ground, WGOneRoomComponent room, Entity<WGInOneRoomComponent> ent, int index, bool kept)
     {
         // Whoever runs begins again, and with the Cells broken every door is only the one they came by.
-        var again = !kept || Runs(ent);
+        var again = !kept || _news.Gait(ent) == WGConduct.Runs;
         var way = room.Ways[again ? Math.Min(ent.Comp.Way, room.Ways.Count - 1) : index];
         if (again && kept && index != ent.Comp.Way)
             _popup.PopupEntity(Loc.GetString("wg-cathedral-room-again"), ent, ent);
@@ -253,12 +251,6 @@ public sealed partial class WGOneRoomSystem : EntitySystem
         RemComp<WGInOneRoomComponent>(ent);
         Open(way.Outside);
         Take(ent, new EntityCoordinates(ground, way.OutsideAt - way.HouseWard));
-    }
-
-    private bool Runs(EntityUid mob)
-    {
-        return TryComp<InputMoverComponent>(mob, out var mover) && mover.Sprinting && TryComp<PhysicsComponent>(mob, out var physics)
-               && physics.LinearVelocity.LengthSquared() > 0.25f;
     }
 
     /// <summary>Puts somebody down on the other side of a door, with what they ride, carry and pull. Returns everybody who went.</summary>

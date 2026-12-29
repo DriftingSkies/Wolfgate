@@ -190,11 +190,16 @@ public sealed class CathedralFullWorldTest
             {
                 await server.WaitPost(() =>
                 {
-                    if (runs && ent.GetComponent<TransformComponent>(viewer).MapUid == room.Level)
-                        ent.System<SharedPhysicsSystem>().SetLinearVelocity(viewer, -way.RoomWard);
+                    if (!runs || ent.GetComponent<TransformComponent>(viewer).MapUid != room.Level)
+                        return;
+
+                    CathedralTestGround.Hold(ent, viewer, -way.RoomWard);
+                    ent.System<SharedPhysicsSystem>().SetLinearVelocity(viewer, -way.RoomWard);
                 });
                 await watch.Pair.RunTicksSync(1);
             }
+
+            await server.WaitPost(() => CathedralTestGround.Hold(ent, viewer));
         }
     }
 

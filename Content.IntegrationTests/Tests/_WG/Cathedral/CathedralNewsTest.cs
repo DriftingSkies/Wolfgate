@@ -465,12 +465,28 @@ public sealed class CathedralNewsTest
             watch.Ent.System<WGChatStyleObserver>().Spoke = words => said.Add((words.Source, words.Message));
         });
 
-        // They run beside him for a dozen seconds, and he never comes to make much of it.
+        // Somebody who is dragged along doesn't run, however fast it goes.
         var physics = watch.Ent.System<SharedPhysicsSystem>();
+        var gaits = WGConduct.None;
+        for (var ticks = 0; ticks < 45; ticks++)
+        {
+            await server.WaitPost(() =>
+            {
+                watch.Put(viewer, watch.At(men[0]) + beside);
+                physics.SetLinearVelocity(viewer, new Vector2(3f, 0f));
+                gaits |= watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer).Conduct;
+            });
+            await pair.RunTicksSync(1);
+        }
+
+        await server.WaitAssertion(() => Assert.That(gaits & (WGConduct.Runs | WGConduct.Walks), Is.EqualTo(WGConduct.None), "Being dragged counts as running."));
+
+        // They run beside him for a dozen seconds, and he never comes to make much of it.
         for (var ticks = 0; ticks < 360; ticks++)
         {
             await server.WaitPost(() =>
             {
+                CathedralTestGround.Hold(watch.Ent, viewer, Vector2.UnitX);
                 watch.Put(viewer, watch.At(men[0]) + beside);
                 physics.SetLinearVelocity(viewer, new Vector2(3f, 0f));
                 if (watch.News.Suspicion(men[0], viewer) > 22f)
@@ -493,6 +509,7 @@ public sealed class CathedralNewsTest
             watch.News.Forgive(viewer);
             // Somebody may have been told so already who went by while they ran.
             said.Clear();
+            CathedralTestGround.Hold(watch.Ent, viewer);
             physics.SetLinearVelocity(viewer, Vector2.Zero);
             var at = watch.At(men[0]);
             watch.Put(viewer, at + Vector2.Normalize(beside) * 15f);

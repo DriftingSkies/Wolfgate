@@ -255,6 +255,7 @@ late.
 | A chapel whose keeper was stopped | Another has come ([People](People.md#the-keepers)). Stop one as the hand leaves, and the whole turn is yours |
 | A chapel, and leaves it | Its squad goes after it, down to the close and home again: two breaths ([People](People.md#the-garrison)) |
 | The Cells | The prisoners are asked again ([Chapels](Chapels.md#cells)) |
+| A road where somebody has put lamps out | Another of them comes to light them ([People](People.md#the-lamplighter)) |
 | Every second chapel | A procession comes in by that road ([People](People.md#the-procession)) |
 | Wherever it was when you saw them | Whoever was on this road then is on it again |
 | The Slipway | One more length of a lost ship is finished. At the third she is whole ([Chapels](Chapels.md#slipway)) |
@@ -467,7 +468,7 @@ of them, and it is there.
 - **Words:** what law 6 says again, or pilgrims say with you, has been through the chat filter, is at most 90
   characters, is never a whisper, and is logged with the name of who first said it. A line in ten seconds for each
   visitor.
-- **Kept names** come from characters, which are moderated already. Admins can strike one (`wgcathedral name strike`).
+- **Kept names** come from characters, which are moderated already. Admins can strike one (`wgcathedral wall remove`).
 - **Cost:** law 1 is all on the client and only for what is in view. Law 2 touches the 60 or so who are awake, twice in
   a breath; those in the timetable stand still because their place does. Law 6 is a list.
 

@@ -201,7 +201,7 @@ Nothing on the world runs by itself. The bell rings because someone climbs the t
 | Turnkey | Tries every door in the Cells | Roads and doors go where they should |
 | Shipwright | Refits lost ships | The Mirror Dock is bare |
 | Chandler | Walks down the steeple putting out its candles. The world sinks at the last one | It stays up longer, by a quarter of an hour at most |
-| Lamplighter | Walks the roads, lighting them | Roads go dark. Patrols leave them, and Remade come |
+| Lamplighter | Comes along where lamps are out, and lights them again | The road stays dark. Patrols don't go in, and Remade come up |
 | Houndmaster | Follows blood with a pack, and keeps the names | The hounds hunt alone, and nobody knows what to call you |
 | Beadles | Patrol the lit roads in squads with their eyes open, ask who walks, and answer calls | Nobody comes |
 | Watchers | Statues that walk only while everyone else stands still | They stand where they are |

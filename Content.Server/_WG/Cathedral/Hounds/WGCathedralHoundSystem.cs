@@ -252,9 +252,9 @@ public sealed partial class WGCathedralHoundSystem : EntitySystem
         }
 
         var (worst, value) = Worst(ent);
-        if (worst is { } who && value is >= WGSuspicion.Stranger and < WGSuspicion.Hunted)
+        if (worst is { } who && value < WGSuspicion.Hunted && value >= (hound.Stares ? WGSuspicion.Settled : WGSuspicion.Stranger))
         {
-            // They stand and look, all of them, and that is all they do.
+            // They stand and look, all of them, and that is all they do. Whoever stands still for them is soon nothing to them.
             Busy(ent);
             Still(ent, true);
             Face(ent, who);

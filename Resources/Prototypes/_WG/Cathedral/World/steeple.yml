@@ -97,6 +97,7 @@
   - type: Tag
     tags:
     - WGCathedralHarmless
+  - type: AlwaysHot
 
 # At the top. Its door, and the seat that is empty.
 - type: entity

@@ -21,7 +21,33 @@ public sealed partial class WGTimetableSystem
     /// <summary>Where a line is at a time, or somebody who walks so many seconds behind it.</summary>
     public WGTimetablePlace Where(WGTimetableComponent table, int line, TimeSpan when, double behind = 0)
     {
-        return table.Table!.Lines[line].WhereWalked((Walked(table, when) - behind + WGTimetableLine.Moving) % WGTimetableLine.Moving);
+        if (table.Waits.Count == 0 || !table.Waits.TryGetValue(table.Table!.SquadOf(line), out var waits))
+            return table.Table!.Lines[line].WhereWalked((Walked(table, when) - behind + WGTimetableLine.Moving) % WGTimetableLine.Moving);
+
+        // They stand with their faces to what they won't go into.
+        var place = table.Table.Lines[line].WhereWalked(waits);
+        return place with { Doing = WGDoing.Stand, Facing = -place.Facing };
+    }
+
+    /// <summary>Where a squad's round is now, from the middle of the church, whether or not the squad waits for it.</summary>
+    public static Vector2 OnRound(WGTimetableComponent table, int squad, TimeSpan now)
+    {
+        return table.Table!.Lines[table.Table.LineOf(squad)].WhereWalked(Walked(table, now)).At;
+    }
+
+    /// <summary>Where a squad stands and waits for its round to come back to it, or null if it doesn't.</summary>
+    public static Vector2? WaitsAt(WGTimetableComponent table, int squad)
+    {
+        return table.Waits.TryGetValue(squad, out var waits) ? table.Table!.Lines[table.Table.LineOf(squad)].WhereWalked(waits).At : null;
+    }
+
+    /// <summary>Has a squad wait where its round is now, or go on with it.</summary>
+    public void Wait(WGTimetableComponent table, int squad, bool waits)
+    {
+        if (waits)
+            table.Waits[squad] = Walked(table, _timing.CurTime);
+        else
+            table.Waits.Remove(squad);
     }
 
     /// <summary>Where somebody would be at a time who is as late as they are now.</summary>
@@ -74,6 +100,17 @@ public sealed partial class WGTimetableSystem
     /// <summary>Has the nearest person leave their line for good, for another job. Null if nobody within range is free or can appear unseen.</summary>
     public EntityUid? TakeNear(Entity<WGTimetableComponent> ground, Vector2 from, float within)
     {
+        if (CallNear(ground, from, within) is not { } uid)
+            return null;
+
+        Release((uid, Comp<WGTimetableWalkerComponent>(uid)));
+        SetEyes(uid, ground.Comp.Awake);
+        return uid;
+    }
+
+    /// <summary>Has the nearest person step out of their line. They find it again once nothing troubles them (<see cref="Trouble"/>). Null as for <see cref="TakeNear"/>.</summary>
+    public EntityUid? CallNear(Entity<WGTimetableComponent> ground, Vector2 from, float within)
+    {
         if (ground.Comp.Table is not { } table || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
             return null;
 
@@ -109,12 +146,33 @@ public sealed partial class WGTimetableSystem
                 continue;
 
             Lose((uid, walker));
-            Release((uid, walker));
-            SetEyes(uid, ground.Comp.Awake);
             return uid;
         }
 
         return null;
+    }
+
+    /// <summary>Takes one of the beadles off the world whom nobody is near, those who were mustered last first. False if there is none.</summary>
+    public bool Spend(Entity<WGTimetableComponent> ground)
+    {
+        var table = ground.Comp;
+        for (var squad = table.Mustered - 1; squad >= 0; squad--)
+        {
+            var first = table.Table!.LineOf(squad);
+            for (var line = first + WGCathedralTimetable.SquadSize - 1; line >= first; line--)
+            {
+                if (table.Sent.Contains(squad) || !IsAway(ground, line))
+                    continue;
+
+                if (table.Bodies[line] is { } body)
+                    QueueDel(body);
+                table.Bodies[line] = null;
+                table.Gone[line] = true;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Whether a player is within so many tiles of a place on any level of the Shard.</summary>

@@ -3,6 +3,7 @@ using Content.Client._WG.Cathedral.Feasts;
 using Content.Client._WG.Cathedral.Procession;
 using Content.Client._WG.Cathedral.Sight;
 using Content.Client._WG.WolfWeather;
+using Content.Client.Audio;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared.CCVar;
@@ -47,6 +48,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         (WGCathedralBreath.Stroke, 11, "/Audio/_WG/Cathedral/Shard/stroke.ogg", -3f, -6f, -8f),
     };
 
+    [Dependency] private AmbientSoundSystem _ambient = default!;
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private IEyeManager _eyes = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -54,6 +56,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     [Dependency] private PointLightSystem _lights = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private SpriteSystem _sprites = default!;
     [Dependency] private WGCathedralAshSystem _ash = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralHymnSystem _hymn = default!;
@@ -162,16 +165,25 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
 
         // The gap is drawn to the east of its mask.
         var hand = new Angle(WGCathedralBreath.Hand(now, layer.Bearings));
+        var sung = _sight.Amount >= 0.5f;
+        // They dip before the bell, and are the only warning of it.
+        var dip = layer.Keeps(WGCathedralChapelKind.Belfry) ? WGCathedralBreath.Lamps(WGCathedralBreath.At(now)) : 1f;
         var lamps = EntityQueryEnumerator<WGHandLampComponent, PointLightComponent, TransformComponent>();
-        while (lamps.MoveNext(out var uid, out _, out var light, out var xform))
+        while (lamps.MoveNext(out var uid, out var lamp, out var light, out var xform))
         {
             if (xform.MapUid != map)
                 continue;
 
-            // Every third one runs off the cell of some lost ship.
-            var at = xform.LocalPosition.Floored();
-            var cell = ((at.X * 5 + at.Y * 11) % 3 + 3) % 3 == 0;
-            _shardLights.SetRed((uid, light), dark || cell && !layer.Keeps(WGCathedralChapelKind.Slipway) ? 0f : layer.Alarm ? 0.5f : null);
+            var gone = !sung && (lamp.Out || !layer.Keeps(WGCathedralChapelKind.Slipway) && WGHandLampComponent.OnACell(xform.LocalPosition.Floored()));
+            _shardLights.SetRed((uid, light), dark || gone ? 0f : layer.Alarm ? 0.5f : null);
+            _shardLights.SetDip((uid, light), dip);
+            _ambient.SetAmbience(uid, !dark && !gone && dip >= 1f);
+            if (lamp.Dark != (dark || gone))
+            {
+                lamp.Dark = !lamp.Dark;
+                _sprites.LayerSetRsiState(uid, 0, lamp.Dark ? "out" : "lit");
+            }
+
 #pragma warning disable RA0002 // The light system has no method for a mask's turn.
             light.Rotation = hand - xform.LocalRotation;
 #pragma warning restore RA0002

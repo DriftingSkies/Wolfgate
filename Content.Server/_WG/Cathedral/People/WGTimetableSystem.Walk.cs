@@ -316,6 +316,14 @@ public sealed partial class WGTimetableSystem : IMobJob
         if (now - ent.Comp.Troubled < CalmFor)
             return;
 
+        // With nobody to see it they needn't walk there.
+        if (Nearest(_transform.GetWorldPosition(xform) - layer.Centre) > Far && IsLoose(ent.Comp.Ground, ent))
+        {
+            Settle(ent);
+            PutAway((ent.Comp.Ground, table), ent);
+            return;
+        }
+
         var called = ent.Comp.Squad < 0 && now < table.CalledIn;
         if (ent.Comp.Called != called)
         {

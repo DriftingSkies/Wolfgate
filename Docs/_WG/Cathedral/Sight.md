@@ -178,7 +178,8 @@ cost.
   the same place every time ([Pews](Pews.md#who-they-are)).
 - **Shut eyes** hide every mob that isn't the world's, items they carry with them, and their lights. Their voices are
   still heard. A soft dark edge closes in to 9 tiles.
-- `PhotoCaptureFilterSystem` leaves unknown overlays out of photographs. Add this one to `WorldOverlays`.
+- `PhotoCaptureFilterSystem` leaves unknown overlays out of photographs. This one is in `WorldOverlays`, and so is every
+  other that draws something of the world: the stones, the hand, the ash, the hollows in the close.
 - **Examine** goes by what you see. A thing that is only sung isn't in the list of things under the mouse for someone
   who can't see it, and the other way about.
 

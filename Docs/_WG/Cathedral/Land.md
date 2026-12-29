@@ -144,6 +144,7 @@ are seats inside, plenty of them, with nobody in them. They are waiting to be as
   those hollows are empty. Members will ask for their friends.
 - With all six chapels gone there is nobody there, whoever looks. The hollows stay.
 - Roads, the ring and 4 tiles before every door are kept clear. The church's windows light the nearest 8 tiles.
+- Nothing to forage comes up here or anywhere else on the world, crypts included (`WGBarrenGround`).
 
 **The build.** `WGStanding`, shared and pure: every tile of the close that may be a place, in order (one in four first,
 by a hash of the tile, then by distance from the great door), worked out once. `WGStandingSystem` has the names by

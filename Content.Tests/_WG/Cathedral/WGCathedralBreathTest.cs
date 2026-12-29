@@ -62,6 +62,16 @@ public sealed class WGCathedralBreathTest
     }
 
     [Test]
+    public void TheLampsDipBeforeTheStroke()
+    {
+        Assert.That(WGCathedralBreath.Lamps(67.4), Is.EqualTo(1f));
+        Assert.That(WGCathedralBreath.Lamps(68), Is.EqualTo(WGCathedralBreath.Lamps(71.9)).And.LessThan(0.6f));
+        Assert.That(WGCathedralBreath.Lamps(1), Is.EqualTo(1f));
+        for (var t = 0d; t < 72; t += 0.02)
+            Assert.That(Math.Abs(WGCathedralBreath.Lamps((t + 0.02) % 72) - WGCathedralBreath.Lamps(t)), Is.LessThan(0.05), $"They flicker at {t:0.00} s.");
+    }
+
+    [Test]
     public void TheStrokeIsTheLastFourSeconds()
     {
         Assert.That(Enumerable.Range(0, 720).Count(i => WGCathedralBreath.Held(i / 10d)), Is.EqualTo(40));

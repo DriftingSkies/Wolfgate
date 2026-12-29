@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Numob;
 using Content.Server._WG.Remade.Conversion;
 using Content.Server._WG.Vehicles.Npc;
@@ -173,6 +174,10 @@ public sealed partial class WGAbilitySystem : EntitySystem
         foreach (var (uid, comp) in _awake)
         {
             if (TerminatingOrDeleted(uid) || comp.Deleted || !TryComp<HTNComponent>(uid, out var htn))
+                continue;
+
+            // On the Shard's stroke none of them does anything.
+            if (HasComp<WGHeldComponent>(uid))
                 continue;
 
             EntityUid? target = htn.Blackboard.TryGetValue<EntityUid>("Target", out var found, EntityManager) ? found

@@ -85,9 +85,18 @@ public sealed class CathedralHoundTest
         await PlanetFixture.RunWorldSeconds(pair, 0.6f);
         await server.WaitAssertion(() => Assert.That(watch.Ent.GetComponent<WGHoundComponent>(hounds[0]).Stares, Is.True));
 
+        // They never ask, so somebody who stands still for them is let be.
+        var bored = await watch.Until(() => hounds.All(hound => !watch.Ent.GetComponent<WGHoundComponent>(hound).Stares && watch.News.Suspicion(hound, viewer) < WGSuspicion.Settled), 40);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(bored, Is.True, $"They look at somebody who stands still for ever: {string.Join("; ", hounds.Select(hound => watch.Doing(hound, viewer)))}.");
+            Assert.That(watch.Ent.GetComponent<DamageableComponent>(viewer).TotalDamage > 0, Is.False, "They bite somebody who stands still.");
+        });
+
         // Its name, and it sits. The rest don't.
         await server.WaitPost(() =>
         {
+            watch.Put(viewer, watch.At(hounds[0]) + new Vector2(4f, 0f));
             foreach (var hound in hounds)
                 watch.News.Raise(hound, (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer)), 100f);
             watch.Speak(viewer, $"{first.Name}! Here, {first.Name}.");
@@ -158,9 +167,10 @@ public sealed class CathedralHoundTest
             for (var i = 1; i < hounds.Blood[viewer].Count; i++)
                 Assert.That((hounds.Blood[viewer][i].At - hounds.Blood[viewer][i - 1].At).Length(), Is.GreaterThanOrEqualTo(2.9f));
         });
-        var follows = await watch.Until(() => hounds.Packs[0].Trail?.Of == viewer || Pack(watch, 0).Any(hound => watch.News.Suspicion(hound, viewer) >= WGSuspicion.Told), 30);
+        // They are told of whoever is at the end of it once, and it fades from then on.
+        var follows = await watch.Until(() => hounds.Packs[0].Trail?.Of == viewer || Pack(watch, 0).Any(hound => watch.News.Suspicion(hound, viewer) >= WGSuspicion.Stranger), 30);
         Assert.That(follows, Is.True, "They go by it.");
-        var found = await watch.Until(() => Pack(watch, 0).Any(hound => watch.News.Suspicion(hound, viewer) >= WGSuspicion.Told), 60);
+        var found = await watch.Until(() => Pack(watch, 0).Any(hound => watch.News.Suspicion(hound, viewer) >= WGSuspicion.Stranger), 60);
         await server.WaitAssertion(() => Assert.That(found, Is.True,
             $"They never get there: on the way to {hounds.Packs[0].Trail?.At - watch.Centre}, {string.Join("; ", Pack(watch, 0).Select(hound => watch.Doing(hound, viewer)))}."));
 

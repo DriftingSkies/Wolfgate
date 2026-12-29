@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.Server._WG.Caverns;
 using Content.Server._WG.Folding;
+using Content.Server._WG.Foraging;
 using Content.Server._WG.PlanetPois;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Planets.Atmosphere;
@@ -85,6 +86,7 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
             layer.Ground = level == args.Ground;
             layer.Under = args.Lower.Contains(level);
             Dirty(level, layer);
+            EnsureComp<WGBarrenGroundComponent>(level);
         }
 
         foreach (var level in args.Lower)

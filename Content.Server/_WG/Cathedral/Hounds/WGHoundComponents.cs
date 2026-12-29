@@ -103,6 +103,9 @@ public sealed class WGHoundTrail
 
     /// <summary>There is nothing more to smell from here.</summary>
     public bool Cold;
+
+    /// <summary>They have come to whoever it is of, and looked at them.</summary>
+    public bool Met;
 }
 
 /// <summary>One pack of four and what it is on to.</summary>

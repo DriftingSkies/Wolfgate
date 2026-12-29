@@ -91,7 +91,12 @@ public sealed class CathedralHintTest
         Assert.That(await watch.Until(() => WGCathedralBreath.Held(WGCathedralBreath.At(watch.Now)), 75), Is.True);
         for (var tick = 0; tick < 60; tick++)
         {
-            await server.WaitPost(() => ent.System<SharedPhysicsSystem>().SetLinearVelocity(viewer, new Vector2(tick % 30 < 15 ? 1.5f : -1.5f, 0f)));
+            await server.WaitPost(() =>
+            {
+                var way = new Vector2(tick % 30 < 15 ? 1.5f : -1.5f, 0f);
+                CathedralTestGround.Hold(ent, viewer, way, walks: true);
+                ent.System<SharedPhysicsSystem>().SetLinearVelocity(viewer, way);
+            });
             await pair.RunTicksSync(1);
         }
 

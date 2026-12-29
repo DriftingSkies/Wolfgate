@@ -22,6 +22,9 @@ public sealed partial class WGShardLightComponent : Component
 
     /// <summary>How far it has turned white, for whoever it shows the way.</summary>
     public float White;
+
+    /// <summary>The share of its strength it has while the bell is struck.</summary>
+    public float Dip = 1f;
 }
 
 /// <summary>Combines the feast's, the alarm's and the song's colour for each of the Shard's lights.</summary>
@@ -76,6 +79,17 @@ public sealed partial class WGShardLightSystem : EntitySystem
         Show(own);
     }
 
+    /// <summary>Has a light burn at a share of its strength, whatever else is asked of it.</summary>
+    public void SetDip(Entity<PointLightComponent> light, float share)
+    {
+        var own = Own(light);
+        if (own.Comp1.Dip.Equals(share))
+            return;
+
+        own.Comp1.Dip = share;
+        Show(own);
+    }
+
     private Entity<WGShardLightComponent, PointLightComponent> Own(Entity<PointLightComponent> light)
     {
         if (TryComp<WGShardLightComponent>(light, out var own))
@@ -98,6 +112,6 @@ public sealed partial class WGShardLightSystem : EntitySystem
             color = Color.InterpolateBetween(color, Color.White, own.White);
 
         _lights.SetColor(uid, color, comp);
-        _lights.SetEnergy(uid, own.Feast == Color.Black ? 0f : own.Energy * (own.Red ?? 1f), comp);
+        _lights.SetEnergy(uid, own.Feast == Color.Black ? 0f : own.Energy * (own.Red ?? 1f) * own.Dip, comp);
     }
 }

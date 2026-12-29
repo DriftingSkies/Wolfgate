@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Steeple;
 using Content.Server._WG.Numob;
@@ -28,8 +29,8 @@ public sealed partial class WGCathedralNewsSystem
 
     private void InitializeGiven()
     {
-        // Whoever keeps a chapel or the candles stops what they do for it, and those systems see to that.
-        SubscribeLocalEvent<MobOfferEvent>(OnOffer, after: new[] { typeof(WGCathedralKeeperSystem), typeof(WGChandlerSystem) });
+        // Whoever keeps a chapel, the candles or the lamps stops what they do for it, and those systems see to that.
+        SubscribeLocalEvent<MobOfferEvent>(OnOffer, after: new[] { typeof(WGCathedralKeeperSystem), typeof(WGChandlerSystem), typeof(WGRoadLampSystem) });
         SubscribeLocalEvent<WGRunnerComponent, ComponentShutdown>((uid, _, _) => _stroke.Block(uid, false));
     }
 

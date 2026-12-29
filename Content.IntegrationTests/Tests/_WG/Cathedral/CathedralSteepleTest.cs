@@ -243,8 +243,10 @@ public sealed class CathedralSteepleTest
         {
             var stair = steeple.Stairs[1];
             place.Transform.SetCoordinates(viewer, new EntityCoordinates(mess, Vector2.Transform(stair, place.Transform.GetInvWorldMatrix(mess)) + new Vector2(1.2f, 0f)));
+            CathedralTestGround.Hold(place.Ent, viewer, Vector2.UnitX);
             var climbed = new CEZLevelMapMoveEvent(1, 2);
             place.Ent.EventBus.RaiseLocalEvent(viewer, ref climbed);
+            CathedralTestGround.Hold(place.Ent, viewer);
         });
         await place.Pair.RunTicksSync(3);
         await place.Pair.Server.WaitAssertion(() =>

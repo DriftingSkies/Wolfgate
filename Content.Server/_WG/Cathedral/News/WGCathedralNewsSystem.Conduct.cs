@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Feasts;
+using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Sight;
 using Content.Server.Body.Components;
@@ -15,6 +16,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Mech.Components;
 using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Tag;
 using Content.Shared.Vehicle.Components;
 using Content.Shared.Weapons.Melee;
@@ -44,6 +46,7 @@ public sealed partial class WGCathedralNewsSystem
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
+    [Dependency] private WGRoadLampSystem _lamps = default!;
 
     /// <summary>What somebody is doing now. The place is from the middle of the church.</summary>
     private WGConduct Look(EntityUid mob, Vector2 at, WGCathedralLayerComponent layer, TimeSpan now)
@@ -70,16 +73,14 @@ public sealed partial class WGCathedralNewsSystem
         if (_feasts.CarriesLight(mob))
             conduct |= WGConduct.Lit;
 
-        // Whatever carries them moves for them. A chair that folds up is pushed by hand, and nobody hears it.
-        var moves = mob;
+        // What they ride moves for them. A chair that folds up is pushed by hand, and nobody hears it.
+        EntityUid? on = null;
         if (TryComp<MechPilotComponent>(mob, out var pilot))
-            (conduct, moves) = (conduct | WGConduct.Mech, pilot.Mech);
+            (conduct, on) = (conduct | WGConduct.Mech, pilot.Mech);
         else if (TryComp<RiderComponent>(mob, out var rider) && rider.Vehicle is { } vehicle)
-            (conduct, moves) = (HasComp<FoldableComponent>(vehicle) ? conduct : conduct | WGConduct.Rides, vehicle);
+            (conduct, on) = (HasComp<FoldableComponent>(vehicle) ? conduct : conduct | WGConduct.Rides, vehicle);
 
-        if (TryComp<PhysicsComponent>(moves, out var physics) && physics.LinearVelocity.LengthSquared() > 0.25f)
-            conduct |= TryComp<InputMoverComponent>(mob, out var mover) && mover.Sprinting ? WGConduct.Runs : WGConduct.Walks;
-
+        conduct |= Gait(mob, on);
         if (IsArmed(mob))
             conduct |= WGConduct.Armed;
 
@@ -89,7 +90,7 @@ public sealed partial class WGCathedralNewsSystem
         if (TryComp<BloodstreamComponent>(mob, out var blood) && blood.BleedAmount > 0f)
             conduct |= WGConduct.Bleeds;
 
-        if (WGCathedralBreath.InHand(at, now, layer.Bearings, layer.Radius))
+        if (WGCathedralBreath.InHand(at, now, layer.Bearings, layer.Radius) || _lamps.IsDark(at))
             conduct |= WGConduct.Dark;
 
         // Whoever is where somebody ought to be is taken for them, on the road and in a file.
@@ -99,6 +100,19 @@ public sealed partial class WGCathedralNewsSystem
 
         return conduct;
     }
+
+    /// <summary>How somebody goes, or what they ride. Whoever is carried, dragged or thrown doesn't go anywhere themselves, and nobody runs lying down.</summary>
+    public WGConduct Gait(EntityUid mob, EntityUid? on = null)
+    {
+        if (!TryComp<InputMoverComponent>(mob, out var mover) || on == null && !Steps(mover)
+            || !TryComp<PhysicsComponent>(on ?? mob, out var physics) || physics.LinearVelocity.LengthSquared() <= 0.25f)
+            return WGConduct.None;
+
+        return mover.Sprinting && !_standing.IsDown(mob) ? WGConduct.Runs : WGConduct.Walks;
+    }
+
+    /// <summary>Whether whoever this is means to go somewhere.</summary>
+    public static bool Steps(InputMoverComponent mover) => (mover.HeldMoveButtons & MoveButtons.AnyDirection) != MoveButtons.None;
 
     /// <summary>Whether somebody has a weapon in the hand they use.</summary>
     public bool IsArmed(EntityUid mob)

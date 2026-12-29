@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Hounds;
+using Content.Server._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
@@ -112,7 +113,8 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
     /// <summary>Whoever wakes while the bell rings stands still for the rest of it.</summary>
     private void OnWoken(Entity<ActiveNPCComponent> ent, ref ComponentAdd args)
     {
-        if ((_held || _naveHeld || _holds.Count > 0) && (HasComp<WGPilgrimComponent>(ent) || HasComp<WGHoundComponent>(ent))
+        if ((_held || _naveHeld || _holds.Count > 0)
+            && (HasComp<WGPilgrimComponent>(ent) || HasComp<WGHoundComponent>(ent) || HasComp<WGOutOfTheDarkComponent>(ent))
             && HasComp<WGCathedralLayerComponent>(Transform(ent).MapUid) && HeldAt(ent))
             EnsureComp<WGHeldComponent>(ent);
     }
@@ -153,16 +155,17 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
         if (!_held && !_naveHeld && _holds.Count == 0)
             return;
 
-        var awake = EntityQueryEnumerator<WGPilgrimComponent, ActiveNPCComponent, TransformComponent>();
-        while (awake.MoveNext(out var uid, out _, out _, out var xform))
-        {
-            if (HasComp<WGCathedralLayerComponent>(xform.MapUid) && HeldAt(uid))
-                EnsureComp<WGHeldComponent>(uid);
-        }
-
+        Stop<WGPilgrimComponent>();
         // In mid-stride, all four.
-        var hounds = EntityQueryEnumerator<WGHoundComponent, ActiveNPCComponent, TransformComponent>();
-        while (hounds.MoveNext(out var uid, out _, out _, out var xform))
+        Stop<WGHoundComponent>();
+        Stop<WGOutOfTheDarkComponent>();
+    }
+
+    /// <summary>Stops those of one kind who are awake where it is the stroke.</summary>
+    private void Stop<T>() where T : IComponent
+    {
+        var awake = EntityQueryEnumerator<T, ActiveNPCComponent, TransformComponent>();
+        while (awake.MoveNext(out var uid, out _, out _, out var xform))
         {
             if (HasComp<WGCathedralLayerComponent>(xform.MapUid) && HeldAt(uid))
                 EnsureComp<WGHeldComponent>(uid);

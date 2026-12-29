@@ -238,7 +238,7 @@
   - WGMobPilgrim
   root: WGPilgrimCompound
   always: true
-  expectedJobs: [ FallIn, Tell, Keep, Snuff ]
+  expectedJobs: [ FallIn, Tell, Keep, Light, Snuff ]
   traits:
   - WGPilgrimBody
   - WGShelter

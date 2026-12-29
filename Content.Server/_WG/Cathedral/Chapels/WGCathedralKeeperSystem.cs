@@ -454,15 +454,7 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
             to = stair;
         }
 
-        var goal = _transform.ToMapCoordinates(to).Position;
-        var way = _transform.GetWorldPosition(ent) - goal;
-        const float from = WGTimetableSystem.Near + 3f;
-        if (way.Length() <= from + 3f)
-            return;
-
-        var place = _squads.Footing(map, goal + Vector2.Normalize(way) * from);
-        if (Unseen(place))
-            _transform.SetCoordinates(ent, place);
+        _table.Hasten(ent, to);
     }
 
     /// <summary>The stair of a chapel, on the floor somebody is on.</summary>

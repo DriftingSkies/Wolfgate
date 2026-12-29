@@ -15,7 +15,8 @@ is in [News](News.md).
 | Hounds | `WGMobCathedralHound` | Family `WGCathedralHounds`, packs of 4 | Part of the fighters, while the Kennel stands |
 | Risen | Remade of the congregation and the Charnel House | The Remade's own | Part of the fighters |
 | [Keepers](#the-keepers): ringer, blowers (2), washer, houndmaster, turnkey, shipwright | Pilgrim bodies with a job | Pilgrims' family, one job each | 7 |
-| Lamplighters (2), masons (6) | The same | The same | 8 |
+| [Lamplighters](#the-lamplighter) | Whoever is nearest on the road | The same | 2 at most, from the timetable |
+| [Masons](#masons) | None | None: a clock | Nobody meets them |
 | [The Chandler](Steeple.md#the-chandler) | Pilgrim body, a pole and a light | None: a walk of its own | 1 |
 | Watchers | Statues | None, until the stroke ([below](#the-watchers)) | 30 |
 | Precentor | `WGMobPrecentor` | Family of its own, a boss | 1 |
@@ -203,8 +204,7 @@ Each is an `IMobJob` in `Content.Server/_WG/Cathedral/People`, one system to a j
 | `Keep` | Duty | A keeper | Go, Keep | Never by itself ([The keepers](#the-keepers)) |
 | `Carry` | Duty | Two pilgrims | Fetch, Straighten, Lift, Bear, Lay | A dead body is on a bier or in a pew |
 | `FallIn` | Duty | Whoever has lost their place in [the timetable](#the-timetable) | Go, Wait | Their time comes round. The brain goes back to sleep |
-| `Light` | Duty | Lamplighter | Walk, Light | No dark lamp on their half of the roads |
-| `Mend` | Duty | Masons | Fetch, Build | Nothing broken. Only while under |
+| `Light` | Duty | Lamplighter | Go, Light, Sit | No lamp of their road is out |
 | `Kneel` | Routine | Pilgrims | Go, Kneel | 40 s |
 
 ### The procession
@@ -310,14 +310,28 @@ Nobody walks them there, since nobody is to see it.
 
 ### The lamplighter
 
-Goes round the roads lighting `WGCathedralLamp` that are out. Anyone can put one out: empty hand, 1 s. A bullet breaks
-it, and only masons mend that. **While a road has four dark lamps in a row, beadles don't patrol past them,** and
-`Omens` of the Remade kind come up there: 1 Remade per dark stretch every 3 minutes, from the fighters' number.
+Anyone can put a road lamp out with an empty hand, in 1 s, and light it again with any flame. A shot that is aimed at it
+breaks the glass, and that isn't mended while the world is up. Whoever stands within 8 tiles sees who did it: 15
+suspicion.
+
+- **Somebody comes to light them.** When [the hand](Laws.md#the-hand) next lies over the road, a breath after the first
+  went out at the least, whoever is nearest steps out of their line with a light on a pole, eyes open, and goes from
+  lamp to lamp. Stand in front of them or take them by the arm for 3 s, or give them something, and they sit down by the
+  road for a minute. The rest of the lamps then wait for the hand to come round again.
+- **Four in a row make a stretch of road dark** (`WGRoadLampSystem`). To open eyes it is the same as the hand. A squad
+  whose round leads there stands at the edge of it and looks in until its round comes back that way, and a chapel's squad
+  can't get home. One that has been sent for goes in all the same, and so do hounds.
+- **Something comes up there.** Once it has been dark for 90 s and a visitor is in it, one of the Remade comes up beside
+  the road, off everybody's screen, and another every 3 minutes: one to a road at most and four in all, each from the
+  garrison's number. It knows where whoever is in the dark stands. Anybody in the light it leaves alone, unless they hurt
+  it, and it carries nobody off. With the lamps lit it is gone as soon as nobody looks. On the evening of
+  [Lamps Out](Feasts.md) every road is like that from end to end.
 
 ### Masons
 
-Work only while the world is under. Order: chapels as [Chapels](Chapels.md) says, then lamps, doors, walls by distance
-from the church. One tile or fitting takes one mason 20 s. If all six are dead, nothing is mended until the ranks fill.
+Nobody ever meets them. While the world is under their work goes on as a clock: 45 minutes to a chapel
+([Chapels](Chapels.md)), and a lamp is whole and lit again as soon as nobody is near it. A wall, a door or a window that
+is gone stays gone for the round.
 
 ## The garrison
 
@@ -424,6 +438,8 @@ this round gives its name to the next hound, and the rest come from a list ([Voi
 
 - Four to a pack. They run without a sound and in step, and their feet land together.
 - They stop on the stroke in mid-stride, all four.
+- **A stranger is looked at, by all four, and that is all they do.** They never ask. Stand still for them with nothing in
+  your hands and not bleeding, and in a quarter of a minute they go on. Walk about in front of them and they don't.
 - **Say a hound's name within 10 tiles of it, aloud, and it stops,** sits, and looks at whoever said it for 10 s. Once
   for each hound for each visitor. The names are on their collars (examine, 8 tiles), the houndmaster calls them, and a
   crew may well know one.

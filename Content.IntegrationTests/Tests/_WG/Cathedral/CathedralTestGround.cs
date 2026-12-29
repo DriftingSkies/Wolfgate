@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Cathedral;
 using Content.Shared.GameTicking;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -35,6 +37,15 @@ public static class CathedralTestGround
             await Task.Delay(10);
             await pair.RunTicksSync(ticks);
         }
+    }
+
+    /// <summary>Has somebody hold the keys for a way to go, or let go of them. Nobody goes anywhere of their own accord without.</summary>
+    public static void Hold(IEntityManager em, EntityUid mob, Vector2 way = default, bool walks = false)
+    {
+        var held = walks ? MoveButtons.Walk : MoveButtons.None;
+        held |= way.X > 0.1f ? MoveButtons.Right : way.X < -0.1f ? MoveButtons.Left : MoveButtons.None;
+        held |= way.Y > 0.1f ? MoveButtons.Up : way.Y < -0.1f ? MoveButtons.Down : MoveButtons.None;
+        em.GetComponent<InputMoverComponent>(mob).HeldMoveButtons = held;
     }
 
     /// <summary>Lays one unbroken floor, 60 tiles by 9, from (0, -4).</summary>

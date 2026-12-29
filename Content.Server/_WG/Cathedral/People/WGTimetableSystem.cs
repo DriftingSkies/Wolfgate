@@ -8,6 +8,7 @@ using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.NpcSquads;
 using Content.Server._WG.Numob;
 using Content.Server.Carrying;
 using Content.Server.Chat.Systems;
@@ -91,6 +92,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGSquadSystem _squads = default!;
 
     /// <summary>Where the players on the ground are now, from its middle, and whether each is a ghost.</summary>
     private readonly List<(EntityUid Uid, Vector2 At, bool Ghost)> _near = new();
@@ -481,6 +483,20 @@ public sealed partial class WGTimetableSystem : EntitySystem
                && CompOrNull<MindContainerComponent>(body)?.HasMind != true
                && !_hands.EnumerateHeld(body).Any()
                && _inventory.TryGetSlotEntity(body, "outerClothing", out _) && _inventory.TryGetSlotEntity(body, "head", out _);
+    }
+
+    /// <summary>Brings somebody whom nobody sees to the edge of what is seen from where they are going. From there they walk.</summary>
+    public void Hasten(EntityUid uid, EntityCoordinates to)
+    {
+        const float from = Near + 3f;
+        var goal = _transform.ToMapCoordinates(to).Position;
+        var way = _transform.GetWorldPosition(uid) - goal;
+        if (way.Length() <= from + 3f || Transform(uid).MapUid is not { } map || Seen(_transform.GetMapCoordinates(uid), Near))
+            return;
+
+        var place = _squads.Footing(map, goal + Vector2.Normalize(way) * from);
+        if (!Seen(_transform.ToMapCoordinates(place), Near))
+            _transform.SetCoordinates(uid, place);
     }
 
     /// <summary>Doors open for the Shard's own as they come up to them, the Toll's too.</summary>

@@ -101,11 +101,16 @@ public sealed partial class WGCathedralHoundSystem
             return;
         }
 
+        var met = trail.Met;
         foreach (var hound in here)
         {
             Busy(hound);
-            // Whoever they see at the end of it is looked at as somebody they were told of.
-            if (!TerminatingOrDeleted(trail.Of) && _news.Suspicion(hound, trail.Of) < WGSuspicion.Told && _senses.CanSeeEntity(hound, trail.Of, Watches))
+            // Whoever they see at the end of it is looked at as somebody they were told of, once.
+            if (met || TerminatingOrDeleted(trail.Of) || !_senses.CanSeeEntity(hound, trail.Of, Watches))
+                continue;
+
+            trail.Met = true;
+            if (_news.Suspicion(hound, trail.Of) < WGSuspicion.Told)
                 _news.Put(hound, trail.Of, WGSuspicion.Told);
         }
 
@@ -162,7 +167,7 @@ public sealed partial class WGCathedralHoundSystem
     /// <summary>Whether a hound has somebody to look at, to fight or to listen to.</summary>
     private bool Minds(EntityUid uid)
     {
-        return CompOrNull<WGHoundComponent>(uid)?.Hears != null || Worst(uid).Value >= WGSuspicion.Stranger || Fights(uid);
+        return CompOrNull<WGHoundComponent>(uid) is { Hears: not null } or { Stares: true } || Worst(uid).Value >= WGSuspicion.Stranger || Fights(uid);
     }
 
     /// <summary>The nearest blood to a place that a pack hasn't been to yet.</summary>

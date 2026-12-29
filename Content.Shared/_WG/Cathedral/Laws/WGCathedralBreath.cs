@@ -23,6 +23,9 @@ public static class WGCathedralBreath
     /// <summary>Seconds into the stroke in which nobody minds a step or a word.</summary>
     public const double Free = 0.5;
 
+    /// <summary>Seconds before the stroke at which the lamps dip, how long that takes and how long to come back after it, and the share of their light that is left.</summary>
+    private const double Dips = 0.5, Dipping = 0.25, Rising = 0.5, Dipped = 0.55;
+
     /// <summary>Breaths the hand takes to go once round, one for each chapel.</summary>
     public const int Round = 6;
 
@@ -64,6 +67,13 @@ public static class WGCathedralBreath
     public static float Wind(double t)
     {
         return (float) ((Slope((t - OpensAt) / Opening) / Opening - Slope((t - ClosesAt) / Closing) / Closing) / Steepest);
+    }
+
+    /// <summary>The share of its light that a lamp gives. All of them dip just before the stroke, and come back as it ends.</summary>
+    public static float Lamps(double t)
+    {
+        var down = t < Rising ? 1 - t / Rising : Math.Clamp((t - Stroke + Dips) / Dipping, 0, 1);
+        return (float) (1 - (1 - Dipped) * down);
     }
 
     /// <summary>How far a stone is from its grave, 0 to 1. Rank runs from 0 nearest the church to 4; near ones leave first and return last.</summary>

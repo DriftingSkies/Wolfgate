@@ -234,7 +234,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 if (eyes && distance <= sees && _senses.CanSeeEntity(uid, mob, distance + 0.5f))
                 {
                     // What is both seen and heard counts as the worse of the two.
-                    rate = noticed ? Math.Max(rate, WGSuspicion.Seen(visitor.Conduct, distance, watcher.Beadle)) : WGSuspicion.Seen(visitor.Conduct, distance, watcher.Beadle);
+                    var seen = WGSuspicion.Seen(visitor.Conduct, distance, watcher.Beadle && hound == null);
+                    rate = noticed ? Math.Max(rate, seen) : seen;
                     noticed = true;
                     if ((visitor.Conduct & WGConduct.Robed) == 0 && (_alarm.Rung || watcher.Beadle && _garrison.WasTold(uid, at)))
                         value = Math.Max(value, WGSuspicion.Told);

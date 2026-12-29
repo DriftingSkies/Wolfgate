@@ -547,11 +547,12 @@
     drawdepth: Overdoors
     noRot: true
 
-# A road lamp. Its light has a wedge missing, where the steeple's shadow points.
+# A road lamp. Its light has a wedge missing, where the steeple's shadow points. Anybody can put it out, and light it again.
 - type: entity
   parent: WGCodaLanternPost
   id: WGCathedralLamp
   components:
+  - type: InteractionOutline
   - type: PointLight
     netsync: false
     radius: 7
@@ -569,6 +570,28 @@
         - TableMask
         layer:
         - TableLayer
+        - BulletImpassable
+  # Nobody hits one who doesn't aim at it.
+  - type: RequireProjectileTarget
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 12
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: GlassBreak
+      - !type:DoActsBehavior
+        acts: [ Breakage ]
+  # It stops as the lamp dips, just before the bell.
+  - type: AmbientSound
+    volume: -12
+    range: 4
+    sound:
+      path: /Audio/Ambience/Objects/light_hum.ogg
   - type: SunShadowCast
     points: [ "-0.08,-0.3", "0.08,-0.3", "0.08,-0.15", "-0.08,-0.15" ]
   - type: WGHandLamp

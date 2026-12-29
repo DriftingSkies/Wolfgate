@@ -180,6 +180,7 @@ public sealed class CathedralStrangeTest
             {
                 await server.WaitPost(() =>
                 {
+                    CathedralTestGround.Hold(em, viewer, way);
                     transform.SetWorldPosition(viewer, transform.GetWorldPosition(viewer) + way * 0.12f);
                     physics.SetLinearVelocity(viewer, way * 4f);
                 });

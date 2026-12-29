@@ -85,9 +85,9 @@ Only by those whose eyes are open.
 | In a procession, robed | −10 | [People](People.md#the-procession). In the gap, robe or none |
 | In the line that is kept for you, at its time | −10 | [People](People.md#the-timetable). Robe or none. A beadle nods |
 | A light of its own colour, not amber | | Seen from 14 tiles ([What you bring](Brought.md#your-light)) |
-| No robe, walking | +3 | 10 s to a stranger, 23 s to hunted. 0 in the dark beyond 6 tiles, and [the hand](Laws.md#the-hand) is dark |
-| **Standing still,** nothing in the hands | −2 to a pilgrim, +1 to a beadle | Robe or none. A pilgrim whose eyes have just opened shuts them again in 10 s |
-| Running | +12, robed or not | `InputMover.Sprinting` and moving |
+| No robe, walking | +3 | 10 s to a stranger, 23 s to hunted. 0 in the dark beyond 6 tiles: in [the hand](Laws.md#the-hand), or where [the lamps are out](People.md#the-lamplighter) |
+| **Standing still,** nothing in the hands | −2 to a pilgrim or a hound, +1 to a beadle | Robe or none. A pilgrim whose eyes have just opened shuts them again in 10 s. A beadle comes to ask; hounds can't, so they lose interest |
+| Running | +12, robed or not | `InputMover.Sprinting`, moving, and by themselves. Whoever is carried, dragged or thrown neither walks nor runs |
 | Weapon in hand | +17 | Any gun, any melee weapon of 10 damage or more. A stave or a lantern is fine |
 | Hardsuit or armour | +6 | |
 | Bleeding | +5 | |

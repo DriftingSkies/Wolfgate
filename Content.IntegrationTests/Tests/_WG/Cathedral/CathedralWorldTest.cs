@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
@@ -9,6 +10,7 @@ using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
+using Content.Server._WG.Foraging;
 using Content.Server._WG.Planets;
 using Content.Shared._Mono.CCVar;
 using Content.Shared._WG.Cathedral.Land;
@@ -241,6 +243,26 @@ public sealed class CathedralWorldTest
             Assert.That(entMan.System<MobStateSystem>().IsAlive(mob), Is.True);
             Assert.That(entMan.GetComponent<DamageableComponent>(mob).TotalDamage.Float(), Is.LessThan(5f), "The nave is no place to breathe in.");
         });
+
+        // No berries come up round them, as they would on any other world as warm as this.
+        await Grow();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.AllEntities<WGForageNodeComponent>(), Is.Empty);
+            entMan.RemoveComponent<WGBarrenGroundComponent>(ground);
+        });
+        await Grow();
+        await server.WaitAssertion(() => Assert.That(entMan.AllEntities<WGForageNodeComponent>(), Is.Not.Empty));
+
+        async Task Grow()
+        {
+            var due = typeof(WGForagingSystem).GetField("_next", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            for (var minute = 0; minute < 8; minute++)
+            {
+                await server.WaitPost(() => due.SetValue(server.System<WGForagingSystem>(), TimeSpan.Zero));
+                await pair.RunTicksSync(2);
+            }
+        }
 
         await pair.CleanReturnAsync();
     }
