@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.PlanetComms;
 using Content.Server._WG.ReaverCampaign.Systems;
 using Content.Server.Chat.Systems;
@@ -50,6 +51,7 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         SubscribeLocalEvent<WGCathedralBellEvent>(OnBell);
+        SubscribeLocalEvent<WGCathedralStillEvent>(OnStill);
     }
 
     /// <inheritdoc/>
@@ -95,6 +97,13 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
                 TellVisitors("wg-cathedral-world-gone");
                 break;
         }
+    }
+
+    /// <summary>The last of its chapels is lost, and nothing is sung there any more.</summary>
+    private void OnStill(ref WGCathedralStillEvent args)
+    {
+        if (args.Still && _worlds.TryGetWorld(out var world) && world.Value.Comp.Phase is WGCathedralPhase.Up or WGCathedralPhase.Sinking)
+            Tell("wg-cathedral-world-quiet");
     }
 
     private void OnBell(ref WGCathedralBellEvent args)

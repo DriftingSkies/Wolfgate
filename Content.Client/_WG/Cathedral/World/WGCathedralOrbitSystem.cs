@@ -4,8 +4,6 @@ using Content.Shared._FarHorizons.StarSystem.Helpers;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
 using Robust.Client.Graphics;
-using Robust.Shared.Configuration;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.World;
@@ -17,18 +15,17 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
     public const string Shader = "WGCathedralWorld";
     public const float Size = 5f;
 
+    /// <summary>How far from its middle its steeple and its ring reach, in radii. The shader draws nothing past that.</summary>
+    private const float Reach = 2.5f;
+
     /// <summary>Seconds its lights take to turn, and a chapel's lamp to change.</summary>
     private const float AlarmFade = 4f, ChapelFade = 2f;
 
-    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IOverlayManager _overlays = default!;
-    [Dependency] private IPrototypeManager _proto = default!;
 
     /// <summary>What is on the disc now, on its way to what the server says.</summary>
     private readonly Dictionary<EntityUid, Shown> _shown = new();
     private readonly Shown _plain = new();
-    private WGCathedralFarOverlay _far = default!;
 
     private sealed class Shown
     {
@@ -42,16 +39,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        _far = new WGCathedralFarOverlay(EntityManager, _proto, _cfg, this);
-        _overlays.AddOverlay(_far);
         SubscribeLocalEvent<WGCathedralOrbitComponent, ComponentShutdown>(OnShutdown);
-    }
-
-    /// <inheritdoc/>
-    public override void Shutdown()
-    {
-        base.Shutdown();
-        _overlays.RemoveOverlay(_far);
     }
 
     private void OnShutdown(Entity<WGCathedralOrbitComponent> ent, ref ComponentShutdown args)
@@ -85,13 +73,33 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         }
     }
 
-    /// <summary>Sets the Shard's shader parameters for a disc drawn in a map's sky. Does nothing for other planets.</summary>
-    public void FeedSky(in OverlayDrawArgs args, Planet planet, ShaderInstance shader)
+    /// <summary>Draws the Shard in a map's sky, from however far off it is seen. False for any other planet, which is drawn as ever.</summary>
+    public bool DrawSky(in OverlayDrawArgs args, Planet planet, ShaderInstance shader)
     {
-        if (planet.Shader != Shader || CompOrNull<StarSystemMapComponent>(args.MapUid)?.StarSystem is not { } system)
-            return;
+        if (planet.Shader != Shader)
+            return false;
 
-        Feed(planet, system.Star, shader, args.WorldAABB.Width / args.Viewport.Size.X / (planet.Radius * Size));
+        if (CompOrNull<StarSystemMapComponent>(args.MapUid)?.StarSystem is not { } system)
+            return true;
+
+        var view = args.WorldBounds.Box;
+        var eye = args.Viewport.Eye?.Position.Position ?? args.WorldAABB.Center;
+        var (at, radius) = WGCathedralOrbit.Seen(planet.Position - eye, view.Size / 2f, args.Viewport.Eye?.Rotation ?? Angle.Zero, planet.Radius * Size);
+        var box = Box2.CenteredAround(eye + at, new Vector2(radius * Reach * 2f));
+        if (!box.Intersects(args.WorldAABB))
+            return true;
+
+        // The shader places the body in its own units: it gets a frame round the body, with no parallax.
+        Feed(planet, system.Star, shader, view.Width / args.Viewport.Size.X / radius);
+        shader.SetParameter("planetPos", Vector2.Zero);
+        shader.SetParameter("planetRadius", 1f);
+        shader.SetParameter("planetaryRadiusFactor", 1f);
+        shader.SetParameter("parallaxCenter", Vector2.Zero);
+        shader.SetParameter("viewportMin", new Vector2(-Reach));
+        shader.SetParameter("viewportSize", new Vector2(Reach * 2f));
+        args.WorldHandle.UseShader(shader);
+        args.WorldHandle.DrawRect(box, Color.White);
+        return true;
     }
 
     /// <summary>Sets the Shard's shader parameters before a disc is drawn. Does nothing for other planets. Pixel is in radii of the disc.</summary>

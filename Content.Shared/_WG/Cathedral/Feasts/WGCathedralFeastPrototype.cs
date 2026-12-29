@@ -74,6 +74,10 @@ public sealed partial class WGCathedralFeastPrototype : IPrototype
     [DataField]
     public bool StonesUp;
 
+    /// <summary>The dead are up in the graveyards, and every sarcophagus in the crypts opens before anybody is near it.</summary>
+    [DataField]
+    public bool DeadWalk;
+
     /// <summary>The ash goes out with the wind and isn't called home.</summary>
     [DataField]
     public bool AshStays;

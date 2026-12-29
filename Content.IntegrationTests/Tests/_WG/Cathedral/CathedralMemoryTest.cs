@@ -7,16 +7,20 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.Faces;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Memory;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Prisoners;
+using Content.Server.Chat.Systems;
 using Content.Server.Database;
 using Content.Shared._WG.Cathedral.Faces;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.World;
+using Content.Shared.Chat;
 using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -66,6 +70,9 @@ public sealed class CathedralMemoryTest
                 Assert.That(cells.State, Is.EqualTo(WGChapelState.Stands));
                 Assert.That(cells.Scaffolding, Is.Empty);
                 Assert.That(Count(entMan, uid, "WGCathedralReminder"), Is.EqualTo(1), "There is no candle where a chapel was turned.");
+                var transform = entMan.System<SharedTransformSystem>();
+                var altar = transform.GetWorldPosition(WGCathedralChapelSystem.Places(ground.Item2, Cells, WGCathedralPostKind.Altar).First().Entity!.Value);
+                Assert.That(entMan.AllEntities<WGInHidingComponent>().Count(one => one.Comp.Hums && (transform.GetWorldPosition(one) - altar).Length() < 4f), Is.EqualTo(1), "Nobody there hums out of tune.");
             });
 
             Assert.That(pews.TryGet(out var nave), Is.True);
@@ -161,10 +168,20 @@ public sealed class CathedralMemoryTest
             Assert.That(faces.Least(viewer, transform.GetWorldPosition(viewer)), Is.EqualTo(WGSuspicion.Face), "Nobody knows them by the porch.");
             Assert.That(faces.Least(viewer, centre + new Vector2(0f, 4000f)), Is.Zero);
 
-            // It says who it is, and shows them.
+            // It says who it is once somebody has heard that.
             var nearest = hung.MinBy(one => (transform.GetWorldPosition(one) - transform.GetWorldPosition(viewer)).Length());
-            var said = entMan.System<ExamineSystemShared>().GetExamineText(nearest, viewer).ToString();
-            Assert.That(said, Does.Contain(entMan.GetComponent<MetaDataComponent>(viewer).EntityName));
+            var name = entMan.GetComponent<MetaDataComponent>(viewer).EntityName;
+            string Plate() => entMan.System<ExamineSystemShared>().GetExamineText(nearest, viewer).ToString();
+            Assert.That(Plate(), Does.Not.Contain(name));
+            Assert.That(faces.Called(viewer), Is.Null);
+
+            entMan.SpawnAttachedTo("WGMobPilgrim", entMan.GetComponent<TransformComponent>(viewer).Coordinates.Offset(new Vector2(3f, 0f)));
+            entMan.System<ChatSystem>().TrySendInGameICMessage(viewer, "It's only me.", InGameICChatType.Speak, false, ignoreActionBlocker: true);
+            Assert.That(Plate(), Does.Contain(name));
+            Assert.That(faces.Called(viewer), Is.EqualTo(name));
+
+            // If they are ever locked up they get the cell at the end.
+            Assert.That(entMan.System<WGCathedralCellSystem>().Vacant(viewer)?.Last, Is.True);
 
             // Taken down it is something to carry, and goes up on another wall.
             var taken = new WGTakePortraitDoAfterEvent();

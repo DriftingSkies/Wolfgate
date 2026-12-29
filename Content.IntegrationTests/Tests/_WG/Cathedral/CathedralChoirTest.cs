@@ -1,10 +1,12 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._FarHorizons.StarSystem;
+using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Choir;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
@@ -15,6 +17,7 @@ using Content.Server._WG.Lattice;
 using Content.Server._WG.Planets;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._WG.Cathedral.Choir;
+using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.CCVar;
@@ -113,6 +116,67 @@ public sealed class CathedralChoirTest
             entMan.DeleteEntity(stranger);
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Once none of its chapels is left anybody can lead them, twelve and no more. When one is taken back they turn round.</summary>
+    [Test]
+    public async Task AnybodyLeadsOnceItIsQuiet()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var watch = await CathedralNewsTest.Build(pair, 3);
+        var entMan = server.EntMan;
+        var files = entMan.System<WGCathedralProcessionSystem>();
+        var people = entMan.System<WGTimetableSystem>();
+        var chapels = entMan.GetComponent<WGCathedralChapelsComponent>(watch.Ground);
+        var start = new Vector2(0.5f, -58.5f);
+        var viewer = await PlanetFixture.AttachViewer(pair, watch.Ground, watch.Centre + start);
+        await PlanetFixture.RunWorldSeconds(pair, 1f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(files.Beckon(viewer, Bring(1), false), Is.Zero, "They go with anybody while it is sung.");
+            foreach (var chapel in chapels.Chapels)
+                chapel.State = WGChapelState.Broken;
+        });
+        Assert.That(await watch.Until(() => chapels.Still, (int) WGCathedralBreath.Length + 5), Is.True, "It is sung without a chapel.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(files.Beckon(viewer, Bring(14), true), Is.EqualTo(WGCathedralProcessionSystem.WithCrew));
+            Assert.That(files.Room(viewer), Is.Zero);
+        });
+        for (var step = 1; step <= 24; step++)
+        {
+            var at = start - new Vector2(0f, 0.6f * step);
+            await server.WaitPost(() => watch.Put(viewer, at));
+            await PlanetFixture.RunWorldSeconds(pair, 0.35f);
+        }
+
+        await PlanetFixture.RunWorldSeconds(pair, 6f);
+        await server.WaitAssertion(() =>
+        {
+            var file = entMan.GetComponent<WGProcessionComponent>(viewer).Followers;
+            Assert.That(file, Has.Count.EqualTo(WGCathedralProcessionSystem.WithCrew));
+            Assert.That(file.Select(one => (watch.At(one) - watch.At(viewer)).Length()), Has.All.LessThan(14f), "They fall behind.");
+            var mended = chapels.Chapels[0];
+            mended.State = WGChapelState.Stands;
+        });
+        Assert.That(await watch.Until(() => !entMan.HasComponent<WGLeadsFileComponent>(viewer), (int) WGCathedralBreath.Length + 5), Is.True, "They go on after it with the song back.");
+        await pair.CleanReturnAsync();
+        return;
+
+        // So many of those who walk the roads, in front of whoever leads them.
+        EntityUid Bring(int count)
+        {
+            var brought = new List<EntityUid>();
+            for (var i = 0; i < watch.Table.Table!.Beadles && brought.Count < count; i++)
+            {
+                if (!watch.Table.Gone[i] && people.Bring((watch.Ground, watch.Table), i, new EntityCoordinates(watch.Ground, watch.Centre + start + new Vector2(brought.Count % 4 - 1.5f, -2f - brought.Count / 4))) is { } body)
+                    brought.Add(body);
+            }
+
+            Assert.That(brought, Has.Count.EqualTo(count));
+            return brought[0];
+        }
     }
 
     /// <summary>Called in, everybody leaves the roads and robes stop hiding visitors. Half the squads search round a place.</summary>

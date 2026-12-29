@@ -1,5 +1,10 @@
 # The church's rooms, and the torn chapel.
 
+# Those who are woken in the Vestry.
+wg-cathedral-vestry-wakes-1 = Is it the bell?
+wg-cathedral-vestry-wakes-2 = I wasn't asleep.
+wg-cathedral-vestry-wakes-3 = Who's that?
+
 # The font.
 wg-cathedral-font-someone = Someone
 wg-cathedral-font-washed = The water is warm. You can't remember your name.
@@ -18,6 +23,15 @@ wg-cathedral-penitent-alert-name = The Penitent's Way
 wg-cathedral-penitent-alert-desc = You get a candle for each chapel you stand still in. With all 6 the church's doors open for you without a toll. Running puts the last one out. While any of them are lit, beadles are slower to treat you as a threat, and "Penitent" will do as an answer when they ask who walks.
 # What one on that way may call themselves when a beadle asks. Shown in the text above.
 wg-cathedral-penitent-word = Penitent
+
+# The Reliquary's cases.
+wg-cathedral-case-locked = It's locked.
+wg-cathedral-case-unlocked = You unlock the case.
+wg-cathedral-case-broken = The glass breaks. Everyone nearby heard it.
+wg-cathedral-case-examine-locked = It's locked.
+wg-cathedral-case-examine-open = It's been unlocked.
+wg-cathedral-case-examine-broken = The glass is broken.
+wg-cathedral-case-examine-holds = Behind the glass: { $item }. { $looks }
 
 # What you dropped.
 wg-cathedral-lost-nobody = Nobody

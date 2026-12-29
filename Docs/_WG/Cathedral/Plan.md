@@ -341,13 +341,14 @@ are awake. Run it again after any change to who is brought onto the ground.
 
 Folder `Content.IntegrationTests/Tests/_WG/Cathedral`; pure planning and rules in `Content.Tests/_WG/Cathedral`.
 
-- `CathedralTestGround` (exists) builds a small ground with the old fittings by hand. Keep it for the rites.
-- `CathedralWorldFixture` (new) builds a real network once for a fixture with a fixed seed and a test-only surface,
-  `WGSurfaceCathedralTest`: the same ground, radius 96, two roads, two chapels. A full world takes too long for each
-  test.
-- Anything that can be a pure function of a seed is one: the plan, the placement of a rise, the garrison's size, the
-  pews' share, the choice of feast, the breath, what somebody sees. Those are unit tests over many seeds.
-- A world is tens of thousands of entities. One fixture holds it, `Dirty` pairs only, never `Destructive`.
+- `CathedralTestGround` lays a strip of floor that counts as the Shard's ground, for the rites. Its `NewRound` and
+  `NewTurn` put a pair's clock and the systems' memory back, so a test doesn't start in the middle of somebody's breath.
+- `CathedralWorldTest.Build` builds the small world most tests use: a fixed seed, a radius of 128, the whole church, two
+  roads and a chapel on each. `CathedralFullWorldTest` holds what needs all six chapels.
+- Anything that can be a pure function of a seed is one: the plan, the timetable, the placement of a rise, the breath,
+  the song's levels, what somebody sees. Those are unit tests over many seeds.
+- A world is thousands of entities. Its tests use `Dirty` pairs, never `Destructive`, and give them back with
+  `CleanReturnAsync`.
 
 ## Text
 

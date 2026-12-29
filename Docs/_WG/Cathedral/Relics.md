@@ -40,7 +40,7 @@ is out in the sector the world leans toward you.
 | **The Precentor's Hand** | Point: NPCs of the world do as you say once a minute (hold, go) | It goes on conducting. For 16 seconds of every breath it is held out, open, to whoever is nearest ([Sound](Sound.md#in-the-nave-they-look-at-you)). On the stroke your own hand opens and drops what it holds | Precentor |
 | **The Page Torn Out** | A name on it can't go on the Wall this round. Write one | The world knows whose name it is. They are a known face ([Faces](Faces.md)) | Scriptorium |
 
-Four are placed each round: two from the Reliquary cases, two in their chapel. Taking one with a pilgrim watching is 100
+Four are placed each round: two in the Reliquary's cases, which are [locked](Rooms.md#the-reliquary), and two in their chapel. Taking one with a pilgrim watching is 100
 suspicion and noise 5.
 
 ## What they look like

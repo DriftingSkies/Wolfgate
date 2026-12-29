@@ -45,6 +45,7 @@
   arrive: wg-cathedral-feast-graves-arrive
   colour: "#7fae8c"
   stonesUp: true
+  deadWalk: true
   patrols: 0.5
 
 - type: wgCathedralFeast

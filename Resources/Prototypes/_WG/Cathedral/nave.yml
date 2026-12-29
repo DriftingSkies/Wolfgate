@@ -146,6 +146,20 @@
   - type: StaticPrice
     price: 12000
 
+# Opens any case in the Reliquary.
+- type: entity
+  parent: BaseItem
+  id: WGReliquaryKey
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/case_key.rsi
+    state: key
+  - type: Item
+    size: Tiny
+  - type: StaticPrice
+    price: 200
+  - type: WGReliquaryKey
+
 - type: entity
   parent: BaseItem
   id: WGPrecentorBaton

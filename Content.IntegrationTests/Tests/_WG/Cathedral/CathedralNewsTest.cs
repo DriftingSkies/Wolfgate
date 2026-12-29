@@ -29,6 +29,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NPC;
+using Content.Shared.Paper;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -268,8 +269,26 @@ public sealed class CathedralNewsTest
             watch.News.Raise(men[0], (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer)), 40f);
         });
 
-        // A name that is nobody's, and then no name at all.
+        // The second time the name is on a piece of paper that is held up.
         Assert.That(await watch.Until(() => mine.Question != null, 25), Is.True, "They don't ask a second time.");
+        await server.WaitAssertion(() =>
+        {
+            var paper = watch.Ent.SpawnAtPosition("Paper", watch.Ent.GetComponent<TransformComponent>(viewer).Coordinates);
+            watch.Ent.System<PaperSystem>().SetContent((paper, watch.Ent.GetComponent<PaperComponent>(paper)), $"Passenger: {kept}.");
+            Assert.That(watch.Ent.System<SharedHandsSystem>().TryPickupAnyHand(viewer, paper, checkActionBlocker: false), Is.True);
+        });
+        Assert.That(await watch.Until(() => mine.Question == null, 3), Is.True, "They can't read.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(mine.Passed, Does.ContainKey(viewer));
+            watch.Ent.DeleteEntity(watch.Ent.System<SharedHandsSystem>().GetActiveItem(viewer));
+            mine.Passed.Clear();
+            mine.Asked.Clear();
+            watch.News.Raise(men[0], (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer)), 40f);
+        });
+
+        // A name that is nobody's, and then no name at all.
+        Assert.That(await watch.Until(() => mine.Question != null, 25), Is.True, "They don't ask a third time.");
         await server.WaitPost(() => watch.Speak(viewer, "Xyzzyva."));
         await pair.RunTicksSync(5);
         await server.WaitAssertion(() =>

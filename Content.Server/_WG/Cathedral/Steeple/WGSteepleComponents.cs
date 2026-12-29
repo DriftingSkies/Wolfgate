@@ -120,6 +120,10 @@ public sealed partial class WGNinthSeatComponent : Component
 [RegisterComponent, Access(typeof(WGSteepleSystem))]
 public sealed partial class WGRidgeViewComponent : Component;
 
+/// <summary>The Chandler's snuffer. A returned player can take up one that nobody is using.</summary>
+[RegisterComponent, Access(typeof(WGChandlerSystem))]
+public sealed partial class WGChandlerPoleComponent : Component;
+
 /// <summary>Whoever puts out the steeple's candles.</summary>
 [RegisterComponent, Access(typeof(WGChandlerSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGChandlerComponent : Component
@@ -142,6 +146,14 @@ public sealed partial class WGChandlerComponent : Component
     /// <summary>What somebody put in their hand to stop them.</summary>
     [ViewVariables]
     public EntityUid? Given;
+
+    /// <summary>The pole, for a player who has taken it up. They walk for themselves, and a candle they are late for waits.</summary>
+    [ViewVariables]
+    public EntityUid? Pole;
+
+    /// <summary>The last candle such a player was told is due.</summary>
+    [ViewVariables]
+    public int Called;
 
     /// <summary>The candle they are at or on the way to; none while there is nothing to do.</summary>
     [ViewVariables]

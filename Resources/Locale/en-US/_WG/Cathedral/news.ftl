@@ -17,6 +17,7 @@ wg-cathedral-greet-own-5 = Same place as before, { $name }.
 # Beadles.
 wg-cathedral-beadle = beadle
 wg-cathedral-beadle-ask = Stand. Who walks?
+wg-cathedral-beadle-ask-known = Stand, { $name }. Who walks?
 wg-cathedral-beadle-again = You have a name. Say it.
 wg-cathedral-beadle-wrong = There's nobody called that.
 wg-cathedral-beadle-pass = Walk on, { $name }.

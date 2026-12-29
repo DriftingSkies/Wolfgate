@@ -193,7 +193,8 @@ public sealed partial class WGChandlerSystem : EntitySystem
             steeple.Back = null;
 
         // As long as they are kept from it, the end waits for them.
-        if (steeple.Burns && world.Comp.Phase == WGCathedralPhase.Up && (steeple.Back != null || steeple.Rights != null) && steeple.Won < WGSteepleClock.Most)
+        var late = Late(steeple, world.Comp, now);
+        if (steeple.Burns && world.Comp.Phase == WGCathedralPhase.Up && (late || steeple.Back != null || steeple.Rights != null) && steeple.Won < WGSteepleClock.Most)
         {
             var won = steeple.Won + passed;
             steeple.Won = won < WGSteepleClock.Most ? won : WGSteepleClock.Most;
@@ -251,7 +252,16 @@ public sealed partial class WGChandlerSystem : EntitySystem
     /// <summary>They say how many are left, and something more to whoever has come with them from the last.</summary>
     private void Count(WGSteepleComponent steeple, WGCathedralWorldComponent world, int number, TimeSpan now)
     {
-        if (Working(steeple) is not { } chandler || Left(steeple) == 0 || world.Feast == Silence)
+        if (Working(steeple) is not { } chandler || Left(steeple) == 0)
+            return;
+
+        if (Has(chandler))
+        {
+            _popup.PopupEntity(Number(Left(steeple)), chandler, chandler);
+            return;
+        }
+
+        if (world.Feast == Silence)
             return;
 
         _table.Say(chandler, Number(Left(steeple)));

@@ -40,8 +40,7 @@ public sealed partial class WGCryptShelfSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
-        // By the clock first: this is asked every frame, everywhere.
-        var held = WGCathedralBreath.Held(WGCathedralBreath.At(_timing.CurTime)) && Rung();
+        var held = _player.LocalEntity is { } me && TryComp<WGCathedralLayerComponent>(Transform(me).MapUid, out var layer) && layer.Held(_timing.CurTime);
         if (held == _held)
             return;
 
@@ -51,10 +50,5 @@ public sealed partial class WGCryptShelfSystem : EntitySystem
         {
             _sprites.LayerSetVisible((uid, sprite), "lights", !held);
         }
-    }
-
-    private bool Rung()
-    {
-        return _player.LocalEntity is { } me && TryComp<WGCathedralLayerComponent>(Transform(me).MapUid, out var layer) && layer.Keeps(WGCathedralChapelKind.Belfry);
     }
 }

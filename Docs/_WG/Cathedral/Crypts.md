@@ -225,7 +225,8 @@ var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dea
 - **The deaf** read it like everyone else. The four seconds are seen: every line is cut, and the amber lights go out and
   come on.
 - **A Remade sleeper in its sarcophagus** gets up for whoever comes within 2.5 tiles of it, and within 5 while the alarm
-  lasts. A member of the Choir can stand beside it.
+  lasts. On the evening of [Open Graves](Feasts.md#the-seven) every sarcophagus opens at 12, the empty ones too. A member
+  of the Choir can stand beside it.
 
 ## Tests
 

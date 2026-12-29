@@ -12,7 +12,7 @@ wg-cathedral-feast-masks-announce = It's the Feast of Masks. Nobody bothers you 
 wg-cathedral-feast-masks-arrive = Everyone has a paper face.
 
 wg-cathedral-feast-graves = the Feast of Open Graves
-wg-cathedral-feast-graves-announce = It's the Feast of Open Graves. All the graves are open, and half the beadles are off the roads.
+wg-cathedral-feast-graves-announce = It's the Feast of Open Graves. Every grave is open, and the dead are up in the graveyards and the crypts. Half the beadles are off the roads.
 wg-cathedral-feast-graves-arrive = Every grave is open.
 
 wg-cathedral-feast-ashes = the Feast of Ashes
@@ -37,6 +37,13 @@ wg-cathedral-feast-thanks-1 = For me? Thank you. I haven't seen you.
 wg-cathedral-feast-thanks-2 = Thank you. Go on, I'll say you were with us.
 wg-cathedral-feast-thanks-3 = You're kind. Nobody will ask you anything tonight.
 wg-cathedral-feast-thanks-4 = Thank you. Mind the step at the end.
+
+# And what they do for it: send whoever is after somebody the wrong way, or show them to a chapel.
+wg-cathedral-feast-turn-away-1 = That way. I saw them run.
+wg-cathedral-feast-turn-away-2 = Not here. They went back up there.
+wg-cathedral-feast-turn-away-3 = They've gone that way. You'll catch them.
+wg-cathedral-feast-turn-seen = Not while they're watching. Get out of sight first.
+wg-cathedral-feast-turn-shows = Thank you. That's the way to the { $chapel }.
 
 # What is left by the lamps.
 wg-cathedral-feast-gift = Somebody left this here for somebody else.

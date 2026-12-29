@@ -22,6 +22,10 @@ wg-cathedral-post-charnelhouse = You take the cloth. The dead get up for as long
 wg-cathedral-post-kennel = You call their names. The hounds listen to you for as long as you stay.
 wg-cathedral-post-cells = You try the first door. The Cells stay locked for as long as you stay.
 wg-cathedral-post-slipway = You sit down at the bench. The ships fly for as long as you keep at it.
+wg-cathedral-post-pole-out = You take the pole. You put out the steeple's candles now. Stand at each when it's due. Number { $number } is next.
+wg-cathedral-post-pole-lit = You take the pole. You light the steeple's candles now. Stand at each when it's due. Number { $number } is next.
+wg-cathedral-post-pole-due = Candle { $number } is due.
+wg-cathedral-post-pole-hands = You need a free hand for the pole.
 
 wg-cathedral-return-button = Return on the Shard
 wg-cathedral-return-button-wait = Return on the Shard ({ $time })

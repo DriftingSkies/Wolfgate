@@ -59,9 +59,9 @@ public sealed partial class WGTimetableComponent : Component
     [ViewVariables]
     public TimeSpan CalledIn;
 
-    /// <summary>Until when they are all on their knees.</summary>
+    /// <summary>Until when they all stand where they stopped, and until when they are on their knees there.</summary>
     [ViewVariables]
-    public TimeSpan KneelUntil;
+    public TimeSpan StopUntil, KneelUntil;
 
     /// <summary>Nothing on the world breathes, and nobody knows where to go.</summary>
     [ViewVariables]

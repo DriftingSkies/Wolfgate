@@ -35,6 +35,9 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
 
     private bool _held, _naveHeld;
 
+    /// <summary>When somebody last rang in the ringer's place.</summary>
+    private TimeSpan? _rung;
+
     /// <summary>Places round which they have been made to stand still, stroke or not, and until when.</summary>
     private readonly List<(EntityUid Map, Vector2 At, float Range, TimeSpan Until)> _holds = new();
 
@@ -42,7 +45,21 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
     private readonly List<(EntityUid Map, Vector2 At)> _broken = new();
 
     /// <summary>Whether it is the stroke now, and there is a bell and somebody to ring it.</summary>
-    public bool Held => WGCathedralBreath.Held(WGCathedralBreath.At(_timing.CurTime)) && _chapels.Kept(WGCathedralChapelKind.Belfry);
+    public bool Held => Into != null;
+
+    /// <summary>Seconds into the stroke, or null while there is none: at the end of the breath, or whenever somebody else rings.</summary>
+    public double? Into
+    {
+        get
+        {
+            var now = _timing.CurTime;
+            if (WGCathedralBreath.Since(_rung, now) is { } since)
+                return since;
+
+            var t = WGCathedralBreath.At(now);
+            return WGCathedralBreath.Held(t) && _chapels.Kept(WGCathedralChapelKind.Belfry) ? t - WGCathedralBreath.Stroke : null;
+        }
+    }
 
     /// <summary>
     /// The same for wherever somebody is: while one hand does the work of two the nave has strokes of its own, and round
@@ -78,6 +95,18 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
         SubscribeLocalEvent<ActiveNPCComponent, ComponentAdd>(OnWoken);
         SubscribeLocalEvent<WGHeldComponent, AttackAttemptEvent>((_, _, args) => args.Cancel());
         SubscribeLocalEvent<WGHeldComponent, ShotAttemptedEvent>(OnShot);
+    }
+
+    /// <summary>Has the whole world stand still now, as on the stroke.</summary>
+    public void Ring()
+    {
+        _rung = _timing.CurTime;
+        var layers = EntityQueryEnumerator<WGCathedralLayerComponent>();
+        while (layers.MoveNext(out var uid, out var layer))
+        {
+            layer.Rung = _rung;
+            Dirty(uid, layer);
+        }
     }
 
     /// <summary>Has whoever belongs to the Shard stand still round a place, as they do on the stroke.</summary>

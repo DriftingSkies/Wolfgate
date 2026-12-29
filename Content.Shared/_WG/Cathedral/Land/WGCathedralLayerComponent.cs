@@ -52,6 +52,10 @@ public sealed partial class WGCathedralLayerComponent : Component
     [DataField, AutoNetworkedField]
     public bool Quick;
 
+    /// <summary>When somebody last rang the bell in the ringer's place. Everyone stands still then as they do on the stroke.</summary>
+    [DataField, AutoNetworkedField]
+    public TimeSpan? Rung;
+
     /// <summary>When those in the nave began to sing the chord that is always left to the bell.</summary>
     [DataField, AutoNetworkedField]
     public TimeSpan? Close;
@@ -82,8 +86,11 @@ public sealed partial class WGCathedralLayerComponent : Component
     /// <summary>None of the six is kept: it is only a place.</summary>
     public bool Still => Lapsed == 0b111111;
 
-    /// <summary>Whether it is the stroke, and somebody has rung for it.</summary>
-    public bool Held(TimeSpan now) => Keeps(WGCathedralChapelKind.Belfry) && WGCathedralBreath.Held(WGCathedralBreath.At(now));
+    /// <summary>Whether everyone stands still: it is the stroke and somebody has rung for it, or has rung by hand at some other time.</summary>
+    public bool Held(TimeSpan now)
+    {
+        return Keeps(WGCathedralChapelKind.Belfry) && WGCathedralBreath.Held(WGCathedralBreath.At(now)) || WGCathedralBreath.Since(Rung, now) != null;
+    }
 
     /// <summary>The same for a place, measured from the middle of the church: the nave can have strokes of its own.</summary>
     public bool Held(Vector2 at, TimeSpan now) => Held(now) || Quick && Ground && WGCathedralNave.Contains(at) && WGCathedralNave.Held(now);

@@ -1,7 +1,9 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Crypts;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Memory;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.World;
@@ -18,11 +20,17 @@ using Robust.Shared.Random;
 
 namespace Content.Server._WG.Cathedral.Dissenters;
 
-/// <summary>Where they live until somebody asks them along: a room behind a shelf in each passage, and one out by the lone well.</summary>
+/// <summary>
+/// Where they live until somebody asks them along: a room behind a shelf in each passage, one out by the lone well, and one at the altar of
+/// each chapel that was turned last round.
+/// </summary>
 public sealed partial class WGDissenterSystem
 {
     /// <summary>How many of them know where a box stands, and how many steps before a door of theirs an arrow points to it.</summary>
     private const int Know = 2, Before = 8;
+
+    /// <summary>How many of them have something of their own to say about who they were.</summary>
+    private const int Pasts = 4;
 
     /// <summary>Tiles from which somebody hears one of them hum, and seconds between two times.</summary>
     private const float Hears = 9f, HumSoonest = 14f, HumLatest = 26f;
@@ -33,6 +41,7 @@ public sealed partial class WGDissenterSystem
 
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedStationSpawningSystem _gear = default!;
+    [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGSquadSystem _squads = default!;
 
     private readonly List<(EntityUid Who, EntityUid By)> _joins = new();
@@ -59,6 +68,12 @@ public sealed partial class WGDissenterSystem
 
         if (plan.Sites.Where(site => site.Kind == WGCathedralSiteKind.Well).Select(site => (Vector2i?) site.Heart).FirstOrDefault() is { } well)
             hides.Add(new WGHide { At = _squads.Footing(args.Ground, land.Origin + well + new Vector2(2.5f, -1.5f)), Road = true });
+
+        foreach (var kind in _memory.Last?.Turned ?? new())
+        {
+            if (WGCathedralChapelSystem.Places(land, kind, WGCathedralPostKind.Altar).FirstOrDefault().Entity is { } altar && Transform(altar).MapUid is { } map)
+                hides.Add(new WGHide { At = _squads.Footing(map, _transform.GetWorldPosition(altar)), Road = true });
+        }
 
         Mark(args.Ground, plan);
         Fill((args.Ground, land), hides);
@@ -205,6 +220,9 @@ public sealed partial class WGDissenterSystem
                 break;
             case "held":
                 args.Line = Held();
+                break;
+            case "who" when ent.Comp.Number % Pasts is > 0 and var past:
+                args.Line = Loc.GetString($"wg-cathedral-dissenter-who-{past}");
                 break;
             case "box":
                 args.Line = Box(ent);

@@ -60,9 +60,12 @@ public sealed class PlanetOverlay : Overlay
         var viewportBounds = args.WorldAABB;
         var parallaxCenter = args.Viewport.Eye?.Position.Position ?? viewportBounds.Center;
         var cathedral = _entMan.System<WGCathedralOrbitSystem>(); // WOLFGATE(Cathedral): the Shard's disc shows its state, live
-        foreach (var (planet, shader) in _shaders) // WOLFGATE(Cathedral): the planet is named here to feed its shader
+        foreach (var (planet, shader) in _shaders) // WOLFGATE(Cathedral): the planet is named here, for its shader
         {
-            cathedral.FeedSky(in args, planet, shader); // WOLFGATE(Cathedral): it does nothing for any other world
+            // WOLFGATE(Cathedral): the Shard is drawn by its own system, which keeps it in view from far off
+            if (cathedral.DrawSky(in args, planet, shader))
+                continue;
+
             shader.SetParameter("viewportMin", viewportBounds.BottomLeft);
             shader.SetParameter("viewportSize", viewportBounds.Size);
             shader.SetParameter("parallaxCenter", parallaxCenter);

@@ -18,6 +18,10 @@
     {
       "name": "mark",
       "directions": 4
+    },
+    {
+      "name": "blank",
+      "directions": 4
     }
   ]
 }

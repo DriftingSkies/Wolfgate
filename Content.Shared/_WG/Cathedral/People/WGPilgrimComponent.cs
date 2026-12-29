@@ -15,4 +15,8 @@ public sealed partial class WGPilgrimComponent : Component
     /// <summary>They walk with a stave, and it is heard on the road every fourth step.</summary>
     [DataField, AutoNetworkedField]
     public bool Stave;
+
+    /// <summary>They carry a candle in a bowl, except on an evening when everybody has something else with them.</summary>
+    [DataField, AutoNetworkedField]
+    public bool Candle;
 }

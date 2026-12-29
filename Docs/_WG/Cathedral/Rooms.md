@@ -109,7 +109,9 @@ second line of prints beside yours stops at the basin.
   ([News](News.md#what-is-seen)). There is a row of shoes under the racks, toes to the church, with a space at the end.
 - What it does is in [News](News.md): conduct is judged as a pilgrim's, until you do what no pilgrim does. The hood is
   an `IdentityBlocker` like any mask.
-- The Vestry has two priests asleep in chairs. Its door to the close isn't locked, and it isn't lit.
+- Two pilgrims sit asleep on its benches (`WGDozerSystem`). Whoever runs, talks or moves on the stroke near them wakes
+  them, and so does whoever touches them. One who wakes asks who's there and goes home, and a squad comes to look. Two
+  others sit there the next time the world rises. The door to the close isn't locked.
 
 ## The Chapter House
 
@@ -146,8 +148,12 @@ a ship's, here as well as off the recorders.
 
 ## The Reliquary
 
-- Five locked cases. The key is on the Precentor; or break the glass, which is a loud noise with 100 suspicion for
-  everyone in earshot.
+- Five locked cases (`WGReliquarySystem`). What is in them can be seen and not had. One key opens all five, and the
+  Precentor has it on its belt; or break the glass, which is a loud noise with 100 suspicion for everyone in earshot.
+- **The key without a fight:** it takes 3 s to work it off the belt with the Precentor conducting. Whoever is near thinks
+  a good deal worse of you for it (60), but on the stroke nobody has moved, and nobody sees it. A stroke is 4 s.
+- Once the world is under every case is whole and locked again, with whatever was left on it inside. The next Precentor
+  has a key too.
 - Gear of those who died in the Coda arrives as it does now, one piece a death. **A Choir member's never does**: they
   get up.
 - Two to four relics lie among it ([Relics](Relics.md)).

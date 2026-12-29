@@ -13,6 +13,8 @@ ent-WGMobPrecentor = the Precentor
     .desc = Tall, in white, with its arms up. It has its back to you, even after you walk round it.
 ent-WGPrecentorRobe = white robe
     .desc = The hem has been let down several times.
+ent-WGReliquaryKey = iron key
+    .desc = The bow is cut into a small maze.
 ent-WGPrecentorBaton = baton
     .desc = Made from a ship's aerial. The grip is worn thin.
 
@@ -27,6 +29,14 @@ wg-cathedral-kept-sit = It's comfortable. The row moves up to make room for you.
 wg-cathedral-pew-asleep = They don't wake up, but they sing a little louder.
 wg-cathedral-pew-candle = You can't put it out.
 
+# A prisoner who gave in, and can still be woken.
+wg-cathedral-pew-taken = They haven't been here long. Their hands won't keep still.
+wg-cathedral-pew-shake = You shake them by the shoulder. Their eyes move under the lids.
+wg-cathedral-pew-woken-1 = I said no. I said no for days. Then I, I don't know. Sorry.
+wg-cathedral-pew-woken-2 = Is it over? Can we go? I want to go, please.
+wg-cathedral-pew-woken-3 = Where's my coat? I had a coat. Sorry, who are you?
+wg-cathedral-pew-woken-4 = I was singing. Was I singing? Maybe don't tell them I stopped.
+
 # What everyone is told as it rises, once a round each. Plain.
 wg-cathedral-pews-sender = Monolithian Shard
 wg-cathedral-pews-quarters-2 = The church on the world is half full. The Choir have more people to call on.
@@ -38,6 +48,10 @@ wg-cathedral-pews-round-end-names = Among them: { $names }.
 wg-cathedral-precentor-again = Again.
 wg-cathedral-precentor-beginning = From the beginning.
 wg-cathedral-precentor-name = There is a name inside the collar: [color=#d8b48c]{ $name }[/color].
+wg-cathedral-precentor-key = There's a key on its belt.
+wg-cathedral-precentor-take-key = Take Key
+wg-cathedral-precentor-key-taken = You have the key. Nobody saw.
+wg-cathedral-precentor-key-seen = You have the key, and they saw you take it.
 wg-cathedral-precentor-hand = A sleeve comes down empty.
 wg-cathedral-precentor-turns = It turns round. The hood is empty.
 wg-cathedral-precentor-falls = The robe drops to the floor with nobody in it.

@@ -117,8 +117,7 @@ For the crew that came with a hymn instead of a charge. Quiet, slow, and worth m
 - The altar's candles go from violet to gold, and so do the two lamps at the door, for the road to see.
 - **It works for the visitors** for the rest of this rise and the next. Then it is the Choir's again. Meanwhile it keeps
   no law, no more than a broken one does.
-- The Choir take it back sooner: a member's hand on the altar for 45 s, or a mason's while under, once nothing is
-  broken.
+- The Choir take it back sooner: a member's hand on the altar for 45 s. Nobody else on the world does it for them.
 
 A turned chapel can be broken by the Choir's own hand too. That is their choice to make.
 
@@ -138,9 +137,10 @@ A turned chapel can be broken by the Choir's own hand too. That is their choice 
 `WGCathedralBell` keeps its verb: anyone can ring it. A visitor who rings the standing bell raises the alarm **where
 they are**. Used well, that is a decoy.
 
-**Take the rope yourself.** With the ringer sitting on the floor, a visitor can hold it. Nothing happens on the 68th
-second unless they pull, and if they pull at some other time the whole world stops then instead, for four seconds, once
-in a breath. It is the best seat on the planet for as long as the crew below can hold the door.
+**Take the rope yourself.** With the ringer sitting on the floor, a visitor can hold it (`WGBellRopeSystem`): use it once
+to take hold, and again to pull. Nothing happens on the 68th second unless they pull, and if they pull at some other time
+the whole world stops then instead, for four seconds, once in a breath. It is the best seat on the planet for as long as
+the crew below can hold the door. The next ringer takes it out of their hands.
 
 ### Kennel
 
@@ -235,6 +235,7 @@ between them. They were cut clean across. You can see her bunks from the side.
 - Players' bodies: the Lattice's rule holds, nobody is turned against their will. A player's body rises as an NPC only
   if the player has left it for good or taken the offer to return ([Returned](Returned.md)). Otherwise it is carried and
   laid out, never turned.
+- What is shut away doesn't get up: in a body bag, a locker, a pew. Nor does anybody who was dead when they were brought.
 - Bodies carried there also fill pews ([Pews](Pews.md)).
 
 ### Cells
@@ -281,9 +282,8 @@ Each has one thing in it that nobody mentions.
 **As it is sung the rooms are the same rooms.** Decided on 2026-12-27: what is indoors needs no second look. The people
 in them change, and the hounds, the light, the statues, the glass cases and the portraits ([Sight](Sight.md)).
 
-- **The rope pulls.** Whoever takes hold of it is told so, once: "It pulls." When the bell falls the rope runs up
-  through the roof and doesn't come back, and the masons hang another. Nobody on the world will say what is on the other
-  end of it.
+- **The rope pulls.** Whoever takes hold of it is told so: "It pulls." When the bell falls the rope runs up through the
+  roof and doesn't come back, and the masons hang another. Nobody on the world will say what is on the other end of it.
 - **The bolt works.** Shoot it from the inside and the turnkey tries the door, finds it shut and goes on, and so does
   anyone who is searching. It is the best place to hide on the world, and it is a cell. Each time the hand comes over
   somebody asks through the door, kindly, whether you are ready.
@@ -307,10 +307,11 @@ them for the first time, and so does every pilgrim on it: they stand in the road
 where to go.
 
 - [The timetable](People.md#the-timetable) stops where it is, and those in it stand there. Nobody is in the close.
-- Pilgrims stop work, stop telling, and will follow anyone who asks (`MobCommand.Follow`), 12 at most to a crew, who may
-  take them home for 2,000 each ([Procession](Procession.md) has the same rule).
+- Pilgrims stop work, stop telling, and will follow anyone who asks (`WGCathedralProcessionSystem.Beckon`), 12 at most to
+  a crew, who may take them home for 2,000 each ([Procession](Procession.md) has the same rule). A crew is whoever came by
+  the same ship.
 - Beadles fight on. The Precentor too.
-- One popup for everyone there: "It has stopped." An announcement to the sector, plain: "The world has gone quiet."
+- One popup for everyone there: "It's stopped." An announcement to the sector, plain: "The world has gone quiet."
 - It lasts until any chapel is taken back or the world sinks. **It finishes nothing (Decided).** Under, the masons open
   their eyes, look at what there is to do, shut them, and start.
 

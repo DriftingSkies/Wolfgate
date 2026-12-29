@@ -20,6 +20,9 @@ public static class WGCathedralBreath
     /// <summary>When in the breath the bell is struck and everyone stands still, until it ends.</summary>
     public const double Stroke = 68;
 
+    /// <summary>Seconds everyone stands still for, whenever it is rung.</summary>
+    public const double Lasts = Length - Stroke;
+
     /// <summary>Seconds into the stroke in which nobody minds a step or a word.</summary>
     public const double Free = 0.5;
 
@@ -88,6 +91,12 @@ public static class WGCathedralBreath
     public static bool Held(double t)
     {
         return t is >= Stroke and < Length;
+    }
+
+    /// <summary>Seconds since somebody rang by hand, or null once those who heard it go on, or if nobody did.</summary>
+    public static double? Since(TimeSpan? rung, TimeSpan now)
+    {
+        return rung is { } at && (now - at).TotalSeconds is var since and >= 0 and < Lasts ? since : null;
     }
 
     /// <summary>When the next bell is struck; the one just struck while it is still held.</summary>

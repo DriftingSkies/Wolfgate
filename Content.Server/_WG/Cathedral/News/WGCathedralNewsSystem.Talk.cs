@@ -151,7 +151,7 @@ public sealed partial class WGCathedralNewsSystem
 
         var quiet = args.IsWhisper || args.Channel != null;
         var breath = WGCathedralBreath.Count(now);
-        if (!quiet && !visitor.Quiet && _stroke.Held && WGCathedralBreath.At(now) >= WGCathedralBreath.Stroke + WGCathedralBreath.Free)
+        if (!quiet && !visitor.Quiet && _stroke.Into >= WGCathedralBreath.Free)
         {
             // While everybody stands still a word is as good as a step, or worse on the evening when nobody says anything.
             if (visitor.Stroke == breath)

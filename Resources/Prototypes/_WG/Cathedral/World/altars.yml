@@ -9,6 +9,7 @@
   components:
   - type: Transform
     anchored: true
+  - type: FTLSmashImmune
   - type: Clickable
   - type: InteractionOutline
   - type: Sprite
@@ -100,6 +101,7 @@
   parent: WGCathedralBier
   id: WGCathedralTollBier
   components:
+  - type: FTLSmashImmune
   - type: WGCathedralTollBier
   - type: Fixtures
     fixtures:
@@ -170,6 +172,8 @@
   - type: Sprite
     layers:
     - state: open
+  - type: WGCathedralSleeper
+    opened: null
 
 # Somebody sleeps on it.
 - type: entity
@@ -179,6 +183,8 @@
   - type: Sprite
     layers:
     - state: blanket
+  - type: WGCathedralSleeper
+    opened: null
 
 - type: entity
   parent: WGCathedralBrushBase
@@ -274,6 +280,7 @@
   parent: WGCathedralLectern
   id: WGCathedralPulpit
   components:
+  - type: FTLSmashImmune
   - type: Sprite
     state: pulpit
   - type: WGCathedralPulpit
@@ -291,6 +298,7 @@
   components:
   - type: Transform
     anchored: true
+  - type: FTLSmashImmune
   - type: Sprite
     sprite: _WG/Cathedral/Furniture/chart.rsi
     drawdepth: SmallObjects
@@ -354,6 +362,7 @@
   parent: WGCathedralHungBase
   id: WGCathedralNamePanel
   components:
+  - type: FTLSmashImmune
   - type: InteractionOutline
   - type: Sprite
     sprite: _WG/Cathedral/Decor/name_plaque.rsi
@@ -383,11 +392,22 @@
     sprite: _WG/Cathedral/Decor/name_plaque.rsi
     state: mark
 
+# By the steeple's door. Whatever was on it has been taken off.
+- type: entity
+  parent: WGCathedralNamePlate
+  id: WGCathedralShipPlate
+  components:
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/name_plaque.rsi
+    state: blank
+
 # In the porch: the twelve calls left of the doors, the twelve answers right of them. Looked at, they can be read.
 - type: entity
   parent: WGCathedralNamePlate
   id: WGCathedralCallWall
   components:
+  - type: FTLSmashImmune
   - type: InteractionOutline
 
 - type: entity
@@ -429,10 +449,15 @@
   parent: WGCathedralIronBase
   id: WGCathedralReliquaryCase
   components:
+  - type: FTLSmashImmune
   - type: Sprite
     sprite: _WG/Cathedral/Altars/case.rsi
     state: base
+  - type: Clickable
+    bounds:
+      all: "-0.5,-0.5,0.5,0.5"
   - type: PlaceableSurface
+    isPlaceable: false
   - type: WGCathedralReliquary
   - type: WGCathedralPost
     kind: Case
@@ -444,6 +469,7 @@
   components:
   - type: Transform
     anchored: true
+  - type: FTLSmashImmune
   - type: Sprite
     sprite: _WG/Cathedral/Altars/case.rsi
     state: glass

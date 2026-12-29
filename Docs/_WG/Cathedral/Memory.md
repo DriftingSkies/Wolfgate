@@ -9,7 +9,7 @@ Step 15 of [Plan](Plan.md).
 | What | Effect next round |
 |---|---|
 | Chapels broken when the round ended | Start Broken with the work half done, in scaffolding: 22 minutes of the masons' time, so mended before the first rise unless something is broken again |
-| Chapels turned when the round ended | Start standing, with one gold candle on the altar and one pilgrim there who hums out of tune |
+| Chapels turned when the round ended | Start standing, with one gold candle on the altar and one [who is awake](People.md#dissenters) beside it, humming out of tune |
 | Pews filled | A quarter of what was over 30 carries on: 80 filled gives 42 at the start. Never more than 50 |
 | The last three feasts | Left until the others have been used |
 | Known faces | The first portrait of the round is the last round's worst, by name. Characters are the same people from round to round |

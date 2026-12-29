@@ -451,12 +451,12 @@ public sealed partial class WGCathedralSystem
         }
     }
 
-    private IEnumerable<EntityUid> Cases()
+    private IEnumerable<Entity<WGCathedralReliquaryComponent>> Cases()
     {
         var cases = EntityQueryEnumerator<WGCathedralReliquaryComponent>();
-        while (cases.MoveNext(out var uid, out _))
+        while (cases.MoveNext(out var uid, out var stand))
         {
-            yield return uid;
+            yield return (uid, stand);
         }
     }
 
@@ -467,7 +467,7 @@ public sealed partial class WGCathedralSystem
         if (cases.Count == 0)
             return false;
 
-        _transform.SetCoordinates(item, Transform(_random.Pick(cases)).Coordinates);
+        _reliquary.Put(_random.Pick(cases), item);
         return true;
     }
 

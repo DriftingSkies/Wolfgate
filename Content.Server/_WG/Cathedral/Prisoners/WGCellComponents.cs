@@ -30,6 +30,9 @@ public sealed class WGCell
     /// <summary>Somebody has had the loose bar out of the door. The next won't find it loose.</summary>
     public bool Loosened;
 
+    /// <summary>It is the one at the end, with a drain in its floor.</summary>
+    public bool Last;
+
     /// <summary>Whoever is being brought to it.</summary>
     public EntityUid? For;
 }

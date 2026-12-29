@@ -19,13 +19,30 @@ public sealed partial class WGRoadLampsComponent : Component
     [ViewVariables]
     public WGLitRoad[] Roads = Array.Empty<WGLitRoad>();
 
+    /// <summary>The walled graveyards, whose dead walk on one evening.</summary>
+    [ViewVariables]
+    public WGDeadYard[] Yards = Array.Empty<WGDeadYard>();
+
     /// <summary>Whether each squad's round was on a dark stretch at the last look. Whoever was there as the lamps went out walks on.</summary>
     [ViewVariables]
     public readonly Dictionary<int, bool> Inside = new();
 }
 
+/// <summary>Somewhere that something may come up out of the ground.</summary>
+public abstract class WGStirredGround
+{
+    /// <summary>When something can next come up there.</summary>
+    public TimeSpan Stirs;
+}
+
+/// <summary>A graveyard, by its box from the middle of the church.</summary>
+public sealed class WGDeadYard : WGStirredGround
+{
+    public required Box2 Bounds;
+}
+
 /// <summary>The lamps of one road.</summary>
-public sealed class WGLitRoad
+public sealed class WGLitRoad : WGStirredGround
 {
     public required WGCathedralRoad Road;
 
@@ -44,9 +61,6 @@ public sealed class WGLitRoad
     /// <summary>Since when there has been a lamp to light, and who is seeing to it.</summary>
     public TimeSpan? Since;
     public EntityUid? Lighter;
-
-    /// <summary>When something can next come up out of the dark.</summary>
-    public TimeSpan Stirs;
 }
 
 /// <summary>On one of the Shard's people who has stepped out of their line to light a road's lamps again.</summary>
@@ -82,12 +96,13 @@ public sealed partial class WGRoadLighterComponent : Component
     public int Revision;
 }
 
-/// <summary>On one of the Remade that came up out of the dark on a road. It goes for nobody who stands in the light.</summary>
+/// <summary>On one of the Remade that came up on a dark road or in a graveyard. It goes for nobody who stands in the light, or outside the yard.</summary>
 [RegisterComponent, Access(typeof(WGRoadLampSystem))]
 public sealed partial class WGOutOfTheDarkComponent : Component
 {
+    /// <summary>Where it came up.</summary>
     [ViewVariables]
-    public int Road;
+    public WGStirredGround? Place;
 
     /// <summary>When it next finds out where somebody is.</summary>
     [ViewVariables]

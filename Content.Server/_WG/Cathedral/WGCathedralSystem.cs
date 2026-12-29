@@ -6,6 +6,7 @@ using Content.Server._WG.Cathedral.Faces;
 using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.Relics;
+using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.Lattice;
@@ -56,6 +57,7 @@ public sealed partial class WGCathedralSystem : EntitySystem
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGRelicSystem _kept = default!;
     [Dependency] private WGPlayerShipSystem _ships = default!;
+    [Dependency] private WGReliquarySystem _reliquary = default!;
 
     private static readonly ProtoId<WGCathedralPrototype> Default = "WGCathedral";
 

@@ -242,9 +242,10 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
         }
 
         RemComp<WGFeastGiftComponent>(args.Used);
+        var said = Turn(ent, args.User) ?? Loc.GetString($"wg-cathedral-feast-thanks-{_random.Next(Thanks) + 1}");
         _news.Vouch(ent, args.User, _timing.CurTime + Vouched);
         if (On?.Mute != true)
-            _table.Say(ent, Loc.GetString($"wg-cathedral-feast-thanks-{_random.Next(Thanks) + 1}"));
+            _table.Say(ent, said);
     }
 
     /// <summary>A paper face is always somebody's who is ashore tonight, and now and then whoever's looking at it.</summary>

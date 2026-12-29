@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Steeple;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
@@ -32,6 +33,7 @@ public sealed partial class WGCathedralReturnedSystem
     [Dependency] private RotateToFaceSystem _face = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGCathedralKeeperSystem _keepers = default!;
+    [Dependency] private WGChandlerSystem _chandler = default!;
 
     private void InitializeWork()
     {
@@ -159,9 +161,10 @@ public sealed partial class WGCathedralReturnedSystem
             return;
 
         args.Handled = true;
-        if (HasComp<WGTookPostComponent>(ent))
+        if (HasComp<WGTookPostComponent>(ent) || _chandler.Has(ent))
         {
             _keepers.Leave(ent);
+            _chandler.Leave(ent);
             _popup.PopupEntity(Loc.GetString("wg-cathedral-post-left"), ent, ent);
         }
         else if (_keepers.Take(ent) is { } kind)
@@ -169,15 +172,19 @@ public sealed partial class WGCathedralReturnedSystem
             StepOut(ent);
             _popup.PopupEntity(Loc.GetString($"wg-cathedral-post-{kind.ToString().ToLowerInvariant()}"), ent, ent, PopupType.Medium);
         }
+        else if (_chandler.Take(ent))
+        {
+            StepOut(ent);
+        }
 
         Offer(ent);
     }
 
-    /// <summary>Whoever stands beside a post that nobody keeps can take it, and whoever has one can leave it.</summary>
+    /// <summary>Whoever stands beside a post that nobody keeps, or the Chandler's idle pole, can take it, and whoever has one can leave it.</summary>
     private void Offer(Entity<WGCathedralReturnedComponent> ent)
     {
-        var has = HasComp<WGTookPostComponent>(ent);
-        if (!has && (!_mobs.IsAlive(ent) || !HasComp<ActorComponent>(ent) || _keepers.EmptyPost(ent) == null))
+        var has = HasComp<WGTookPostComponent>(ent) || _chandler.Has(ent);
+        if (!has && (!_mobs.IsAlive(ent) || !HasComp<ActorComponent>(ent) || _keepers.EmptyPost(ent) == null && _chandler.IdlePole(ent) == null))
         {
             if (ent.Comp.TakePost is { } old)
                 _actions.RemoveAction(ent.Owner, old);

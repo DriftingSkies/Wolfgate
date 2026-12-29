@@ -30,6 +30,14 @@ wg-cathedral-altar-examine-stands = Its candles burn violet.
 wg-cathedral-altar-examine-turned = [color=#ffd27a]Its candles burn gold.[/color]
 wg-cathedral-altar-examine-broken = Its candles are out.
 
+# The chain the bell is rung by. "Not yet" and "Now" are what the ringer says.
+wg-cathedral-rope-ringer = The ringer has hold of it.
+wg-cathedral-rope-pulls = It pulls.
+wg-cathedral-rope-not-yet = Not yet.
+wg-cathedral-rope-now = Now.
+wg-cathedral-rope-taken = The ringer takes it out of your hands.
+wg-cathedral-rope-gone = The chain runs up through the roof.
+
 # The bell, once it is turned.
 wg-cathedral-bell-calms = The bell rings once, and everyone on the road goes down on their knees.
 

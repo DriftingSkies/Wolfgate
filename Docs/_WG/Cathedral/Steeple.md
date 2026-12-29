@@ -67,8 +67,9 @@ edge of what you can see, and they are looking at the church, so every one of th
 
 **The berths.** While the world opens the headstones come up past the glass, out of the cloud below and into the cloud
 above, without a sound, six files of them, all facing out ([Orbit](Orbit.md#how-it-moves)). They come down again as it
-closes. One in each breath passes near enough to read. It has the name on it that they gave you
-([Laws](Laws.md#4-there-is-always-a-place-kept)).
+closes. One passes near enough to read, and that one faces in. It goes by whichever window you are nearest to, and it has
+the name on it that they gave you ([Laws](Laws.md#4-there-is-always-a-place-kept)). If the [Font](Rooms.md) has your name
+there is nothing on it. With your eyes shut they are paper lanterns, going up from the sea.
 
 **The top.** Eight of the nine seats have a suit in them, sitting up straight, belts done up. There is nobody in them.
 The ninth is turned a little, as a chair is for somebody who has just gone out.
@@ -123,8 +124,9 @@ Everything that makes them late keeps the world up for longer.
   ([Laws](Laws.md#the-clocks)), and from orbit the dark on the steeple stops where it is.
 - A Keystone that sends the world back early blows them out from the top down in a few seconds, all but two minutes'
   worth ([Rising](Rising.md#the-clock)). The Chandler stands and looks up.
-- A returned player can take the pole ([Returned](Returned.md)). They keep the time or they don't, inside the same
-  quarter of an hour.
+- A returned player can take the pole ([Returned](Returned.md)), off a Chandler who was stopped or from where it lies. Each
+  candle goes out as they stand at it. One they are late for waits, and so does the end, inside the same quarter of an
+  hour. Nobody else comes until they put the pole down or leave the church.
 - **A member of the Choir can't make them late.** The Chandler stops, and waits for them to get out of the way.
   Otherwise the Choir would have a quarter of an hour for nothing each time. One that a member kills is followed by the
   next at once.

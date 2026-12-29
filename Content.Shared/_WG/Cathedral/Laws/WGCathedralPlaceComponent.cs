@@ -31,4 +31,8 @@ public sealed partial class WGCathedralPlaceComponent : Component
     /// <summary>The part nobody else sings for them; null for one of the Choir, who lacks nothing.</summary>
     [AutoNetworkedField]
     public WGSongPart? Part;
+
+    /// <summary>The name of the place that is kept for them. Empty once the Font has it, and for whoever belongs here.</summary>
+    [AutoNetworkedField]
+    public string Kept = string.Empty;
 }

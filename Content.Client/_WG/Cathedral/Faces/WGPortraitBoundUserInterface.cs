@@ -59,7 +59,9 @@ public sealed class WGPortraitWindow : DefaultWindow
     public void Show(WGPortraitState state)
     {
         _frame.RemoveAllChildren();
-        _name.Text = Loc.GetString(state.Masked ? "wg-cathedral-portrait-masked" : "wg-cathedral-portrait-plate", ("name", state.Name));
+        _name.Text = state.Masked ? Loc.GetString("wg-cathedral-portrait-masked")
+            : state.Name.Length == 0 ? Loc.GetString("wg-cathedral-portrait-nameless")
+            : Loc.GetString("wg-cathedral-portrait-plate", ("name", state.Name));
         // Nothing below the shoulders is in the picture.
         var canvas = new Control { SetSize = Canvas, RectClipContent = true };
         if (state.Look is { } look)

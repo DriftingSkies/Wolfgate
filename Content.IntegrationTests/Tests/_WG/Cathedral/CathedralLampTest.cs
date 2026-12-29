@@ -113,7 +113,7 @@ public sealed class CathedralLampTest
             var hole = typeof(WGRoadLampSystem).GetMethod("Hole", BindingFlags.NonPublic | BindingFlags.Instance)!;
             var others = new List<(EntityUid, Vector2)> { (viewer, watch.At(viewer)) };
             var (sky, over) = ((watch.Ground, ent.GetComponent<MapGridComponent>(watch.Ground), ent.GetComponent<RoofComponent>(watch.Ground)), ent.System<SharedRoofSystem>());
-            var holes = Enumerable.Range(0, 200).Select(_ => (Vector2?) hole.Invoke(system, new object[] { watch.Ground, Lamps(watch), road, others })).OfType<Vector2>().ToList();
+            var holes = Enumerable.Range(0, 200).Select(_ => (Vector2?) hole.Invoke(system, new object[] { watch.Ground, road, watch.Centre, others })).OfType<Vector2>().ToList();
             Assert.That(holes, Has.Count.GreaterThan(20));
             Assert.That(holes.Where(at => over.IsRooved(sky, (watch.Centre + at).Floored())), Is.Empty, "It comes up in a house.");
 

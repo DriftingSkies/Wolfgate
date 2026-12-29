@@ -22,6 +22,7 @@ wg-cathedral-world-sinks = The world sinks in { $minutes } { $minutes ->
 wg-cathedral-world-skipped = The bells have stopped. Nothing rose.
 
 # What those on it are told, and a crew at its rift with nobody of the Choir flying.
+wg-cathedral-world-quiet = The world has gone quiet.
 wg-cathedral-world-knell = The bell doesn't stop ringing.
 wg-cathedral-world-gone = The sky goes black.
 wg-cathedral-world-refused = The rift won't open for your pilot.

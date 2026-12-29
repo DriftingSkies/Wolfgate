@@ -9,7 +9,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.Steeple;
 
-/// <summary>What is outside the steeple as it is sung: the sea out of all its windows, and a harbour for whoever sits in the ninth seat.</summary>
+/// <summary>What is outside the steeple: the headstones that go by, and as it is sung the sea, and a harbour for whoever sits in the ninth seat.</summary>
 public sealed partial class WGSteepleSightSystem : EntitySystem
 {
     /// <summary>The middle of its decks from the middle of the church, and tiles from there to the outside of their walls.</summary>
@@ -55,6 +55,7 @@ public sealed partial class WGSteepleSightSystem : EntitySystem
         UpdatesAfter.Add(typeof(WGCathedralSightSystem));
         _overlays.AddOverlay(new WGSteepleShaftOverlay());
         _overlays.AddOverlay(new WGLighthouseSeaOverlay());
+        _overlays.AddOverlay(new WGPassingStonesOverlay());
         _overlays.AddOverlay(new WGHarbourOverlay());
         _overlays.AddOverlay(new WGHarbourNamesOverlay(this));
     }
@@ -65,6 +66,7 @@ public sealed partial class WGSteepleSightSystem : EntitySystem
         base.Shutdown();
         _overlays.RemoveOverlay<WGSteepleShaftOverlay>();
         _overlays.RemoveOverlay<WGLighthouseSeaOverlay>();
+        _overlays.RemoveOverlay<WGPassingStonesOverlay>();
         _overlays.RemoveOverlay<WGHarbourOverlay>();
         _overlays.RemoveOverlay<WGHarbourNamesOverlay>();
     }

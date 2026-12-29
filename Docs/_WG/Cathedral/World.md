@@ -164,14 +164,15 @@ Its own document: [Orbit](Orbit.md). Until step 3 the plain rocky planet shader 
 - **Ships land anywhere open.** That is wanted. Trees and graves are crushed as on any world.
 - **Setting down over a building is refused already.** `WgHoldsOffObstacles` keeps the hull hovering and tells its pilot
   "landing blocked" while a wall, window or door is under it (`WGLandingSurveySystem.IsBlockingObstacle`).
-- **A crash is not refused.** `WgClearLandingObstacles` then breaks everything solid and anchored within 1 m of the
-  hull, built walls too, and again at every bite of the skid. For a village, a wall or a chapel that is right: a ship
-  through the roof gets through every part of a chapel it touches at once. They still go one to a stroke, and somebody
-  still has to see it ([Chapels](Chapels.md#breaking)).
-- **The church has to stand.** Its outer walls, doors and columns, the Keystone, the Lantern and the bell carry
-  `FTLSmashImmune`, which FTL arrivals, the landing survey and `WgBreakLandedContacts` respect.
-  `WgClearLandingObstacles` doesn't: add the same check to its loop. The file is in `_WG`, so it needs no marker. The
-  hull is then shoved off the wall. It also spares warheads and signal beacons under a crash, on every world.
+- **A crash is not refused.** It breaks everything solid and anchored within 1 m of the hull, built walls too, and
+  again at every bite of the skid (`WgClearLandingObstacles`), and crushes whatever else is under her (`Smimsh`). For a
+  village, a wall or a chapel that is right: a ship through the roof gets through every part of a chapel it touches at
+  once. They still go one to a stroke, and somebody still has to see it ([Chapels](Chapels.md#breaking)).
+- **The church has to stand.** Its walls, windows, piers, great doors and stairs carry `FTLSmashImmune`, and so does
+  what nothing would put back inside it: the altar, the pulpit, the chart table, the Toll's bier, the Wall of Names, the
+  calls and answers in the porch, the Reliquary's cases, the Keystone and the Lantern. Pews, benches and whoever sits on
+  them have no such luck. A ship that slides into a wall is turned back by it (`WgPloughThroughWalls`); one that falls
+  across it lies across it. It also spares warheads and signal beacons under a crash, on every world.
 
 ## Tests
 

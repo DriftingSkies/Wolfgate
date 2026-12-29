@@ -85,7 +85,7 @@ of every row. They don't count.
 | Empties one | |
 |---|---|
 | A body is lifted out: 5 s, empty hand | Quiet. The visitor has the body |
-| A Taken sitter is woken by the Sultan's hymn or shaken for 10 s | They follow you out like a dissenter |
+| A Taken sitter is woken by the Sultan's hymn or shaken for 10 s, by anybody but the Choir | They follow you out like a dissenter. Look at one and "Their hands won't keep still" |
 | A player leaves the Choir (excision, admin) | |
 | An Old sitter is woken by the hymn | [Procession](Procession.md) |
 
@@ -135,5 +135,5 @@ hardest: 30 at the start, and with 17 converts and a good night of raids, 70 to 
 
 - `CathedralPewTest`: the kept seat asks after 15 s and not before, takes a no, and a yes fills a seat that counts and
   not itself; each row of both tables, by event; a player's body comes out whole with its bag; a killed Old sitter is
-  back after sinking, a woken one isn't.
+  back after sinking, a woken one isn't; a prisoner who is shaken gets up and goes along.
 - `WGCathedralGarrisonTest` covers the share.

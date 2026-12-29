@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server.Popups;
@@ -7,10 +8,11 @@ using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Returned;
 using Content.Shared.Verbs;
 using Robust.Shared.Player;
+using Robust.Shared.Random;
 
 namespace Content.Server._WG.Cathedral.Procession;
 
-/// <summary>On a player who has some of the Shard's people walk behind them, as one of their own.</summary>
+/// <summary>On a player who has some of the Shard's people walk behind them, and no hymn.</summary>
 [RegisterComponent, Access(typeof(WGCathedralProcessionSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGLeadsFileComponent : Component
 {
@@ -19,11 +21,14 @@ public sealed partial class WGLeadsFileComponent : Component
     public TimeSpan Until;
 }
 
-/// <summary>Lets the Choir and the returned dead have the Shard's people walk with them. Beadles follow only the Choir, by the squad.</summary>
+/// <summary>
+/// Lets the Choir and the returned dead have the Shard's people walk with them, and anybody at all once none of its
+/// chapels is left to it. Beadles follow only the Choir, by the squad.
+/// </summary>
 public sealed partial class WGCathedralProcessionSystem
 {
-    /// <summary>How many go with somebody, and with one of the Choir once the Precentor is gone.</summary>
-    public const int File = 6, FileAlone = 12;
+    /// <summary>How many go with somebody, with one of the Choir once the Precentor is gone, and with a crew once it is only a place.</summary>
+    public const int File = 6, FileAlone = 12, WithCrew = 12;
 
     /// <summary>Tiles from somebody who is asked within which the others come as well.</summary>
     private const float Beckons = 7f;
@@ -31,6 +36,7 @@ public sealed partial class WGCathedralProcessionSystem
     private static readonly TimeSpan LedFor = TimeSpan.FromMinutes(5);
 
     [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
 
     /// <summary>Those who are led by one of their own.</summary>
@@ -41,15 +47,31 @@ public sealed partial class WGCathedralProcessionSystem
         SubscribeLocalEvent<WGTimetableWalkerComponent, GetVerbsEvent<Verb>>(OnWalkerVerbs);
     }
 
-    /// <summary>Whether somebody belongs to the Shard and is on it, and has a will of their own.</summary>
+    /// <summary>Whether somebody on the Shard can have its people walk with them.</summary>
     private bool MayLead(EntityUid mob)
     {
-        return HasComp<ActorComponent>(mob) && _mobs.IsAlive(mob) && (_world.IsChoir(mob) || HasComp<WGKeepsTimeComponent>(mob)) && _world.OnWorld(Transform(mob).MapUid);
+        return HasComp<ActorComponent>(mob) && _mobs.IsAlive(mob) && (IsTheirs(mob) || _chapels.IsStill) && _world.OnWorld(Transform(mob).MapUid);
     }
 
-    /// <summary>How many more somebody can have with them, beadles among them.</summary>
+    /// <summary>Whether somebody who belongs to the Shard has a will of their own.</summary>
+    private bool IsTheirs(EntityUid mob) => _world.IsChoir(mob) || HasComp<WGKeepsTimeComponent>(mob);
+
+    /// <summary>How many more somebody can have with them, beadles among them. Those who came by one ship share what a crew can have.</summary>
     public int Room(EntityUid leader)
     {
+        if (!IsTheirs(leader))
+        {
+            var (ship, with) = (_world.CameBy(leader), 0);
+            var files = EntityQueryEnumerator<WGLeadsFileComponent, WGProcessionComponent>();
+            while (files.MoveNext(out var uid, out _, out var led))
+            {
+                if (uid == leader || ship != null && _world.CameBy(uid) == ship)
+                    with += led.Followers.Count;
+            }
+
+            return WithCrew - with;
+        }
+
         var most = _world.IsChoir(leader) && _pews.TryGet(out var nave) && nave.Value.Comp.Precentor == null ? FileAlone : File;
         return most - (CompOrNull<WGProcessionComponent>(leader)?.Followers.Count ?? 0) - _garrison.Led(leader);
     }
@@ -132,14 +154,18 @@ public sealed partial class WGCathedralProcessionSystem
         }
 
         var file = EnsureComp<WGProcessionComponent>(user);
-        EnsureComp<WGLeadsFileComponent>(user).Until = _timing.CurTime + LedFor;
+        // Whoever leads them away goes on doing so for as long as there is nothing to call them back.
+        var theirs = IsTheirs(user);
+        EnsureComp<WGLeadsFileComponent>(user).Until = theirs ? _timing.CurTime + LedFor : TimeSpan.MaxValue;
         var come = asked.OrderBy(one => one.Off).Take(Room(user)).ToList();
         foreach (var (who, _) in come)
         {
             _table.Guide(who, true);
-            // They keep their eyes shut: it is one of them who asks.
-            _table.SetEyes(who, false);
+            // They keep their eyes shut if it is one of them who asks.
+            _table.SetEyes(who, !theirs);
             Join((user, file), who, null, null);
+            if (!theirs && _random.Prob(Speaks))
+                _table.Say(who, Loc.GetString($"wg-cathedral-follow-{_random.Next(Lines) + 1}"));
         }
 
         return come.Count;

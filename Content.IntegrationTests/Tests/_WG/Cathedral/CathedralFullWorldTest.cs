@@ -8,15 +8,19 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Beds;
 using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Hounds;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Slipway;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Numob;
+using Content.Server._WG.Remade.Conversion;
 using Content.Server.Atmos.Rotting;
+using Content.Server.Mind;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Components;
 using Content.Shared._NF.Shipyard.Components;
@@ -29,6 +33,7 @@ using Content.Shared.Climbing.Systems;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Doors.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -60,6 +65,8 @@ public sealed class CathedralFullWorldTest
         await RaidersBringThemIn(watch);
         await HoundsAreFed(watch);
         await TheOneRoom(watch);
+        await TheDeadWalk(watch);
+        await TheDeadGetUp(watch);
         await TheDeadAreKept(watch);
         await PutToBed(watch);
         await pair.CleanReturnAsync();
@@ -333,6 +340,112 @@ public sealed class CathedralFullWorldTest
 
         Assert.Fail("There is no room by the cradle.");
         return default;
+    }
+
+    /// <summary>Whoever dies here gets up as something else a breath later, except a player who may come back to their body, and those in the pews.</summary>
+    private static async Task TheDeadGetUp(CathedralNewsTest.Watch watch)
+    {
+        var server = watch.Pair.Server;
+        var ent = watch.Ent;
+        var chapels = ent.System<WGCathedralChapelSystem>();
+        var minds = ent.System<MindSystem>();
+        var mobs = ent.System<MobStateSystem>();
+        Assert.That(await watch.Until(() => chapels.Has(WGCathedralChapelKind.CharnelHouse), 150), Is.True, "Nobody washes them.");
+        await server.WaitAssertion(() =>
+        {
+            var at = new EntityCoordinates(watch.Ground, watch.Centre + new Vector2(0.5f, -48.5f));
+            EntityUid Body()
+            {
+                var body = ent.SpawnAttachedTo("MobHuman", at);
+                mobs.ChangeMobState(body, MobState.Dead);
+                return body;
+            }
+
+            var (nobodys, somebodys, seated) = (Body(), Body(), Body());
+            var mind = minds.CreateMind(watch.Pair.Player!.UserId);
+            minds.TransferTo(mind, somebodys, ghostCheckOverride: true);
+            ent.EnsureComponent<WGCathedralVisitorComponent>(seated);
+            Assert.That(ent.System<WGCathedralPewSystem>().TakeIn(seated), Is.True, "There is no seat for them.");
+
+            bool GetsUp(EntityUid body) => ent.HasComponent<WGRemadeConvertingComponent>(body);
+            void Stroke(double later) => typeof(WGCathedralChapelSystem).GetMethod("Raise", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(chapels, new object[] { watch.Now + TimeSpan.FromSeconds(later) });
+            Stroke(30);
+            Assert.That(GetsUp(nobodys), Is.False, "They haven't lain there for a breath.");
+            Stroke(70);
+            Assert.That(GetsUp(nobodys), Is.True, "They stay where they are.");
+            Assert.That(GetsUp(somebodys), Is.False, "A player could have come back to that one.");
+            Assert.That(GetsUp(seated), Is.False, "They get up from the pew.");
+            minds.SetUserId(mind, null);
+            Stroke(70);
+            Assert.That(GetsUp(somebodys), Is.True, "Nobody is coming back to it.");
+            foreach (var body in new[] { nobodys, somebodys, seated })
+                ent.DeleteEntity(body);
+        });
+    }
+
+    /// <summary>On one evening something gets up in a graveyard for whoever is in it, and leaves them alone in a grave or outside. Every sarcophagus opens.</summary>
+    private static async Task TheDeadWalk(CathedralNewsTest.Watch watch)
+    {
+        var server = watch.Pair.Server;
+        var ent = watch.Ent;
+        var feasts = ent.System<WGCathedralFeastSystem>();
+        var land = ent.GetComponent<WGCathedralLandComponent>(watch.Ground);
+        var yard = land.Plan!.Sites.First(site => site.Kind == WGCathedralSiteKind.Yard).Bounds;
+        var bounds = new Box2(yard.BottomLeft, yard.TopRight).Enlarged(2f);
+        var viewer = await PlanetFixture.AttachViewer(watch.Pair, watch.Ground, land.Origin + yard.Center);
+        EntityUid tomb = default, shut = default;
+        await server.WaitAssertion(() =>
+        {
+            ent.System<SharedGodmodeSystem>().EnableGodmode(viewer);
+            Assert.That(ent.AllEntities<WGOutOfTheDarkComponent>(), Is.Empty);
+            tomb = ent.SpawnAttachedTo("WGCathedralSarcophagusPlain", ent.GetComponent<TransformComponent>(viewer).Coordinates.Offset(new Vector2(0f, 9f)));
+            shut = ent.SpawnAttachedTo("WGCathedralSarcophagusBlanket", ent.GetComponent<TransformComponent>(viewer).Coordinates.Offset(new Vector2(0f, 7f)));
+        });
+        await PlanetFixture.RunWorldSeconds(watch.Pair, 3f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.EntityExists(tomb), Is.True, "It opens on any evening.");
+            feasts.Keep("WGFeastOpenGraves");
+        });
+
+        EntityUid? came = null;
+        Assert.That(await watch.Until(() =>
+        {
+            came = ent.AllEntities<WGOutOfTheDarkComponent>().Select(one => (EntityUid?) one.Owner).FirstOrDefault();
+            return came != null;
+        }, 40), Is.True, "Nothing gets up.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.EntityExists(tomb), Is.False, "The sarcophagus stays shut.");
+            Assert.That(ent.EntityExists(shut), Is.True, "Somebody sleeps on that one.");
+            Assert.That(bounds.Contains(watch.At(came!.Value)), Is.True, "It gets up outside the yard.");
+            Assert.That((watch.At(came.Value) - watch.At(viewer)).Length(), Is.GreaterThan(10f));
+        });
+        bool Hunts() => ent.GetComponentOrNull<MobSensesComponent>(came)?.Hostile == viewer;
+        Assert.That(await watch.Until(Hunts, 20), Is.True, "It doesn't find them.");
+
+        // Whoever lies in a grave is one of them.
+        EntityUid grave = default;
+        await server.WaitAssertion(() =>
+        {
+            grave = ent.SpawnAttachedTo("WGCathedralOpenGrave", ent.GetComponent<TransformComponent>(viewer).Coordinates);
+            Assert.That(ent.System<WGOpenGraveSystem>().LieDown((grave, ent.GetComponent<WGOpenGraveComponent>(grave)), viewer), Is.True);
+        });
+        Assert.That(await watch.Until(() => !Hunts(), 6), Is.True, "It digs them out.");
+        await server.WaitAssertion(() => Assert.That(ent.System<WGOpenGraveSystem>().GetOut(viewer), Is.True));
+        Assert.That(await watch.Until(Hunts, 20), Is.True,
+            $"It doesn't come back for them: {(ent.EntityExists(came) ? $"it is at {watch.At(came!.Value)}, they are at {watch.At(viewer)}" : "it is gone")}.");
+
+        // It keeps to the yard.
+        await server.WaitPost(() => ent.System<SharedTransformSystem>().SetCoordinates(viewer, new EntityCoordinates(watch.Ground, land.Origin + yard.BottomLeft - Vector2.One * 6f)));
+        Assert.That(await watch.Until(() => !Hunts(), 6), Is.True, "It follows them out.");
+        await server.WaitPost(() =>
+        {
+            feasts.Keep(null);
+            foreach (var one in new[] { came!.Value, shut, grave })
+                ent.DeleteEntity(one);
+        });
     }
 
     /// <summary>Whoever is laid on a bier of the turned Charnel House doesn't rot, and is left at Lantern Post as the world sinks.</summary>

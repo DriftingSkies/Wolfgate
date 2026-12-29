@@ -15,6 +15,7 @@ using Content.Server.Physics.Controllers;
 using Content.Server._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Damage;
 using Content.Shared.Doors.Components;
@@ -540,6 +541,12 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
         // They have eyes for nothing but the way.
         RemComp<WGWatcherComponent>(body);
         _table.SetEyes(body, false);
+        if (TryComp<WGPilgrimComponent>(body, out var pilgrim) && _feasts.On?.Dark != true)
+        {
+            pilgrim.Candle = true;
+            Dirty(body, pilgrim);
+        }
+
         _transform.SetLocalRotation(body, way.ToWorldAngle());
         var walker = EnsureComp<WGKeptWalkerComponent>(body);
         if (TryComp<HTNComponent>(body, out var htn))

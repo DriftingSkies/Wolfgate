@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Hounds;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Memory;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
@@ -11,6 +12,7 @@ using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Cathedral.World;
+using Content.Server.Chat.Systems;
 using Content.Server.DoAfter;
 using Content.Server.Preferences.Managers;
 using Content.Shared._WG.Cathedral.Faces;
@@ -27,6 +29,7 @@ using Content.Shared.IdentityManagement.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Preferences;
 using Content.Shared.Tag;
@@ -52,10 +55,12 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
 
     [Dependency] private AppearanceSystem _appearance = default!;
     [Dependency] private DoAfterSystem _doAfter = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IServerPreferencesManager _preferences = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
+    [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -65,6 +70,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
     [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGLastBlowSystem _blows = default!;
+    [Dependency] private WGPlainWordsSystem _words = default!;
     [Dependency] private WGRelicSystem _relics = default!;
     [Dependency] private WGWrongStationSystem _station = default!;
 
@@ -72,6 +78,11 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
 
     /// <summary>Those whose portraits hang now, the worst first.</summary>
     private readonly List<WGFace> _known = new();
+
+    /// <summary>Names that one of the Shard's people has heard this round.</summary>
+    private readonly HashSet<string> _heard = new();
+
+    private readonly HashSet<Entity<WGPilgrimComponent>> _near = new();
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -83,6 +94,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         SubscribeLocalEvent<WGPrisonersFreedEvent>(OnFreed);
         SubscribeLocalEvent<WGPrecentorFellEvent>(OnPrecentorFell);
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobState);
+        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
         SubscribeLocalEvent<WGPortraitComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGPortraitComponent, BoundUIOpenedEvent>(OnOpened);
         SubscribeLocalEvent<WGPortraitComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
@@ -95,6 +107,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
     {
         _faces.Clear();
         _known.Clear();
+        _heard.Clear();
     }
 
     /// <summary>Forgets everybody, and takes their portraits down.</summary>
@@ -102,6 +115,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
     {
         _faces.Clear();
         _known.Clear();
+        _heard.Clear();
         Hang();
     }
 
@@ -130,6 +144,39 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         }
 
         return 0f;
+    }
+
+    /// <summary>Whether somebody's portrait hangs on the Shard now.</summary>
+    public bool IsKnown(EntityUid mob) => Known(mob) != null;
+
+    /// <summary>What the Shard's people call somebody whose face they know. Null if they never heard it.</summary>
+    public string? Called(EntityUid mob)
+    {
+        return Known(mob) is { Masked: false } face && IsHeard(face) ? face.Name : null;
+    }
+
+    private bool IsHeard(WGFace face) => face.Named || _heard.Contains(face.Name);
+
+    /// <summary>A player speaks near one of the Shard's people, who hears what they are called, and whom else they call by name.</summary>
+    private void OnSpoke(EntitySpokeEvent args)
+    {
+        var speaker = args.Source;
+        if (!HasComp<ActorComponent>(speaker) || !_world.OnWorld(Transform(speaker).MapUid))
+            return;
+
+        var quiet = args.IsWhisper || args.Channel != null;
+        _near.Clear();
+        _lookup.GetEntitiesInRange(Transform(speaker).Coordinates, quiet ? ChatSystem.WhisperClearRange : ChatSystem.VoiceRange, _near);
+        if (!_near.Any(one => one.Owner != speaker && _mobs.IsAlive(one)))
+            return;
+
+        var said = _words.Meant(args);
+        foreach (var (_, mob) in _world.Visitors())
+        {
+            var name = Name(mob);
+            if (mob == speaker || WGCathedralNewsSystem.Names(said, name))
+                _heard.Add(name);
+        }
     }
 
     private WGFace? Known(EntityUid mob)
@@ -250,7 +297,10 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         // Whoever's name is on the page that was torn out: a world that can't put it on its Wall wants to know whose it is.
         foreach (var name in _relics.Pages())
         {
-            Add(_faces.Find(face => string.Equals(face.Name, name, StringComparison.OrdinalIgnoreCase)) ?? Meet(name, false));
+            var face = _faces.Find(one => string.Equals(one.Name, name, StringComparison.OrdinalIgnoreCase)) ?? Meet(name, false);
+            if (face != null)
+                face.Named = true;
+            Add(face);
         }
 
         // Before anybody has done anything, those of the last round, if they are about.
@@ -265,6 +315,12 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         foreach (var face in WGFaceTally.Worst(_faces.Select(face => (face, face.Points)), most, everyone ? 0.1f : WGFaceTally.Known))
         {
             Add(face);
+        }
+
+        // On the evening of names everyone is called by their own.
+        foreach (var face in _known)
+        {
+            face.Named |= everyone;
         }
 
         foreach (var face in _faces)
@@ -289,10 +345,10 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is { } mob && string.Equals(Name(mob), name, StringComparison.OrdinalIgnoreCase))
-                return new WGFace { Name = Name(mob), User = session.UserId, Look = Look(session, Name(mob)) };
+                return new WGFace { Name = Name(mob), User = session.UserId, Look = Look(session, Name(mob)), Named = true };
         }
 
-        return anyway ? new WGFace { Name = name } : null;
+        return anyway ? new WGFace { Name = name, Named = true } : null;
     }
 
     private bool IsChoir(WGFace face)
@@ -341,15 +397,18 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         if (ent.Comp.Face is not { } face)
             return;
 
-        args.PushMarkup(face.Masked
-            ? Loc.GetString("wg-cathedral-portrait-masked")
-            : Loc.GetString("wg-cathedral-portrait-name", ("name", FormattedMessage.EscapeText(face.Name))));
+        if (face.Masked)
+            args.PushText(Loc.GetString("wg-cathedral-portrait-masked"));
+        else if (IsHeard(face))
+            args.PushMarkup(Loc.GetString("wg-cathedral-portrait-name", ("name", FormattedMessage.EscapeText(face.Name))));
+        else
+            args.PushText(Loc.GetString("wg-cathedral-portrait-nameless"));
     }
 
     private void OnOpened(Entity<WGPortraitComponent> ent, ref BoundUIOpenedEvent args)
     {
         if (ent.Comp.Face is { } face)
-            _ui.SetUiState(ent.Owner, WGPortraitUiKey.Key, new WGPortraitState(face.Masked ? null : face.Look, face.Masked ? string.Empty : face.Name, face.Masked));
+            _ui.SetUiState(ent.Owner, WGPortraitUiKey.Key, new WGPortraitState(face.Masked ? null : face.Look, face.Masked || !IsHeard(face) ? string.Empty : face.Name, face.Masked));
     }
 
     private void OnVerbs(Entity<WGPortraitComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)

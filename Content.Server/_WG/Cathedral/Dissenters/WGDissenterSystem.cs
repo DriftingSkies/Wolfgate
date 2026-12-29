@@ -293,10 +293,12 @@ public sealed partial class WGDissenterSystem : EntitySystem
         Log.Info($"{ToPrettyString(ent)} was taken back.");
     }
 
-    /// <summary>Has one of the Shard's people walk home by themselves. Once nobody sees them they are gone.</summary>
+    /// <summary>Has one of the Shard's people walk home by themselves, and open the doors on the way. Once nobody sees them they are gone.</summary>
     public void WalkOff(EntityUid uid)
     {
         EnsureComp<WGTakenBackComponent>(uid).Since = _timing.CurTime;
+        EnsureComp<MobDoorUseComponent>(uid);
+        _npc.SetBlackboard(uid, NPCBlackboard.NavInteract, true);
         if (HomeOf(uid) is { } home)
             _walks.Send(uid, _transform.ToWorldPosition(home), 1.5f);
     }

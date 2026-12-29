@@ -3,6 +3,7 @@ using Content.Server._NF.Bank;
 using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
 using Content.Server.Popups;
 using Content.Server._WG.BankLedger;
@@ -44,6 +45,7 @@ public sealed partial class WGSultanIconSystem : EntitySystem
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGReliquarySystem _reliquary = default!;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -64,7 +66,7 @@ public sealed partial class WGSultanIconSystem : EntitySystem
     {
         var cases = WGCathedralLandSystem.Posts(args.Ground.Comp, WGCathedralLandSystem.ChurchName, WGCathedralPostKind.Case).ToList();
         if (cases.Count > 0 && cases[cases.Count / 2].Entity is { } stood)
-            Spawn(Icon, _transform.GetMapCoordinates(stood));
+            _reliquary.PutAt(Transform(stood).Coordinates, SpawnAtPosition(Icon, Transform(stood).Coordinates));
     }
 
     private void OnUsing(Entity<WGSultanIconComponent> ent, ref InteractUsingEvent args)

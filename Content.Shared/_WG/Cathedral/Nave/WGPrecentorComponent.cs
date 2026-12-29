@@ -38,6 +38,10 @@ public sealed partial class WGPrecentorComponent : Component
     [DataField]
     public string Name = string.Empty;
 
+    /// <summary>Somebody has had the key of the Reliquary off its belt.</summary>
+    [ViewVariables]
+    public bool KeyTaken;
+
     /// <summary>What a hand takes, or the robe once both are gone.</summary>
     [DataField]
     public float Strength = 800f;

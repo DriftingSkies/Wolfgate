@@ -12,15 +12,19 @@ using Content.Server.Popups;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
+using Content.Shared._WG.Cathedral.Rooms;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Damage;
+using Content.Shared.DoAfter;
 using Content.Shared.Examine;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Throwing;
+using Content.Shared.Verbs;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
@@ -52,6 +56,13 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
 
     private static readonly EntProtoId Mob = "WGMobPrecentor";
 
+    /// <summary>The key of the Reliquary, on its belt.</summary>
+    private static readonly EntProtoId Key = "WGReliquaryKey";
+
+    /// <summary>How long it takes to work the key off, tiles from which that is seen, and how much worse they think of it.</summary>
+    private static readonly TimeSpan TakesKey = TimeSpan.FromSeconds(3);
+    private const float SeesThief = 9f;
+
     /// <summary>What is left on the floor.</summary>
     private static readonly EntProtoId[] Leaves = { "WGPrecentorRobe", "WGPrecentorBaton" };
 
@@ -70,6 +81,8 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
     [Dependency] private NPCSteeringSystem _steering = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private WGRelicSystem _relics = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
@@ -79,6 +92,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
+    [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -95,6 +109,8 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
         SubscribeLocalEvent<WGHummedEvent>(OnHummed);
         SubscribeLocalEvent<WGPrecentorComponent, BeforeDamageChangedEvent>(OnDamage);
         SubscribeLocalEvent<WGPrecentorComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<WGPrecentorComponent, GetVerbsEvent<InteractionVerb>>(OnVerbs);
+        SubscribeLocalEvent<WGPrecentorComponent, WGTakeKeyDoAfterEvent>(OnKeyTaken);
         SubscribeLocalEvent<WGRisenComponent, MobStateChangedEvent>(OnRisenState);
         InitializeWoken();
     }
@@ -188,6 +204,41 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
     {
         if (ent.Comp.Name.Length > 0)
             args.PushMarkup(Loc.GetString("wg-cathedral-precentor-name", ("name", FormattedMessage.EscapeText(ent.Comp.Name))));
+        if (!ent.Comp.KeyTaken)
+            args.PushMarkup(Loc.GetString("wg-cathedral-precentor-key"));
+    }
+
+    private void OnVerbs(Entity<WGPrecentorComponent> ent, ref GetVerbsEvent<InteractionVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || ent.Comp.KeyTaken || args.Hands == null)
+            return;
+
+        var user = args.User;
+        args.Verbs.Add(new InteractionVerb
+        {
+            Text = Loc.GetString("wg-cathedral-precentor-take-key"),
+            Act = () => _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, TakesKey, new WGTakeKeyDoAfterEvent(), ent, ent)
+            {
+                BreakOnMove = true,
+                BreakOnDamage = true,
+                NeedHand = true,
+                // Its hands go on beating time meanwhile.
+                Hidden = true,
+            }),
+        });
+    }
+
+    /// <summary>On the stroke nobody sees it, since nobody has moved. At any other time those near do.</summary>
+    private void OnKeyTaken(Entity<WGPrecentorComponent> ent, ref WGTakeKeyDoAfterEvent args)
+    {
+        if (args.Cancelled || args.Handled || ent.Comp.KeyTaken)
+            return;
+
+        args.Handled = true;
+        ent.Comp.KeyTaken = true;
+        _hands.PickupOrDrop(args.User, SpawnAtPosition(Key, Transform(args.User).Coordinates));
+        var seen = !_stroke.HeldAt(ent) && _news.Heard(args.User, WGSuspicion.Broke, SeesThief);
+        _popup.PopupEntity(Loc.GetString(seen ? "wg-cathedral-precentor-key-seen" : "wg-cathedral-precentor-key-taken"), args.User, args.User, PopupType.Medium);
     }
 
     /// <summary>Somebody has struck it, or its song has stopped: it has them begin again, and some of them stand up for it.</summary>
@@ -326,6 +377,8 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
             SpawnAtPosition(leaves, Transform(precentor).Coordinates);
         }
 
+        if (!precentor.Comp.KeyTaken)
+            SpawnAtPosition(Key, Transform(precentor).Coordinates);
         if (!_relics.Exists(WGRelicKind.Hand))
             SpawnAtPosition(Hand, Transform(precentor).Coordinates);
 

@@ -63,12 +63,21 @@ public sealed partial class WGTimetableSystem
                && table.Table != null && Where(table, walker, _timing.CurTime).Doing == WGDoing.Walk;
     }
 
-    /// <summary>Has everyone go down on their knees where they are. From then on all of them are late by as long.</summary>
-    public void Kneel(Entity<WGTimetableComponent> ground, TimeSpan time)
+    /// <summary>Has everyone stop where they are. From then on all of them are late by as long.</summary>
+    public void Stop(Entity<WGTimetableComponent> ground, TimeSpan time)
     {
         var now = _timing.CurTime;
         ground.Comp.Stopped ??= Walked(ground.Comp, now);
-        ground.Comp.KneelUntil = now + time;
+        if (ground.Comp.StopUntil < now + time)
+            ground.Comp.StopUntil = now + time;
+        HandOut(ground, now);
+    }
+
+    /// <summary>The same, and they go down on their knees.</summary>
+    public void Kneel(Entity<WGTimetableComponent> ground, TimeSpan time)
+    {
+        Stop(ground, time);
+        ground.Comp.KneelUntil = _timing.CurTime + time;
     }
 
     /// <summary>Minds the table's own time: a stroke that nobody rings for, and the end of a stop.</summary>
@@ -77,7 +86,7 @@ public sealed partial class WGTimetableSystem
         if (WGCathedralBreath.At(now) >= WGCathedralBreath.Stroke - 0.5 && !_chapels.Kept(WGCathedralChapelKind.Belfry))
             table.NoBell = WGCathedralBreath.Count(now);
 
-        if (table.Stopped is not { } stopped || table.Still || now < table.KneelUntil)
+        if (table.Stopped is not { } stopped || table.Still || now < table.StopUntil)
             return;
 
         table.Stopped = null;

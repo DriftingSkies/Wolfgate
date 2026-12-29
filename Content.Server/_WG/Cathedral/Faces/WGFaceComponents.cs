@@ -17,6 +17,9 @@ public sealed class WGFace
     /// <summary>They had something over their face when it last had to do with them, and it knows nobody by that.</summary>
     public bool Masked;
 
+    /// <summary>It has their name from somewhere else than their own mouth: off a page, or from an earlier round.</summary>
+    public bool Named;
+
     /// <summary>What it holds against them.</summary>
     public float Points;
 }

@@ -120,7 +120,8 @@ public sealed partial class WGChandlerSystem
             return;
         }
 
-        if (now < rights)
+        // A player who has the pole does it by hand.
+        if (now < rights || Working(steeple) is { } keeper && Has(keeper))
             return;
 
         var number = steeple.Wrong[0];

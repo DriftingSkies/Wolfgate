@@ -6,6 +6,7 @@ using Content.Server._WG.Cathedral.Faces;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
@@ -60,6 +61,7 @@ public sealed partial class WGRelicSystem : EntitySystem
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGReliquarySystem _reliquary = default!;
 
     /// <summary>The kinds there have been this round, whatever became of them.</summary>
     private readonly HashSet<WGRelicKind> _been = new();
@@ -98,7 +100,7 @@ public sealed partial class WGRelicSystem : EntitySystem
             if (place.Entity is not { } stood)
                 break;
 
-            Lay(left[i], Transform(stood).Coordinates);
+            _reliquary.PutAt(Transform(stood).Coordinates, Lay(left[i], Transform(stood).Coordinates));
             left.RemoveAt(i);
             shown++;
         }
@@ -257,7 +259,8 @@ public sealed partial class WGRelicSystem : EntitySystem
             return;
 
         _containers.TryRemoveFromContainer(ent.Owner, true);
-        _transform.SetCoordinates(ent, home);
+        if (!_reliquary.PutAt(home, ent))
+            _transform.SetCoordinates(ent, home);
         ent.Comp.Taken = false;
     }
 

@@ -67,6 +67,9 @@ public sealed partial class WGCathedralChapelSystem : EntitySystem
         return !TryGet(kind, out _, out var chapel) || chapel.Kept;
     }
 
+    /// <summary>Whether none of them is the Choir's any more, and it is only a place.</summary>
+    public bool IsStill => TryGet(out _, out var chapels) && chapels.Still;
+
     /// <summary>Whether a chapel works for the visitors.</summary>
     public bool Turned(WGCathedralChapelKind kind)
     {

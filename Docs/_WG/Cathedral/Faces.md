@@ -58,7 +58,8 @@ fades in two or three rises. Those who have joined the Choir are dropped.
   ([News](News.md)).
 - Hood and robe hold it at 40: they look, they challenge, they don't attack.
 - The Font clears it for its ten minutes.
-- Beadles use the name if they have it. Prisoners with a known face are held in the end cell.
+- Beadles use the name if they have it: "Stand, { $name }. Who walks?" It isn't the answer they want. Prisoners with a
+  known face are held in the end cell, the one with the drain.
 
 ## Edge cases
 

@@ -106,6 +106,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
         SubscribeLocalEvent<WGSeatedComponent, ExaminedEvent>(OnSitterExamined);
         SubscribeLocalEvent<WGSeatedComponent, InteractHandEvent>(OnSitterTouched);
         SubscribeLocalEvent<WGSeatedComponent, WGPewLiftDoAfterEvent>(OnLifted);
+        SubscribeLocalEvent<WGSeatedComponent, WGPewShakeDoAfterEvent>(OnShaken);
         SubscribeLocalEvent<WGSeatedComponent, EntityTerminatingEvent>(OnSitterGone);
         InitializeKept();
     }
@@ -521,8 +522,12 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
 
     private void OnSitterExamined(Entity<WGSeatedComponent> ent, ref ExaminedEvent args)
     {
-        if (TryComp<WGCathedralPewComponent>(ent.Comp.Seat, out var pew))
-            Read(pew, args);
+        if (!TryComp<WGCathedralPewComponent>(ent.Comp.Seat, out var pew))
+            return;
+
+        Read(pew, args);
+        if (pew.Sitter is { Kind: WGPewKind.Taken })
+            args.PushText(Loc.GetString("wg-cathedral-pew-taken"));
     }
 
     private void Read(WGCathedralPewComponent pew, ExaminedEvent args)
@@ -565,6 +570,13 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
                 BreakOnDamage = true,
                 NeedHand = true,
             });
+            return;
+        }
+
+        // They don't wake for one of the Choir.
+        if (sitter.Kind == WGPewKind.Taken && !_world.Belongs(args.User))
+        {
+            Shake(ent, args.User);
             return;
         }
 

@@ -185,13 +185,13 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     /// <summary>One look: everybody near enough to notice a visitor makes a little more or less of them.</summary>
     private void Notice(Entity<WGCathedralLandComponent> ground, TimeSpan now)
     {
-        var t = WGCathedralBreath.At(now);
-        var open = WGCathedralBreath.Open(t);
-        var held = _stroke.Held;
+        var open = WGCathedralBreath.Open(WGCathedralBreath.At(now));
+        var into = _stroke.Into;
+        var held = into != null;
         var breath = WGCathedralBreath.Count(now);
-        var late = held && t >= WGCathedralBreath.Stroke + WGCathedralBreath.Free;
+        var late = into >= WGCathedralBreath.Free;
         // In the last look of a stroke they make up their minds about whoever has stood through it.
-        var over = held && t >= WGCathedralBreath.Length - Every;
+        var over = into >= WGCathedralBreath.Lasts - Every;
         var fades = WGSuspicion.Fades * (_feasts.On?.Fades ?? 1f);
         var (sight, lightSeen) = (_feasts.On?.Sight ?? 1f, _feasts.On?.LightSeen ?? 0f);
         var watchers = EntityQueryEnumerator<WGWatcherComponent, TransformComponent>();
@@ -307,10 +307,10 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     }
 
     /// <summary>Whether a visitor has been there since the stroke began, and has neither moved nor spoken.</summary>
-    private static bool StoodStill(WGCathedralVisitorComponent visitor, long stroke, TimeSpan now)
+    private bool StoodStill(WGCathedralVisitorComponent visitor, long stroke, TimeSpan now)
     {
         return visitor.Stroke != stroke && (visitor.Conduct & (WGConduct.Walks | WGConduct.Runs)) == 0
-               && (now - visitor.Came).TotalSeconds > WGCathedralBreath.At(now) - WGCathedralBreath.Stroke;
+               && (now - visitor.Came).TotalSeconds > _stroke.Into;
     }
 
     /// <summary>Tells somebody in a robe what gave them away.</summary>
@@ -343,7 +343,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     }
 
     /// <summary>Whether a sound gets to somebody: through a wall only half as far.</summary>
-    private bool Hears(EntityUid watcher, EntityUid source, float distance, float reach)
+    public bool Hears(EntityUid watcher, EntityUid source, float distance, float reach)
     {
         return distance <= reach * 0.5f || distance <= reach && _senses.CanSeeEntity(watcher, source, reach + 1f);
     }

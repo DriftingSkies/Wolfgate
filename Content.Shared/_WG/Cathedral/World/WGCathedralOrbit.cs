@@ -21,6 +21,27 @@ public static class WGCathedralOrbit
     /// <summary>How long before it starts to leave it holds its breath: from the last time it stands shut.</summary>
     private const double Holds = WGCathedralBreath.Stroke - Leaves;
 
+    /// <summary>The share of the way to it at which it is drawn near by, as any planet is, and the least radius it shrinks to in metres.</summary>
+    private const float Slides = 0.1f, Least = 0.3f;
+
+    /// <summary>How far inside the edges of the view it stays, across and up and down.</summary>
+    private static readonly Vector2 Inset = new(1f, 1.5f);
+
+    /// <summary>
+    /// Where it is drawn, seen from an eye, and how large. From where a planet would slide out of the view it stays at the
+    /// edge on its bearing, and shrinks the farther off it is.
+    /// </summary>
+    /// <param name="to">The way from the eye to it, in metres.</param>
+    /// <param name="half">Half the width and height of the view, in metres.</param>
+    /// <param name="turn">How far the view is turned.</param>
+    /// <param name="radius">Its radius from near by, in metres.</param>
+    public static (Vector2 At, float Radius) Seen(Vector2 to, Vector2 half, Angle turn, float radius)
+    {
+        var at = to * Slides;
+        var past = (turn.RotateVec(at) / Vector2.Max(half - Inset, Vector2.One)).Length();
+        return past <= 1f ? (at, radius) : (at / past, MathF.Max(radius / MathF.Sqrt(past), MathF.Min(radius, Least)));
+    }
+
     /// <summary>The way to its star, from the bearing it is on in the sky, as the viewer sees it with its lean taken out.</summary>
     public static Vector3 Sun(Vector2 toStar)
     {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
@@ -13,6 +14,7 @@ using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Buckle;
+using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.Containers;
@@ -98,6 +100,42 @@ public sealed class CathedralPewTest
             Assert.That(layer.Filled, Is.EqualTo(1f));
             Assert.That(pews.Garrison, Is.GreaterThan(few));
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A prisoner who gave in is shaken awake, gets up by the name on their plate and goes along.</summary>
+    [Test]
+    public async Task ShakenAwake()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var watch = await CathedralNewsTest.Build(pair, 3);
+        var ent = pair.Server.EntMan;
+        var pews = ent.System<WGCathedralPewSystem>();
+        var dissenters = ent.System<WGDissenterSystem>();
+        var viewer = await PlanetFixture.AttachViewer(pair, watch.Ground, watch.Centre + new Vector2(0.5f, -20.5f));
+
+        Entity<WGCathedralPewComponent> seat = default;
+        var before = 0;
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(pews.TryGet(out var nave), Is.True, "It has no nave.");
+            before = nave!.Value.Comp.Count;
+            seat = pews.Seat(nave.Value, WGPewKind.Taken, "Somebody Taken")!.Value;
+            Assert.That(nave.Value.Comp.Count, Is.EqualTo(before + 1));
+            watch.Transform.SetCoordinates(viewer, ent.GetComponent<TransformComponent>(seat).Coordinates);
+            ent.System<SharedInteractionSystem>().InteractHand(viewer, seat.Comp.Shown!.Value);
+        });
+
+        Assert.That(await watch.Until(() => seat.Comp!.Sitter == null, 14), Is.True, "They never wake.");
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(pews.TryGet(out var nave), Is.True);
+            Assert.That(nave!.Value.Comp.Count, Is.EqualTo(before));
+        });
+        EntityUid? Woken() => ent.AllEntities<WGDissenterComponent>().Select(one => (EntityUid?) one.Owner)
+            .FirstOrDefault(uid => ent.GetComponent<MetaDataComponent>(uid!.Value).EntityName == "Somebody Taken");
+        Assert.That(await watch.Until(() => Woken() is { } who && dissenters.Leader(who) == viewer, 10), Is.True, "Nobody comes along.");
 
         await pair.CleanReturnAsync();
     }

@@ -89,8 +89,9 @@ public sealed partial class WGCryptVoicesSystem : EntitySystem
         // As it is sung the cellar is empty.
         var there = Math.Clamp(1f - _sight.Amount * 2f, 0f, 1f);
         var rung = layer.Keeps(WGCathedralChapelKind.Belfry);
+        var held = layer.Held(now);
         var t = WGCathedralBreath.At(now);
-        if (there > 0f)
+        if (there > 0f && !held)
         {
             foreach (var (tile, at, _) in _near)
             {
@@ -101,7 +102,6 @@ public sealed partial class WGCryptVoicesSystem : EntitySystem
             }
         }
 
-        var held = rung && WGCathedralBreath.Held(t);
         _hush = Math.Clamp(_hush + (held ? -frameTime / 0.08f : frameTime / 0.15f), 0f, 1f);
         _gain += Math.Clamp(Math.Min(1f, _near.Count / (float) Crowd) * there - _gain, -frameTime, frameTime);
         Murmur(now);

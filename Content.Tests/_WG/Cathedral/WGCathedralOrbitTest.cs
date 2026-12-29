@@ -44,6 +44,29 @@ public sealed class WGCathedralOrbitTest
         }
     }
 
+    /// <summary>Near by it slides as any planet does. From farther off it stays in the view on its bearing, and only gets smaller.</summary>
+    [Test]
+    public void ItStaysInTheViewFromFarOff([Values(0f, 0.7f, 1.6f, 3f, 5f)] float bearing, [Values(0f, 1f, 4f)] float turned)
+    {
+        const float near = 3f;
+        var (half, turn, way) = (new Vector2(10.5f, 7.5f), new Angle(turned), new Angle(bearing).ToVec());
+        Assert.That(WGCathedralOrbit.Seen(way * 50f, half, turn, near), Is.EqualTo((way * 50f * 0.1f, near)));
+
+        var last = (At: Vector2.Zero, Radius: near);
+        for (var metres = 2f; metres < 60000f; metres += metres < 500f ? 2f : 100f)
+        {
+            var seen = WGCathedralOrbit.Seen(way * metres, half, turn, near);
+            var across = turn.RotateVec(seen.At);
+            Assert.That(Math.Abs(across.X) < half.X && Math.Abs(across.Y) < half.Y, Is.True, $"It is out of the view at {metres} m.");
+            Assert.That(Vector2.Dot(seen.At, way), Is.EqualTo(seen.At.Length()).Within(1e-3f), $"It isn't on its bearing at {metres} m.");
+            Assert.That((seen.At - last.At).Length(), Is.LessThan(0.25f), $"It jumps at {metres} m.");
+            Assert.That(seen.Radius, Is.InRange(0.3f, last.Radius), $"It grows at {metres} m.");
+            last = seen;
+        }
+
+        Assert.That(last.Radius, Is.EqualTo(0.3f));
+    }
+
     /// <summary>The steeple comes first and the ring last, it leaves the way it came, and it is never seen to breathe by halves.</summary>
     [Test]
     public void ItComesAndGoes()

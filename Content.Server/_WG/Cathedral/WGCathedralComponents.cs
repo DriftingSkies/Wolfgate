@@ -1,3 +1,4 @@
+using Content.Server._WG.Cathedral.Rooms;
 using Content.Shared.FixedPoint;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
@@ -140,9 +141,25 @@ public sealed partial class WGCathedralOssuarySkullComponent : Component
 [RegisterComponent]
 public sealed partial class WGCathedralLecternComponent : Component;
 
-/// <summary>A Reliquary case, where the gear of those who die in the Coda ends up.</summary>
-[RegisterComponent]
-public sealed partial class WGCathedralReliquaryComponent : Component;
+/// <summary>A Reliquary case, where the gear of those who die in the Coda ends up. What lies in it can be seen and not had while it is shut.</summary>
+[RegisterComponent, Access(typeof(WGReliquarySystem), Other = AccessPermissions.ReadExecute)]
+public sealed partial class WGCathedralReliquaryComponent : Component
+{
+    /// <summary>The damage that breaks its glass.</summary>
+    [DataField]
+    public float Glass = 12f;
+
+    [ViewVariables]
+    public float Damage;
+
+    /// <summary>It was unlocked, or its glass is broken, and stays so until the world has been under.</summary>
+    [ViewVariables]
+    public bool Open, Broken;
+
+    /// <summary>What is left of the glass.</summary>
+    [ViewVariables]
+    public EntityUid? Shard;
+}
 
 /// <summary>The high altar, which holds the Keystone and grows a new one long after the last was taken.</summary>
 [RegisterComponent]

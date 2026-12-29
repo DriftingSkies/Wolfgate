@@ -186,6 +186,28 @@ public sealed partial class WGCathedralGarrisonSystem
             Send(ground, layer, garrison.Squads[squad], at, true, _timing.CurTime);
     }
 
+    /// <summary>Somebody they believe says that a visitor went another way. Every squad that is after them goes and looks there.</summary>
+    public void Mislead(EntityUid visitor, Vector2 to)
+    {
+        if (!TryGet(out var ground, out var garrison) || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
+            return;
+
+        // Nobody looks past the edge of the world.
+        var off = to - layer.Centre;
+        if (off.Length() > layer.Radius - 4f)
+            to = layer.Centre + Vector2.Normalize(off) * (layer.Radius - 4f);
+        to = _transform.ToMapCoordinates(_squads.Footing(ground, to)).Position;
+        foreach (var squad in garrison.Squads)
+        {
+            if (squad.Leader != null || !Men(ground, squad).Any(man => _news.Suspicion(man, visitor) >= WGSuspicion.Hunted))
+                continue;
+
+            squad.Question = null;
+            squad.Errand = null;
+            Send(ground, layer, squad, to, true, _timing.CurTime);
+        }
+    }
+
     /// <summary>Whether a beadle has been told of somebody at a place, so that whoever is there is looked at twice.</summary>
     public bool WasTold(EntityUid beadle, Vector2 at)
     {

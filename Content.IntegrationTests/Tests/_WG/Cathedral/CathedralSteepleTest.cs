@@ -8,7 +8,9 @@ using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._FarHorizons.StarSystem;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Returned;
 using Content.Server._WG.Cathedral.Steeple;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
@@ -16,6 +18,7 @@ using Content.Server._WG.Planets;
 using Content.Shared._CE.ZLevels.Core.EntitySystems;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Returned;
 using Content.Shared._WG.Cathedral.Steeple;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.CCVar;
@@ -121,6 +124,7 @@ public sealed class CathedralSteepleTest
             Assert.That(place.Ent.System<WGCathedralWorldSystem>().Agrees(viewer), Is.True);
         });
         await SomebodyIsMadeLate(place, viewer);
+        await SomebodyElseHasThePole(place, viewer);
         await NobodyRunsUp(place, viewer);
         await ADoorAndASeat(place, viewer);
 
@@ -181,6 +185,20 @@ public sealed class CathedralSteepleTest
             });
         }
 
+        // What goes by outside is drawn by the client, which has to know that they are up here and what their name is.
+        const string kept = "Marsh";
+        var client = place.Pair.Client;
+        await place.Pair.Server.WaitPost(() =>
+            typeof(WGPlaceKeptComponent).GetField(nameof(WGPlaceKeptComponent.Name))!.SetValue(place.Ent.EnsureComponent<WGPlaceKeptComponent>(viewer), kept));
+        Assert.That(await place.Until(() => place.Ent.GetComponentOrNull<WGCathedralPlaceComponent>(viewer)?.Kept == kept, 5), Is.True, "Nobody tells them what is on their stone.");
+        await place.Pair.RunTicksSync(5);
+        await client.WaitAssertion(() =>
+        {
+            var mine = client.EntMan.GetComponent<WGCathedralPlaceComponent>(client.EntMan.GetEntity(place.Ent.GetNetEntity(viewer)));
+            Assert.That(mine.Place, Is.EqualTo(WGCathedralPlace.Steeple));
+            Assert.That(mine.Index, Is.EqualTo(3), "They aren't in the berths.");
+            Assert.That(mine.Kept, Is.EqualTo(kept), "There is nothing on their stone.");
+        });
         return viewer;
 
         Vector2 Where(EntityUid? uid) => place.Transform.GetWorldPosition(uid!.Value);
@@ -232,6 +250,47 @@ public sealed class CathedralSteepleTest
             Assert.That(steeple.Burning, Is.EqualTo(left), "They go out with nobody to do it.");
             Assert.That((steeple.Won - won).TotalSeconds, Is.EqualTo(45).Within(3));
             place.Ent.System<PullingSystem>().TryStopPull(chandler, place.Ent.GetComponent<Content.Shared.Movement.Pulling.Components.PullableComponent>(chandler));
+        });
+    }
+
+    /// <summary>A returned player takes the pole off a Chandler who was stopped. A candle they are late for waits, and goes out as they come to it.</summary>
+    private static async Task SomebodyElseHasThePole(Place place, EntityUid viewer)
+    {
+        var steeple = place.Steeple;
+        var server = place.Pair.Server;
+        var stopped = steeple.Chandler!.Value;
+        var (left, won) = (0, TimeSpan.Zero);
+        await server.WaitAssertion(() =>
+        {
+            var back = place.Ent.EnsureComponent<WGCathedralReturnedComponent>(viewer);
+            var across = steeple.Places[(steeple.Burning + 5) % 12 + 36].Stand;
+            place.Transform.SetCoordinates(viewer, across);
+            place.Ent.EventBus.RaiseLocalEvent(viewer, new WGTakePostActionEvent());
+            Assert.That(steeple.Chandler, Is.EqualTo(stopped), "They take it from across the deck.");
+            place.Transform.SetCoordinates(viewer, place.Ent.GetComponent<TransformComponent>(stopped).Coordinates.Offset(new Vector2(0.6f, 0f)));
+            place.Ent.EventBus.RaiseLocalEvent(viewer, new WGTakePostActionEvent());
+            Assert.That(steeple.Chandler, Is.EqualTo(viewer), "They can't take it.");
+            Assert.That(steeple.Back, Is.Null, "Another is still to come.");
+            Assert.That(back.TakePost, Is.Not.Null, "They can't leave it again.");
+            Assert.That(place.Ent.HasComponent<WGChandlerPoleComponent>(place.Chandler!.Pole), Is.True);
+            // Nowhere near the next one.
+            place.Transform.SetCoordinates(viewer, across);
+            (left, won) = (steeple.Burning, steeple.Won);
+        });
+
+        Assert.That(await place.Until(() => (steeple.Won - won).TotalSeconds > 6, 100), Is.True, "It doesn't wait for them.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(steeple.Burning, Is.EqualTo(left), "It goes out with nobody at it.");
+            place.Transform.SetCoordinates(viewer, steeple.Places[left - 1].Stand);
+        });
+        Assert.That(await place.Until(() => steeple.Burning == left - 1, 5), Is.True, "They stand at it, and it burns on.");
+        await server.WaitAssertion(() =>
+        {
+            place.Ent.EventBus.RaiseLocalEvent(viewer, new WGTakePostActionEvent());
+            Assert.That(steeple.Chandler, Is.Null, "They can't leave it.");
+            Assert.That(steeple.Back, Is.Not.Null, "Nobody else is to come.");
+            place.Ent.RemoveComponent<WGCathedralReturnedComponent>(viewer);
         });
     }
 

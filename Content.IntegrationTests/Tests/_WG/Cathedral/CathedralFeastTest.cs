@@ -39,7 +39,7 @@ public sealed class CathedralFeastTest
         ["Sky"] = "the light", ["StonesUp"] = "the stones", ["AshStays"] = "the wind and the prints", ["Weather"] = "the weather", ["Patrols"] = "the garrison",
         ["Fades"] = "suspicion", ["Answers"] = "suspicion", ["Sight"] = "suspicion", ["LightSeen"] = "suspicion", ["TollFree"] = "the doors", ["MaskIsRobe"] = "conduct",
         ["Challenge"] = "the beadles", ["NamesLit"] = "the stones and the murmurs", ["Gifts"] = "the lamps", ["WornSung"] = "what they carry", ["AshSung"] = "the wind",
-        ["Table"] = "the lamps", ["AllFaces"] = "the portraits",
+        ["Table"] = "the lamps", ["AllFaces"] = "the portraits", ["DeadWalk"] = "the graveyards and the crypts",
     };
 
     private sealed class Scene(TestPair pair, EntityUid ground, EntityUid pilgrim, EntityUid viewer)
@@ -226,6 +226,36 @@ public sealed class CathedralFeastTest
             Assert.That(used.Handled, Is.True, "They won't take it.");
             Assert.That(scene.Suspicion, Is.Zero);
             Assert.That(scene.Ent.System<SharedHandsSystem>().IsHolding(scene.Viewer, bread), Is.False);
+        });
+
+        // Whoever is after them is sent the wrong way for it, but only once they are out of sight.
+        await scene.Do(() =>
+        {
+            var table = scene.Ent.GetComponent<WGTimetableComponent>(scene.Ground);
+            var squad = scene.Ent.GetComponent<WGCathedralGarrisonComponent>(scene.Ground).Squads.First(one => one is { Errand: null, Order: null });
+            var line = table.Table!.LineOf(squad.Index);
+            var xform = scene.Ent.System<SharedTransformSystem>();
+            var here = scene.Ent.GetComponent<TransformComponent>(scene.Viewer).Coordinates;
+            var beadle = table.Bodies[line] ?? scene.Ent.System<WGTimetableSystem>().Bring((scene.Ground, table), line, here.Offset(new Vector2(4f, 0f)))!.Value;
+            xform.SetCoordinates(beadle, here.Offset(new Vector2(4f, 0f)));
+            scene.News.Put(beadle, scene.Viewer, WGSuspicion.Most);
+            Give();
+            Assert.That(scene.News.Suspicion(beadle, scene.Viewer), Is.EqualTo(WGSuspicion.Most), "They believe it, and are looking at them.");
+            Assert.That(squad.Errand, Is.Null);
+
+            xform.SetCoordinates(beadle, here.Offset(new Vector2(17f, 0f)));
+            Give();
+            Assert.That(scene.News.Suspicion(beadle, scene.Viewer), Is.Zero, "They are still after them.");
+            Assert.That(squad.Errand?.Told, Is.True, "They aren't sent anywhere.");
+            Assert.That((squad.Errand!.To - xform.GetWorldPosition(scene.Viewer)).Length(), Is.GreaterThan(30f));
+            scene.Ent.DeleteEntity(beadle);
+
+            void Give()
+            {
+                var gives = new InteractUsingEvent(scene.Viewer, scene.Hold("FoodBreadBun"), scene.Pilgrim, scene.Ent.GetComponent<TransformComponent>(scene.Pilgrim).Coordinates);
+                scene.Ent.EventBus.RaiseLocalEvent(scene.Pilgrim, gives);
+                Assert.That(gives.Handled, Is.True);
+            }
         });
 
         // And something taken is not.

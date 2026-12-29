@@ -14,12 +14,16 @@ using Content.Server._WG.Lattice;
 using Content.Server._WG.Shipyard;
 using Content.Server.Chat.Systems;
 using Content.Server.Forensics;
+using Content.Server.NPC.HTN;
+using Content.Server.NPC.Systems;
 using Content.Server.Station.Components;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Rooms;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Bed.Sleep;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Chat;
 using Content.Shared.Doors;
 using Content.Shared.Hands.EntitySystems;
@@ -144,8 +148,7 @@ public sealed class CathedralRoomsTest
             Assert.That(em.GetComponent<TransformComponent>(lost).ParentUid, Is.Not.EqualTo(ground), "It is given away under their nose.");
             transform.SetCoordinates(viewer, elsewhere.GridCoords);
             lostProperty.GiveUp();
-            var cases = em.AllEntities<WGCathedralReliquaryComponent>().Select(one => em.GetComponent<TransformComponent>(one).Coordinates);
-            Assert.That(cases, Does.Contain(em.GetComponent<TransformComponent>(lost).Coordinates), "It isn't in the Reliquary.");
+            Assert.That(em.HasComponent<WGCathedralReliquaryComponent>(em.GetComponent<TransformComponent>(lost).ParentUid), Is.True, "It isn't in the Reliquary.");
             transform.SetCoordinates(viewer, chapel.Centre);
             Assert.That(lostProperty.Take(viewer, viewer), Is.Zero);
         });
@@ -245,6 +248,55 @@ public sealed class CathedralRoomsTest
             Assert.That(em.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(station.MapUid), "It leads nowhere.");
             Assert.That(em.GetComponent<TransformComponent>(with).MapUid, Is.EqualTo(station.MapUid), "Whoever they led stays behind.");
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Two sleep in the Vestry through somebody who walks past them, and not through somebody who talks. Others sit there after the next rise.</summary>
+    [Test]
+    public async Task AsleepInTheVestry()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var watch = await CathedralNewsTest.Build(pair, 3);
+        var (server, em) = (pair.Server, watch.Ent);
+        var viewer = await PlanetFixture.AttachViewer(pair, watch.Ground, watch.Centre + new Vector2(-13.5f, 27.5f));
+        EntityUid[] Seated() => em.AllEntities<WGDozerSeatComponent>().Select(seat => seat.Comp.Who).OfType<EntityUid>().ToArray();
+        var first = Array.Empty<EntityUid>();
+        await server.WaitAssertion(() =>
+        {
+            first = Seated();
+            Assert.That(first, Has.Length.EqualTo(2));
+            foreach (var one in first)
+            {
+                Assert.That(em.HasComponent<SleepingComponent>(one), Is.True, "They are awake.");
+                Assert.That(em.GetComponent<BuckleComponent>(one).Buckled, Is.True, "They have slid off.");
+            }
+        });
+
+        await server.WaitPost(() => CathedralTestGround.Hold(em, viewer, -Vector2.UnitX, walks: true));
+        await PlanetFixture.RunWorldSeconds(pair, 1f);
+        await server.WaitPost(() => CathedralTestGround.Hold(em, viewer));
+        await PlanetFixture.RunWorldSeconds(pair, 2f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(first.All(em.HasComponent<SleepingComponent>), Is.True, "Somebody who walks past wakes them.");
+            Assert.That(first.Select(one => watch.News.Suspicion(one, viewer)), Has.All.Zero, "They notice somebody in their sleep.");
+            watch.Speak(viewer, "Is this the right door?");
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 1f);
+        await server.WaitAssertion(() =>
+        {
+            foreach (var one in first)
+            {
+                Assert.That(em.HasComponent<SleepingComponent>(one) || em.HasComponent<WGDozerComponent>(one), Is.False, "They sleep on.");
+                Assert.That(em.GetComponent<BuckleComponent>(one).Buckled, Is.False);
+                Assert.That(em.GetComponent<HTNComponent>(one).SleepPlayerCheckRangeOverride, Is.Not.EqualTo(NPCSystem.ManualSleepRange), "They never think again.");
+            }
+
+            Assert.That(em.System<WGCathedralGarrisonSystem>().Heard(5).Any(one => (one.At - watch.Centre - new Vector2(-17.5f, 29.5f)).Length() < 5f), Is.True, "Nobody hears them ask.");
+        });
+
+        await server.WaitPost(() => watch.Put(viewer, new Vector2(0.5f, -56.5f)));
+        Assert.That(await watch.Until(() => first.All(one => !em.EntityExists(one)), 60), Is.True, "They never go home.");
         await pair.CleanReturnAsync();
     }
 

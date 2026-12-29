@@ -4,15 +4,17 @@ using Content.Server._WG.Cathedral.People;
 using Content.Server._NF.Radio;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Remade.Conversion;
+using Content.Server.Mind;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
-using Content.Shared.Mind.Components;
+using Content.Shared.Humanoid;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
+using Robust.Shared.Containers;
 
 namespace Content.Server._WG.Cathedral.Chapels;
 
@@ -32,7 +34,9 @@ public sealed partial class WGCathedralChapelSystem
     /// <summary>How long everyone kneels when the turned bell is rung, and before it can be rung for that again.</summary>
     private static readonly TimeSpan Kneels = TimeSpan.FromSeconds(60), CalmAgain = TimeSpan.FromSeconds(WGCathedralBreath.Length * WGCathedralBreath.Round);
 
+    [Dependency] private MindSystem _minds = default!;
     [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private WGCathedralAlarmSystem _alarm = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
     [Dependency] private WGRemadeConversionSystem _remade = default!;
@@ -43,7 +47,7 @@ public sealed partial class WGCathedralChapelSystem
 
     private void InitializePowers()
     {
-        SubscribeLocalEvent<WGPilgrimComponent, MobStateChangedEvent>(OnPilgrimDied);
+        SubscribeLocalEvent<MobStateChangedEvent>(OnDied);
         SubscribeLocalEvent<WGBellRungEvent>(OnBell);
         SubscribeLocalEvent<RadioTransformMessageEvent>(OnRadio);
     }
@@ -79,15 +83,22 @@ public sealed partial class WGCathedralChapelSystem
             args.Message = WGLatticeMath.Garble(args.Message, Garbled, (int) _timing.CurTick.Value);
     }
 
-    private void OnPilgrimDied(Entity<WGPilgrimComponent> ent, ref MobStateChangedEvent args)
+    /// <summary>Notes everybody who dies on the world. Whoever is brought here dead didn't.</summary>
+    private void OnDied(MobStateChangedEvent args)
     {
-        if (args.NewMobState == MobState.Dead)
-            _fell[ent] = _timing.CurTime;
-        else
-            _fell.Remove(ent);
+        if (args.NewMobState != MobState.Dead)
+            _fell.Remove(args.Target);
+        else if ((HasComp<WGPilgrimComponent>(args.Target) || HasComp<HumanoidAppearanceComponent>(args.Target)) && _world.OnWorld(Transform(args.Target).MapUid))
+            _fell[args.Target] = _timing.CurTime;
     }
 
-    /// <summary>Those of the Shard's own who have lain dead through a whole breath get up on the stroke, as something else.</summary>
+    /// <summary>Whether a body lies in the open and no player may still come back to it.</summary>
+    private bool IsLeft(EntityUid body)
+    {
+        return !_containers.IsEntityInContainer(body) && (!_minds.TryGetMind(body, out _, out var mind) || mind.UserId == null);
+    }
+
+    /// <summary>Whoever has lain dead through a whole breath gets up on the stroke, as something else.</summary>
     private void Raise(TimeSpan now)
     {
         var risen = 0;
@@ -100,7 +111,7 @@ public sealed partial class WGCathedralChapelSystem
             }
 
             if (risen >= MostRise || now - fell < Lies || !Has(WGCathedralChapelKind.CharnelHouse)
-                || !_world.OnWorld(Transform(body).MapUid) || CompOrNull<MindContainerComponent>(body)?.HasMind == true)
+                || !_world.OnWorld(Transform(body).MapUid) || !IsLeft(body))
                 continue;
 
             _fell.Remove(body);

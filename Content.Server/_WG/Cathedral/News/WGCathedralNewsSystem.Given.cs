@@ -5,6 +5,7 @@ using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Steeple;
 using Content.Server._WG.Numob;
 using Content.Server.Stack;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Ghost;
 using Content.Shared.Jittering;
 using Content.Shared.Popups;
@@ -127,9 +128,9 @@ public sealed partial class WGCathedralNewsSystem
         _popup.PopupEntity(Loc.GetString("wg-cathedral-runner-held"), ent, by);
     }
 
-    /// <summary>Whether somebody still sits where they were stopped.</summary>
+    /// <summary>Whether somebody minds nothing now: they still sit where they were stopped, or they are asleep.</summary>
     private bool IsShaken(EntityUid uid)
     {
-        return TryComp<WGShakenComponent>(uid, out var shaken) && _timing.CurTime < shaken.Until;
+        return HasComp<SleepingComponent>(uid) || TryComp<WGShakenComponent>(uid, out var shaken) && _timing.CurTime < shaken.Until;
     }
 }

@@ -21,6 +21,9 @@ public sealed partial class WGCathedralSystem
     private const int WatchersPerAnchor = 2;
     private const int WatchersPerKeystone = 4;
 
+    /// <summary>Tiles at which every sarcophagus opens on the evening the dead walk: before it is on anybody's screen.</summary>
+    private const float Walks = 12f;
+
     /// <summary>The Lantern's hold: a local well like a relay's.</summary>
     private const float LanternStrength = 0.5f;
 
@@ -50,19 +53,22 @@ public sealed partial class WGCathedralSystem
         }
 
         // Gathered first: opening one spawns its open form, which is a sleeper too.
+        var walk = _feasts.On?.DeadWalk == true;
         var waking = new List<(EntityUid Uid, WGCathedralSleeperComponent Sleeper, TransformComponent Xform)>();
         var sleepers = EntityQueryEnumerator<WGCathedralSleeperComponent, TransformComponent>();
         while (sleepers.MoveNext(out var uid, out var sleeper, out var xform))
         {
+            var here = HasComp<WGCathedralLayerComponent>(xform.MapUid);
             // While the alarm lasts they hear twice as far.
-            var range = _alarm.Rung && HasComp<WGCathedralLayerComponent>(xform.MapUid) ? sleeper.Range * 2f : sleeper.Range;
-            if (sleeper.Rises.Count > 0 && AnyoneNear(xform, range))
+            var range = here && walk ? Walks : here && _alarm.Rung ? sleeper.Range * 2f : sleeper.Range;
+            if ((sleeper.Rises.Count > 0 || here && walk && sleeper.Opened != null) && AnyoneNear(xform, range))
                 waking.Add((uid, sleeper, xform));
         }
 
         foreach (var (uid, sleeper, xform) in waking)
         {
-            SpawnAtPosition(_random.Pick(sleeper.Rises), xform.Coordinates);
+            if (sleeper.Rises.Count > 0)
+                SpawnAtPosition(_random.Pick(sleeper.Rises), xform.Coordinates);
             if (sleeper.Opened is { } opened)
             {
                 var open = SpawnAtPosition(opened, xform.Coordinates);

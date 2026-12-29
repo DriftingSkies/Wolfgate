@@ -5,6 +5,7 @@ using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Standing;
@@ -78,6 +79,7 @@ public sealed class CathedralKeptWalkTest
         Assert.That(await watch.Until(() => comp.Walked > walk.Seconds() - 1f, (int) (walk.Seconds() + WGCathedralBreath.Length)), Is.True);
         await server.WaitAssertion(() =>
         {
+            Assert.That(Bodies().All(body => ent.GetComponent<WGPilgrimComponent>(body).Candle), Is.True, "They carry no candles.");
             Assert.That(comp.Gone, Has.None.True, "Some of them lost their way.");
             foreach (var body in Bodies())
             {

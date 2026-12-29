@@ -38,6 +38,7 @@
   parent: BaseItem
   id: WGCathedralKeystone
   components:
+  - type: FTLSmashImmune
   - type: Sprite
     sprite: _WG/Cathedral/Objects/keystone.rsi
     state: icon
@@ -70,6 +71,7 @@
   components:
   - type: Transform
     anchored: true
+  - type: FTLSmashImmune
   - type: Clickable
   - type: InteractionOutline
   - type: Sprite

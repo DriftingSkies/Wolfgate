@@ -93,9 +93,10 @@ It tells everyone the same, Choir or not. No names, no numbers and no places of 
   stops where it is.
 - **Arriving,** 40 s: the steeple first, then the world down from it. **Leaving** is the same backwards, over the last
   minute ([below](#how-it-comes-and-goes)). The world is whole and enterable for all of it. It is only a picture.
-- **From far off,** its ring shows as a small shape from anywhere in the sector while the world is up. A world's disc is
-  drawn only within about 200 m of the body's centre, since it slides by a tenth of the ship's distance, so the ring is
-  drawn on its own as the pockets' stars are (`WGSectorStarOverlay`).
+- **From far off,** its ring shows as a small shape from anywhere in the sector while the world is up. Near by, its disc
+  slides by a tenth of the ship's distance, as any planet's does. From where that would take it out of the view it stays
+  at the view's edge on its bearing, and shrinks the farther off it is (`WGCathedralOrbit.Seen`). A ship that flies at it
+  sees it grow ahead.
 
 Proposed, not ruled on:
 

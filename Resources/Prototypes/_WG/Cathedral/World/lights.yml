@@ -448,6 +448,12 @@
   - type: Sprite
     sprite: _WG/Cathedral/Decor/bell_rope.rsi
     state: rope
+  - type: WGBellRope
+    goes:
+      path: /Audio/_WG/Cathedral/Shard/part_chain.ogg
+      params:
+        volume: -4
+        pitch: 1.4
 
 - type: entity
   parent: WGCathedralBellRope
@@ -455,6 +461,9 @@
   components:
   - type: Sprite
     state: end
+  - type: InteractionOutline
+  - type: WGBellRope
+    end: true
 
 # Over the doors of the One Room. As it is sung each has the colour of the village its door leads to.
 - type: entity

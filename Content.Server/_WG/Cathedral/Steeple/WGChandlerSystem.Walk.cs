@@ -43,14 +43,15 @@ public sealed partial class WGChandlerSystem : IMobJob
     /// <summary>Sees to it that there is a Chandler where one could be met, and that they are on their way to the next candle.</summary>
     private void Walk(Entity<WGCathedralLandComponent> ground, WGSteepleComponent steeple, int target, TimeSpan now)
     {
-        var near = Near(ground, steeple);
+        Rest(steeple);
+        var near = Near(steeple);
         if (steeple.Chandler is { } old && !Mind(ground, steeple, old, near, now))
             steeple.Chandler = null;
 
         if (steeple.Chandler == null && steeple.Back == null && near)
             Come(ground, steeple);
 
-        if (Working(steeple) is not { } uid || !TryComp<WGChandlerComponent>(uid, out var chandler))
+        if (Working(steeple) is not { } uid || !TryComp<WGChandlerComponent>(uid, out var chandler) || chandler.Pole != null)
             return;
 
         var candle = steeple.Wrong.Count > 0 ? steeple.Wrong[0] : Next(steeple, target);
@@ -77,24 +78,16 @@ public sealed partial class WGChandlerSystem : IMobJob
     }
 
     /// <summary>Whether a player is anywhere they could come upon the Chandler.</summary>
-    private bool Near(Entity<WGCathedralLandComponent> ground, WGSteepleComponent steeple)
+    private bool Near(WGSteepleComponent steeple)
     {
-        foreach (var (_, mob) in _world.Visitors())
-        {
-            if (HasComp<GhostComponent>(mob))
-                continue;
+        return _world.Visitors().Any(visitor => !HasComp<GhostComponent>(visitor.Mob) && Inside(steeple, visitor.Mob));
+    }
 
-            var at = _transform.GetWorldPosition(mob);
-            var map = Transform(mob).MapUid;
-            for (var storey = 0; storey < steeple.Stairs.Count; storey++)
-            {
-                if (map == _transform.GetMap(steeple.Places[storey * WGSteepleClock.Each].At)
-                    && (at - steeple.Stairs[storey]).Length() < (storey == 0 ? InChurch : OnDeck))
-                    return true;
-            }
-        }
-
-        return false;
+    /// <summary>Whether somebody is on one of the decks or in the church below.</summary>
+    private bool Inside(WGSteepleComponent steeple, EntityUid mob)
+    {
+        var storey = StoreyOf(steeple, mob);
+        return storey >= 0 && (_transform.GetWorldPosition(mob) - steeple.Stairs[storey]).Length() < (storey == 0 ? InChurch : OnDeck);
     }
 
     /// <summary>Looks after whoever has the pole. False once they no longer have it.</summary>
@@ -102,6 +95,13 @@ public sealed partial class WGChandlerSystem : IMobJob
     {
         if (TerminatingOrDeleted(uid) || !TryComp<WGChandlerComponent>(uid, out var chandler))
             return false;
+
+        if (chandler.Pole is { } pole)
+        {
+            if (!Keeps(steeple, uid, pole))
+                Leave(uid);
+            return Has(uid);
+        }
 
         if (!_mobs.IsAlive(uid))
         {
@@ -186,7 +186,7 @@ public sealed partial class WGChandlerSystem : IMobJob
 
     private void OnOffer(ref MobOfferEvent args)
     {
-        if (args.Handled || !TryComp<WGChandlerComponent>(args.Mob, out var chandler) || chandler.State != WGKeeping.Keeps || _world.IsChoir(args.Giver)
+        if (args.Handled || !TryComp<WGChandlerComponent>(args.Mob, out var chandler) || chandler.State != WGKeeping.Keeps || chandler.Pole != null || _world.IsChoir(args.Giver)
             || !TryGet(out _, out var steeple))
             return;
 
@@ -203,7 +203,7 @@ public sealed partial class WGChandlerSystem : IMobJob
     /// <summary>It is the only straight answer on the world.</summary>
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (args.Channel != null || HasComp<WGChandlerComponent>(args.Source) || !TryGet(out _, out var steeple) || Working(steeple) is not { } chandler
+        if (args.Channel != null || HasComp<WGChandlerComponent>(args.Source) || !TryGet(out _, out var steeple) || Working(steeple) is not { } chandler || Has(chandler)
             || _timing.CurTime < steeple.Answered + AnswerEvery || Left(steeple) == 0
             || !_transform.InRange(Transform(args.Source).Coordinates, Transform(chandler).Coordinates, Beside)
             || !Asks.Any(ask => WGCathedralNewsSystem.Says(_words.Meant(args), ask)))
@@ -295,8 +295,14 @@ public sealed partial class WGChandlerSystem : IMobJob
     /// <summary>A ship has tied up at the top.</summary>
     public void Somebody()
     {
-        if (TryGet(out _, out var steeple) && Working(steeple) is { } chandler)
-            _table.Say(chandler, Loc.GetString("wg-cathedral-chandler-somebody"));
+        if (!TryGet(out _, out var steeple) || Working(steeple) is not { } chandler)
+            return;
+
+        var somebody = Loc.GetString("wg-cathedral-chandler-somebody");
+        if (Has(chandler))
+            _popup.PopupEntity(somebody, chandler, chandler);
+        else
+            _table.Say(chandler, somebody);
     }
 
     private static readonly IReadOnlyCollection<string> JobStages = MobJobSystem.StagesOf<WGSnuffStage>();

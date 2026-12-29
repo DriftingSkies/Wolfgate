@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Cathedral.Faces;
 using Content.Server._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
@@ -19,6 +20,8 @@ public sealed partial class WGCathedralGarrisonSystem
     private const float LetBy = WGSuspicion.Stranger - 1f;
 
     private static readonly TimeSpan AnswerWithin = TimeSpan.FromSeconds(8), AskAgainAfter = TimeSpan.FromMinutes(5), Remembers = TimeSpan.FromSeconds(60);
+
+    [Dependency] private WGCathedralFacesSystem _faces = default!;
 
     /// <summary>One of a squad makes this much of a visitor, and all of it knows. Where they are only if it has <paramref name="noticed"/> them now.</summary>
     public void Notices(EntityUid beadle, EntityUid visitor, float value, bool noticed = true)
@@ -85,7 +88,11 @@ public sealed partial class WGCathedralGarrisonSystem
             squad.Asked[visitor] = now;
             squad.Question = new WGChallenge { Visitor = visitor, Asker = who, At = At(visitor), Until = now + AnswerWithin };
             _face.TryFaceCoordinates(who, At(visitor));
-            Say(who, "wg-cathedral-beadle-ask");
+            // Near a picture of somebody they know who it is, and ask all the same.
+            if (visitor.Comp.Least > 0f && _faces.Called(visitor) is { } called)
+                Say(who, "wg-cathedral-beadle-ask-known", ("name", called));
+            else
+                Say(who, "wg-cathedral-beadle-ask");
         }
     }
 

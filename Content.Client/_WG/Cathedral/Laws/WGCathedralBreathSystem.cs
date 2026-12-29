@@ -66,6 +66,10 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
 
     private readonly EntityUid?[] _playing = new EntityUid?[Sounds.Length];
     private readonly long[] _played = new long[Sounds.Length];
+
+    /// <summary>When the bell was last rung by hand, once that has been heard.</summary>
+    private TimeSpan? _rung;
+
     private EntityUid? _map;
 
     /// <inheritdoc/>
@@ -168,6 +172,8 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         var sung = _sight.Amount >= 0.5f;
         // They dip before the bell, and are the only warning of it.
         var dip = layer.Keeps(WGCathedralChapelKind.Belfry) ? WGCathedralBreath.Lamps(WGCathedralBreath.At(now)) : 1f;
+        if (layer.Rung is { } rung && (now - rung).TotalSeconds is var since and >= 0 and < WGCathedralBreath.Lasts + 1)
+            dip = Math.Min(dip, WGCathedralBreath.Lamps((WGCathedralBreath.Stroke + since) % WGCathedralBreath.Length));
         var lamps = EntityQueryEnumerator<WGHandLampComponent, PointLightComponent, TransformComponent>();
         while (lamps.MoveNext(out var uid, out var lamp, out var light, out var xform))
         {
@@ -212,17 +218,31 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
             _played[i] = breath + 1;
             var by = sound.At >= WGCathedralBreath.Stroke ? WGCathedralChapelKind.Belfry : WGCathedralChapelKind.OrganLoft;
             // The bell is struck on every evening, and on one of them nothing is heard of it.
-            if (!layer.Keeps(by) || mute && by == WGCathedralChapelKind.Belfry)
-                continue;
-
-            var volume = layer.Ground ? sound.Ground : layer.Under ? sound.Under : sound.Above;
-            // The bell hangs crooked and rings flat once a chain is gone, and the wind is weaker for every pipe.
-            var left = layer.Left(by);
-            var param = AudioParams.Default.WithVolume(volume - (by == WGCathedralChapelKind.OrganLoft ? 6f * (1f - left) : 0f))
-                .WithPitchScale(by == WGCathedralChapelKind.Belfry ? 1f - 0.12f * (1f - left) : 1f)
-                .WithPlayOffset((float) into);
-            _playing[i] = _audio.PlayGlobal(new SoundPathSpecifier(sound.Path), Filter.Local(), false, param)?.Entity;
+            if (layer.Keeps(by) && !(mute && by == WGCathedralChapelKind.Belfry))
+                Play(layer, i, by, into);
         }
+
+        // Somebody has rung by hand, which can be at any time.
+        if (layer.Rung is not { } rung || rung == _rung || now < rung)
+            return;
+
+        _rung = rung;
+        var last = Sounds.Length - 1;
+        var ago = (now - rung).TotalSeconds;
+        if (!mute && ago < Sounds[last].Length)
+            Play(layer, last, WGCathedralChapelKind.Belfry, ago);
+    }
+
+    private void Play(WGCathedralLayerComponent layer, int index, WGCathedralChapelKind by, double into)
+    {
+        var sound = Sounds[index];
+        var volume = layer.Ground ? sound.Ground : layer.Under ? sound.Under : sound.Above;
+        // The bell hangs crooked and rings flat once a chain is gone, and the wind is weaker for every pipe.
+        var left = layer.Left(by);
+        var param = AudioParams.Default.WithVolume(volume - (by == WGCathedralChapelKind.OrganLoft ? 6f * (1f - left) : 0f))
+            .WithPitchScale(by == WGCathedralChapelKind.Belfry ? 1f - 0.12f * (1f - left) : 1f)
+            .WithPlayOffset((float) into);
+        _playing[index] = _audio.PlayGlobal(new SoundPathSpecifier(sound.Path), Filter.Local(), false, param)?.Entity;
     }
 
     private void Leave()
@@ -231,6 +251,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
             return;
 
         _map = null;
+        _rung = null;
         for (var i = 0; i < _playing.Length; i++)
         {
             if (_playing[i] is { } playing && TryComp<AudioComponent>(playing, out var audio))

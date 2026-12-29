@@ -195,6 +195,31 @@ public sealed partial class WGCathedralNewsSystem
         }
     }
 
+    /// <summary>The nearest of those who are after somebody, and whether any of them sees them now.</summary>
+    public (EntityUid Who, bool Sees)? After(EntityUid mob)
+    {
+        var map = Transform(mob).MapUid;
+        var at = _transform.GetWorldPosition(mob);
+        var (nearest, sees) = (float.MaxValue, false);
+        EntityUid? who = null;
+        var watchers = EntityQueryEnumerator<WGWatcherComponent, TransformComponent>();
+        while (watchers.MoveNext(out var uid, out var watcher, out var xform))
+        {
+            if (!watcher.Beadle || watcher.Known.GetValueOrDefault(mob) < WGSuspicion.Hunted || xform.MapUid != map || !_mobs.IsAlive(uid))
+                continue;
+
+            var distance = (_transform.GetWorldPosition(xform) - at).Length();
+            sees |= distance <= SeesThemGo && _senses.CanSeeEntity(uid, mob, SeesThemGo + 0.5f);
+            if (distance >= nearest)
+                continue;
+
+            nearest = distance;
+            who = uid;
+        }
+
+        return who is { } one ? (one, sees) : null;
+    }
+
     private static string Last(string name)
     {
         return name.Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } words ? words[^1] : name;

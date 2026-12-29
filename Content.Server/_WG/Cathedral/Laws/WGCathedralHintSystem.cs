@@ -127,7 +127,7 @@ public sealed partial class WGCathedralHintSystem : EntitySystem
         if (!_world.TryGetGround(out var ground) || !TryComp<WGCathedralLayerComponent>(ground, out var layer) || !TryComp<MapGridComponent>(ground, out var grid))
             return;
 
-        var stands = _stroke.Held && WGCathedralBreath.At(now) >= WGCathedralBreath.Stroke + Into;
+        var stands = _stroke.Into >= Into;
         foreach (var (_, mob) in _world.Visitors())
         {
             if (Transform(mob).MapUid != ground.Value.Owner || !_mobs.IsAlive(mob))

@@ -1,9 +1,11 @@
 using System.Numerics;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Planets;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Rooms;
 using Content.Shared._WG.Planets;
 using Robust.Shared.Timing;
 
@@ -45,11 +47,13 @@ public sealed partial class WGCathedralPlaceSystem : EntitySystem
             }
 
             var (kind, index) = Where(mob);
-            if (place.Place == kind && place.Index == index)
+            var kept = HasComp<WGNamelessComponent>(mob) ? string.Empty : CompOrNull<WGPlaceKeptComponent>(mob)?.Name ?? string.Empty;
+            if (place.Place == kind && place.Index == index && place.Kept == kept)
                 continue;
 
             place.Place = kind;
             place.Index = index;
+            place.Kept = kept;
             Dirty(mob, place);
         }
 

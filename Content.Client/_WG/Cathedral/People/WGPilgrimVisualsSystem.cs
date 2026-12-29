@@ -44,7 +44,7 @@ public sealed partial class WGPilgrimVisualsSystem : EntitySystem
         SubscribeLocalEvent<WGPilgrimComponent, ComponentStartup>((uid, comp, _) => Show((uid, comp)));
         SubscribeLocalEvent<WGPilgrimComponent, AfterAutoHandleStateEvent>(OnState);
         SubscribeLocalEvent<WGHushedComponent, ComponentStartup>((uid, _, _) => Wear(uid, WGFeastWorn.Hand));
-        SubscribeLocalEvent<WGHushedComponent, ComponentShutdown>((uid, _, _) => Wear(uid, HasComp<WGPilgrimComponent>(uid) ? _worn : WGFeastWorn.None));
+        SubscribeLocalEvent<WGHushedComponent, ComponentShutdown>((uid, _, _) => Wear(uid, TryComp<WGPilgrimComponent>(uid, out var pilgrim) ? Worn(pilgrim) : WGFeastWorn.None));
     }
 
     /// <summary>Puts what they have with them for a feast on all of the Shard's people who are in sight.</summary>
@@ -57,6 +57,8 @@ public sealed partial class WGPilgrimVisualsSystem : EntitySystem
             Show((uid, pilgrim));
         }
     }
+
+    private WGFeastWorn Worn(WGPilgrimComponent pilgrim) => _worn == WGFeastWorn.None && pilgrim.Candle ? WGFeastWorn.Bowl : _worn;
 
     /// <summary>Puts a hand to somebody's mouth, a paper face on them or a bowl in their hands, or takes it off.</summary>
     private void Wear(EntityUid uid, WGFeastWorn worn)
@@ -139,7 +141,7 @@ public sealed partial class WGPilgrimVisualsSystem : EntitySystem
 
         var body = (ent.Owner, sprite);
         _sprites.LayerSetVisible(body!, EyesOf(body), ent.Comp.EyesOpen);
-        var worn = HasComp<WGHushedComponent>(ent) ? WGFeastWorn.Hand : _worn;
+        var worn = HasComp<WGHushedComponent>(ent) ? WGFeastWorn.Hand : Worn(ent.Comp);
         Wear(ent, worn);
         if (TryComp<PointLightComponent>(ent, out var light))
             _lights.SetEnabled(ent, worn == WGFeastWorn.Bowl, light);

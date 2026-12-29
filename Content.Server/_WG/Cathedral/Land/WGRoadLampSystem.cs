@@ -91,6 +91,8 @@ public sealed partial class WGRoadLampSystem : EntitySystem
 
         var lamps = EnsureComp<WGRoadLampsComponent>(ground);
         lamps.Roads = plan.Roads.Select(road => new WGLitRoad { Road = road }).ToArray();
+        lamps.Yards = plan.Sites.Where(site => site.Kind == WGCathedralSiteKind.Yard)
+            .Select(site => new WGDeadYard { Bounds = new Box2(site.Bounds.BottomLeft, site.Bounds.TopRight) }).ToArray();
         foreach (var road in lamps.Roads)
         {
             foreach (var tile in road.Road.Lamps)

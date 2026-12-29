@@ -129,5 +129,6 @@ public sealed partial class WGCathedralNewsSystem
         return null;
     }
 
-    private string NameOf(WGCathedralChapelKind kind) => Loc.GetString($"wg-cathedral-place-{kind.ToString().ToLowerInvariant()}");
+    /// <summary>What a chapel is called.</summary>
+    public string NameOf(WGCathedralChapelKind kind) => Loc.GetString($"wg-cathedral-place-{kind.ToString().ToLowerInvariant()}");
 }

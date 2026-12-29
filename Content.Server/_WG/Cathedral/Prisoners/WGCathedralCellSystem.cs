@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Faces;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
@@ -72,6 +73,7 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralEyesSystem _eyes = default!;
+    [Dependency] private WGCathedralFacesSystem _faces = default!;
     [Dependency] private WGCathedralKeeperSystem _keepers = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -123,6 +125,13 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
                     : chapel.Parts.MinBy(part => part.Pieces.Min(piece => (piece.At.Position - xform.LocalPosition).LengthSquared()))!.Index,
             });
             EnsureComp<WGCellDoorComponent>(uid).Cell = cells.Cells.Count - 1;
+        }
+
+        var drains = EntityQueryEnumerator<WGCellDrainComponent>();
+        while (drains.MoveNext(out var uid, out _))
+        {
+            if (Of(uid) is { } last)
+                last.Last = true;
         }
 
         // Two stand between the gates. Any other is somebody's own, in their cell.
@@ -485,9 +494,10 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
         if (free.Count == 0)
             return null;
 
-        // One with a bar that nobody has worked loose, if there is one.
+        // Whoever they know by sight goes to the end of the row. For the rest, one with a bar that nobody has worked loose, if there is one.
+        var end = _faces.IsKnown(mob) ? free.Find(cell => cell.Last) : null;
         var sound = free.Where(cell => !cell.Loosened).ToList();
-        var pick = _random.Pick(sound.Count > 0 ? sound : free);
+        var pick = end ?? _random.Pick(sound.Count > 0 ? sound : free);
         pick.For = mob;
         return pick;
     }

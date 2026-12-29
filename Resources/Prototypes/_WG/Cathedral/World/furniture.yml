@@ -41,6 +41,13 @@
     sprite: _WG/Cathedral/Furniture/form.rsi
     state: form
 
+# Somebody sits on it asleep.
+- type: entity
+  parent: WGCathedralForm
+  id: WGCathedralVestryForm
+  components:
+  - type: WGDozerSeat
+
 - type: entity
   parent: ChairWood
   id: WGCathedralChair

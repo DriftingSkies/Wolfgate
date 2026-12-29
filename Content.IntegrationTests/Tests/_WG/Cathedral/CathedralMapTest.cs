@@ -1,11 +1,14 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
+using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Folding;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Planets;
 using Content.Shared.Doors.Components;
 using Content.Shared.Physics;
@@ -16,6 +19,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -232,8 +236,7 @@ public sealed class CathedralMapTest
                 while (children.MoveNext(out var child))
                 {
                     var at = entMan.GetComponent<TransformComponent>(child).LocalPosition.Floored();
-                    if (clear.Contains(at) && !entMan.HasComponent<DoorComponent>(child) && entMan.TryGetComponent<PhysicsComponent>(child, out var body)
-                        && body is { CanCollide: true, Hard: true } && (body.CollisionLayer & (int) CollisionGroup.MobMask) != 0)
+                    if (clear.Contains(at) && IsInTheWay(entMan, child))
                         wrong.Add($"{entMan.ToPrettyString(child)} at {at}");
                 }
 
@@ -241,6 +244,75 @@ public sealed class CathedralMapTest
             });
         }
 
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Nobody gets through it, and it isn't a door.</summary>
+    private static bool IsInTheWay(IEntityManager entMan, EntityUid uid)
+    {
+        return !entMan.HasComponent<DoorComponent>(uid) && !entMan.HasComponent<WGSungDoorComponent>(uid) && entMan.TryGetComponent<PhysicsComponent>(uid, out var body)
+            && body is { CanCollide: true, Hard: true } && (body.CollisionLayer & (int) CollisionGroup.MobMask) != 0;
+    }
+
+    /// <summary>It keeps people off the tile it stands on. A rail only takes one edge of it, a chapel's part can be broken, and behind the shut hatch somebody is asleep.</summary>
+    private static bool TakesTheTile(IEntityManager entMan, EntityUid uid)
+    {
+        return IsInTheWay(entMan, uid) && !entMan.HasComponent<WGChapelPartComponent>(uid)
+            && entMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID != "WGCathedralHullDoorShut"
+            && entMan.GetComponent<FixturesComponent>(uid).Fixtures.Values.Any(fixture => fixture.Hard && fixture.Shape.ComputeAABB(new Transform(0f), 0).Contains(Vector2.Zero));
+    }
+
+    /// <summary>With its doors open, a building's ground floor is reached from outside, and every storey above it is one piece.</summary>
+    [Test]
+    public async Task NoRoomIsWalledUp()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var maps = server.System<SharedMapSystem>();
+        List<WGCathedralBuildingPrototype> buildings = new();
+        await server.WaitPost(() => buildings = server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGCathedralBuildingPrototype>().ToList());
+        var wrong = new List<string>();
+        foreach (var building in buildings)
+        {
+            var outside = new Box2i(-building.Size / 2 - Vector2i.One, building.Size / 2 + Vector2i.One);
+            foreach (var (storey, path) in Maps(building))
+            {
+                await Look(pair, path, grid =>
+                {
+                    var shut = new HashSet<Vector2i>();
+                    var children = entMan.GetComponent<TransformComponent>(grid).ChildEnumerator;
+                    while (children.MoveNext(out var child))
+                    {
+                        if (TakesTheTile(entMan, child))
+                            shut.Add(entMan.GetComponent<TransformComponent>(child).LocalPosition.Floored());
+                    }
+
+                    var floor = maps.GetAllTiles(grid, grid.Comp).Select(tile => tile.GridIndices).Where(tile => !shut.Contains(tile)).ToHashSet();
+                    var next = new Queue<Vector2i>();
+                    next.Enqueue(storey == 0 ? outside.BottomLeft : floor.First());
+                    var reached = new HashSet<Vector2i>(next);
+                    while (next.TryDequeue(out var tile))
+                    {
+                        foreach (var way in new[] { Vector2i.Up, Vector2i.Down, Vector2i.Left, Vector2i.Right })
+                        {
+                            var to = tile + way;
+                            if (!shut.Contains(to) && (storey == 0 ? to.X >= outside.Left && to.X <= outside.Right && to.Y >= outside.Bottom && to.Y <= outside.Top : floor.Contains(to)) && reached.Add(to))
+                                next.Enqueue(to);
+                        }
+                    }
+
+                    // One tile behind a gargoyle isn't a room.
+                    floor.ExceptWith(reached);
+                    var rooms = floor.Where(tile => floor.Contains(tile + Vector2i.Up) || floor.Contains(tile + Vector2i.Down)
+                        || floor.Contains(tile + Vector2i.Left) || floor.Contains(tile + Vector2i.Right)).ToList();
+                    if (rooms.Count > 0)
+                        wrong.Add($"{path.Filename}: {string.Join(" ", rooms.Take(20))}");
+                });
+            }
+        }
+
+        Assert.That(wrong, Is.Empty, string.Join("; ", wrong));
         await pair.CleanReturnAsync();
     }
 }
