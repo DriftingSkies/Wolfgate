@@ -204,6 +204,10 @@ public abstract partial class CESharedZLevelsSystem
         if (!Resolve(target, ref target.Comp, false))
             return 0;
 
+        // WOLFGATE(Planets): a hull stands on no floor; without one of its own at its map's origin it dropped a level a tick
+        if (_gridQuery.HasComp(target) && !_mapQuery.HasComp(target))
+            return 0;
+
         var xform = Transform(target);
         if (!_zMapQuery.TryComp(xform.MapUid, out var zMapComp))
             return 0;

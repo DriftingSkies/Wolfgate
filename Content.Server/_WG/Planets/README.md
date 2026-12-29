@@ -56,7 +56,8 @@ below (Merak's sand), and the lattice and floor laid over it start from that air
 that life in `WGPlanetNatives` on its network (wildlife tables, entities, slime breeds), and `WGPlanetNativesSystem`
 gives each `BreathingImmunity` while it is there; Carcinoma's carbon dioxide (`_WG/PlanetVents`) is the one so far.
 Players use landing thruster kits, parachutes and the
-planet timepiece. Admins get the Planet Control panel in the Wolfgate admin tab (`planetcontrol`) for sanction, time
+planet timepiece. Whoever comes to a planet sees its name written across the screen (`WGPlanetNameSystem`), once and not
+at each of its layers. Admins get the Planet Control panel in the Wolfgate admin tab (`planetcontrol`) for sanction, time
 of day, weather and gravity, and `wgplanet` to build a star system's worlds.
 
 Seasons and climate: a world's `wgPlanetWeather` lists `seasons`, looped in order from a random one each round (one
@@ -468,6 +469,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Client/_WG/Planets/WGPlanetAmbienceSystem.cs`](../../../Content.Client/_WG/Planets/WGPlanetAmbienceSystem.cs)
 - [`Content.Client/_WG/Planets/WGPlanetApproachOverlay.cs`](../../../Content.Client/_WG/Planets/WGPlanetApproachOverlay.cs)
 - [`Content.Client/_WG/Planets/WGPlanetApproachSystem.cs`](../../../Content.Client/_WG/Planets/WGPlanetApproachSystem.cs)
+- [`Content.Client/_WG/Planets/WGPlanetNameSystem.cs`](../../../Content.Client/_WG/Planets/WGPlanetNameSystem.cs)
 - [`Content.Client/_WG/Planets/WGPlanetTimepieceHud.cs`](../../../Content.Client/_WG/Planets/WGPlanetTimepieceHud.cs)
 - [`Content.Client/_WG/Planets/WGPlanetTimepieceHudSystem.cs`](../../../Content.Client/_WG/Planets/WGPlanetTimepieceHudSystem.cs)
 - [`Content.Client/_WG/Planets/WGUnsanctionedOrbitConfirmWindow.xaml`](../../../Content.Client/_WG/Planets/WGUnsanctionedOrbitConfirmWindow.xaml)
@@ -510,6 +512,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/FlightTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/FlightTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/GroundContactTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/GroundContactTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/HoverWarningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/HoverWarningTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/HullOriginTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/HullOriginTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/KyphrusPlanetsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/KyphrusPlanetsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/LandingCrushTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/LandingCrushTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/LandingHoldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/LandingHoldTest.cs)
@@ -541,6 +544,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetLayerNamesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetLayerNamesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetLayerReturnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetLayerReturnTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetLitterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetLitterTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/PlanetNameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetNameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetNetworkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetNetworkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetOreMarkerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetOreMarkerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetPathWakeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetPathWakeTest.cs)
@@ -927,6 +931,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
   - severed engines retain their last firing command while powered.
   - preserve upgraded rating across atmosphere transitions.
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs)
+  - a hull stands on no floor; without one of its own at its map's origin it dropped a level a tick
   - a roof one layer down is something to stand on, not to drop through.
   - planet terrain that isn't loaded is still ground
   - riders buckled to a moving seat take its level too
