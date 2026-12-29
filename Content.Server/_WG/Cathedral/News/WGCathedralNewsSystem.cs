@@ -116,6 +116,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         Notice(ground.Value, now);
         Challenge(now);
         Greet(now);
+        Soothe(ground.Value, now);
     }
 
     /// <summary>Everyone on the ground who isn't of the Choir, dead or a ghost, and what each of them is doing.</summary>
@@ -257,6 +258,9 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                     value = Math.Min(value, visitor.Cap);
                 if (noticed && knew < WGSuspicion.Stranger && value >= WGSuspicion.Stranger && (visitor.Conduct & WGConduct.Robed) != 0)
                     Undone(mob, visitor.Conduct);
+                if (noticed && watcher.Beadle && hound == null && !held && value is >= SaysSlow and < WGSuspicion.Stranger
+                    && (visitor.Conduct & (WGConduct.Runs | WGConduct.Armed)) == WGConduct.Runs)
+                    Hurry(uid, visitor, now);
                 Set((uid, watcher), (mob, visitor), value, now, noticed);
             }
         }

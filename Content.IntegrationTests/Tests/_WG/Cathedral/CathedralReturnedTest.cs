@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using Content.IntegrationTests.Tests._WG.ChatFormatting;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._Corvax.Respawn;
 using Content.Server._WG.Cathedral.Chapels;
@@ -13,6 +14,7 @@ using Content.Server._WG.Cathedral.Returned;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Wolfmed.Life;
+using Content.Server.Chat.Systems;
 using Content.Server.EUI;
 using Content.Server.Ghost;
 using Content.Shared._WG.Cathedral.Land;
@@ -24,12 +26,17 @@ using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Wolfmed.Life;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Buckle;
+using Content.Shared.Chat;
 using Content.Shared.Examine;
 using Content.Shared.Ghost;
+using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Storage;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -108,6 +115,20 @@ public sealed class CathedralReturnedTest
             Assert.That(entMan.GetComponent<MetaDataComponent>(body).EntityDescription, Is.EqualTo(entMan.GetComponent<MetaDataComponent>(other).EntityDescription));
             Assert.That(Said(examine.GetExamineText(body, looker).ToString()), Is.EqualTo(Said(examine.GetExamineText(other, looker).ToString())), "Looking at them gives them away.");
             entMan.DeleteEntity(other);
+
+            // They answer to the word with the others.
+            var answered = new List<EntityUid>();
+            var here = server.ResolveDependency<ILocalizationManager>().GetString("wg-cathedral-word-here");
+            var heard = entMan.System<WGChatStyleObserver>();
+            heard.Spoke = said =>
+            {
+                if (said.Message == here)
+                    answered.Add(said.Source);
+            };
+            entMan.System<SharedTransformSystem>().SetCoordinates(looker, entMan.GetComponent<TransformComponent>(body).Coordinates);
+            entMan.System<ChatSystem>().TrySendInGameICMessage(looker, "This is the Coda.", InGameICChatType.Speak, ChatTransmitRange.Normal, ignoreActionBlocker: true);
+            heard.Spoke = null;
+            Assert.That(answered, Does.Contain(body), "They stand there with their mouth shut.");
         });
 
         // On the stroke they stand still with the rest, until they stop keeping time.
@@ -194,6 +215,13 @@ public sealed class CathedralReturnedTest
             var made = returns.TryReturn(pair.Player!, WGReturnAs.Choir);
             Assert.That(made, Is.Not.Null);
             Assert.That(entMan.HasComponent<WGChoirMemberComponent>(made!.Value), Is.True);
+
+            // They have something to fight with under the robe, and are barefoot like the others.
+            var worn = entMan.System<InventorySystem>();
+            Assert.That(worn.TryGetSlotEntity(made.Value, "pocket1", out var gun) && entMan.HasComponent<GunComponent>(gun), Is.True, "They have no gun.");
+            Assert.That(worn.TryGetSlotEntity(made.Value, "belt", out var belt), Is.True);
+            Assert.That(entMan.GetComponent<StorageComponent>(belt!.Value).StoredItems, Has.Count.EqualTo(3));
+            Assert.That(worn.TryGetSlotEntity(made.Value, "shoes", out _), Is.False);
             Assert.That(entMan.System<WGChoirSystem>().Room(), Is.EqualTo(room - 1));
             Assert.That(entMan.System<Content.Server._WG.Cathedral.Nave.WGCathedralPewSystem>().TryGet(out var nave), Is.True);
             var names = nave!.Value.Comp.Seats.Select(seat => entMan.GetComponent<Content.Server._WG.Cathedral.Nave.WGCathedralPewComponent>(seat).Sitter?.Name);

@@ -138,8 +138,9 @@ public sealed partial class WGCathedralCellSystem
         if (CellOf(ent) is not { } cell)
             return;
 
+        // As it is sung the door stands open, whether or not they are far enough gone to walk through it.
         if (IsLocked(cell))
-            args.PushMarkup(Loc.GetString("wg-cathedral-cell-examine-locked"));
+            args.PushMarkup(Loc.GetString(Of(args.Examiner) == cell && _sight.IsShut(args.Examiner) ? "wg-cathedral-cell-examine-sung" : "wg-cathedral-cell-examine-locked"));
         if (Of(args.Examiner) == cell)
             args.PushMarkup(Loc.GetString(cell.Bolted ? "wg-cathedral-cell-examine-bolted" : "wg-cathedral-cell-examine-bolt"));
         if (cell.Loosened)

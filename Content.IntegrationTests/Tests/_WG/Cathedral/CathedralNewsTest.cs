@@ -5,7 +5,9 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.ChatFormatting;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Rooms;
@@ -28,8 +30,10 @@ using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NPC;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
@@ -413,6 +417,82 @@ public sealed class CathedralNewsTest
             Assert.That(alarm.Ring(saw), Is.False, "It is rung again at once.");
             Assert.That(watch.Ent.GetComponent<WGCathedralLayerComponent>(watch.Ground).Alarm, Is.False);
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A beadle has a word with somebody who runs, once, and has one of its own with open eyes shut them. Runners cry where it was.</summary>
+    [Test]
+    public async Task WhatTheySay()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var watch = await Build(pair, 5);
+        var loc = server.ResolveDependency<ILocalizationManager>();
+        var plan = watch.Ent.GetComponent<WGCathedralLandComponent>(watch.Ground).Plan!;
+        await server.WaitAssertion(() =>
+        {
+            foreach (var chapel in plan.Chapels)
+            {
+                var name = loc.GetString($"wg-cathedral-place-{chapel.Kind.ToString().ToLowerInvariant()}");
+                var road = plan.Roads[chapel.Road].Line.First(point => point.Length() > WGCathedralPlanner.RingRadius && plan.Chapels.All(one => (point - one.Centre).Length() > 25f));
+                Assert.That(watch.News.CryAt(plan, chapel.Centre), Is.EqualTo(loc.GetString("wg-cathedral-runner-chapel", ("chapel", name))));
+                Assert.That(watch.News.CryAt(plan, road), Is.EqualTo(loc.GetString("wg-cathedral-runner-road", ("road", name))));
+            }
+
+            Assert.That(watch.News.CryAt(plan, new Vector2(0.5f, -50f)), Is.EqualTo(loc.GetString("wg-cathedral-runner-yard")));
+            Assert.That(watch.News.CryAt(plan, new Vector2(0f, 4000f)), Is.Null);
+        });
+
+        var (viewer, men, _) = await watch.MeetSquad();
+        var (slow, nothing) = (loc.GetString("wg-cathedral-beadle-hurry"), loc.GetString("wg-cathedral-beadle-nothing"));
+        var said = new List<(EntityUid Who, string Words)>();
+        var beside = Vector2.Zero;
+        await server.WaitPost(() =>
+        {
+            beside = watch.At(viewer) - watch.At(men[0]);
+            watch.Ent.System<WGChatStyleObserver>().Spoke = words => said.Add((words.Source, words.Message));
+        });
+
+        // They run beside him for a dozen seconds, and he never comes to make much of it.
+        var physics = watch.Ent.System<SharedPhysicsSystem>();
+        for (var ticks = 0; ticks < 360; ticks++)
+        {
+            await server.WaitPost(() =>
+            {
+                watch.Put(viewer, watch.At(men[0]) + beside);
+                physics.SetLinearVelocity(viewer, new Vector2(3f, 0f));
+                if (watch.News.Suspicion(men[0], viewer) > 22f)
+                    watch.News.Forgive(viewer);
+            });
+            await pair.RunTicksSync(1);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(said.Count(one => one.Words == slow), Is.EqualTo(1), $"They said {string.Join(" / ", said.Select(one => one.Words))}.");
+            Assert.That(men, Does.Contain(said.First(one => one.Words == slow).Who));
+        });
+
+        // One of the others has noticed something, and it goes by with him there.
+        var pilgrim = EntityUid.Invalid;
+        Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) is > 1 and < 60, 20), Is.True);
+        await server.WaitAssertion(() =>
+        {
+            watch.News.Forgive(viewer);
+            physics.SetLinearVelocity(viewer, Vector2.Zero);
+            var at = watch.At(men[0]);
+            watch.Put(viewer, at + Vector2.Normalize(beside) * 15f);
+            var people = watch.Ent.System<WGTimetableSystem>();
+            var line = Enumerable.Range(0, watch.Table.Table!.Beadles).First(one => !watch.Table.Gone[one] && watch.Table.Bodies[one] == null);
+            pilgrim = people.Bring((watch.Ground, watch.Table), line, new EntityCoordinates(watch.Ground, watch.Centre + at + Vector2.Normalize(beside) * 2f))!.Value;
+            people.Stand(pilgrim, watch.Now);
+            watch.News.Raise(pilgrim, (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer)), 35f);
+            Assert.That(watch.Ent.GetComponent<WGPilgrimComponent>(pilgrim).EyesOpen, Is.True);
+        });
+        Assert.That(await watch.Until(() => said.Any(one => one.Words == nothing), 5), Is.True, "Nobody tells them that it's nothing.");
+        await server.WaitAssertion(() => Assert.That(watch.News.Suspicion(pilgrim, viewer), Is.LessThan(WGSuspicion.Settled)));
+        Assert.That(await watch.Until(() => !watch.Ent.GetComponent<WGPilgrimComponent>(pilgrim).EyesOpen, 5), Is.True, "They go on staring.");
+        await server.WaitPost(() => watch.Ent.System<WGChatStyleObserver>().Spoke = null);
         await pair.CleanReturnAsync();
     }
 

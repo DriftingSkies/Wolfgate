@@ -248,13 +248,13 @@ public sealed partial class WGTimetableSystem : IMobJob
     {
         ent.Comp.Troubled = _timing.CurTime;
         ent.Comp.FallIn = null;
+        SetEyes(ent, true);
         if (ent.Comp.Lost)
             return;
 
         Halt(ent);
         ent.Comp.Lost = true;
         Pose(ent, false);
-        SetEyes(ent, true);
         if (!TryComp<HTNComponent>(ent, out var htn))
             return;
 

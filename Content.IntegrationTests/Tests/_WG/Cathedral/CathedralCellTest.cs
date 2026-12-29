@@ -5,16 +5,19 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Faces;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Lattice;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Storage.Components;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Doors.Systems;
+using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
@@ -24,6 +27,7 @@ using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Maths;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -160,6 +164,15 @@ public sealed class CathedralCellTest
                 Assert.That(Verb(ent, drain, viewer, "wg-cathedral-cell-verb-drain"), Is.Not.Null, "There is no way down the drain.");
             });
 
+            // To shut eyes it stands open.
+            string Said() => ent.System<ExamineSystemShared>().GetExamineText(door, viewer).ToString();
+            var locked = FormattedMessage.RemoveMarkupPermissive(Loc.GetString("wg-cathedral-cell-examine-locked"));
+            Assert.That(Said(), Does.Contain(locked));
+            var eyes = ent.EnsureComponent<WGShutEyesComponent>(viewer);
+            eyes.Shut = true;
+            Assert.That(Said(), Does.Contain(Loc.GetString("wg-cathedral-cell-examine-sung")).And.Not.Contain(locked));
+            eyes.Shut = false;
+
             // Just inside it, where they can reach the bars.
             ent.System<SharedTransformSystem>().SetCoordinates(viewer, cell.DoorAt.Offset(cell.DoorAt.Position - cell.Front.Position));
             var bar = Verb(ent, door, viewer, "wg-cathedral-cell-verb-bar");
@@ -203,6 +216,36 @@ public sealed class CathedralCellTest
             Assert.That(ent.HasComponent<WGChoirMemberComponent>(viewer), Is.False);
             var robed = ent.System<InventorySystem>().TryGetSlotEntity(viewer, "outerClothing", out var robe);
             Assert.That(robed ? ent.GetComponent<MetaDataComponent>(robe!.Value).EntityPrototype?.ID : null, Is.EqualTo("WGCathedralRobe"));
+
+            // A bolt that goes lets out whoever is behind it. That is held against those outside, and not against them.
+            var faces = ent.System<WGCathedralFacesSystem>();
+            var chapel = ent.GetComponent<WGCathedralChapelsComponent>(watch.Ground).Chapels.First(one => one.Kind == Kind);
+            var bolt = chapel.Parts.First(part => part.Index == cell.Part);
+            void Goes()
+            {
+                bolt.State = WGPartState.Gone;
+                var gone = new WGCathedralChapelEvent((watch.Ground, ent.GetComponent<WGCathedralLandComponent>(watch.Ground)), chapel, chapel.State, bolt);
+                ent.EventBus.RaiseEvent(EventSource.Local, ref gone);
+                bolt.State = WGPartState.Whole;
+            }
+
+            faces.Forget();
+            // One bolt alone makes nobody known. With this it does.
+            faces.Count(viewer, WGFaceTally.Known - WGFaceTally.Freed);
+            ent.System<SharedTransformSystem>().SetCoordinates(viewer, cell.Inside);
+            cells.Imprison(viewer, cell, false);
+            Goes();
+            Assert.That(cells.IsLocked(cell), Is.False, "The door is locked with its bolt gone.");
+            Assert.That(ent.HasComponent<WGCathedralPrisonerComponent>(viewer), Is.False);
+            Assert.That(faces.Worst(), Is.Empty, "It is held against somebody that they were let out.");
+
+            var other = ent.SpawnAttachedTo("MobHuman", cell.Inside);
+            cells.Imprison(other, cell, false);
+            ent.System<SharedTransformSystem>().SetCoordinates(viewer, cell.Front);
+            Goes();
+            Assert.That(ent.HasComponent<WGCathedralPrisonerComponent>(other), Is.False);
+            Assert.That(faces.Worst(), Has.Count.EqualTo(1), "Nobody minds who let them out.");
+            faces.Forget();
         });
         await pair.CleanReturnAsync();
     }

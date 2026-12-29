@@ -31,13 +31,14 @@ public sealed partial class WGCathedralHoundSystem
 
     [Dependency] private ITileDefinitionManager _tiles = default!;
 
-    /// <summary>Notes where each visitor bleeds, and lets old blood dry.</summary>
+    /// <summary>Notes where each visitor bleeds, and lets old blood dry. On the evening the ash lies, anybody's prints will do.</summary>
     private void Bleed(Entity<WGTimetableComponent> ground, WGCathedralHoundsComponent hounds, TimeSpan now)
     {
+        var prints = _feasts.On?.AshStays == true;
         var visitors = EntityQueryEnumerator<WGCathedralVisitorComponent, TransformComponent>();
         while (visitors.MoveNext(out var uid, out var visitor, out var xform))
         {
-            if ((visitor.Conduct & WGConduct.Bleeds) == 0 || xform.GridUid != ground.Owner)
+            if (!prints && (visitor.Conduct & WGConduct.Bleeds) == 0 || xform.GridUid != ground.Owner)
                 continue;
 
             var at = At(uid);

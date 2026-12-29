@@ -1,9 +1,12 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._NF.CryoSleep;
 using Content.Server._WG.Cathedral;
 using Content.Server._WG.Remade.Betrayal;
+using Content.Server.Chat.Systems;
+using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._WG.Cathedral;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Lattice;
@@ -111,6 +114,7 @@ public sealed class CathedralSystemsTest
         });
 
         // A player's death goes on the Wall of Names, in the database.
+        const string lamp = "Somebody ought to see to that lamp.", owes = "Ostrander still owes me for the fuel.";
         string name = default!;
         EntityUid fallen = default;
         await server.WaitPost(() =>
@@ -121,10 +125,29 @@ public sealed class CathedralSystemsTest
             var minds = server.System<SharedMindSystem>();
             var mind = minds.CreateMind(pair.Player!.UserId, name);
             minds.TransferTo(mind.Owner, mob);
+            foreach (var line in new[] { lamp, owes })
+                em.EventBus.RaiseLocalEvent(mob, new EntitySpokeEvent(mob, line, null, false, server.ProtoMan.Index<LanguagePrototype>("TauCetiBasic")), true);
             server.System<MobStateSystem>().ChangeMobState(mob, MobState.Dead);
         });
         // A death settles before it goes on the Wall.
         await pair.RunTicksSync(ticks * 32);
+
+        // What they said is said again by others, but for what names somebody who is there to hear it. Whoever is back speaks for themselves.
+        await server.WaitAssertion(() =>
+        {
+            var rites = server.System<WGCathedralSystem>();
+            HashSet<string?> Said() => Enumerable.Range(0, 60).Select(_ => rites.SaidByTheDead()).ToHashSet();
+            Assert.That(Said(), Is.EquivalentTo(new[] { lamp, owes }));
+            var living = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, new Vector2(25.5f, 3.5f)));
+            var names = server.System<MetaDataSystem>();
+            names.SetEntityName(living, "Vera Ostrander");
+            server.PlayerMan.SetAttachedEntity(pair.Player!, living);
+            Assert.That(Said(), Does.Contain(lamp).And.Not.Contain(owes));
+            names.SetEntityName(living, name);
+            Assert.That(Said(), Is.EquivalentTo(new string?[] { null }));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, fallen);
+            em.DeleteEntity(living);
+        });
         var db = server.ResolveDependency<IServerDbManager>();
         var (names, total) = await db.GetCathedralNamesAsync(0, 40, name);
         Assert.That(total, Is.GreaterThan(0), "The death never reached the Wall of Names.");

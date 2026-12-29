@@ -1,3 +1,4 @@
+using Content.Server._WG.Cathedral.Chapels;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
@@ -69,6 +70,10 @@ public sealed partial class WGCathedralPrisonerComponent : Component
 /// <summary>Raised broadcast when a player is locked in the Cells. Sought is set if a rescue contract is posted for them.</summary>
 [ByRefEvent]
 public record struct WGPlayerImprisonedEvent(EntityUid Mob, bool Brought, bool Sought = false);
+
+/// <summary>Raised broadcast when somebody has opened cells from outside, by a bolt of the chapel's, with these in them.</summary>
+[ByRefEvent]
+public readonly record struct WGPrisonersFreedEvent(WGCathedralChapel Chapel, List<EntityUid> Freed);
 
 /// <summary>A drain in a cell's floor, wide enough for somebody who has to.</summary>
 [RegisterComponent]

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.PlanetComms;
 using Content.Server._WG.ReaverCampaign.Systems;
 using Content.Server.Chat.Systems;
 using Content.Server.GameTicking;
@@ -38,6 +39,7 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralWorldSystem _worlds = default!;
+    [Dependency] private WGPlanetCommsSystem _comms = default!;
 
     /// <summary>The sinking whose last breath has been told already.</summary>
     private TimeSpan _knelled;
@@ -121,9 +123,14 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
         }
     }
 
+    /// <summary>Tells the sector, and straight to those on the world: there is no transceiver on it.</summary>
     private void Tell(string key, params (string, object)[] args)
     {
-        _chat.DispatchGlobalAnnouncement(Loc.GetString(key, args), Loc.GetString("wg-cathedral-world-sender"), colorOverride: Notice);
+        var (text, sender) = (Loc.GetString(key, args), Loc.GetString("wg-cathedral-world-sender"));
+        var cut = Filter.Empty().AddPlayers(_worlds.Visitors().Where(visitor => !_comms.CanReach(null, visitor.Mob)).Select(visitor => visitor.Session));
+        _chat.DispatchGlobalAnnouncement(text, sender, colorOverride: Notice);
+        if (cut.Count > 0)
+            _comms.Ungated(() => _chat.DispatchFilteredAnnouncement(cut, text, sender: sender, colorOverride: Notice));
     }
 
     /// <summary>Tells everyone on the world something, wherever on it they are.</summary>

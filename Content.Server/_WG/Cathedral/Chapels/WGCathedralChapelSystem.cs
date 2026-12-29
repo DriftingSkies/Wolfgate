@@ -28,7 +28,6 @@ public sealed partial class WGCathedralChapelSystem : EntitySystem
 
     [Dependency] private AppearanceSystem _appearance = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private PointLightSystem _lights = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedMapSystem _maps = default!;

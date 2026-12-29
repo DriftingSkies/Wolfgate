@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
+using Content.Server.Forensics;
 using Content.Shared.Explosion.Components;
 using Content.Shared.GameTicking;
 using Content.Server.Popups;
@@ -10,6 +11,7 @@ using Content.Shared._WG.Cathedral;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Procession;
+using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Hands;
 using Content.Shared.Interaction;
 using Content.Shared.Item;
@@ -24,7 +26,7 @@ namespace Content.Server._WG.Cathedral.Rooms;
 [RegisterComponent]
 public sealed partial class WGPigeonholesComponent : Component;
 
-/// <summary>Moves things visitors drop on the ground to the church porch two bells later, labelled with their kept name.</summary>
+/// <summary>Moves things visitors drop on the ground to the church porch two bells later, labelled with their kept name. What nobody has come back for as the world goes under is the Reliquary's.</summary>
 public sealed partial class WGLostPropertySystem : EntitySystem
 {
     private const string Holes = "wg-lost-property";
@@ -37,6 +39,7 @@ public sealed partial class WGLostPropertySystem : EntitySystem
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private WGCathedralSystem _cathedral = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
 
     private readonly record struct Dropped(EntityUid Item, EntityUid By, string Name, long Breath);
@@ -53,6 +56,7 @@ public sealed partial class WGLostPropertySystem : EntitySystem
         SubscribeLocalEvent<WGCathedralVisitorComponent, DidUnequipHandEvent>(OnLetGo);
         SubscribeLocalEvent<WGPigeonholesComponent, InteractHandEvent>(OnHand);
         SubscribeLocalEvent<WGPigeonholesComponent, GetVerbsEvent<Verb>>(OnVerbs);
+        SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
         {
             _dropped.Clear();
@@ -121,11 +125,36 @@ public sealed partial class WGLostPropertySystem : EntitySystem
             if (hole.Things.Count >= Most || !_containers.Insert(item, box))
                 continue;
 
+            // Whoever found it has wiped it.
+            RemComp<ForensicsComponent>(item);
             hole.Things.Add(item);
             brought++;
         }
 
         return brought;
+    }
+
+    private void OnPhase(ref WGCathedralPhaseEvent args)
+    {
+        if (args.World.Comp.Phase == WGCathedralPhase.Under && args.From is WGCathedralPhase.Up or WGCathedralPhase.Sinking)
+            GiveUp();
+    }
+
+    /// <summary>Takes what lies there for those who aren't on the world to the Reliquary.</summary>
+    public void GiveUp()
+    {
+        foreach (var (owner, hole) in _kept)
+        {
+            if (!TerminatingOrDeleted(owner) && _world.OnWorld(Transform(owner).MapUid))
+                continue;
+
+            _kept.Remove(owner);
+            foreach (var thing in hole.Things)
+            {
+                if (!TerminatingOrDeleted(thing) && _containers.TryGetContainingContainer(thing, out var box) && box.ID == Holes && _containers.Remove(thing, box))
+                    _cathedral.Shelve(thing);
+            }
+        }
     }
 
     private void OnHand(Entity<WGPigeonholesComponent> ent, ref InteractHandEvent args)

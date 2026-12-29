@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
@@ -26,6 +27,9 @@ public sealed partial class WGCathedralChapelSystem
     /// <summary>Seconds of the stroke that somebody has to look at a part for it to go, and between two looks to see if they do.</summary>
     private const float Looked = 2f, Asks = 0.25f;
 
+    /// <summary>Tiles from which a part has to be looked at on the evening every lamp is out.</summary>
+    private const int InTheDark = 3;
+
     /// <summary>What a part going, and the whole chapel, count for with the garrison.</summary>
     private const float PartNoise = 10f, BrokenNoise = 30f;
 
@@ -44,6 +48,7 @@ public sealed partial class WGCathedralChapelSystem
     [Dependency] private FlammableSystem _fire = default!;
     [Dependency] private SharedToolSystem _tools = default!;
     [Dependency] private WGCathedralAshSystem _ash = default!;
+    [Dependency] private WGCathedralFeastSystem _feasts = default!;
 
     private readonly HashSet<WGCathedralChapel> _gave = new();
     private bool _held;
@@ -191,11 +196,12 @@ public sealed partial class WGCathedralChapelSystem
             return;
 
         _nextAsk = now + TimeSpan.FromSeconds(Asks);
+        var near = _feasts.On?.Dark == true ? InTheDark : WGCathedralEyesSystem.Across;
         foreach (var chapel in chapels.Chapels)
         {
             foreach (var part in chapel.Parts)
             {
-                if (part.State != WGPartState.Through || !part.Pieces.Exists(piece => piece.Uid is { } uid && !TerminatingOrDeleted(uid) && _eyes.On(uid)))
+                if (part.State != WGPartState.Through || !part.Pieces.Exists(piece => piece.Uid is { } uid && !TerminatingOrDeleted(uid) && _eyes.On(uid, near)))
                     continue;
 
                 // One gives on each stroke. The others stay cut for as long as somebody looks.

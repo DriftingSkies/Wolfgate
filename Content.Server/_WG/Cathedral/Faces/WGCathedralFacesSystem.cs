@@ -6,6 +6,7 @@ using Content.Server._WG.Cathedral.Memory;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Cathedral.World;
@@ -77,6 +78,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnCleanup);
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         SubscribeLocalEvent<WGCathedralChapelEvent>(OnChapel);
+        SubscribeLocalEvent<WGPrisonersFreedEvent>(OnFreed);
         SubscribeLocalEvent<WGPrecentorFellEvent>(OnPrecentorFell);
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobState);
         SubscribeLocalEvent<WGPortraitComponent, ExaminedEvent>(OnExamined);
@@ -196,14 +198,24 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
 
     private void OnChapel(ref WGCathedralChapelEvent args)
     {
-        if (args.From == WGChapelState.Broken || args.Chapel.State != WGChapelState.Broken)
-            return;
+        if (args.From != WGChapelState.Broken && args.Chapel.State == WGChapelState.Broken)
+            CountAt(args.Chapel, WGFaceTally.Chapel, null);
+    }
 
-        var centre = _transform.ToMapCoordinates(args.Chapel.Centre).Position;
+    private void OnFreed(ref WGPrisonersFreedEvent args)
+    {
+        CountAt(args.Chapel, WGFaceTally.Freed * args.Freed.Count, args.Freed);
+    }
+
+    /// <summary>Holds something against everybody who is at a chapel, but for some.</summary>
+    private void CountAt(WGCathedralChapel chapel, float points, List<EntityUid>? but)
+    {
+        var centre = _transform.ToMapCoordinates(chapel.Centre);
         foreach (var (_, mob) in _world.Visitors().ToList())
         {
-            if (Transform(mob).MapUid == args.Ground.Owner && (_transform.GetWorldPosition(mob) - centre).Length() <= Doing)
-                Count(mob, WGFaceTally.Chapel);
+            var at = _transform.GetMapCoordinates(mob);
+            if (but?.Contains(mob) != true && at.MapId == centre.MapId && (at.Position - centre.Position).Length() <= Doing)
+                Count(mob, points);
         }
     }
 

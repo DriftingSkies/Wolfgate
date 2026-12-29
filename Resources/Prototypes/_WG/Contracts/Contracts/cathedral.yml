@@ -31,7 +31,7 @@
   weight: 0
   bonuses:
   - !type:WGContractBonusNoDeaths {}
-  - !type:WGContractBonusUnhunted { pay: 0.2 }
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
   objective: !type:WGContractBringHome
     kind: Dissenter
     mob: WGMobShardDissenter
@@ -47,7 +47,7 @@
   minutes: 50
   weight: 0
   bonuses:
-  - !type:WGContractBonusUnhunted { pay: 0.2 }
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
   objective: !type:WGContractLikeness {}
 
 - type: wgContract
@@ -78,6 +78,7 @@
   weight: 0
   bonuses:
   - !type:WGContractBonusNoDeaths {}
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
   objective: !type:WGContractSilence {}
 
 - type: wgContract
@@ -92,6 +93,7 @@
   weight: 0
   bonuses:
   - !type:WGContractBonusNoDeaths {}
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
   objective: !type:WGContractRelic
     relics: [ WGRelicTongue, WGRelicWhistle, WGRelicNail, WGRelicReed, WGRelicShroud, WGRelicRing ]
 
@@ -108,6 +110,7 @@
   weight: 0
   bonuses:
   - !type:WGContractBonusNoDeaths {}
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
   objective: !type:WGContractProcession
     count: 10
 
@@ -141,7 +144,7 @@
   weight: 0
   bonuses:
   - !type:WGContractBonusNoDeaths {}
-  - !type:WGContractBonusUnhunted { pay: 0.2 }
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
   objective: !type:WGContractBringHome
     kind: Dead
 
@@ -157,7 +160,7 @@
   minutes: 50
   weight: 0
   bonuses:
-  - !type:WGContractBonusUnhunted { pay: 0.2 }
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
   objective: !type:WGContractRecorder {}
 
 # Somebody who is waiting to be fetched. They fight nobody, and do as the crew that comes for them says.

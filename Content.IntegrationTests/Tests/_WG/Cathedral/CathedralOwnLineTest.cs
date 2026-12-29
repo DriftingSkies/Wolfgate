@@ -51,6 +51,7 @@ public sealed class CathedralOwnLineTest
         var beside = Vector2.Zero;
         await server.WaitPost(() => beside = At(line, 2f).At + new Vector2(-At(line, 2f).Facing.Y, At(line, 2f).Facing.X) * 5f);
         var viewer = await PlanetFixture.AttachViewer(pair, watch.Ground, watch.Centre + beside);
+        Assert.That(await watch.Until(() => ent.HasComponent<WGShutEyesComponent>(viewer), 3), Is.True, "They can't shut their eyes.");
         await server.WaitPost(() =>
         {
             watch.Table.KeptFor.Remove(viewer);
@@ -120,14 +121,14 @@ public sealed class CathedralOwnLineTest
         var loc = server.ResolveDependency<ILocalizationManager>();
         var table = watch.Table.Table!;
 
-        // Somebody who passes one of the lines soon, and is too far off to have a body yet.
+        // Somebody who passes one of the lines soon, is too far off to have a body yet, and doesn't come in over the edge of the world beside it.
         WGTimetableMeet greet = default;
         double Wait(WGTimetableMeet meet) => (meet.At - WGTimetableSystem.Walked(watch.Table, watch.Now) + WGTimetableLine.Moving) % WGTimetableLine.Moving;
         Assert.That(await watch.Until(() =>
         {
             greet = table.Greets.FirstOrDefault(one => Wait(one) is > 12 and < 40 && WGCathedralBreath.At(watch.Now) + Wait(one) < WGCathedralBreath.Stroke - 2
                                                       && IsOut(table.Kept[one.Answerer].WhereWalked(one.At))
-                                                      && (table.Lines[one.Caller].WhereWalked(one.At - 11).At - table.Lines[one.Caller].WhereWalked(one.At).At).Length() > WGTimetableSystem.Near);
+                                                      && (table.Lines[one.Caller].WhereWalked(one.At - 11).At - table.Lines[one.Caller].WhereWalked(one.At).At).Length() is > WGTimetableSystem.Near and < 40f);
             return greet != default;
         }, (int) WGTimetableLine.Turn), Is.True, "Nobody passes any of them.");
         var viewer = EntityUid.Invalid;

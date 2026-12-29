@@ -7,6 +7,7 @@ wg-cathedral-light-agrees = It's the same colour as the lamps.
 wg-cathedral-light-own = It's not the same colour as the lamps.
 
 wg-cathedral-word-here = Here.
+wg-cathedral-word-with-them = You said it with the others.
 
 wg-cathedral-pulse = You hear somebody breathing out, and it doesn't stop.
 

@@ -336,9 +336,17 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
         // It runs through three doors. With it gone they stand open.
         if (args.Part is { State: WGPartState.Gone } part)
         {
+            var freed = new List<EntityUid>();
             foreach (var cell in cells.Cells.Where(cell => cell.Part == part.Index))
             {
+                freed.AddRange(Within(cell).Where(mob => HasComp<WGCathedralPrisonerComponent>(mob)));
                 Open(cell);
+            }
+
+            if (freed.Count > 0)
+            {
+                var ev = new WGPrisonersFreedEvent(args.Chapel, freed);
+                RaiseLocalEvent(ref ev);
             }
         }
 

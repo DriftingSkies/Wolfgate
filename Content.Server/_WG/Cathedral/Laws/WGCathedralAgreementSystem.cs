@@ -16,6 +16,7 @@ using Content.Shared.Popups;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Returned;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
 using Robust.Shared.Map;
@@ -202,7 +203,8 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
         while (pilgrims.MoveNext(out var uid, out _, out var xform))
         {
             var distance = (_transform.GetWorldPosition(xform) - at).Length();
-            if (xform.MapUid == map && distance <= Earshot && _mobs.IsAlive(uid) && !HasComp<ActorComponent>(uid) && !_dissenters.IsAwake(uid))
+            if (xform.MapUid == map && distance <= Earshot && _mobs.IsAlive(uid) && !_dissenters.IsAwake(uid)
+                && (!HasComp<ActorComponent>(uid) || CompOrNull<WGKeepsTimeComponent>(uid)?.On == true))
                 near.Add((distance, uid));
         }
 
@@ -214,6 +216,9 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
         foreach (var (_, who) in near.OrderBy(one => one.Distance).Take(Voices))
         {
             _table.Say(who, Loc.GetString("wg-cathedral-word-here"));
+            // It is said for a player who keeps time with the others.
+            if (HasComp<ActorComponent>(who))
+                _popup.PopupEntity(Loc.GetString("wg-cathedral-word-with-them"), who, who);
         }
     }
 

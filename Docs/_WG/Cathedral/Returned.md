@@ -79,7 +79,7 @@ What gives a player away, and what is done:
   `MobBarkSystem` or a plain whisper, never one spoken by someone within 10 tiles.
 - Skipped: whispers, lines over 90 characters, lines with a name of anyone alive in them, lines that failed the chat
   filter.
-- Three in ten; the rest come from `people.ftl`.
+- Four in ten; the rest come from `people.ftl`.
 
 ## What they are told
 
@@ -119,11 +119,8 @@ without a reason, like anyone. A pilgrim who joins the Choir becomes one, by the
 - **A visitor attacks pilgrims at random to find players:** each one is 5 points on their face and 100 suspicion. Being
   a player gives no message of any kind.
 - **The world sinks:** they stay with it, and live under until it rises.
-- **SSD for 10 minutes:** the body becomes an NPC pilgrim. A brain can be added to a body that had a mind: zombies
-  (`ZombieSystem.Transform.cs`) and `WGParasiteAISystem.AddHtn` do it. Ensure `HTNComponent`, set `RootTask` and
-  `NPCBlackboard.Owner`, ensure `NumobComponent` with the pilgrims' family and `MobRulesComponent`, then `_npc.WakeNPC`.
-  Remove `MouseRotatorComponent` and `NoRotateOnMoveComponent`, or its facing stays pinned.
-- **Rejoining player:** the mind is still in the pilgrim's body.
+- **SSD for 10 minutes:** the body goes, once nobody is near enough to see it. One of the Choir stays where they are.
+- **Rejoining player:** until then the mind is still in the pilgrim's body.
 - **A Choir place is full:** the choice shows as full, not hidden.
 
 ## Tests

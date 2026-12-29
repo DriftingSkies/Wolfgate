@@ -84,6 +84,9 @@ public sealed partial class WGCathedralVisitorComponent : Component
 
     /// <summary>They have been told once that they are hunted.</summary>
     public bool Told;
+
+    /// <summary>Until when no beadle tells them again that there is no hurry.</summary>
+    public TimeSpan Hurries;
 }
 
 /// <summary>On somebody who has been to the Shard: the place that is kept for them there, for as long as they live.</summary>

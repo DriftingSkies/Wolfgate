@@ -137,7 +137,7 @@ public sealed partial class WGCathedralNewsSystem : IMobJob
             if (now >= tell.NextCry && !_stroke.Held)
             {
                 tell.NextCry = now + CryEvery;
-                _table.Say(uid, Loc.GetString($"wg-cathedral-runner-{_random.Next(Cries) + 1}"));
+                _table.Say(uid, Cry(tell.Saw));
                 if (!Bound(uid, tell))
                 {
                     RemCompDeferred<WGRunnerComponent>(uid);

@@ -13,6 +13,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Server.EUI;
 using Content.Server.Mind;
+using Content.Server.Station.Systems;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Returned;
@@ -26,6 +27,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Roles;
 using Robust.Server.GameObjects;
 using Robust.Server.Player;
 using Robust.Shared.Map;
@@ -70,6 +72,9 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     private const float Unseen = 16f;
 
     private static readonly EntProtoId Body = "WGMobReturned", KeepTime = "WGActionKeepTime";
+
+    /// <summary>What one of the Choir has under the robe.</summary>
+    private static readonly ProtoId<StartingGearPrototype> ChoirKit = "WGReturnedGearChoir";
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(2);
 
     /// <summary>How long one of the Choir is left to the song. Something may be keeping them down for good.</summary>
@@ -88,10 +93,12 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MindSystem _minds = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedBuckleSystem _buckle = default!;
+    [Dependency] private StationSpawningSystem _gear = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -311,7 +318,10 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
         _log.Add(LogType.Mind, LogImpact.High, $"{session:player}, who was {was}, came back on the Shard as {returnAs}: {ToPrettyString(body)}");
         Say(session, Loc.GetString("wg-cathedral-return-briefing"));
         if (returnAs == WGReturnAs.Choir)
+        {
             _choir.Join(body);
+            _gear.EquipStartingGear(body, _proto.Index(ChoirKit));
+        }
 
         return body;
     }

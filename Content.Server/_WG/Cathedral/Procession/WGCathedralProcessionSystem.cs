@@ -15,6 +15,7 @@ using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
 using Content.Server._WG.BankLedger;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Procession;
 using Content.Shared._WG.Hope;
@@ -102,6 +103,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
         UpdatesAfter.Add(typeof(NPCSteeringSystem));
         UpdatesBefore.Add(typeof(Content.Server.Physics.Controllers.MoverController));
         SubscribeLocalEvent<MobGunHeardEvent>(OnShot);
+        SubscribeLocalEvent((ref WGLeftToChanceEvent args) => args.Free |= Covers(args.Thing));
         SubscribeLocalEvent<WGFollowsHerComponent, MobStateChangedEvent>(OnFollowerState);
         SubscribeLocalEvent<WGFollowsHerComponent, ComponentShutdown>(OnFollowerGone);
         InitializeLeading();

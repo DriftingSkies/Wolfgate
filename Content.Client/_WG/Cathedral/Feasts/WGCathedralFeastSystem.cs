@@ -10,13 +10,16 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client._WG.Cathedral.Feasts;
 
-/// <summary>What is seen of the Shard's feast: what everyone has with them, and its colour in the windows. Others read the rest from it.</summary>
+/// <summary>What is seen of the Shard's feast: what everyone has with them, and its colour in the windows. Others read the rest from it. Lights that say whose a chapel is are its too.</summary>
 public sealed partial class WGCathedralFeastSystem : EntitySystem
 {
     /// <summary>The layers of a lamp or a window that shine by themselves, and their colour with no light in them.</summary>
     private static readonly string[] Shines = { "glow", "panes" };
 
     private static readonly Color Unlit = Color.FromHex("#17141b");
+
+    /// <summary>The light of a chapel that is turned.</summary>
+    private static readonly Color Ours = Color.FromHex("#ffd27a");
 
     [Dependency] private IEyeManager _eyes = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -31,6 +34,19 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
 
     /// <summary>Whether every lamp is out. To shut eyes they never are.</summary>
     public bool Dark => On?.Dark == true && _sight.Amount < 0.5f;
+
+    /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<WGChapelLightComponent, ComponentRemove>(OnSaysNothing);
+    }
+
+    private void OnSaysNothing(Entity<WGChapelLightComponent> ent, ref ComponentRemove args)
+    {
+        if (!TerminatingOrDeleted(ent) && TryComp<PointLightComponent>(ent, out var light))
+            _lights.SetFeast((ent, light), Dark ? Color.Black : null);
+    }
 
     /// <inheritdoc/>
     public override void FrameUpdate(float frameTime)
@@ -64,6 +80,17 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
             comp.Shown = shown;
             _lights.SetFeast((uid, light), shown);
             Shine(uid, shown == Color.Black ? Unlit : shown ?? Color.White);
+        }
+
+        var chapels = EntityQueryEnumerator<WGChapelLightComponent, PointLightComponent>();
+        while (chapels.MoveNext(out var uid, out var comp, out var light))
+        {
+            Color? shown = Dark || comp.Says == WGChapelLight.Out ? Color.Black : comp.Says == WGChapelLight.Ours ? Ours : null;
+            if (shown == comp.Shown)
+                continue;
+
+            comp.Shown = shown;
+            _lights.SetFeast((uid, light), shown);
         }
     }
 

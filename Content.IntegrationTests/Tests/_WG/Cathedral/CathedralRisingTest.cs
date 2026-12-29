@@ -1,10 +1,13 @@
 #nullable enable
 using System.Linq;
 using System.Numerics;
+using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._FarHorizons.StarSystem;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
+using Content.Server._WG.PlanetComms;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Planets.Hop;
 using Content.Shared._FarHorizons.StarSystem;
@@ -12,7 +15,9 @@ using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Planets;
+using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 
@@ -178,10 +183,34 @@ public sealed class CathedralRisingTest
             for (var bell = 1; bell <= 4; bell++)
                 worlds.Step(world, world.Comp.Next);
             Assert.That(world.Comp.Spot, Is.EqualTo(new Vector2(0f, -24000f)), "A chosen place that is clear is where it rises.");
+
+            // On the evening of no lamps its roads are dark from orbit too.
+            var feasts = server.System<WGCathedralFeastSystem>();
+            feasts.Keep("WGFeastLampsOut");
+            Assert.That(em.GetComponent<WGCathedralOrbitComponent>(pocketMap).LampsOut, Is.True, "Its roads are lit.");
+            feasts.Keep(null);
+            Assert.That(em.GetComponent<WGCathedralOrbitComponent>(pocketMap).LampsOut, Is.False);
+        });
+
+        // Whoever is down there is told that it goes, with no transceiver to hear it by.
+        var visitor = await PlanetFixture.AttachViewer(pair, network.GroundMap, network.Centre + new Vector2(0.5f, 0.5f));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<WGPlanetCommsSystem>().CanReach(null, visitor), Is.False, "They would have heard it anyway.");
             var sinks = world.Comp.Sinks;
             Assert.That(worlds.Hurry(System.TimeSpan.FromMinutes(2)), Is.True);
             Assert.That(world.Comp.Sinks, Is.LessThan(sinks));
             Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Sinking));
+        });
+        await pair.RunTicksSync(10);
+        await client.WaitAssertion(() =>
+        {
+            var told = client.ResolveDependency<ILocalizationManager>().GetString("wg-cathedral-world-sinks", ("minutes", 2));
+            var chat = client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>();
+            Assert.That(chat.History.Select(line => line.Msg.Message), Does.Contain(told), "Nobody tells those on it that it goes.");
+        });
+        await server.WaitAssertion(() =>
+        {
             worlds.Step(world, world.Comp.Next);
             Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Under));
             Assert.That(em.EntityExists(world.Comp.Network), Is.True);

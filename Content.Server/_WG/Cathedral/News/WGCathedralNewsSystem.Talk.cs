@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.People;
@@ -140,6 +141,13 @@ public sealed partial class WGCathedralNewsSystem
         var said = Plain(message);
         var want = Plain(words);
         return want.Length > 0 && said.Contains(want, StringComparison.Ordinal);
+    }
+
+    /// <summary>Whether any part of somebody's name, of three letters or more, is a word of what was said.</summary>
+    public static bool Names(string message, string name)
+    {
+        var said = $" {Plain(message)} ";
+        return Plain(name).Split(' ').Any(part => part.Length >= 3 && said.Contains($" {part} ", StringComparison.Ordinal));
     }
 
     /// <summary>The letters and digits of a line, in small letters, one space between words.</summary>

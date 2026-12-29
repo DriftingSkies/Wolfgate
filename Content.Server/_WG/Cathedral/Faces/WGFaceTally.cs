@@ -3,7 +3,7 @@ namespace Content.Server._WG.Cathedral.Faces;
 /// <summary>What each thing done to the Shard is worth, and who is known by sight for it. Pure.</summary>
 public static class WGFaceTally
 {
-    public const float Pilgrim = 5f, Fighter = 1f, Chapel = 25f, Pew = 2f, Precentor = 30f, Keystone = 40f, Relic = 10f;
+    public const float Pilgrim = 5f, Fighter = 1f, Chapel = 25f, Pew = 2f, Precentor = 30f, Keystone = 40f, Relic = 10f, Freed = 15f;
 
     /// <summary>From how much on somebody is known, and how many there are of them at once.</summary>
     public const float Known = 20f;

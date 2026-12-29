@@ -51,6 +51,17 @@ public sealed class WGSuspicionTest
         });
     }
 
+    /// <summary>A line names somebody by any part of their name that is a word of its own in it.</summary>
+    [TestCase("Ostrander still owes me for the fuel.", true)]
+    [TestCase("ask vera, she's got the key", true)]
+    [TestCase("De is only a bit of a name.", false)]
+    [TestCase("Veranda lights are out.", false)]
+    [TestCase("", false)]
+    public void SaysWhoItIsAbout(string line, bool names)
+    {
+        Assert.That(WGCathedralNewsSystem.Names(line, "Vera de Ostrander"), Is.EqualTo(names));
+    }
+
     /// <summary>Whoever is where they are kept a place, or has their eyes shut and is not too near, is nobody.</summary>
     [Test]
     public void ThereAreWaysNotToBeSeen()

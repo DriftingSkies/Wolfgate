@@ -80,7 +80,7 @@ public sealed partial class WGLongRoadSystem : EntitySystem
             if (_stroke.Held && !runs)
                 on.Passes = true;
 
-            on.In = keeps && !on.Passes && WGLongRoad.Holds(on.In, runs, along, third.Length());
+            on.In = keeps && !on.Passes && !visitor.Hymn && WGLongRoad.Holds(on.In, runs, along, third.Length());
             var turn = on.In && runs ? WGLongRoad.Turn(along, third.Length()) : 0;
             if (turn == 0 || !Move((uid, on), third * turn))
                 continue;

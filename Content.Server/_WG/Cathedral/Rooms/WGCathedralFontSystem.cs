@@ -1,9 +1,11 @@
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server.Chat.Systems;
 using Content.Server.IdentityManagement;
 using Content.Server.Popups;
+using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Rooms;
 using Content.Shared._WG.Cathedral.Strange;
 using Content.Shared.Chat;
@@ -43,6 +45,7 @@ public sealed partial class WGCathedralFontSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
@@ -109,6 +112,13 @@ public sealed partial class WGCathedralFontSystem : EntitySystem
         if (_world.Belongs(mob))
         {
             _popup.PopupEntity(Loc.GetString("wg-cathedral-font-own"), mob, mob);
+            return;
+        }
+
+        // On one evening everybody goes by their own name, and nobody can be without.
+        if (_feasts.On?.Challenge == WGFeastChallenge.Own)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-cathedral-font-tonight"), mob, mob, PopupType.Medium);
             return;
         }
 

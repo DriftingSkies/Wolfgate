@@ -54,6 +54,13 @@ public sealed class CathedralProcessionTest
 
         var icon = EntityUid.Invalid;
         var lines = new List<int>();
+        bool LeftToChance()
+        {
+            var left = new WGLeftToChanceEvent(viewer);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref left);
+            return left.Free;
+        }
+
         await server.WaitAssertion(() =>
         {
             var lies = entMan.AllEntities<WGSultanIconComponent>().ToList();
@@ -64,8 +71,8 @@ public sealed class CathedralProcessionTest
             Assert.That(hands.TryPickupAnyHand(viewer, icon, checkActionBlocker: false), Is.True, "It can't be picked up.");
             Assert.That(hands.EnumerateHeld(viewer).Count(), Is.EqualTo(2), "It leaves a hand free.");
             Assert.That(procession.Covers(viewer), Is.False, "It sings unlit.");
+            Assert.That(LeftToChance(), Is.False);
             entMan.System<WGSultanIconSystem>().SetLit((icon, entMan.GetComponent<WGSultanIconComponent>(icon)), true);
-
             var people = entMan.System<WGTimetableSystem>();
             for (var i = 0; i < table.Table!.Beadles && lines.Count < 30; i++)
             {
@@ -98,6 +105,7 @@ public sealed class CathedralProcessionTest
             var visitor = entMan.GetComponent<WGCathedralVisitorComponent>(viewer);
             Assert.That(visitor.Hymn, Is.True);
             Assert.That(visitor.Spared, Is.True);
+            Assert.That(LeftToChance(), Is.True, "A die counts in the Sultan's hymn.");
         });
 
         await PlanetFixture.RunWorldSeconds(pair, 17f);

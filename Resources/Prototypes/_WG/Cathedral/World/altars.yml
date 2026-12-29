@@ -76,7 +76,7 @@
     energy: 1.2
     netsync: false
     color: "#8f7ad8"
-  - type: WGFeastLight
+  - type: WGChapelLight
   - type: WGChapelAltar
   - type: WGCathedralPost
     kind: Altar

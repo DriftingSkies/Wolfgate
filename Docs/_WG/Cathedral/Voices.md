@@ -115,7 +115,7 @@ said it before, whenever nothing else has been spent on that visitor in the brea
 | No answer | You have a name. Say it. |
 | Wrong a second time | This one isn't kept. |
 | They attack | Out of step. / Hold still, it's nearly over. / Put it down and sit with us. |
-| They lose somebody | It went on. So do we. |
+| They lose somebody | Gone on ahead. Keep walking. |
 | They have them again | There. |
 | One of them falls | There's a place. / Close up. |
 | To someone running | There's no hurry here. |
@@ -271,7 +271,7 @@ Plain, for people deciding what to do. Digits, no voice.
 | It will sink | The world sinks in 5 minutes. Leave now, or go with it. From there the way back is by the rift, in the deep Coda. |
 | On the ground, a minute before | The bell doesn't stop. |
 | It sinks, to those on it | The sky goes out. |
-| At the helm, on entering its orbit | You're entering a world that keeps whoever is on it when it sinks. That is in { $minutes } minutes. |
+| At the helm, before entering its orbit | { $planet } is singing. It won't stay long, and it takes anyone still on it when it goes. |
 | At the rift, no Choir at the helm | It doesn't know the hand on your helm. |
 
 ## What you are told, once each

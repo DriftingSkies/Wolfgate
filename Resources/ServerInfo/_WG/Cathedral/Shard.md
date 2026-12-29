@@ -16,6 +16,7 @@
   - They hear you before they see you. Running, shouting and shooting will bring them. Walking won't.
   - Each chapel gives the Choir something. You can break it, or turn its altar to your side.
   - You have to pay a toll to get through the church's great doors.
+  - The Choir can take prisoners and offer them the song, but nobody is converted against their will. You can break out of every cell.
   - Hold anything sharp and you can scratch a sign into the ground for other crews.
 
   ## The way back

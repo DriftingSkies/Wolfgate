@@ -65,7 +65,7 @@ public sealed class CathedralDissenterTest
             Assert.That(hides, Has.Count.EqualTo(rooms.Count));
 
             // One by the road has no room to sit in, and no box to tell anybody of.
-            Assert.That(server.ProtoMan.Index<EntityPrototype>("WGMobDissenterRoad").TryGetComponent<WGStrangerComponent>(out var road, ent.ComponentFactory), Is.True);
+            Assert.That(server.ProtoMan.Index<EntityPrototype>("WGMobDissenterRoad").TryComp<WGStrangerComponent>(out var road, ent.ComponentFactory), Is.True);
             Assert.That(server.ProtoMan.Index(road!.Dialogue).Nodes.Keys, Has.Some.EqualTo("way").And.None.EqualTo("box"));
             Assert.That(ent.AllEntities<WGLooseShelfComponent>().Count(), Is.EqualTo(rooms.Count));
             foreach (var hide in hides)

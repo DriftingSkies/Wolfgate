@@ -55,6 +55,7 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
+    [Dependency] private WGCathedralOrbitSystem _orbit = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGPlanetWeatherSystem _weather = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -110,6 +111,7 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
     public void Keep(ProtoId<WGCathedralFeastPrototype>? feast)
     {
         On = feast is { } id && _proto.TryIndex(id, out var found) ? found : null;
+        _orbit.SetLampsOut(On?.Dark == true);
         var levels = EntityQueryEnumerator<WGCathedralLayerComponent>();
         while (levels.MoveNext(out var uid, out var layer))
         {

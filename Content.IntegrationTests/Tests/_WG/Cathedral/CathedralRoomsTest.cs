@@ -3,7 +3,9 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
@@ -11,6 +13,7 @@ using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Shipyard;
 using Content.Server.Chat.Systems;
+using Content.Server.Forensics;
 using Content.Server.Station.Components;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._WG.Cathedral.Land;
@@ -101,14 +104,23 @@ public sealed class CathedralRoomsTest
         {
             Assert.That(em.HasComponent<WGNamelessComponent>(viewer), Is.False, "Saying their name doesn't give it back.");
             Assert.That(em.GetComponent<WGCathedralVisitorComponent>(viewer).Kept, Is.Not.Empty);
+
+            // On the evening everybody goes by their own name, it leaves them theirs.
+            var feasts = em.System<WGCathedralFeastSystem>();
+            feasts.Keep("WGFeastNames");
+            em.System<WGCathedralFontSystem>().Wash(viewer, TimeSpan.FromMinutes(10));
+            Assert.That(em.HasComponent<WGNamelessComponent>(viewer), Is.False, "It takes their name all the same.");
+            feasts.Keep(null);
         });
 
         // Lost property: it lies through two breaths with nobody by, and then it is in the porch.
         var lost = EntityUid.Invalid;
         var hands = em.System<SharedHandsSystem>();
+        var elsewhere = await pair.CreateTestMap();
         await server.WaitAssertion(() =>
         {
             lost = em.SpawnAttachedTo("FlashlightLantern", em.GetComponent<TransformComponent>(viewer).Coordinates);
+            em.EnsureComponent<ForensicsComponent>(lost).Fingerprints.Add("somebody's");
             Assert.That(hands.TryPickupAnyHand(viewer, lost, checkActionBlocker: false), Is.True);
             Assert.That(hands.TryDrop(viewer, lost, checkActionBlocker: false), Is.True);
             var lostProperty = em.System<WGLostPropertySystem>();
@@ -118,8 +130,24 @@ public sealed class CathedralRoomsTest
             Assert.That(lostProperty.Gather(breath + 1), Is.Zero, "It is taken too soon.");
             Assert.That(lostProperty.Gather(breath + 3), Is.EqualTo(1));
             Assert.That(em.GetComponent<TransformComponent>(lost).ParentUid, Is.EqualTo(em.AllEntities<WGPigeonholesComponent>().First().Owner).Or.Not.EqualTo(ground));
+            Assert.That(em.HasComponent<ForensicsComponent>(lost), Is.False, "It has been handled and not wiped.");
             Assert.That(lostProperty.Take(viewer, viewer), Is.EqualTo(1));
             Assert.That(em.GetComponent<TransformComponent>(lost).ParentUid, Is.EqualTo(ground));
+
+            // Lost again, it waits for as long as they are there. Once they have gone it is the Reliquary's.
+            transform.SetCoordinates(viewer, At(new Vector2(0.5f, -58.5f)));
+            transform.SetCoordinates(lost, At(new Vector2(0.5f, -58.5f)));
+            Assert.That(hands.TryPickupAnyHand(viewer, lost, checkActionBlocker: false) && hands.TryDrop(viewer, lost, checkActionBlocker: false), Is.True);
+            transform.SetCoordinates(viewer, chapel.Centre);
+            Assert.That(lostProperty.Gather(breath + 3), Is.EqualTo(1));
+            lostProperty.GiveUp();
+            Assert.That(em.GetComponent<TransformComponent>(lost).ParentUid, Is.Not.EqualTo(ground), "It is given away under their nose.");
+            transform.SetCoordinates(viewer, elsewhere.GridCoords);
+            lostProperty.GiveUp();
+            var cases = em.AllEntities<WGCathedralReliquaryComponent>().Select(one => em.GetComponent<TransformComponent>(one).Coordinates);
+            Assert.That(cases, Does.Contain(em.GetComponent<TransformComponent>(lost).Coordinates), "It isn't in the Reliquary.");
+            transform.SetCoordinates(viewer, chapel.Centre);
+            Assert.That(lostProperty.Take(viewer, viewer), Is.Zero);
         });
 
         // The Penitent's Way: standing still in a chapel marks them, and with all six the doors open for them alone.
@@ -132,7 +160,7 @@ public sealed class CathedralRoomsTest
             Assert.That(way.IsPenitent(viewer), Is.False);
             var stranger = em.SpawnAttachedTo("MobHuman", At(new Vector2(0.5f, -52.5f)));
             transform.SetCoordinates(viewer, At(new Vector2(0.5f, -52.5f)));
-            var door = em.AllEntities<Content.Server._WG.Cathedral.WGOneWayDoorComponent>().First(one => one.Comp.Toll).Owner;
+            var door = em.AllEntities<WGOneWayDoorComponent>().First(one => one.Comp.Toll).Owner;
             bool Opens(EntityUid who)
             {
                 var opened = new BeforeDoorOpenedEvent { User = who };

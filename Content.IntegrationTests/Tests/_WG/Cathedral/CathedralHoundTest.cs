@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Hounds;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
@@ -172,6 +173,23 @@ public sealed class CathedralHoundTest
         });
         Assert.That(await watch.Until(() => hounds.Packs[0].Trail == null, 60), Is.True, "They never give up.");
         await server.WaitAssertion(() => Assert.That(watch.Table.Sent, Does.Not.Contain(WGCathedralTimetable.Squads)));
+
+        // On the evening the ash lies they need no blood.
+        var feasts = watch.Ent.System<WGCathedralFeastSystem>();
+        await server.WaitPost(() => feasts.Keep("WGFeastAshes"));
+        var from = Vector2.Zero;
+        await server.WaitPost(() => from = watch.At(viewer));
+        for (var step = 1; step <= 3; step++)
+        {
+            await server.WaitPost(() => watch.Put(viewer, from + new Vector2(0f, step * 3f)));
+            await PlanetFixture.RunWorldSeconds(pair, 0.6f);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            feasts.Keep(null);
+            Assert.That(hounds.Blood.GetValueOrDefault(viewer)?.Count(print => (print.At - watch.Centre - from).Length() < 11f), Is.GreaterThanOrEqualTo(3), "Nobody notes their prints.");
+        });
         await pair.CleanReturnAsync();
     }
 

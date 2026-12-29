@@ -31,7 +31,7 @@ landing, with nothing said:
 
 | Feast | On any road | With your eyes shut |
 |---|---|---|
-| **Silence** | Every pilgrim walks with one hand held over their mouth. The beadles too | They have a finger to their lips and are smiling at you, as people do outside a room where a child has gone to sleep |
+| **Silence** | Every pilgrim walks with one hand held over their mouth. The beadles too | A hand to their lips, as people do outside a room where a child has gone to sleep |
 | **Lamps Out** | Nothing past the end of your own light. The beadles carry no lantern: you hear [the staves](Sound.md#from-past-the-edge-of-the-screen), and the ash jumps at the end of your light, and that is all you get. No lamp says where [the hand](Laws.md#the-hand) is | An ordinary evening |
 | **Masks** | Paper faces in the hoods, all of them made with care and all a little too large. Look at one: "A paper face. It is meant to be { $name }." **They are the faces of whoever is ashore tonight,** in turn, so a crew learns from them who else has come. Now and then it is yours | The same people, holding the masks in their hands by the string, on the way home from something |
 | **Open Graves** | No stones anywhere. Every grave is open and lit, both sides of the road, all evening | A bed made up in each, with the sheet turned down |

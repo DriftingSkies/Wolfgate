@@ -4,6 +4,7 @@
 wg-cathedral-font-someone = Someone
 wg-cathedral-font-washed = The water is warm. You can't remember your name.
 wg-cathedral-font-own = The water is warm.
+wg-cathedral-font-tonight = The water is warm. Nobody goes without their name this evening.
 wg-cathedral-font-named = You remember your name.
 
 # The Penitent's Way.

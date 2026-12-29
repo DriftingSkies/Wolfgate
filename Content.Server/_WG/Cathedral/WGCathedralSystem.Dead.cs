@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Content.Server._NF.CryoSleep;
 using Content.Server._WG.Cathedral.Returned;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.Remade.Betrayal;
@@ -15,8 +16,10 @@ using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Chat;
 using Content.Shared.Damage;
 using Content.Shared.Examine;
+using Content.Shared.Ghost;
 using Content.Shared.Humanoid;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Silicons.Borgs.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
@@ -30,6 +33,8 @@ public sealed partial class WGCathedralSystem
 {
     private const int PageSize = 40;
 
+    [Dependency] private MobStateSystem _mobs = default!;
+
     /// <summary>The furthest page anybody can ask for, and the longest name they can look for.</summary>
     private const int MostPages = 100_000, LongestQuery = 64;
     private const int LinesKept = 30, AboardKept = 80;
@@ -37,6 +42,9 @@ public sealed partial class WGCathedralSystem
     /// <summary>Lines that are kept of what somebody said before they joined the Choir, and letters of anything that is said again.</summary>
     private const int Before = 5;
     public const int Longest = 90;
+
+    /// <summary>How often something else that was said is tried when the first names somebody who is alive.</summary>
+    private const int Tries = 4;
 
     private static readonly string[] GearSlots = { "back", "belt", "outerClothing", "head" };
 
@@ -322,20 +330,20 @@ public sealed partial class WGCathedralSystem
         if (HasComp<WGCathedralConfessionalComponent>(args.Source))
             return;
 
-        // What was whispered was meant for one person.
-        if (HasComp<ActorComponent>(args.Source) && args.Channel == null && !args.IsWhisper && args.InCommon() && !HasComp<WGPilgrimComponent>(args.Source))
+        // What was whispered was meant for one person, and what is very long is never said again.
+        if (HasComp<ActorComponent>(args.Source) && args.Channel == null && !args.IsWhisper && args.InCommon() && args.Message.Length <= Longest
+            && !HasComp<WGPilgrimComponent>(args.Source))
         {
             var name = Name(args.Source);
             if (!_lines.TryGetValue(name, out var lines))
                 _lines[name] = lines = new List<string>();
-            var said = args.Message.Length > Longest ? args.Message[..Longest] : args.Message;
-            lines.Add(said);
+            lines.Add(args.Message);
             if (lines.Count > LinesKept)
                 lines.RemoveAt(0);
 
             if (Transform(args.Source).GridUid is { } grid && _ships.IsStation(grid))
             {
-                _aboard.Add((name, said));
+                _aboard.Add((name, args.Message));
                 if (_aboard.Count > AboardKept)
                     _aboard.RemoveAt(0);
             }
@@ -352,11 +360,26 @@ public sealed partial class WGCathedralSystem
         }
     }
 
-    /// <summary>Something said this round by somebody who has since died, other than <paramref name="but"/>. Null if there is nothing.</summary>
+    /// <summary>Something said this round by somebody who has since died, other than <paramref name="but"/>, that names nobody who is alive. Null if there is nothing.</summary>
     public string? SaidByTheDead(string? but = null)
     {
-        var voices = _dead.Where(name => name != but && _lines.TryGetValue(name, out var said) && said.Count > 0).ToList();
-        return voices.Count == 0 ? null : _random.Pick(_lines[_random.Pick(voices)]);
+        var living = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var session in _players.Sessions)
+        {
+            if (session.AttachedEntity is { } mob && !HasComp<GhostComponent>(mob) && !HasComp<WGPilgrimComponent>(mob) && _mobs.IsAlive(mob))
+                living.Add(Name(mob));
+        }
+
+        // Somebody who has been brought back can speak for themselves.
+        var voices = _dead.Where(name => name != but && !living.Contains(name) && _lines.TryGetValue(name, out var said) && said.Count > 0).ToList();
+        for (var i = 0; i < Tries && voices.Count > 0; i++)
+        {
+            var line = _random.Pick(_lines[_random.Pick(voices)]);
+            if (!living.Any(name => WGCathedralNewsSystem.Names(line, name)))
+                return line;
+        }
+
+        return null;
     }
 
     /// <summary>Something that somebody really said aboard a station this round, or null if nobody has said anything there.</summary>
@@ -407,14 +430,7 @@ public sealed partial class WGCathedralSystem
     private void TakeRelic(EntityUid body)
     {
         if (TerminatingOrDeleted(body) || !TryComp<Shared.Mobs.Components.MobStateComponent>(body, out var state)
-            || state.CurrentState != MobState.Dead)
-            return;
-
-        var cases = new List<EntityCoordinates>();
-        var query = EntityQueryEnumerator<WGCathedralReliquaryComponent, TransformComponent>();
-        while (query.MoveNext(out _, out _, out var xform))
-            cases.Add(xform.Coordinates);
-        if (cases.Count == 0)
+            || state.CurrentState != MobState.Dead || !Cases().Any())
             return;
 
         foreach (var slot in GearSlots)
@@ -422,9 +438,29 @@ public sealed partial class WGCathedralSystem
             if (!_inventory.TryGetSlotEntity(body, slot, out var item) || !_inventory.TryUnequip(body, slot, true, true))
                 continue;
 
-            _transform.SetCoordinates(item.Value, _random.Pick(cases));
+            Shelve(item.Value);
             return;
         }
+    }
+
+    private IEnumerable<EntityUid> Cases()
+    {
+        var cases = EntityQueryEnumerator<WGCathedralReliquaryComponent>();
+        while (cases.MoveNext(out var uid, out _))
+        {
+            yield return uid;
+        }
+    }
+
+    /// <summary>Puts something into one of the Reliquary's cases. False if there are none.</summary>
+    public bool Shelve(EntityUid item)
+    {
+        var cases = Cases().ToList();
+        if (cases.Count == 0)
+            return false;
+
+        _transform.SetCoordinates(item, Transform(_random.Pick(cases)).Coordinates);
+        return true;
     }
 
     private void OnSkullExamined(Entity<WGCathedralOssuarySkullComponent> ent, ref ExaminedEvent args)

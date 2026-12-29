@@ -125,6 +125,20 @@
     outerClothing: WGCathedralRobeWool
     head: WGCathedralHoodWool
 
+# What somebody who came back as one of the Choir has besides the robe. No shoes: nobody here wears any.
+- type: startingGear
+  id: WGReturnedGearChoir
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    belt: ClothingBeltCultWebbing
+    pocket1: WeaponPistolMk58
+    pocket2: Magazine45_ACPPistolFMJ
+  storage:
+    belt:
+    - Magazine45_ACPPistolFMJ
+    - Magazine45_ACPPistolFMJ
+    - Magazine45_ACPPistolFMJ
+
 # Friends of the Choir and of the Remade. They fight nobody.
 - type: npcFaction
   id: WGPilgrim

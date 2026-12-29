@@ -29,6 +29,7 @@ wg-cathedral-cell-bar-out = The bar comes out in your hand and the bolt slides b
 wg-cathedral-cell-drain-out = You climb out of a hole in the wall, somewhere far below in the dark.
 
 wg-cathedral-cell-examine-locked = [color=#e0a080]It's locked.[/color]
+wg-cathedral-cell-examine-sung = It's open.
 wg-cathedral-cell-examine-bolt = There's a bolt on the inside as well.
 wg-cathedral-cell-examine-bolted = The bolt on this side is shut.
 wg-cathedral-cell-examine-bar = One of the bars has fresh mortar round it.

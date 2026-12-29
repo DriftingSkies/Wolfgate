@@ -1,5 +1,7 @@
+using System.Linq;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Procession;
+using Content.Server._WG.Folding;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared.DoAfter;
@@ -19,8 +21,13 @@ public sealed partial class WGCathedralChapelSystem
     /// <summary>Times a chapel goes under turned: with the rise it was turned in, and with the next.</summary>
     private const int TurnsLast = 2;
 
+    /// <summary>Lamps by the road that say a chapel is turned, and tiles from its middle within which they are.</summary>
+    private const int Lamps = 2;
+    private const float LampReach = 32f;
+
     [Dependency] private SharedDoAfterSystem _doAfters = default!;
     [Dependency] private WGCathedralProcessionSystem _procession = default!;
+    [Dependency] private WGFoldSystem _fold = default!;
 
     private void InitializeTurning()
     {
@@ -40,17 +47,47 @@ public sealed partial class WGCathedralChapelSystem
         Shine(ground, chapel);
     }
 
-    /// <summary>Lights a chapel's altar for whoever has it; nobody, once it is broken.</summary>
+    /// <summary>Has a chapel's altar say whose it is, and, once it is turned, the two lamps that the road sees first.</summary>
     private void Shine(Entity<WGCathedralLandComponent> ground, WGCathedralChapel chapel)
     {
+        var says = chapel.State switch
+        {
+            WGChapelState.Broken => WGChapelLight.Out,
+            WGChapelState.Turned => WGChapelLight.Ours,
+            _ => WGChapelLight.Theirs,
+        };
         foreach (var place in Places(ground.Comp, chapel.Kind, WGCathedralPostKind.Altar))
         {
-            if (place.Entity is not { } uid || TerminatingOrDeleted(uid) || !TryComp<WGChapelAltarComponent>(uid, out var altar))
-                continue;
-
-            _lights.SetEnabled(uid, chapel.State != WGChapelState.Broken);
-            _lights.SetColor(uid, chapel.State == WGChapelState.Turned ? altar.Ours : altar.Theirs);
+            if (place.Entity is { } uid && !TerminatingOrDeleted(uid))
+                Shine(uid, says);
         }
+
+        foreach (var lamp in chapel.Lamps)
+        {
+            if (!TerminatingOrDeleted(lamp))
+                RemComp<WGChapelLightComponent>(lamp);
+        }
+
+        chapel.Lamps.Clear();
+        if (says != WGChapelLight.Ours)
+            return;
+
+        // They may have been put away. A lamp that says something stays.
+        _fold.LayAround(chapel.Centre, LampReach);
+        var middle = _transform.ToMapCoordinates(chapel.Centre).Position;
+        foreach (var (lamp, _) in _lookup.GetEntitiesInRange<WGHandLampComponent>(chapel.Centre, LampReach)
+                     .OrderBy(one => (_transform.GetWorldPosition(one) - middle).LengthSquared()).Take(Lamps))
+        {
+            Shine(lamp, says);
+            chapel.Lamps.Add(lamp);
+        }
+    }
+
+    private void Shine(EntityUid light, WGChapelLight says)
+    {
+        var comp = EnsureComp<WGChapelLightComponent>(light);
+        comp.Says = says;
+        Dirty(light, comp);
     }
 
     private void OnAltarHand(Entity<WGChapelAltarComponent> ent, ref InteractHandEvent args)

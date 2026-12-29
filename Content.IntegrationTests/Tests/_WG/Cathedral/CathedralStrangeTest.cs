@@ -4,11 +4,13 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server.Shuttles.Components;
 using Content.Server.Storage.Components;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Procession;
 using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Cathedral.Strange;
 using Content.Shared._WG.Lattice;
@@ -196,7 +198,18 @@ public sealed class CathedralStrangeTest
 
             Assert.That(Along(), Is.InRange(0f, 30f), "They ran out of it.");
             Assert.That(em.GetComponent<WGOnLongRoadComponent>(viewer).Turns, Is.GreaterThan(3));
+
+            // The Sultan's hymn takes them down it like any other road.
+            var icon = em.SpawnAttachedTo("WGSultanIcon", em.GetComponent<TransformComponent>(viewer).Coordinates);
+            Assert.That(em.System<SharedHandsSystem>().TryPickupAnyHand(viewer, icon, checkActionBlocker: false), Is.True);
+            em.System<WGSultanIconSystem>().SetLit((icon, em.GetComponent<WGSultanIconComponent>(icon)), true);
         });
+        if (!stood)
+        {
+            await Run(330);
+            await server.WaitAssertion(() => Assert.That(Along(), Is.Not.InRange(0f, 30f), "It keeps somebody who has the Sultan's hymn with them."));
+        }
+
         await pair.CleanReturnAsync();
     }
 

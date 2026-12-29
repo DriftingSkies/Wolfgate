@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
@@ -118,7 +119,7 @@ public sealed class CathedralChapelTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Cut chains go one a stroke while a visitor looks. With the last the bell falls, and the alarm and stroke stop until it is mended.</summary>
+    /// <summary>Cut chains go one a stroke while a visitor looks, from close by if every lamp is out. With the last the bell falls, and the alarm and stroke stop until it is mended.</summary>
     [Test]
     public async Task OneToAStroke()
     {
@@ -126,6 +127,8 @@ public sealed class CathedralChapelTest
         var server = pair.Server;
         var place = await Build(pair, 3);
         var belfry = place.Of(Belfry);
+        var feasts = place.Ent.System<WGCathedralFeastSystem>();
+        WGChapelLight Altar() => place.Ent.GetComponent<WGChapelLightComponent>(WGCathedralChapelSystem.Places(place.Ground.Comp, Belfry, WGCathedralPostKind.Altar).First().Entity!.Value).Says;
         EntityUid deck = default;
         var spot = Vector2.Zero;
         await server.WaitAssertion(() =>
@@ -135,10 +138,9 @@ public sealed class CathedralChapelTest
             Assert.That(place.System.Kept(Belfry), Is.True);
             Assert.That(belfry.Hung?.Uid, Is.Not.Null, "There is no bell.");
             deck = belfry.Parts[0].Pieces[0].At.EntityId;
-            // In the corner across from one of them, with all three in front.
-            var middle = belfry.Hung!.At.Position;
-            var corner = belfry.Parts.Select(part => part.Pieces[0].At.Position - middle).First(off => MathF.Abs(MathF.Abs(off.X) - MathF.Abs(off.Y)) < 0.5f);
-            spot = middle - corner * 1.5f;
+            // In the corner that has all three in front of it and none of them near.
+            var (left, right, front) = (belfry.Parts[0].Pieces[0].At.Position, belfry.Parts[1].Pieces[0].At.Position, belfry.Parts[2].Pieces[0].At.Position);
+            spot = front - Vector2.Normalize(right - left) * 4f - Vector2.Normalize((left + right) / 2f - front) * 2f;
         });
         var viewer = await PlanetFixture.AttachViewer(pair, deck, spot);
         await place.Until(60);
@@ -153,6 +155,17 @@ public sealed class CathedralChapelTest
             }
 
             Look(place, viewer, belfry.Hung!.At.Position);
+            feasts.Keep("WGFeastLampsOut");
+        });
+
+        // Nobody can see that from the corner in the dark.
+        await place.Until(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(place.States(Belfry), Has.All.EqualTo(WGPartState.Whole), "They are seen across the room with every lamp out.");
+            feasts.Keep(null);
+            foreach (var part in belfry.Parts)
+                place.Hit(part.Pieces[0].Uid!.Value, 80);
         });
 
         // In front of open eyes one goes, and no more than one.
@@ -186,11 +199,23 @@ public sealed class CathedralChapelTest
             Look(place, viewer, belfry.Hung!.At.Position);
         });
         await place.Until(1);
-        await server.WaitAssertion(() => Assert.That(place.States(Belfry).Count(state => state == WGPartState.Gone), Is.EqualTo(2)));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(place.States(Belfry).Count(state => state == WGPartState.Gone), Is.EqualTo(2));
+            Assert.That(Altar(), Is.EqualTo(WGChapelLight.Theirs));
+
+            // In the dark it has to be somebody who stands by it.
+            feasts.Keep("WGFeastLampsOut");
+            var last = belfry.Parts.First(part => part.State == WGPartState.Through).Pieces[0].At.Position;
+            place.Transform.SetLocalPosition(viewer, last - Vector2.Normalize(belfry.Hung!.At.Position - last));
+            Look(place, viewer, last);
+        });
         await place.Until(1);
         await server.WaitAssertion(() =>
         {
+            feasts.Keep(null);
             Assert.That(belfry.State, Is.EqualTo(WGChapelState.Broken));
+            Assert.That(Altar(), Is.EqualTo(WGChapelLight.Out), "There is a light on its altar.");
             Assert.That(belfry.Hung!.Uid, Is.Null, "The bell still hangs.");
             Assert.That(belfry.Fallen, Is.Not.Null);
             Assert.That(place.System.Has(Belfry), Is.False);
@@ -212,6 +237,7 @@ public sealed class CathedralChapelTest
             place.System.Work(place.Ground, place.Chapels, 2f);
             Assert.That(belfry.State, Is.EqualTo(WGChapelState.Stands));
             Assert.That(place.States(Belfry), Has.All.EqualTo(WGPartState.Whole));
+            Assert.That(Altar(), Is.EqualTo(WGChapelLight.Theirs), "Its altar is still dark.");
             Assert.That(belfry.Hung!.Uid, Is.Not.Null);
             Assert.That(place.System.Has(Belfry), Is.False, "It works with nobody there.");
         });
@@ -331,6 +357,7 @@ public sealed class CathedralChapelTest
             Assert.That(place.System.Turned(Belfry), Is.True);
             Assert.That(place.System.Has(Belfry), Is.False);
             Assert.That(place.Ent.GetComponent<WGCathedralGarrisonComponent>(place.Ground).Noise, Is.Empty);
+            Assert.That(belfry.Lamps, Has.Count.EqualTo(2), "No lamp by the road says so.");
             Assert.That(place.Ent.EntityExists(gift) && place.Ent.GetComponent<TransformComponent>(gift).ParentUid != turnkey, Is.True, "They keep what they were given.");
 
             // Its bell has them all on their knees for a minute, and that much late for the rest of the round.
@@ -341,7 +368,10 @@ public sealed class CathedralChapelTest
             Assert.That(WGTimetableSystem.Walked(place.Table, place.Now + TimeSpan.FromSeconds(30)), Is.EqualTo(before).Within(0.01), "They walk on.");
             Assert.That(place.Ent.System<WGCathedralAlarmSystem>().Rung, Is.False);
         });
-        await PlanetFixture.RunWorldSeconds(pair, 62f);
+        await PlanetFixture.RunWorldSeconds(pair, 1f);
+        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.EntMan.GetComponent<WGChapelLightComponent>(pair.ToClientUid(altar)).Shown, Is.EqualTo(Color.FromHex("#ffd27a")),
+            "Its altar burns as it did."));
+        await PlanetFixture.RunWorldSeconds(pair, 61f);
         await server.WaitAssertion(() =>
         {
             Assert.That(place.Table.Stopped, Is.Null, "They never get up.");

@@ -23,6 +23,13 @@ public record struct WGThrownAtRandomEvent(EntityUid Who)
 [ByRefEvent]
 public readonly record struct WGCardsShuffledEvent(EntityUid Pack, List<EntityUid> Cards);
 
+/// <summary>Raised broadcast before chance is taken away from something on the Shard. Whoever sets <see cref="Free"/> leaves it to fall as it likes.</summary>
+[ByRefEvent]
+public record struct WGLeftToChanceEvent(EntityUid Thing)
+{
+    public bool Free;
+}
+
 /// <summary>Nothing is left to chance on the Shard: a die doesn't fall there, it counts, one more for each breath.</summary>
 public sealed partial class WGCathedralChanceSystem : EntitySystem
 {
@@ -49,10 +56,15 @@ public sealed partial class WGCathedralChanceSystem : EntitySystem
             args.Cards.Sort((one, other) => GetNetEntity(one).Id.CompareTo(GetNetEntity(other).Id));
     }
 
-    /// <summary>Whether there is no chance where something is. Down in the crypts, and once nobody keeps the place, things fall as they like.</summary>
+    /// <summary>Whether there is no chance where something is. Down in the crypts, in the Sultan's hymn, and once nobody keeps the place, things fall as they like.</summary>
     private bool Agrees(EntityUid thing)
     {
-        return TryComp<WGCathedralLayerComponent>(Transform(thing).MapUid, out var layer) && layer is { Under: false, Still: false };
+        if (!TryComp<WGCathedralLayerComponent>(Transform(thing).MapUid, out var layer) || layer is not { Under: false, Still: false })
+            return false;
+
+        var left = new WGLeftToChanceEvent(thing);
+        RaiseLocalEvent(ref left);
+        return !left.Free;
     }
 
     /// <summary>What every die of so many sides shows. One of six shows the road that the hand is on its way to.</summary>

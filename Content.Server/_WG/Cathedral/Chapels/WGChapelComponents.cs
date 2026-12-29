@@ -69,6 +69,9 @@ public sealed class WGCathedralChapel
     /// <summary>Who turned it last.</summary>
     public EntityUid? TurnedBy;
 
+    /// <summary>The lamps by the road that say it is turned.</summary>
+    public readonly List<EntityUid> Lamps = new();
+
     /// <summary>The share of its parts that is whole or at least still hangs.</summary>
     public float Whole
     {
@@ -180,10 +183,6 @@ public sealed partial class WGChapelHungComponent : Component
 [RegisterComponent, Access(typeof(WGCathedralChapelSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGChapelAltarComponent : Component
 {
-    /// <summary>Its light while the Choir have the chapel, and once it is turned.</summary>
-    [DataField]
-    public Color Theirs = Color.FromHex("#8f7ad8"), Ours = Color.FromHex("#ffd27a");
-
     [ViewVariables]
     public WGCathedralChapelKind Kind;
 }
