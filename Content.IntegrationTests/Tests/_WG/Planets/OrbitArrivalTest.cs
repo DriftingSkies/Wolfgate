@@ -98,9 +98,8 @@ public sealed class OrbitArrivalTest
                     "Precondition: the hull did not start on the orbit layer.");
                 Assert.That(entMan.HasComponent<CEZGridFallerComponent>(hull), Is.True,
                     "Precondition: the hull is not on a z-network at all, so nothing is being tested.");
-                Assert.That(entMan.GetComponent<CEZPhysicsComponent>(hull).CachedGroundHeight, Is.LessThan(0f),
-                    "Precondition: the hull still reads solid ground under itself, so the sinking path is not armed " +
-                    "and this would pass without the orbit hold.");
+                Assert.That(entMan.GetComponent<CEZPhysicsComponent>(hull).CachedGroundHeight, Is.Zero,
+                    "The hull reads open air under her origin, so she would drop a level a tick.");
                 Assert.That(zLevels.WgIsParkedInOrbit((hull, entMan.GetComponent<MapGridComponent>(hull))), Is.True,
                     "The orbit hold is not engaged on the hull.");
             }
@@ -181,7 +180,7 @@ public sealed class OrbitArrivalTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Clears the tile under the grid origin, so the ground-height walk finds no floor.</summary>
+    /// <summary>Clears the tile under the grid origin, so the hull has no floor of her own there.</summary>
     private static async Task OpenOriginTile(TestPair pair, EntityUid hull)
     {
         var server = pair.Server;
