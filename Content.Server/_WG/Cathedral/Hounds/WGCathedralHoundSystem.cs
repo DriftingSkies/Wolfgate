@@ -59,6 +59,7 @@ public sealed partial class WGCathedralHoundSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralEyesSystem _eyes = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
@@ -127,22 +128,31 @@ public sealed partial class WGCathedralHoundSystem : EntitySystem
                     continue;
                 }
 
-                var hound = Make(hounds, new EntityCoordinates(args.Ground, at));
-                (hound.Comp.Mood, hound.Comp.Pen) = (WGHoundMood.Pen, number);
-                bed.Comp.Name = hound.Comp.Name;
-                Still(hound, true);
+                _chores.Add(args.Ground, ground => Pen(ground, hounds, bed, at, number));
             }
         }
 
-        for (var i = 0; i < free.Count; i++)
+        _chores.Add(args.Ground, ground =>
         {
-            free[i].Bed.Name = hounds.Names.Count > i ? hounds.Names[^(i + 1)] : string.Empty;
-            // As it is sung they are all at home but one, and wait to be fetched.
-            if (i > 0)
-                hounds.Waiting.Add(SpawnAttachedTo(Waits, new EntityCoordinates(args.Ground, free[i].At)));
-        }
+            for (var i = 0; i < free.Count; i++)
+            {
+                free[i].Bed.Name = hounds.Names.Count > i ? hounds.Names[^(i + 1)] : string.Empty;
+                // As it is sung they are all at home but one, and wait to be fetched.
+                if (i > 0)
+                    hounds.Waiting.Add(SpawnAttachedTo(Waits, new EntityCoordinates(ground, free[i].At)));
+            }
 
-        PutCat(args.Ground, kennel);
+            PutCat(ground, kennel);
+        });
+    }
+
+    /// <summary>Puts a hound to its bed behind one of the gates.</summary>
+    private void Pen(EntityUid ground, WGCathedralHoundsComponent hounds, WGHoundBedComponent bed, Vector2 at, int pen)
+    {
+        var hound = Make(hounds, new EntityCoordinates(ground, at));
+        (hound.Comp.Mood, hound.Comp.Pen) = (WGHoundMood.Pen, pen);
+        bed.Name = hound.Comp.Name;
+        Still(hound, true);
     }
 
     /// <summary>The middle of a gate.</summary>

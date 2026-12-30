@@ -51,6 +51,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
     [Dependency] private WGNoEdgeSystem _edge = default!;
@@ -65,7 +66,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt, before: new[] { typeof(WGCathedralPageSystem) });
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, OnBuilt), before: new[] { typeof(WGCathedralPageSystem) });
         // Whoever feeds it to somebody isn't who eats it.
         SubscribeLocalEvent<WGWarmBreadComponent, ConsumeDoAfterEvent>((Entity<WGWarmBreadComponent> bread, ref ConsumeDoAfterEvent args) => bread.Comp.Eats = args.Target,
             before: new[] { typeof(FoodSystem) });
@@ -73,9 +74,9 @@ public sealed partial class WGOneRoomSystem : EntitySystem
     }
 
     /// <summary>Finds the doors on both sides and says which belong together: a village's in the order its map has them.</summary>
-    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    private void OnBuilt(Entity<WGCathedralLandComponent> ground)
     {
-        var land = args.Ground.Comp;
+        var land = ground.Comp;
         if (land.Below is not { } level || land.Plan is not { } plan)
             return;
 
@@ -83,7 +84,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
         if (at < 0)
             return;
 
-        var room = EnsureComp<WGOneRoomComponent>(args.Ground);
+        var room = EnsureComp<WGOneRoomComponent>(ground);
         room.Level = level;
         room.Middle = land.Origin + plan.CryptSites[at].Heart + new Vector2(0.5f, 0.5f);
         var inside = new List<(EntityUid Uid, Vector2 At, int Village)>();
@@ -98,7 +99,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
         var houses = EntityQueryEnumerator<DoorComponent, TransformComponent, MetaDataComponent>();
         while (houses.MoveNext(out var uid, out _, out var xform, out var meta))
         {
-            if (xform.MapUid == args.Ground && meta.EntityPrototype?.ID == Door)
+            if (xform.MapUid == ground && meta.EntityPrototype?.ID == Door)
                 outside.Add((uid, _transform.GetWorldPosition(xform)));
         }
 
@@ -117,7 +118,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
             Join(villages.MaxBy(village => village.Number).Site, number, true);
         }
 
-        Furnish((args.Ground, room));
+        Furnish((ground, room));
         Log.Info($"The One Room is behind {room.Ways.Count(way => !way.OnlyOut)} doors and has {room.Ways.Count}.");
         return;
 

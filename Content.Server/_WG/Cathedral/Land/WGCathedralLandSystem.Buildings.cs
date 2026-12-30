@@ -44,14 +44,13 @@ public sealed partial class WGCathedralLandSystem
         return land.Posts.Where(post => post.Kind == kind && post.Building == building);
     }
 
-    private List<Building> Buildings(WGCathedralLandComponent land)
+    private static List<Building> Buildings(WGCathedralPlan plan, WGCathedralMaps maps)
     {
-        var plan = land.Plan!;
-        var buildings = new List<Building> { new(ChurchName, Vector2i.Zero, 0, _proto.Index(land.Church)) };
+        var buildings = new List<Building> { new(ChurchName, Vector2i.Zero, 0, maps.Church) };
         foreach (var chapel in plan.Chapels)
         {
-            if (land.Chapels.TryGetValue(chapel.Kind, out var maps))
-                buildings.Add(new Building(chapel.Kind.ToString(), chapel.Centre, chapel.Quarter, _proto.Index(maps)));
+            if (maps.Chapels.TryGetValue(chapel.Kind, out var map))
+                buildings.Add(new Building(chapel.Kind.ToString(), chapel.Centre, chapel.Quarter, map));
         }
 
         foreach (var site in plan.Sites)

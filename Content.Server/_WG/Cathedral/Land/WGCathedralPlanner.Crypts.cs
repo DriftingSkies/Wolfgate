@@ -104,8 +104,7 @@ public sealed partial class WGCathedralPlanner
 
         for (var tries = 0; tries < 400; tries++)
         {
-            var angle = Next(0f, MathF.Tau);
-            var heart = Tile(new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * Next(CloseRadius * 0.5f, _plan.Radius - 24f));
+            var heart = Tile(Way(Next(0f, MathF.Tau)) * Next(CloseRadius * 0.5f, _plan.Radius - 24f));
             var quarter = _random.Next(4);
             var size = Turned(map.Size, quarter);
             var box = Around(heart, size.X, size.Y).Enlarged(Rock);

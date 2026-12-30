@@ -60,6 +60,7 @@ public sealed partial class WGCathedralPageSystem : EntitySystem
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private PaperSystem _paper = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGOneRoomSystem _room = default!;
 
     /// <inheritdoc/>
@@ -67,19 +68,19 @@ public sealed partial class WGCathedralPageSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WGCathedralPageComponent, BeforeActivatableUIOpenEvent>(OnOpened);
-        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, OnBuilt));
     }
 
-    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    private void OnBuilt(Entity<WGCathedralLandComponent> ground)
     {
-        var land = args.Ground.Comp;
+        var land = ground.Comp;
         var sheets = new List<EntityUid>();
         var pages = EntityQueryEnumerator<WGCathedralPageComponent, TransformComponent>();
         while (pages.MoveNext(out var uid, out var page, out var xform))
         {
             // None of them in a house that nobody can go into.
-            if (page.Kind == WGCathedralPageKind.Names && (xform.MapUid == args.Ground || xform.MapUid == land.Below)
-                && !(xform.MapUid == args.Ground && _room.IsBehind(args.Ground, _transform.GetWorldPosition(xform))))
+            if (page.Kind == WGCathedralPageKind.Names && (xform.MapUid == ground || xform.MapUid == land.Below)
+                && !(xform.MapUid == ground && _room.IsBehind(ground, _transform.GetWorldPosition(xform))))
                 sheets.Add(uid);
         }
 

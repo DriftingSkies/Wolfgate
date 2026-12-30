@@ -32,6 +32,7 @@ public sealed partial class WGCathedralChapelSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralEyesSystem _eyes = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
@@ -119,7 +120,8 @@ public sealed partial class WGCathedralChapelSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-        if (!TryGet(out var ground, out var chapels))
+        // Nobody is at the posts before it is built.
+        if (!TryGet(out var ground, out var chapels) || !ground.Comp.Built)
             return;
 
         var now = _timing.CurTime;
@@ -203,9 +205,12 @@ public sealed partial class WGCathedralChapelSystem : EntitySystem
             Recall(args.Ground, chapel);
         }
 
-        var ev = new WGChapelsReadyEvent(args.Ground, chapels);
-        RaiseLocalEvent(ref ev);
-        Tell(chapels);
+        _chores.Add(args.Ground, ground =>
+        {
+            var ev = new WGChapelsReadyEvent(ground, chapels);
+            RaiseLocalEvent(ref ev);
+            Tell(chapels);
+        });
     }
 
     /// <summary>The marked places of a chapel of one kind, on all its storeys.</summary>

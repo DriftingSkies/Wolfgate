@@ -148,7 +148,7 @@ public sealed partial class WGTimetableBuilder
         int first = -1, last = -1;
         foreach (var bearing in bearings)
         {
-            var node = Node(new Vector2(MathF.Cos(bearing), MathF.Sin(bearing)) * WGCathedralPlanner.RingRadius);
+            var node = Node(WGCathedralPlanner.Way(bearing) * WGCathedralPlanner.RingRadius);
             nodes[bearing] = node;
             if (last >= 0)
                 Join(last, node, new[] { _nodes[last], _nodes[node] });

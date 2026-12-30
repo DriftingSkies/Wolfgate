@@ -78,7 +78,7 @@ Systems tell each other of changes by broadcast events:
 | Event | When |
 |---|---|
 | `WGCathedralMadeEvent` | Its levels are there, and the ground is still forming |
-| `WGCathedralBuiltEvent` | The ground has formed and everything on it is laid. People and fittings are placed here |
+| `WGCathedralBuiltEvent` | The ground has formed and everything on it is laid. People are placed from here on, a few each tick |
 | `WGChapelsReadyEvent`, `WGNaveReadyEvent` | The chapels are in, and the nave |
 | `WGCathedralPhaseEvent` | Each change of phase |
 | `WGCathedralMovedEvent` | The time at which it next rises or sinks has moved |
@@ -139,7 +139,9 @@ The live server often sits at 175 players, so the world gets a fixed allowance a
   sights cost one overlay for the ground and a second layer on each thing that has one. Together they may cost 1 ms a
   frame.
 - **The stroke** touches those who are awake, 60 at most, twice in a breath, and nobody else.
-- The ground forms at most once a round, spread over ticks by `WGPlanetPreloadSystem`'s budget.
+- The ground forms at most once a round, spread over ticks by `WGPlanetPreloadSystem`'s budget. Its plan is drawn on
+  another thread, and its people are made one at a time ([Land](Land.md#laying-it)). Look at this on a release server:
+  a debug build is slow all through and hides a tick that isn't.
 
 `CathedralLoadTest` (explicit, not in CI) builds the whole world and prints what a tick costs with nobody on it, with 12
 visitors spread over it, with 60, and with 60 while the alarm rings, and the sixteen systems that cost most. On a

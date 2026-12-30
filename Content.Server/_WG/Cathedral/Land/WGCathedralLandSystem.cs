@@ -41,6 +41,7 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private TileSystem _tile = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGFoldSystem _fold = default!;
     [Dependency] private WGPlanetNetworkSystem _networks = default!;
     [Dependency] private WGPlanetPreloadSystem _preload = default!;
@@ -102,50 +103,39 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
         if (!TryComp<WGCathedralLandComponent>(args.Ground, out var land) || land.Plan != null)
             return;
 
+        land.Begun = true;
         land.Seed ??= _random.Next();
         land.Origin = Middle(args.Centre);
-        land.Plan = WGCathedralPlanner.Plan(land.Seed.Value, (int) args.Radius, Maps(land));
-        if (land.Plan.LongRoad is { } road && TryComp<BiomeComponent>(args.Ground, out var biome))
-        {
-            _biome.WgRepeat((args.Ground, biome), WGLongRoad.Ground(land.Origin, road.Third));
-            _networks.CopyRadar((args.Ground, biome));
-        }
+        // What grows comes of the same number as the land.
+        if (TryComp<BiomeComponent>(args.Ground, out var biome))
+            _biome.SetSeed(args.Ground, biome, land.Seed.Value);
 
-        var layers = EntityQueryEnumerator<WGCathedralLayerComponent, WGPlanetLayerComponent>();
-        var network = CompOrNull<WGPlanetLayerComponent>(args.Ground)?.Network;
-        while (layers.MoveNext(out var uid, out var layer, out var planet))
-        {
-            if (planet.Network != network)
-                continue;
-
-            layer.Bearings = land.Plan.Bearings.ToList();
-            layer.LongRoad = land.Plan.LongRoad?.Third ?? Vector2i.Zero;
-            layer.Radius = args.Radius;
-            Dirty(uid, layer);
-        }
-
-        var laying = LayAsync((args.Ground, land));
+        var laying = LayAsync((args.Ground, land), args.Radius);
         args.Holds.Add(laying);
         args.Claims.Add(laying);
     }
 
-    private void OnPreloaded(ref WGPlanetPreloadedEvent args)
+    /// <summary>The plan and what follows from it: the buildings, the tiles of the ground and of the crypts, and those of the ground's that nothing may grow on.</summary>
+    private sealed record Drawing(WGCathedralPlan Plan, List<Building> Buildings)
     {
-        if (TryComp<WGCathedralLandComponent>(args.Ground, out var land) && land is { Plan: not null, Built: false })
-            args.Work.Add(BuildAsync((args.Ground, land)));
+        public readonly Dictionary<Vector2i, Tile> Floors = new();
+        public readonly Dictionary<Vector2i, Tile> Crypts = new();
+        public readonly List<Vector2i> Bare = new();
+
+        /// <summary>What the plan has and no tile was given for.</summary>
+        public readonly HashSet<WGCathedralCell> Missing = new();
     }
 
-    /// <summary>Lays the ground, the buildings' floors on it and the crypts under it.</summary>
-    private async Task LayAsync(Entity<WGCathedralLandComponent> ground)
+    /// <summary>Works out the plan and every tile of it. It takes long, and touches nothing of the game's so that it can be done on another thread.</summary>
+    private Drawing Draw(int seed, int radius, WGCathedralMaps maps, Dictionary<WGCathedralCell, ContentTileDefinition> tiles, Dictionary<ProtoId<ContentTileDefinition>, ContentTileDefinition> under)
     {
-        var plan = ground.Comp.Plan!;
-        var buildings = Buildings(ground.Comp);
-        _preload.ReportProgress(ground, "shard", WGWorldFormingStage.Sites, 0f);
-
-        var floors = new Dictionary<Vector2i, Tile>();
+        var plan = WGCathedralPlanner.Plan(seed, radius, maps);
+        var drawing = new Drawing(plan, Buildings(plan, maps));
         foreach (var stair in plan.WaysDown)
         {
-            floors[stair.Tile] = Tile.Empty;
+            drawing.Floors[stair.Tile] = Tile.Empty;
+            // A hole has to be pinned, or the biome fills it in; and so has the Convoy's way, or things grow on it.
+            drawing.Bare.Add(stair.Tile);
         }
 
         var third = plan.LongRoad?.Third ?? Vector2i.Zero;
@@ -155,44 +145,107 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
             if (kind is WGCathedralCell.Hole or WGCathedralCell.Built or WGCathedralCell.Walk)
                 continue;
 
-            if (ground.Comp.Tiles.TryGetValue(kind, out var id))
-                floors.TryAdd(cell, Pick(id, WGLongRoad.Source(cell, third), ground.Comp.Seed!.Value));
+            if (tiles.TryGetValue(kind, out var tile))
+                drawing.Floors.TryAdd(cell, Pick(tile, WGLongRoad.Source(cell, third), seed));
             else
-                Log.Error($"{ToPrettyString(ground)} has no tile for {kind}.");
+                drawing.Missing.Add(kind);
+            if (kind == WGCathedralCell.Track)
+                drawing.Bare.Add(cell);
         }
 
-        foreach (var building in buildings)
+        foreach (var building in drawing.Buildings)
         {
             if (building.Below || building.Maps.Ground is not { } bare)
                 continue;
 
             foreach (var cell in Box(building))
             {
-                floors.TryAdd(cell, Pick(bare, cell, ground.Comp.Seed!.Value));
+                drawing.Floors.TryAdd(cell, Pick(under[bare], cell, seed));
             }
         }
 
-        // A hole has to be pinned, or the biome fills it in; and so has the Convoy's way, or things grow on it.
-        Pin(ground, floors.Where(pair => pair.Value.IsEmpty || plan.Cells.GetValueOrDefault(pair.Key) == WGCathedralCell.Track).Select(pair => pair.Key), ground.Comp.Origin);
-        if (!await LayTiles(ground, ground.Comp.Origin, floors, ground, 0f, 0.4f))
+        foreach (var (cell, kind) in plan.Crypts)
+        {
+            if (kind == WGCathedralCell.Built)
+                continue;
+
+            if (tiles.TryGetValue(kind, out var tile))
+                drawing.Crypts[cell] = Pick(tile, cell, seed);
+            else
+                drawing.Missing.Add(kind);
+        }
+
+        return drawing;
+    }
+
+    /// <summary>Has the plan drawn beside the game and tells every level of it. Null if the world went meanwhile.</summary>
+    private async Task<Drawing?> DrawAsync(Entity<WGCathedralLandComponent> ground, float radius)
+    {
+        var (seed, maps) = (ground.Comp.Seed!.Value, Maps(ground.Comp));
+        var tiles = ground.Comp.Tiles.ToDictionary(pair => pair.Key, pair => (ContentTileDefinition) _tiles[pair.Value]);
+        var under = _proto.EnumeratePrototypes<WGCathedralBuildingPrototype>().Select(building => building.Ground).OfType<ProtoId<ContentTileDefinition>>().Distinct()
+            .ToDictionary(id => id, id => (ContentTileDefinition) _tiles[id]);
+        var drawing = Task.Run(() => Draw(seed, (int) radius, maps, tiles, under));
+        while (!drawing.IsCompleted)
+        {
+            await _preload.NextTick();
+        }
+
+        var drawn = await drawing;
+        if (TerminatingOrDeleted(ground))
+            return null;
+
+        if (drawn.Missing.Count > 0)
+            Log.Error($"{ToPrettyString(ground)} has no tile for {string.Join(", ", drawn.Missing)}.");
+
+        var plan = drawn.Plan;
+        ground.Comp.Plan = plan;
+        if (TryComp<BiomeComponent>(ground, out var biome))
+        {
+            if (plan.LongRoad is { } road)
+                _biome.WgRepeat((ground, biome), WGLongRoad.Ground(ground.Comp.Origin, road.Third));
+
+            _networks.CopyRadar((ground, biome));
+        }
+
+        var layers = EntityQueryEnumerator<WGCathedralLayerComponent, WGPlanetLayerComponent>();
+        var network = CompOrNull<WGPlanetLayerComponent>(ground)?.Network;
+        while (layers.MoveNext(out var uid, out var layer, out var planet))
+        {
+            if (planet.Network != network)
+                continue;
+
+            layer.Bearings = plan.Bearings.ToList();
+            layer.LongRoad = plan.LongRoad?.Third ?? Vector2i.Zero;
+            layer.Radius = radius;
+            Dirty(uid, layer);
+        }
+
+        return drawn;
+    }
+
+    private void OnPreloaded(ref WGPlanetPreloadedEvent args)
+    {
+        if (TryComp<WGCathedralLandComponent>(args.Ground, out var land) && land is { Plan: not null, Built: false })
+            args.Work.Add(BuildAsync((args.Ground, land)));
+    }
+
+    /// <summary>Lays the ground, the buildings' floors on it and the crypts under it.</summary>
+    private async Task LayAsync(Entity<WGCathedralLandComponent> ground, float radius)
+    {
+        _preload.ReportProgress(ground, "shard", WGWorldFormingStage.Sites, 0f);
+        if (await DrawAsync(ground, radius) is not { } drawn)
+            return;
+
+        var buildings = drawn.Buildings;
+        Pin(ground, drawn.Bare, ground.Comp.Origin);
+        if (!await LayTiles(ground, ground.Comp.Origin, drawn.Floors, ground, 0f, 0.4f))
             return;
 
         if (ground.Comp.Below is { } below)
         {
-            var crypts = new Dictionary<Vector2i, Tile>(plan.Crypts.Count);
-            foreach (var (cell, kind) in plan.Crypts)
-            {
-                if (kind == WGCathedralCell.Built)
-                    continue;
-
-                if (ground.Comp.Tiles.TryGetValue(kind, out var id))
-                    crypts[cell] = Pick(id, cell, ground.Comp.Seed!.Value);
-                else
-                    Log.Error($"{ToPrettyString(ground)} has no tile for {kind}.");
-            }
-
-            Pin(below, crypts.Keys, ground.Comp.Origin);
-            if (!await LayTiles(below, ground.Comp.Origin, crypts, ground, 0.4f, 0.5f))
+            Pin(below, drawn.Crypts.Keys, ground.Comp.Origin);
+            if (!await LayTiles(below, ground.Comp.Origin, drawn.Crypts, ground, 0.4f, 0.5f))
                 return;
         }
 
@@ -205,7 +258,7 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
             _preload.ReportProgress(ground, "shard", WGWorldFormingStage.Sites, 0.5f + 0.5f * (i + 1) / buildings.Count);
         }
 
-        Log.Info($"Laid {floors.Count} tiles, {plan.Crypts.Count} below and {buildings.Count} buildings on {ToPrettyString(ground)} (seed {ground.Comp.Seed}).");
+        Log.Info($"Laid {drawn.Floors.Count} tiles, {drawn.Crypts.Count} below and {buildings.Count} buildings on {ToPrettyString(ground)} (seed {ground.Comp.Seed}).");
     }
 
     /// <summary>Stands everything the plan has where it goes, once there is ground to stand it on.</summary>
@@ -257,10 +310,18 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
             }
         }
 
-        ground.Comp.Built = true;
         Log.Info($"The Shard stands on {ToPrettyString(ground)}: {plan.Chapels.Length} chapels, {plan.Fittings.Count} fittings, {plan.WaysDown.Count} ways down.");
         var ev = new WGCathedralBuiltEvent(ground);
         RaiseLocalEvent(ref ev);
+        // They have much to find and many to make, and leave it to be done.
+        while (!_chores.Idle)
+        {
+            await _preload.NextTick();
+            if (TerminatingOrDeleted(ground))
+                return;
+        }
+
+        ground.Comp.Built = true;
         foreach (var level in Levels(ground))
         {
             _fold.Take(level, FoldAfter);
@@ -319,10 +380,9 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
             _biome.WgPinTiles((level, biome), cells.Select(cell => cell + origin).ToHashSet());
     }
 
-    private Tile Pick(ProtoId<ContentTileDefinition> id, Vector2i at, int seed)
+    private Tile Pick(ContentTileDefinition tile, Vector2i at, int seed)
     {
-        var def = (ContentTileDefinition) _tiles[id];
-        return new Tile(def.TileId, variant: _tile.PickVariant(def, seed + at.X * 73856093 + at.Y * 19349663));
+        return new Tile(tile.TileId, variant: _tile.PickVariant(tile, seed + at.X * 73856093 + at.Y * 19349663));
     }
 
     /// <summary>The tile a point lies in.</summary>

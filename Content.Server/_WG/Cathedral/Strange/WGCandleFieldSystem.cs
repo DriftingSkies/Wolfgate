@@ -77,6 +77,7 @@ public sealed partial class WGCandleFieldSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
@@ -95,7 +96,7 @@ public sealed partial class WGCandleFieldSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, OnBuilt));
         SubscribeLocalEvent<WGCathedralArrivedEvent>(OnArrived);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Forget());
         SubscribeLocalEvent<WGLivingCandleComponent, ExaminedEvent>(OnExamined);
@@ -112,10 +113,10 @@ public sealed partial class WGCandleFieldSystem : EntitySystem
         _tree = null;
     }
 
-    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    private void OnBuilt(Entity<WGCathedralLandComponent> ground)
     {
-        if (args.Ground.Comp.Plan?.Sites.Where(site => site.Kind == WGCathedralSiteKind.Candles).Select(site => (Vector2i?) site.Heart).FirstOrDefault() is { } heart)
-            Lay(new EntityCoordinates(args.Ground, Comp<WGCathedralLayerComponent>(args.Ground).Centre + heart + new Vector2(0.5f, 0.5f)));
+        if (ground.Comp.Plan?.Sites.Where(site => site.Kind == WGCathedralSiteKind.Candles).Select(site => (Vector2i?) site.Heart).FirstOrDefault() is { } heart)
+            Lay(new EntityCoordinates(ground, Comp<WGCathedralLayerComponent>(ground).Centre + heart + new Vector2(0.5f, 0.5f)));
     }
 
     /// <summary>Plants the tree, and sets out a candle for everybody who has one.</summary>

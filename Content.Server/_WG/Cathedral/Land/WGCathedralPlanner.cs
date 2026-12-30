@@ -145,13 +145,13 @@ public sealed partial class WGCathedralPlanner
             if (k == longRoad)
             {
                 // A third that is a whole number of tiles, so the ground repeats exactly.
-                var third = new Vector2i((int) MathF.Round(22f * MathF.Cos(bearing)), (int) MathF.Round(22f * MathF.Sin(bearing)));
-                bearing = MathF.Atan2(third.Y, third.X);
+                var third = new Vector2i((int) MathF.Round(22f * Cos(bearing)), (int) MathF.Round(22f * Sin(bearing)));
+                bearing = Atan2(third.Y, third.X);
                 bends = LongRoadFrom + (int) (third.Length * 3f) + 4;
                 _plan.LongRoad = (k, third);
             }
 
-            var along = new Vector2(MathF.Cos(bearing), MathF.Sin(bearing));
+            var along = Way(bearing);
             var across = new Vector2(-along.Y, along.X);
             var amplitude = Next(-14f, 14f) * (_full ? 1f : 0.3f);
             var phase = Next(0f, MathF.Tau);
@@ -161,7 +161,7 @@ public sealed partial class WGCathedralPlanner
             {
                 var d = RingRadius + i;
                 var u = Math.Clamp((d - bends) / (float) (end - bends), 0f, 1f);
-                var off = 0.6f * amplitude * Math.Min(1f, u * 4f) * (MathF.Sin(phase + u * MathF.Tau * frequency) - MathF.Sin(phase));
+                var off = 0.6f * amplitude * Math.Min(1f, u * 4f) * (Sin(phase + u * MathF.Tau * frequency) - Sin(phase));
                 line[i] = along * d + across * off;
             }
 
@@ -261,7 +261,7 @@ public sealed partial class WGCathedralPlanner
         for (var k = 0; k < count; k++)
         {
             var centre = _plan.Chapels[k].Centre;
-            _plan.Bearings[k] = Wrap(MathF.Atan2(centre.Y, centre.X));
+            _plan.Bearings[k] = Wrap(Atan2(centre.Y, centre.X));
             // The way round its walls goes with it.
             _taken.Add(Around(new Vector2(centre.X, centre.Y), ChapelSize + 12, ChapelSize + 12));
         }
@@ -285,8 +285,7 @@ public sealed partial class WGCathedralPlanner
         const int lamps = 38;
         for (var i = 0; i < lamps; i++)
         {
-            var angle = MathF.Tau * i / lamps;
-            var tile = Tile(new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * (RingRadius + 3.6f));
+            var tile = Tile(Way(MathF.Tau * i / lamps) * (RingRadius + 3.6f));
             if (_middles.All(p => (p - new Vector2(tile.X, tile.Y)).LengthSquared() > 16f))
                 _plan.Fittings.Add(new WGCathedralFittingSite(WGCathedralFitting.Lamp, tile));
         }
@@ -485,10 +484,10 @@ public sealed partial class WGCathedralPlanner
             var u = past / span;
             var near = _plan.Chapels[k].Centre.Length;
             var far = _plan.Chapels[(k + 1) % count].Centre.Length;
-            return new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * (near + (far - near) * u * u * (3f - 2f * u));
+            return Way(angle) * (near + (far - near) * u * u * (3f - 2f * u));
         }
 
-        return new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * _plan.Chapels[0].Centre.Length;
+        return Way(angle) * _plan.Chapels[0].Centre.Length;
     }
 
     /// <summary>A way round the road that repeats: a footpath behind a hedge, joined to the road at both ends. Everybody who lives here goes by it.</summary>
@@ -520,7 +519,7 @@ public sealed partial class WGCathedralPlanner
                 continue;
 
             for (var part = 0f; part < 1f; part += 0.2f)
-                LayBeside(Vector2.Lerp(round[i - 1], round[i], part), Vector2i.Zero);
+                LayBeside(round[i - 1] + (round[i] - round[i - 1]) * part, Vector2i.Zero);
         }
 
         _plan.Roads[road.Road].Walked = line[..leaves].Concat(round).Concat(line[(joins + 1)..]).ToArray();
@@ -792,6 +791,13 @@ public sealed partial class WGCathedralPlanner
     {
         return tile.X >= box.Left && tile.X < box.Right && tile.Y >= box.Bottom && tile.Y < box.Top;
     }
+
+    /// <summary>The way an angle points. Every system has to draw the same land from a number, and the maths of floats differs in its last digit between Windows and Linux.</summary>
+    public static Vector2 Way(float angle) => new(Cos(angle), Sin(angle));
+
+    private static float Cos(float angle) => (float) Math.Cos(angle);
+    private static float Sin(float angle) => (float) Math.Sin(angle);
+    private static float Atan2(float y, float x) => (float) Math.Atan2(y, x);
 
     private static float Wrap(float angle)
     {

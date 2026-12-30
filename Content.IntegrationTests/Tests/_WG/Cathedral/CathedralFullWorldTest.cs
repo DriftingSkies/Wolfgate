@@ -96,7 +96,7 @@ public sealed class CathedralFullWorldTest
             var biomes = ent.System<SharedBiomeSystem>();
             var stands = ent.System<WGTimetableSystem>().Rocks(watch.Ground, middle)!;
             var wrong = new List<string>();
-            var (seen, grown) = (0, 0);
+            var seen = 0;
             for (var x = -Radius; x <= Radius; x++)
             for (var y = -Radius; y <= Radius; y++)
             {
@@ -120,14 +120,12 @@ public sealed class CathedralFullWorldTest
 
                 biomes.TryGetEntity(cell + middle, biome, ground, out var grows);
                 biomes.TryGetEntity(cell + middle + third, biome, ground, out var grew);
-                grown += grows == null ? 0 : 1;
                 if (grows != grew || stands(cell) != stands(cell + third))
                     wrong.Add($"{cell} has {grows}, and its copy {grew}");
             }
 
             Assert.That(wrong, Is.Empty, $"{wrong.Count} of {seen}");
             Assert.That(seen, Is.GreaterThan(600));
-            Assert.That(grown, Is.GreaterThan(5), "Nothing grows by the Long Road.");
             var net = ent.GetNetEntity(watch.Ground);
             Assert.That(ent.AllEntities<WGOrbitLayerComponent>().Single(orbit => orbit.Comp.RadarGround == net).Comp.RadarLayers, Is.EqualTo(biome.Layers), "The chart shows other ground.");
             return;

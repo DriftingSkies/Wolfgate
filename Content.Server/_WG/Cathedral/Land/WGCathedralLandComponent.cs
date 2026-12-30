@@ -8,7 +8,7 @@ namespace Content.Server._WG.Cathedral.Land;
 [RegisterComponent, Access(typeof(WGCathedralLandSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGCathedralLandComponent : Component
 {
-    /// <summary>Draws the same land every time; null for a new one each round.</summary>
+    /// <summary>Draws the same land every time, with the same growing on it; null for a new one each round.</summary>
     [DataField(readOnly: true), Access(Other = AccessPermissions.ReadWriteExecute)]
     public int? Seed;
 
@@ -44,7 +44,11 @@ public sealed partial class WGCathedralLandComponent : Component
     [DataField]
     public List<ProtoId<ContentTileDefinition>> OpenTiles = new();
 
-    /// <summary>The plan; null until the ground is about to form.</summary>
+    /// <summary>It is being made, or was. A server that grows its worlds as people walk them never begins.</summary>
+    [ViewVariables]
+    public bool Begun;
+
+    /// <summary>The plan; null until it is drawn.</summary>
     [ViewVariables]
     public WGCathedralPlan? Plan;
 
@@ -64,11 +68,11 @@ public sealed partial class WGCathedralLandComponent : Component
     [ViewVariables]
     public EntityUid? Below;
 
-    /// <summary>Everything the plan has is in its place.</summary>
+    /// <summary>Everything the plan has is in its place, and so is everybody.</summary>
     [ViewVariables]
     public bool Built;
 }
 
-/// <summary>Raised broadcast once the Shard's land and buildings all stand.</summary>
+/// <summary>Raised broadcast once the Shard's land and buildings all stand. Whoever has much to do then gives it to <see cref="WGCathedralChoreSystem"/>.</summary>
 [ByRefEvent]
 public readonly record struct WGCathedralBuiltEvent(Entity<WGCathedralLandComponent> Ground);

@@ -41,6 +41,7 @@ public sealed partial class WGDissenterSystem
 
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedStationSpawningSystem _gear = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGSquadSystem _squads = default!;
 
@@ -75,8 +76,8 @@ public sealed partial class WGDissenterSystem
                 hides.Add(new WGHide { At = _squads.Footing(map, _transform.GetWorldPosition(altar)), Road = true });
         }
 
-        Mark(args.Ground, plan);
-        Fill((args.Ground, land), hides);
+        _chores.Add(args.Ground, ground => Mark(ground, plan));
+        Fill(args.Ground, hides);
     }
 
     /// <summary>Those who have gone home aren't there the next time. Others are.</summary>
@@ -88,28 +89,31 @@ public sealed partial class WGDissenterSystem
 
     private void Fill(Entity<WGCathedralLandComponent> ground, List<WGHide> hides)
     {
-        if (!TryComp<WGTimetableComponent>(ground, out var table))
-            return;
-
         for (var i = 0; i < hides.Count; i++)
         {
-            var hide = hides[i];
-            if (hide.Who is { } who && !TerminatingOrDeleted(who) && _mobs.IsAlive(who) && HasComp<WGInHidingComponent>(who) || TerminatingOrDeleted(hide.At.EntityId))
-                continue;
-
-            var one = _table.MakePilgrim((ground, table), _random.Next(100000), hide.At, hide.Road ? OnTheRoad : Hidden);
-            // Whoever is awake wears soot, and nobody else does.
-            foreach (var slot in new[] { "outerClothing", "head" })
-            {
-                if (_inventory.TryGetSlotEntity(one, slot, out var worn))
-                    Del(worn.Value);
-            }
-
-            _gear.EquipStartingGear(one, _proto.Index(Soot));
-            _table.SetEyes(one, true);
-            EnsureComp<WGInHidingComponent>(one).Number = i;
-            hide.Who = one;
+            var (hide, number) = (hides[i], i);
+            _chores.Add(ground, land => Fill(land, hide, number));
         }
+    }
+
+    private void Fill(EntityUid ground, WGHide hide, int number)
+    {
+        if (hide.Who is { } who && !TerminatingOrDeleted(who) && _mobs.IsAlive(who) && HasComp<WGInHidingComponent>(who) || TerminatingOrDeleted(hide.At.EntityId)
+            || !TryComp<WGTimetableComponent>(ground, out var table))
+            return;
+
+        var one = _table.MakePilgrim((ground, table), _random.Next(100000), hide.At, hide.Road ? OnTheRoad : Hidden);
+        // Whoever is awake wears soot, and nobody else does.
+        foreach (var slot in new[] { "outerClothing", "head" })
+        {
+            if (_inventory.TryGetSlotEntity(one, slot, out var worn))
+                Del(worn.Value);
+        }
+
+        _gear.EquipStartingGear(one, _proto.Index(Soot));
+        _table.SetEyes(one, true);
+        EnsureComp<WGInHidingComponent>(one).Number = number;
+        hide.Who = one;
     }
 
     /// <summary>The signs they scratch for those who come after: beside each door of theirs, and from the nearest road to the torn chapel.</summary>

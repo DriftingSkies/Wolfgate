@@ -121,6 +121,7 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private WGCathedralCellSystem _cells = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralEyesSystem _eyes = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
@@ -137,7 +138,7 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, OnBuilt));
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         SubscribeLocalEvent<WGStrokeWatcherComponent, InteractHandEvent>(OnHand);
         SubscribeLocalEvent<WGStrokeWatcherComponent, WGPullOverDoAfterEvent>(OnPulled);
@@ -225,18 +226,18 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
         }
     }
 
-    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    private void OnBuilt(Entity<WGCathedralLandComponent> ground)
     {
-        if (args.Ground.Comp.Plan is not { } plan)
+        if (ground.Comp.Plan is not { } plan)
             return;
 
         // The others are on the buildings' maps.
         foreach (var tile in Round)
         {
-            TryStand(args.Ground, args.Ground.Comp, plan.Cells, tile, tile.X < 0 ? Left : Right);
+            TryStand(ground, ground.Comp, plan.Cells, tile, tile.X < 0 ? Left : Right);
         }
 
-        if (args.Ground.Comp.Below is not { } crypts)
+        if (ground.Comp.Below is not { } crypts)
             return;
 
         // One to a passage, against its wall.
@@ -250,9 +251,9 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
                 || plan.WaysDown.Any(stair => (stair.Tile - tile).Length < Apart * 0.5f))
                 continue;
 
-            if (Free(crypts, args.Ground.Comp.Origin + tile))
+            if (Free(crypts, ground.Comp.Origin + tile))
             {
-                Stand(crypts, args.Ground.Comp, tile, stood.Count % 2 == 0 ? Left : Right);
+                Stand(crypts, ground.Comp, tile, stood.Count % 2 == 0 ? Left : Right);
                 stood.Add(tile);
             }
         }

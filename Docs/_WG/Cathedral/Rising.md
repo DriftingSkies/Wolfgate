@@ -168,6 +168,8 @@ Everything on the layers simply stays on them: they never move. Nothing has to b
   rises nowhere. It rises where most died.
 - `CathedralRisingTest.RisesAndSinksWithEveryoneOnIt`: it tolls, rises, gives its place in the sector and sinks with
   whoever is on it, and clients' charts follow.
+- `CathedralRisingTest.WhatWasNotMadeStaysUnder`: if making its ground goes wrong it doesn't toll, and no bare field
+  rises.
 - `CathedralKeystoneTest` and `CathedralVigilTest`: what a Keystone does, and the vigil once the Lattice is gone.
 - On a real client: rise and sink with an observer watching the sky and the radar. Tests can't see overlays.
 

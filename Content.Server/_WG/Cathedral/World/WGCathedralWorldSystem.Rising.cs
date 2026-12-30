@@ -365,8 +365,8 @@ public sealed partial class WGCathedralWorldSystem
         if (!TryComp<WGPlanetNetworkComponent>(world.Comp.Network, out var network) || _preload.IsPreloading(network.GroundMap))
             return false;
 
-        // No plan and not forming: the server grows its worlds as people walk them, so there is nothing to wait for.
-        return !TryComp<WGCathedralLandComponent>(network.GroundMap, out var land) || land.Built || land.Plan == null;
+        // Never begun: the server grows its worlds as people walk them, so there is nothing to wait for.
+        return !TryComp<WGCathedralLandComponent>(network.GroundMap, out var land) || land.Built || !land.Begun;
     }
 
     /// <summary>Whether something went wrong as its ground was made: it no longer forms, and doesn't all stand.</summary>

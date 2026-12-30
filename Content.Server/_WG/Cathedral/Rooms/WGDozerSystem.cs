@@ -46,6 +46,7 @@ public sealed partial class WGDozerSystem : EntitySystem
     [Dependency] private SharedBuckleSystem _buckle = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SleepingSystem _sleeping = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -76,29 +77,36 @@ public sealed partial class WGDozerSystem : EntitySystem
     /// <summary>Has somebody else sit down and fall asleep wherever nobody does any more.</summary>
     private void Fill()
     {
-        if (!_world.TryGetGround(out var ground) || !TryComp<WGTimetableComponent>(ground, out var table))
+        if (!_world.TryGetGround(out var ground))
             return;
 
         var seats = EntityQueryEnumerator<WGDozerSeatComponent, TransformComponent>();
         while (seats.MoveNext(out var uid, out var seat, out var xform))
         {
-            if (HasComp<WGDozerComponent>(seat.Who) || xform.MapUid != ground.Value.Owner)
-                continue;
-
-            var body = _table.MakePilgrim((ground.Value, table), _random.Next(100000), xform.Coordinates);
-            _table.SetEyes(body, false);
-            var dozer = EnsureComp<WGDozerComponent>(body);
-            seat.Who = body;
-            if (TryComp<HTNComponent>(body, out var htn))
-            {
-                dozer.SleepRange = htn.SleepPlayerCheckRangeOverride;
-                htn.SleepPlayerCheckRangeOverride = NPCSystem.ManualSleepRange;
-                _npc.SleepNPC(body, htn);
-            }
-
-            _buckle.TryBuckle(body, body, uid, popup: false);
-            _sleeping.TrySleeping(body);
+            var place = (uid, seat);
+            if (xform.MapUid == ground.Value.Owner)
+                _chores.Add(ground.Value, land => Fill(land, place));
         }
+    }
+
+    private void Fill(EntityUid ground, Entity<WGDozerSeatComponent> seat)
+    {
+        if (TerminatingOrDeleted(seat) || HasComp<WGDozerComponent>(seat.Comp.Who) || !TryComp<WGTimetableComponent>(ground, out var table))
+            return;
+
+        var body = _table.MakePilgrim((ground, table), _random.Next(100000), Transform(seat).Coordinates);
+        _table.SetEyes(body, false);
+        var dozer = EnsureComp<WGDozerComponent>(body);
+        seat.Comp.Who = body;
+        if (TryComp<HTNComponent>(body, out var htn))
+        {
+            dozer.SleepRange = htn.SleepPlayerCheckRangeOverride;
+            htn.SleepPlayerCheckRangeOverride = NPCSystem.ManualSleepRange;
+            _npc.SleepNPC(body, htn);
+        }
+
+        _buckle.TryBuckle(body, body, seat, popup: false);
+        _sleeping.TrySleeping(body);
     }
 
     /// <inheritdoc/>

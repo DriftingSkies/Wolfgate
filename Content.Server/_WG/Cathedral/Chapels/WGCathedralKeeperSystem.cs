@@ -63,6 +63,7 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGSquadSystem _squads = default!;
@@ -91,7 +92,7 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
             {
                 var round = new List<EntityCoordinates> { At(place) };
                 round.AddRange(stations);
-                chapel.Posts.Add(new WGChapelPost { Round = round });
+                chapel.Posts.Add(new WGChapelPost { Round = round, Left = _timing.CurTime });
             }
         }
 
@@ -108,21 +109,24 @@ public sealed partial class WGCathedralKeeperSystem : EntitySystem, IMobJob
     private void Fill(Entity<WGCathedralLandComponent> ground, WGCathedralChapelsComponent chapels)
     {
         chapels.Replacements = MostCome;
-        if (!TryComp<WGTimetableComponent>(ground, out var table))
-            return;
-
-        foreach (var chapel in chapels.Chapels.Where(chapel => chapel.State == WGChapelState.Stands))
+        foreach (var chapel in chapels.Chapels)
         {
             for (var i = 0; i < chapel.Posts.Count; i++)
             {
-                var post = chapel.Posts[i];
-                if (post.Keeper != null || post.Coming != null)
-                    continue;
-
-                var uid = _table.MakePilgrim((ground, table), _random.Next(100000), post.Round[0]);
-                Engage(uid, chapel, i, WGKeeping.Keeps);
+                var index = i;
+                _chores.Add(ground, land => Fill(land, chapel, index));
             }
         }
+    }
+
+    private void Fill(EntityUid ground, WGCathedralChapel chapel, int index)
+    {
+        var post = chapel.Posts[index];
+        if (chapel.State != WGChapelState.Stands || post.Keeper != null || post.Coming != null || !TryComp<WGTimetableComponent>(ground, out var table))
+            return;
+
+        var uid = _table.MakePilgrim((ground, table), _random.Next(100000), post.Round[0]);
+        Engage(uid, chapel, index, WGKeeping.Keeps);
     }
 
     /// <summary>Gives somebody a post.</summary>

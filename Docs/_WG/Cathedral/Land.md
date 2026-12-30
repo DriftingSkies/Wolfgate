@@ -17,7 +17,9 @@ another and go. A little later they come back.
 
 `WGCathedralPlanner.Plan(int seed, int radius, WGCathedralMaps maps)` in `Content.Server/_WG/Cathedral/Land`, with the
 buildings that it has to leave room for. Pure and static, like `WGTrenchPlanner`: the same plan from the same seed, and
-no entities. All positions are tiles from the middle of the church. A `WGCathedralPlan` holds:
+no entities. All positions are tiles from the middle of the church. The seed is in the server's log, and gives the same
+land on every machine, with the same growing on it. Angles go through `Way` for that: the maths of floats differs in its
+last digit between Windows and Linux, and one such digit can move a village. A `WGCathedralPlan` holds:
 
 | Field | What |
 |---|---|
@@ -194,11 +196,16 @@ relieved.
 in:
 
 1. **Before the world forms** (`WGPlanetPreloadStartingEvent`, ahead of the cavern's mouths and the planets' own places)
-   it draws the plan, keeps it on the ground's `WGCathedralLandComponent` and starts `LayAsync`, which the world waits
-   for: the tiles of the ground, then those of the crypts, then each building from its map.
+   it starts `LayAsync`, which the world waits for. The plan and every tile of it are worked out on another thread,
+   because that takes about half a second, and kept on the ground's `WGCathedralLandComponent`. Then it lays the tiles
+   of the ground, those of the crypts, and each building from its map.
 2. **Once the ground is there** (`WGPlanetPreloadedEvent`) `BuildAsync` stands the crypts' walls, the stairs and the
-   fittings, and raises `WGCathedralBuiltEvent`. Whatever stands about without a state of its own is put away by the
-   Folding module while nobody is near.
+   fittings, and raises `WGCathedralBuiltEvent`. Whoever has much to find or many to make then gives it to
+   `WGCathedralChoreSystem`, which does a piece at a time: each keeper, hound and dissenter is one. `Built` is set once
+   all of it is done. Whatever stands about without a state of its own is put away by the Folding module while nobody is
+   near.
+
+If anything of this fails, `Built` stays off and the Shard doesn't rise.
 
 Graves, trees, hedges and reeds come from the biome, on the plan's tiles, so they stream in and out with the ground and
 cost nothing where nobody is. **What has to keep its state can't be grown:** a lamp that is lit or out, a bier, a bell
@@ -266,6 +273,7 @@ Lamps: 6 roads by 21, plus the ring's 38, about 165 in all, each with a light. O
   and the first are by the great door.
 - `WGCathedralTimetableTest` (unit, 8 worlds): no line walks through anything or leaves the plan's ground.
 - `CathedralWorldTest.TheShardStands`: the ground, the church, two chapels and the crypts are where the plan has them.
+- `CathedralChoreTest`: what takes long has a tick to itself, and one that fails doesn't hold up the rest.
 
 ## Open
 

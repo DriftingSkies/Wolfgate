@@ -126,8 +126,7 @@ public sealed partial class WGCathedralPlanner
 
     private Vector2i InField(int field, float from, float to)
     {
-        var angle = Next(_fields[field].From + 0.12f, _fields[field].To - 0.12f);
-        return Tile(new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * Next(from, to));
+        return Tile(Way(Next(_fields[field].From + 0.12f, _fields[field].To - 0.12f)) * Next(from, to));
     }
 
     /// <summary>Whether a box keeps off the edge, the close, the roads, the Round and everything placed before it.</summary>

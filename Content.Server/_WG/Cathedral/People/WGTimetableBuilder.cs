@@ -220,8 +220,7 @@ public sealed partial class WGTimetableBuilder
         var steps = Math.Max(1, (int) MathF.Ceiling(MathF.Abs(turn) * WGCathedralPlanner.RingRadius / 3f));
         for (var i = 0; i <= steps; i++)
         {
-            var angle = from + turn * i / steps;
-            way.Add(new WGWayPoint(new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * WGCathedralPlanner.RingRadius, FileSide));
+            way.Add(new WGWayPoint(WGCathedralPlanner.Way(from + turn * i / steps) * WGCathedralPlanner.RingRadius, FileSide));
         }
     }
 

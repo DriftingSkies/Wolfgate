@@ -5,11 +5,13 @@ using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._FarHorizons.StarSystem;
 using Content.Server._WG.Cathedral.Feasts;
+using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.PlanetComms;
 using Content.Server._WG.Planets;
+using Content.Server._WG.Planets.Bounds;
 using Content.Server._WG.Planets.Hop;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._WG.Cathedral.Laws;
@@ -20,6 +22,7 @@ using Content.Shared.Paper;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
+using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Timing;
@@ -31,6 +34,59 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCathedralWorldSystem))]
 public sealed class CathedralRisingTest
 {
+    /// <summary>If its making goes wrong it stays under, and isn't taken for a world that needs no making: a bare field would rise.</summary>
+    [Test]
+    public async Task WhatWasNotMadeStaysUnder()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await CathedralTestGround.NewRound(pair);
+        var server = pair.Server;
+        var em = server.EntMan;
+        await PlanetFixture.EnableFeature(pair);
+        var map = await pair.CreateTestMap();
+        var worlds = server.System<WGCathedralWorldSystem>();
+        var preloads = server.System<WGPlanetPreloadSystem>();
+        Entity<WGCathedralWorldComponent> world = default;
+        EntityUid ground = default;
+
+        // What goes wrong is logged as an error.
+        var failureLevel = pair.ServerLogHandler.FailureLevel;
+        pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+        try
+        {
+            await server.WaitAssertion(() =>
+            {
+                server.CfgMan.SetCVar(PlanetCVars.Bounds, true);
+                server.CfgMan.SetCVar(PlanetCVars.Preload, true);
+                server.CfgMan.SetCVar(PlanetCVars.Radius, 48);
+                server.System<StarSystemMapSystem>().SetSystem((map.MapUid, em.EnsureComponent<StarSystemMapComponent>(map.MapUid)), "WGSystemPallor");
+                server.System<WGLatticeSystem>().Setup(map.MapUid);
+                world = worlds.OpenGate(map.MapUid, new Vector2(110000f, 0f));
+                Assert.That(worlds.EnsureGround(world), Is.True);
+                ground = em.GetComponent<WGPlanetNetworkComponent>(world.Comp.Network!.Value).GroundMap;
+                Assert.That(preloads.IsPreloading(ground), Is.True);
+                Assert.That(worlds.GroundReady(world), Is.False);
+                em.GetComponent<WGCathedralLandComponent>(ground).Tiles.Add(WGCathedralCell.Hole, "WGNoSuchTile");
+            });
+
+            await CathedralTestGround.Done(pair, () => !preloads.IsPreloading(ground), 5);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(preloads.IsPreloading(ground), Is.False, "It never came to an end.");
+                Assert.That(em.GetComponent<WGCathedralLandComponent>(ground).Plan, Is.Null);
+                Assert.That(worlds.GroundReady(world), Is.False);
+                Assert.That(worlds.TollNow(), Is.False);
+                Assert.That(world.Comp!.Phase, Is.EqualTo(WGCathedralPhase.Under));
+            });
+        }
+        finally
+        {
+            pair.ServerLogHandler.FailureLevel = failureLevel;
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>It tolls, rises, gives its place in the sector and sinks with whoever is on it, and clients' charts follow.</summary>
     [Test]
     public async Task RisesAndSinksWithEveryoneOnIt()

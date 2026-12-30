@@ -61,6 +61,7 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralShipLogSystem _ships = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
@@ -85,7 +86,7 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, OnBuilt));
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Reset());
         SubscribeLocalEvent<WGRecorderComponent, UseInHandEvent>(OnUse);
@@ -102,12 +103,12 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
         _due = false;
     }
 
-    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    private void OnBuilt(Entity<WGCathedralLandComponent> ground)
     {
         _taken.Clear();
         _places.Clear();
         _due = true;
-        if (args.Ground.Comp is not { Below: { } below, Plan: { } plan })
+        if (ground.Comp is not { Below: { } below, Plan: { } plan })
             return;
 
         EnsureComp<WGCryptGapsComponent>(below);

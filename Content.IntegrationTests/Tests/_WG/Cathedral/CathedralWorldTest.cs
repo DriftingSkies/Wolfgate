@@ -23,6 +23,7 @@ using Content.Shared.Light.EntitySystems;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Parallax.Biomes;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -97,6 +98,10 @@ public sealed class CathedralWorldTest
                 Assert.That(layer.Bearings, Is.EqualTo(plan.Bearings));
                 Assert.That(layer.Radius, Is.EqualTo(Radius));
             }
+
+            // One number for the land, for what grows on it and for the chart.
+            Assert.That(entMan.GetComponent<BiomeComponent>(ground).Seed, Is.EqualTo(3));
+            Assert.That(entMan.GetComponent<WGOrbitLayerComponent>(comp.OrbitMap).RadarSeed, Is.EqualTo(3));
 
             // What stands on the ground, by prototype.
             var standing = new Dictionary<string, List<Vector2i>>();

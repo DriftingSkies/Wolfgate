@@ -133,6 +133,7 @@ public sealed partial class WGWrongStationSystem : EntitySystem
     [Dependency] private SharedIdCardSystem _cards = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralSystem _rites = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -187,57 +188,59 @@ public sealed partial class WGWrongStationSystem : EntitySystem
     /// <summary>Puts somebody at every mark that has nobody alive at it.</summary>
     private void Man(Entity<WGCathedralLandComponent> ground)
     {
+        foreach (var post in ground.Comp.Posts)
+        {
+            if (post.Kind == WGCathedralPostKind.Player)
+                _chores.Add(ground, land => Man(land, post));
+        }
+    }
+
+    private void Man(Entity<WGCathedralLandComponent> ground, WGCathedralPost post)
+    {
         if (ground.Comp.Plan is not { } plan || !TryComp<WGTimetableComponent>(ground, out var table))
             return;
 
-        var there = new HashSet<int>();
         var all = EntityQueryEnumerator<WGStationHandComponent>();
-        while (all.MoveNext(out var uid, out var hand))
+        while (all.MoveNext(out var uid, out var other))
         {
-            if (Transform(uid).MapUid == ground.Owner && _mobs.IsAlive(uid))
-                there.Add(hand.Number);
+            if (other.Number == post.Number && Transform(uid).MapUid == ground.Owner && _mobs.IsAlive(uid))
+                return;
         }
 
-        foreach (var post in ground.Comp.Posts)
+        var (body, facing) = post.Number <= Crew.Length ? Crew[post.Number - 1] : (Waits, Vector2i.Zero);
+        var at = new EntityCoordinates(post.Grid, post.Tile + new Vector2(0.5f, 0.5f));
+        var one = _table.MakePilgrim((ground, table), _random.Next(100000), at, body);
+        var hand = Comp<WGStationHandComponent>(one);
+        hand.Number = post.Number;
+
+        // They mind nobody, and stay where they belong.
+        RemComp<WGWatcherComponent>(one);
+        if (TryComp<HTNComponent>(one, out var htn))
         {
-            if (post.Kind != WGCathedralPostKind.Player || !there.Add(post.Number))
-                continue;
+            htn.SleepPlayerCheckRangeOverride = NPCSystem.ManualSleepRange;
+            _npc.SleepNPC(one, htn);
+        }
 
-            var (body, facing) = post.Number <= Crew.Length ? Crew[post.Number - 1] : (Waits, Vector2i.Zero);
-            var at = new EntityCoordinates(post.Grid, post.Tile + new Vector2(0.5f, 0.5f));
-            var one = _table.MakePilgrim((ground, table), _random.Next(100000), at, body);
-            var hand = Comp<WGStationHandComponent>(one);
-            hand.Number = post.Number;
+        // They wear what they have on, and are the same with your eyes shut.
+        RemComp<WGFolkComponent>(one);
+        if (hand.Hat is { } hat)
+        {
+            if (_inventory.TryUnequip(one, "head", out var hood, silent: true, force: true))
+                QueueDel(hood);
+            _inventory.SpawnItemInSlot(one, "head", hat, silent: true, force: true);
+        }
 
-            // They mind nobody, and stay where they belong.
-            RemComp<WGWatcherComponent>(one);
-            if (TryComp<HTNComponent>(one, out var htn))
-            {
-                htn.SleepPlayerCheckRangeOverride = NPCSystem.ManualSleepRange;
-                _npc.SleepNPC(one, htn);
-            }
+        if (facing != Vector2i.Zero)
+        {
+            var quarter = plan.Sites.FirstOrDefault(site => site.Bounds.Contains(post.Tile - ground.Comp.Origin)).Quarter;
+            _transform.SetLocalRotation(one, new Vector2(WGCathedralPlanner.Turn(facing, quarter).X, WGCathedralPlanner.Turn(facing, quarter).Y).ToWorldAngle());
+            return;
+        }
 
-            // They wear what they have on, and are the same with your eyes shut.
-            RemComp<WGFolkComponent>(one);
-            if (hand.Hat is { } hat)
-            {
-                if (_inventory.TryUnequip(one, "head", out var hood, silent: true, force: true))
-                    QueueDel(hood);
-                _inventory.SpawnItemInSlot(one, "head", hat, silent: true, force: true);
-            }
-
-            if (facing != Vector2i.Zero)
-            {
-                var quarter = plan.Sites.FirstOrDefault(site => site.Bounds.Contains(post.Tile - ground.Comp.Origin)).Quarter;
-                _transform.SetLocalRotation(one, new Vector2(WGCathedralPlanner.Turn(facing, quarter).X, WGCathedralPlanner.Turn(facing, quarter).Y).ToWorldAngle());
-                continue;
-            }
-
-            foreach (var seat in _lookup.GetEntitiesInRange<StrapComponent>(at, 0.3f))
-            {
-                if (_buckle.TryBuckle(one, one, seat, popup: false))
-                    break;
-            }
+        foreach (var seat in _lookup.GetEntitiesInRange<StrapComponent>(at, 0.3f))
+        {
+            if (_buckle.TryBuckle(one, one, seat, popup: false))
+                break;
         }
     }
 

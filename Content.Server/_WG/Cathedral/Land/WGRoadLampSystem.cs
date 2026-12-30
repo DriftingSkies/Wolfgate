@@ -52,6 +52,7 @@ public sealed partial class WGRoadLampSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -63,7 +64,7 @@ public sealed partial class WGRoadLampSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, OnBuilt));
         SubscribeLocalEvent<WGCathedralChapelEvent>(OnChapel);
         SubscribeLocalEvent<WGHandLampComponent, BreakageEventArgs>(OnBroken);
         SubscribeLocalEvent<WGHandLampComponent, ExaminedEvent>(OnExamined);
@@ -75,9 +76,8 @@ public sealed partial class WGRoadLampSystem : EntitySystem
     }
 
     /// <summary>Finds out which road each lamp stands by.</summary>
-    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    private void OnBuilt(Entity<WGCathedralLandComponent> ground)
     {
-        var ground = args.Ground;
         if (ground.Comp.Plan is not { Roads.Length: > 0 } plan)
             return;
 

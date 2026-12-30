@@ -57,6 +57,7 @@ public sealed partial class WGChandlerSystem : EntitySystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGLastBlowSystem _blows = default!;
     [Dependency] private WGPlainWordsSystem _words = default!;
@@ -69,17 +70,17 @@ public sealed partial class WGChandlerSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, OnBuilt));
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         InitializeCandles();
         InitializeWalk();
     }
 
     /// <summary>Numbers the candles, from the highest window clockwise and down to the one before the altar.</summary>
-    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    private void OnBuilt(Entity<WGCathedralLandComponent> ground)
     {
-        var land = args.Ground.Comp;
-        var steeple = EnsureComp<WGSteepleComponent>(args.Ground);
+        var land = ground.Comp;
+        var steeple = EnsureComp<WGSteepleComponent>(ground);
         var storeys = new List<(EntityUid Uid, WGSteepleCandleComponent Candle, Vector2 At)>[WGSteepleClock.Candles / WGSteepleClock.Each];
         for (var i = 0; i < storeys.Length; i++)
         {
@@ -91,7 +92,7 @@ public sealed partial class WGChandlerSystem : EntitySystem
         {
             for (var storey = 0; storey < storeys.Length; storey++)
             {
-                if (xform.ParentUid == Floor(args.Ground, storey))
+                if (xform.ParentUid == Floor(ground, storey))
                     storeys[storey].Add((uid, candle, _transform.GetWorldPosition(xform)));
             }
         }
@@ -112,7 +113,7 @@ public sealed partial class WGChandlerSystem : EntitySystem
 
             // From where somebody who comes down steps off the stair; in the church so that the last is the altar's.
             var first = storey == 0 ? Clockwise(altar - middle) + 0.01f : Clockwise(up - middle);
-            var floor = Floor(args.Ground, storey);
+            var floor = Floor(ground, storey);
             foreach (var (uid, candle, at) in storeys[storey].OrderByDescending(one => (Clockwise(one.At - middle) - first + MathF.Tau * 2f) % MathF.Tau))
             {
                 candle.Number = steeple.Places.Count + 1;

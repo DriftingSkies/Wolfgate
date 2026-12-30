@@ -72,6 +72,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedMindSystem _minds = default!;
     [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
@@ -94,7 +95,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _waiting.Clear());
-        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, OnBuilt));
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         SubscribeLocalEvent<WGChoirJoinedEvent>(OnJoined);
         SubscribeLocalEvent<WGChoirLeftEvent>(OnLeft);
@@ -154,10 +155,10 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     /// <summary>What a church this full does to the number of beadles.</summary>
     public float Garrison => GarrisonEmpty + (GarrisonFull - GarrisonEmpty) * Filled;
 
-    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    private void OnBuilt(Entity<WGCathedralLandComponent> ground)
     {
-        var land = args.Ground.Comp;
-        var nave = EnsureComp<WGCathedralNaveComponent>(args.Ground);
+        var land = ground.Comp;
+        var nave = EnsureComp<WGCathedralNaveComponent>(ground);
         foreach (var place in WGCathedralLandSystem.Posts(land, WGCathedralLandSystem.ChurchName, WGCathedralPostKind.KeptSeat))
         {
             if (place.Entity is not { } kept)
@@ -188,20 +189,20 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
 
         for (var i = 0; i < First; i++)
         {
-            Seat((args.Ground, nave), WGPewKind.Old, SomeName());
+            Seat((ground, nave), WGPewKind.Old, SomeName());
         }
 
         nave.Successor = _memory.Last?.Precentor;
 
         foreach (var (user, name, mob) in _waiting)
         {
-            if (Seat((args.Ground, nave), WGPewKind.Convert, name, user) is { } seat)
+            if (Seat((ground, nave), WGPewKind.Convert, name, user) is { } seat)
                 seat.Comp.Sitter!.Mob = mob;
         }
 
         _waiting.Clear();
-        NameThem((args.Ground, nave));
-        var ev = new WGNaveReadyEvent((args.Ground, nave));
+        NameThem((ground, nave));
+        var ev = new WGNaveReadyEvent((ground, nave));
         RaiseLocalEvent(ref ev);
     }
 

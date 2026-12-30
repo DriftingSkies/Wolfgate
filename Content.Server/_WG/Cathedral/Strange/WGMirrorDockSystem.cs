@@ -106,6 +106,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGGridDeleteSystem _deletes = default!;
     [Dependency] private WGPlanetPoiSystem _pois = default!;
@@ -132,7 +133,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGCathedralBuiltEvent>(OnBuilt);
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, OnBuilt));
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Forget());
     }
 
@@ -144,15 +145,15 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         _aboard.Clear();
     }
 
-    private void OnBuilt(ref WGCathedralBuiltEvent args)
+    private void OnBuilt(Entity<WGCathedralLandComponent> ground)
     {
-        if (args.Ground.Comp.Plan is not { } plan || plan.Sites.Where(site => site.Kind == WGCathedralSiteKind.Mirror).Select(site => (WGCathedralSite?) site).FirstOrDefault() is not { } dock)
+        if (ground.Comp.Plan is not { } plan || plan.Sites.Where(site => site.Kind == WGCathedralSiteKind.Mirror).Select(site => (WGCathedralSite?) site).FirstOrDefault() is not { } dock)
             return;
 
         // Its lane is the only path that runs into its box.
         var lane = plan.Cells.Where(cell => cell.Value == WGCathedralCell.Path && dock.Bounds.Enlarged(2).Contains(cell.Key))
             .Select(cell => cell.Key - dock.Heart).OrderByDescending(cell => cell.LengthSquared).FirstOrDefault(new Vector2i(0, -30));
-        SetBerth(new EntityCoordinates(args.Ground, Comp<WGCathedralLayerComponent>(args.Ground).Centre + dock.Heart), lane);
+        SetBerth(new EntityCoordinates(ground, Comp<WGCathedralLayerComponent>(ground).Centre + dock.Heart), lane);
     }
 
     /// <summary>Says where the berth is, and which way the path to it comes from.</summary>

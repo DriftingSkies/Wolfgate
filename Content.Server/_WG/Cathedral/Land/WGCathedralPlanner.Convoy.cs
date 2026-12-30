@@ -28,7 +28,7 @@ public sealed partial class WGCathedralPlanner
         const int step = 2;
         var turns = (int) (MathF.Tau * (inner + outer) / 2f / StopApart);
         var rings = Math.Min((int) ((outer - inner) / step) + 1, 64);
-        var first = MathF.Atan2(yard.Centre.Y, yard.Centre.X);
+        var first = Atan2(yard.Centre.Y, yard.Centre.X);
 
         // How many tiles are laid below and to the left of each, so that a box of them is four sums.
         var size = _radius * 2 + 2;
@@ -72,7 +72,7 @@ public sealed partial class WGCathedralPlanner
         return;
 
         Vector2 At(int a, int r) => Out(a) * (inner + r * step);
-        Vector2 Out(int a) => new(MathF.Cos(first + MathF.Tau * a / turns), MathF.Sin(first + MathF.Tau * a / turns));
+        Vector2 Out(int a) => Way(first + MathF.Tau * a / turns);
         Vector2 Away(int a) => new(-Out(a).Y, Out(a).X);
 
         int Sum(int x, int y) => sums[Math.Clamp(x + _radius, 0, size - 1), Math.Clamp(y + _radius, 0, size - 1)];

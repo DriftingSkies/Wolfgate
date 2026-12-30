@@ -68,6 +68,7 @@ public sealed partial class WGCartographerSystem : EntitySystem
     [Dependency] private PaperSystem _paper = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
@@ -82,7 +83,7 @@ public sealed partial class WGCartographerSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGCathedralBuiltEvent>((ref WGCathedralBuiltEvent args) => Sit(args.Ground));
+        SubscribeLocalEvent((ref WGCathedralBuiltEvent args) => _chores.Add(args.Ground, ground => Sit(ground)));
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         SubscribeLocalEvent<WGCartographerComponent, WGStrangerNodeEvent>(OnTold);
         SubscribeLocalEvent<WGCartographerComponent, DamageChangedEvent>(OnHurt);
@@ -91,7 +92,7 @@ public sealed partial class WGCartographerSystem : EntitySystem
     private void OnPhase(ref WGCathedralPhaseEvent args)
     {
         if (args.World.Comp.Phase == WGCathedralPhase.Under && _world.TryGetGround(out var ground))
-            Sit(ground.Value);
+            _chores.Add(ground.Value, land => Sit(land));
     }
 
     /// <summary>Sits one down at a crossroads, another each time, and takes the last one away.</summary>
