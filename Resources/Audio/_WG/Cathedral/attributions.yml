@@ -75,12 +75,12 @@
 
 - files: ["Office/first/soprano.ogg", "Office/first/alto.ogg", "Office/first/tenor.ogg", "Office/first/bass.ogg", "Office/first/profondo.ogg", "Office/first/organ.ogg", "Office/first/road.ogg", "Office/second/soprano.ogg", "Office/second/alto.ogg", "Office/second/tenor.ogg", "Office/second/bass.ogg", "Office/second/profondo.ogg", "Office/second/organ.ogg", "Office/second/road.ogg", "Office/third/soprano.ogg", "Office/third/alto.ogg", "Office/third/tenor.ogg", "Office/third/bass.ogg", "Office/third/profondo.ogg", "Office/third/organ.ogg", "Office/third/road.ogg"]
   license: "CC-BY-SA-3.0"
-  copyright: "Composed and made for Wolfgate by Drift. The organ is the game's own seeing.ogg (Drift, CC-BY-SA-3.0), drawn out and tuned."
+  copyright: "Made for Wolfgate by Drift. The organ is the game's own seeing.ogg (Drift, CC-BY-SA-3.0), drawn out and tuned."
   source: "https://github.com/VanguardControl/Wolfgate"
 
 - files: ["Office/close.ogg"]
   license: "CC-BY-SA-3.0"
-  copyright: "Written and sung for Wolfgate by Drift, with an organ made from seeing.ogg (Drift, CC-BY-SA-3.0)."
+  copyright: "Made for Wolfgate by Drift, with an organ made from seeing.ogg (Drift, CC-BY-SA-3.0)."
   source: "https://github.com/VanguardControl/Wolfgate"
 
 - files: ["Shard/relic.ogg"]
@@ -145,5 +145,5 @@
 
 - files: ["Office/first/wrath.ogg", "Office/second/wrath.ogg", "Office/third/wrath.ogg"]
   license: "CC-BY-SA-3.0"
-  copyright: "Written for Wolfgate by Drift. It opens with the plainchant Dies irae (public domain). Between the lines and under the staves is seeing.ogg (Drift, CC-BY-SA-3.0). The staves and the door are clang.ogg (Space Station 14, CC-BY-SA-3.0), hit_stone.ogg (shiptest-ss13, CC-BY-SA-3.0) and DS13-1.0's thud1.ogg and thud2.ogg (DS-13-Dev-Team, CC-BY-SA-3.0); the footsteps are hardbarefoot1.ogg to hardbarefoot5.ogg (tgstation, CC-BY-SA-3.0) and asteroid1.ogg to asteroid5.ogg (tgstation and CEV-Eris, CC-BY-SA-3.0)."
+  copyright: "Made for Wolfgate by Drift. It opens with the plainchant Dies irae (public domain). Between the lines and under the staves is seeing.ogg (Drift, CC-BY-SA-3.0). The staves and the door are clang.ogg (Space Station 14, CC-BY-SA-3.0), hit_stone.ogg (shiptest-ss13, CC-BY-SA-3.0) and DS13-1.0's thud1.ogg and thud2.ogg (DS-13-Dev-Team, CC-BY-SA-3.0); the footsteps are hardbarefoot1.ogg to hardbarefoot5.ogg (tgstation, CC-BY-SA-3.0) and asteroid1.ogg to asteroid5.ogg (tgstation and CEV-Eris, CC-BY-SA-3.0)."
   source: "https://github.com/VanguardControl/Wolfgate"
