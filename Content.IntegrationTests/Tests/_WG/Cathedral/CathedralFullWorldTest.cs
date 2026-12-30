@@ -41,6 +41,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -361,7 +362,10 @@ public sealed class CathedralFullWorldTest
         return default;
     }
 
-    /// <summary>Whoever dies here gets up as something else a breath later, except a player who may come back to their body, and those in the pews.</summary>
+    /// <summary>
+    /// Whoever dies here gets up as something else a breath later, except a player who may come back to their body, those who were made dead, and those who
+    /// have been in a pew meanwhile.
+    /// </summary>
     private static async Task TheDeadGetUp(CathedralNewsTest.Watch watch)
     {
         var server = watch.Pair.Server;
@@ -370,17 +374,15 @@ public sealed class CathedralFullWorldTest
         var minds = ent.System<MindSystem>();
         var mobs = ent.System<MobStateSystem>();
         Assert.That(await watch.Until(() => chapels.Has(WGCathedralChapelKind.CharnelHouse), 150), Is.True, "Nobody washes them.");
+        EntityUid nobodys = default, somebodys = default, seated = default;
+        await server.WaitPost(() => (nobodys, somebodys, seated) = (Body("MobHuman"), Body("MobHuman"), Body("MobHuman")));
+        await watch.Pair.RunTicksSync(2);
         await server.WaitAssertion(() =>
         {
-            var at = new EntityCoordinates(watch.Ground, watch.Centre + new Vector2(0.5f, -48.5f));
-            EntityUid Body()
-            {
-                var body = ent.SpawnAttachedTo("MobHuman", at);
+            foreach (var body in new[] { nobodys, somebodys, seated })
                 mobs.ChangeMobState(body, MobState.Dead);
-                return body;
-            }
-
-            var (nobodys, somebodys, seated) = (Body(), Body(), Body());
+            var made = Body("WGCathedralMirrorPilot");
+            Assert.That(mobs.IsDead(made), Is.True, "The one from the wreck is alive.");
             var mind = minds.CreateMind(watch.Pair.Player!.UserId);
             minds.TransferTo(mind, somebodys, ghostCheckOverride: true);
             ent.EnsureComponent<WGCathedralVisitorComponent>(seated);
@@ -395,12 +397,18 @@ public sealed class CathedralFullWorldTest
             Assert.That(GetsUp(nobodys), Is.True, "They stay where they are.");
             Assert.That(GetsUp(somebodys), Is.False, "A player could have come back to that one.");
             Assert.That(GetsUp(seated), Is.False, "They get up from the pew.");
+            Assert.That(ent.System<SharedContainerSystem>().TryRemoveFromContainer(seated, true), Is.True);
             minds.SetUserId(mind, null);
             Stroke(70);
             Assert.That(GetsUp(somebodys), Is.True, "Nobody is coming back to it.");
-            foreach (var body in new[] { nobodys, somebodys, seated })
+            Assert.That(GetsUp(seated), Is.False, "They get up as soon as somebody lifts them out of the pew.");
+            Assert.That(GetsUp(made), Is.False, "Somebody who was never alive gets up.");
+            foreach (var body in new[] { nobodys, somebodys, seated, made })
                 ent.DeleteEntity(body);
         });
+        return;
+
+        EntityUid Body(string proto) => ent.SpawnAttachedTo(proto, new EntityCoordinates(watch.Ground, watch.Centre + new Vector2(0.5f, -48.5f)));
     }
 
     /// <summary>On one evening something gets up in a graveyard for whoever is in it, and leaves them alone in a grave or outside. Every sarcophagus opens.</summary>

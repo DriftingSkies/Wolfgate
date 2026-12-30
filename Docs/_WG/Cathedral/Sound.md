@@ -288,8 +288,8 @@ throat a long way back. On the stroke not even that.
 - **Past the edge of the screen** is also past what the server sends: 12 and a half tiles. So a client can't work out a
   tap at 18 from who is there. `WGPastTheEdgeSystem` on the server tells it where the staves are half a second before
   they come down (`WGFarStavesEvent`), and what somebody calls who isn't there (`WGFarWordsEvent`). What anybody else
-  says off the screen the client takes from the chat. It writes the words at the edge, and `WGCathedralAshSystem` has
-  the ash jump there, or where the server says (`WGAshJumpEvent`).
+  says off the screen the client takes from the chat. It writes the words at the edge, clear of the menu, the chat and
+  each other, and `WGCathedralAshSystem` has the ash jump there, or where the server says (`WGAshJumpEvent`).
 - **Nothing here may play a sound that somebody has to know about without showing it as well.** Decide what it looks
   like first.
 - **The stethoscope** says what `StethoscopeSystem.GetDamageMessage` picks. Ask first whether the one listened to
@@ -369,6 +369,7 @@ throat a long way back. On the stroke not even that.
 - `CathedralPrecentorTest.ByJoiningIn` and `CathedralPewTest.APlaceKept`: what coming in on one's turn does.
 - `CathedralEdgeTest`: staves are told of before every tap and not on the stroke, a pack is called by a name one of
   its hounds has, and with enough Drift a step waits for the beat.
+- `WGPastTheEdgeTest` (unit): words at the edge of the screen are never behind the menu, the chat or each other.
 - `CodaSongPrototypeTest` (`Tests/_WG/CodaSong`): the stems of a piece are there and as long as each other.
 - On two real clients side by side: stop, listen, compare the bar. Then walk from the field to the nave in one go and
   listen for a seam.

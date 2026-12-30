@@ -1,4 +1,5 @@
 using Content.Client._Crescent.SpaceBiomes;
+using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._Crescent.SpaceBiomes;
 using Content.Shared._WG.Planets;
 using Robust.Client.Graphics;
@@ -34,7 +35,12 @@ public sealed partial class WGPlanetNameSystem : EntitySystem
 
     private void OnPlace(ref SpaceBiomeSwapMessage args)
     {
-        if (_player.LocalEntity is not { } player || Transform(player).MapUid is not { } map || !TryComp<WGPlanetLayerComponent>(map, out var layer))
+        var map = CompOrNull<TransformComponent>(_player.LocalEntity)?.MapUid;
+        // Between two of its layers a ship is on a map of its own.
+        if (TryComp<CEZTransitMapComponent>(map, out var transit))
+            map = transit.LowerMap ?? transit.UpperMap;
+
+        if (!TryComp<WGPlanetLayerComponent>(map, out var layer))
         {
             _planet = null;
             return;

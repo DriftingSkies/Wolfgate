@@ -66,6 +66,7 @@ public sealed partial class WGSlipwaySystem : EntitySystem
     [Dependency] private WGCrewWorkSystem _work = default!;
     [Dependency] private WGEncounterSchedulerSystem _scheduler = default!;
     [Dependency] private WGEncounterSystem _encounters = default!;
+    [Dependency] private WGGridDeleteSystem _deletes = default!;
     [Dependency] private WGGridLoadSystem _loads = default!;
 
     private readonly HashSet<Entity<MobStateComponent>> _on = new();

@@ -119,6 +119,8 @@ public sealed partial class WGSlipwaySystem
 
         // One that can't lie there is broken up for the next.
         Log.Info($"{hull.Name} ({hull.Vessel}) can't lie at the steeple.");
+        if (load.Grid is { } whole)
+            _deletes.QueueDel(whole);
         _loads.Abort(load);
         (slip.Coming, slip.ComingAs) = (null, null);
         if (!Spare.Contains(hull.Vessel))
@@ -210,7 +212,7 @@ public sealed partial class WGSlipwaySystem
 
             slip.Raiders.Add(encounter);
             slip.Moored.Remove(ship);
-            QueueDel(ship.Grid);
+            _deletes.QueueDel(ship.Grid);
             RaiseNetworkEvent(new WGAnnouncementChipEvent
             {
                 Level = WGAnnounceChipLevel.Warning,

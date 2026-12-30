@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
 using Content.Shared._WG.Cathedral.Land;
@@ -185,11 +186,23 @@ public sealed class CathedralPrecentorTest
 
         // From the other side of it now; and there are three strokes in a breath.
         await nave.Until(2);
+        EntityUid statue = default;
+        var stone = 0f;
         await server.WaitPost(() =>
         {
             nave.Kill();
             nave.Put(new Vector2(3.5f, 3.5f));
             nave.Hit(strength, nave.Viewer);
+            statue = nave.Ent.AllEntities<WGStrokeWatcherComponent>().First(one => one.Comp.Aisle).Owner;
+            stone = Strike();
+        });
+        // The statues in the aisles walk at those as well, and can be hurt then.
+        await nave.Until(WGCathedralNave.Third - 3.4, WGCathedralNave.Third);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(nave.Layer.Quick, Is.True, "It is over already.");
+            Assert.That(stone, Is.GreaterThan(0f));
+            Assert.That(Strike(), Is.EqualTo(stone * 4f).Within(0.1f), "It is stone while it walks.");
         });
         await nave.Until(WGCathedralNave.Third - 0.5, WGCathedralNave.Third);
         await server.WaitAssertion(() =>
@@ -221,6 +234,17 @@ public sealed class CathedralPrecentorTest
             Assert.That(nave.Ent.GetComponent<WGCathedralGridComponent>(nave.Ground).Silenced, Is.True, "The hymn goes on without it.");
         });
         await pair.CleanReturnAsync();
+        return;
+
+        // How much of a blow it takes.
+        float Strike()
+        {
+            var taken = nave.Ent.GetComponent<DamageableComponent>(statue);
+            var before = taken.TotalDamage;
+            var blunt = server.ResolveDependency<IPrototypeManager>().Index<DamageTypePrototype>("Blunt");
+            nave.Ent.System<DamageableSystem>().TryChangeDamage(statue, new DamageSpecifier(blunt, 8), origin: nave.Viewer);
+            return (taken.TotalDamage - before).Float();
+        }
     }
 
     /// <summary>In the last verse it is enough to come in on one's turn.</summary>

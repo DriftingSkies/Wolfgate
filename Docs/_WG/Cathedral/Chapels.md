@@ -235,8 +235,9 @@ between them. They were cut clean across. You can see her bunks from the side.
 - Players' bodies: the Lattice's rule holds, nobody is turned against their will. A player's body rises as an NPC only
   if the player has left it for good or taken the offer to return ([Returned](Returned.md)). Otherwise it is carried and
   laid out, never turned.
-- What is shut away doesn't get up: in a body bag, a locker, a pew. Nor does anybody who was dead when they were
-  brought.
+- What is shut away doesn't get up: in a body bag, a locker, a pew. After one stroke in there they stay down for good,
+  also once they are taken out. Nor does anybody get up who was dead when they were brought, or who was made dead, like
+  the pilot of [the ship at the Mirror Dock](Strange.md#the-mirror-dock).
 - Bodies carried there also fill pews ([Pews](Pews.md)).
 
 ### Cells
@@ -310,7 +311,7 @@ where to go.
 - [The timetable](People.md#the-timetable) stops where it is, and those in it stand there. Nobody is in the close.
 - Pilgrims stop work, stop telling, and will follow anyone who asks (`WGCathedralProcessionSystem.Beckon`), 12 at most
   to a crew, who may take them home for 2,000 each ([Procession](Procession.md) has the same rule). A crew is whoever
-  came by the same ship.
+  came by the same ship, and nobody came by one of the Shard's own: the wrecks, and what is moored at the steeple.
 - Beadles fight on. The Precentor too.
 - One popup for everyone there: "It's stopped." An announcement to the sector, plain: "The world has gone quiet."
 - It lasts until any chapel is taken back or the world sinks. **It finishes nothing (Decided).** Under, the masons open
@@ -335,7 +336,7 @@ where to go.
   keeps others out, and a turned Cells holds the Choir.
 - `CathedralFullWorldTest`: the Slipway raises three lengths and has a ship at the top, and loses what lies on a
   cradle that is cut. The Kennel is turned by three meals. The Charnel House's dead get up, but for those somebody
-  could come back to.
+  could come back to, those who were made dead, and those who have been in a pew since.
 - `CathedralChoirTest.AnybodyLeadsOnceItIsQuiet`: with none of the six left it is quiet, and one that is taken back
   ends that.
 - `CathedralMemoryTest.ItRemembers`: one that was broken last round is half mended.

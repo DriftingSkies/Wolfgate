@@ -199,7 +199,7 @@ public sealed partial class WGCathedralGarrisonSystem
         to = _transform.ToMapCoordinates(_squads.Footing(ground, to)).Position;
         foreach (var squad in garrison.Squads)
         {
-            if (squad.Leader != null || !Men(ground, squad).Any(man => _news.Suspicion(man, visitor) >= WGSuspicion.Hunted))
+            if (squad.Leader != null || squad.Taking != null || !Men(ground, squad).Any(man => _news.Suspicion(man, visitor) >= WGSuspicion.Hunted))
                 continue;
 
             squad.Question = null;

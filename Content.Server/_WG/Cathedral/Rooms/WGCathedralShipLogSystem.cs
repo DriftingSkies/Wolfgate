@@ -153,7 +153,9 @@ public sealed partial class WGCathedralShipLogSystem : EntitySystem
         if (_aboard.Contains(grid))
             return false;
 
-        QueueDel(grid);
+        // She leaves the ground to be deleted, and nobody has flown her off.
+        ship.Left = null;
+        _deletes.QueueDel(grid);
         return true;
     }
 

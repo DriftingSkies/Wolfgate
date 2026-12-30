@@ -83,28 +83,29 @@ public sealed partial class WGCathedralChapelSystem
             args.Message = WGLatticeMath.Garble(args.Message, Garbled, (int) _timing.CurTick.Value);
     }
 
-    /// <summary>Notes everybody who dies on the world. Whoever is brought here dead didn't.</summary>
+    /// <summary>Notes everybody who dies on the world. Whoever is brought here dead didn't, nor did a corpse that is made here.</summary>
     private void OnDied(MobStateChangedEvent args)
     {
         if (args.NewMobState != MobState.Dead)
             _fell.Remove(args.Target);
-        else if ((HasComp<WGPilgrimComponent>(args.Target) || HasComp<HumanoidAppearanceComponent>(args.Target)) && _world.OnWorld(Transform(args.Target).MapUid))
+        else if ((HasComp<WGPilgrimComponent>(args.Target) || HasComp<HumanoidAppearanceComponent>(args.Target)) && _world.OnWorld(Transform(args.Target).MapUid)
+                 && MetaData(args.Target).CreationTick != _timing.CurTick)
             _fell[args.Target] = _timing.CurTime;
     }
 
-    /// <summary>Whether a body lies in the open and no player may still come back to it.</summary>
+    /// <summary>Whether no player may still come back to a body.</summary>
     private bool IsLeft(EntityUid body)
     {
-        return !_containers.IsEntityInContainer(body) && (!_minds.TryGetMind(body, out _, out var mind) || mind.UserId == null);
+        return !_minds.TryGetMind(body, out _, out var mind) || mind.UserId == null;
     }
 
-    /// <summary>Whoever has lain dead through a whole breath gets up on the stroke, as something else.</summary>
+    /// <summary>Whoever has lain dead through a whole breath gets up on the stroke, as something else. Shut away over a stroke, they stay down for good.</summary>
     private void Raise(TimeSpan now)
     {
         var risen = 0;
         foreach (var (body, fell) in new Dictionary<EntityUid, TimeSpan>(_fell))
         {
-            if (TerminatingOrDeleted(body) || !_mobs.IsDead(body))
+            if (TerminatingOrDeleted(body) || !_mobs.IsDead(body) || _containers.IsEntityInContainer(body))
             {
                 _fell.Remove(body);
                 continue;

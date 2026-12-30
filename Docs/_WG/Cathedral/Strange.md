@@ -340,8 +340,8 @@ in Drift, taken at once.
     stood still on a stroke, and whoever has the Sultan's hymn.
   - `TheirOwnShipLies`: the Mirror Dock lays out a crew's hull, stripped and open to the path, with their names in its
     log. The last ship to land with a crew is the one that lies there, or a dinghy for one that is too big
-    (`TheLastToLandLiesThere`). As it is sung they are aboard (`TheyAreAboardAsItIsSung`). `EveryHullLies` lays down
-    each ship the yards sell (explicit, slow).
+    (`TheLastToLandLiesThere`). As it is sung they are aboard (`TheyAreAboardAsItIsSung`). A hull that isn't wanted
+    any more goes a little each tick (`GivenUp`). `EveryHullLies` lays down each ship the yards sell (explicit, slow).
 - `WGCathedralStrangeTest` (unit): only walking ends the Long Road, candles stand in rings, and flames point.
 - `WGCathedralPlannerTest.TheLongRoadRepeats` (unit): its thirds are the same.
 - `CathedralFullWorldTest`: the One Room is in at one door and out at another, a runner comes out where they went in,

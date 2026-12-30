@@ -324,8 +324,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         Put(wreck.Ship, at, turn);
         Wake(wreck.Ship);
         _pois.SettleWreck(wreck.Ship);
-        // Only the empty map it was made on is left of that.
-        Drop(wreck);
+        Close(wreck);
     }
 
     /// <summary>Makes a loaded hull no ship any more. She is open to the world, so its air does for her.</summary>

@@ -14,6 +14,7 @@ using Content.Server._WG.Numob;
 using Content.Server._WG.Planets.Hop;
 using Content.Server.NPC.HTN;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
@@ -107,6 +108,34 @@ public sealed class CathedralStrokeTest
         });
         await PlanetFixture.RunWorldSeconds(pair, 1.6f);
         await server.WaitAssertion(() => Assert.That(watch.News.Suspicion(near, viewer), Is.InRange(5f, 29f + WGSuspicion.StoodStill), "Nobody thinks the better of them."));
+
+        // Rung by hand, a second before the nave's own clock turns: it is one stroke all the same, and what happened in it stays so.
+        await Until(watch, WGCathedralNave.Third * 2 - WGCathedralBreath.Lasts - 1);
+        EntityUid statue = default;
+        await server.WaitPost(() =>
+        {
+            watch.Put(viewer, spot);
+            watch.Transform.SetWorldRotation(viewer, Angle.Zero);
+            statue = watch.Ent.SpawnAttachedTo("WGCathedralStrokeWatcherLeft", new EntityCoordinates(watch.Ground, watch.Centre + spot + new Vector2(0f, 1.2f)));
+            stroke.Ring();
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 0.4f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(watch.Ent.GetComponent<WGStrokeWatcherComponent>(statue).Struck, Is.True, "Nobody is struck from behind.");
+            Assert.That(stroke.HeldAt(near), Is.True);
+            Hurt(watch, hurt, viewer);
+            Assert.That(stroke.HeldAt(near), Is.False);
+        });
+        await Until(watch, WGCathedralNave.Third * 2 - WGCathedralBreath.Lasts + 1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(stroke.Held && WGCathedralNave.Held(watch.Now), Is.True, "The two don't overlap.");
+            Assert.That(stroke.HeldAt(near), Is.False, "They stand still again beside somebody who was struck.");
+            Assert.That(watch.Ent.GetComponent<WGStrokeWatcherComponent>(statue).Struck, Is.True, "It could strike twice in one stroke.");
+            watch.Ent.DeleteEntity(statue);
+            watch.Put(viewer, spot);
+        });
 
         await Until(watch, WGCathedralBreath.Stroke + 1);
         await server.WaitAssertion(() =>

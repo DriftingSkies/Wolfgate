@@ -147,8 +147,16 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
 
     private void OnDamage(Entity<WGStrokeWatcherComponent> ent, ref DamageModifyEvent args)
     {
-        if (!_stroke.Held)
+        if (!Awake(ent, Transform(ent)))
             args.Damage *= ent.Comp.Stone;
+    }
+
+    /// <summary>Whether it is the stroke for one of them. Those in the aisles have none but while the Precentor fights, and then the nave's as well.</summary>
+    private bool Awake(WGStrokeWatcherComponent watcher, TransformComponent xform)
+    {
+        return watcher.Aisle
+            ? _precentor.Fights && TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer) && layer.Held(_transform.GetWorldPosition(xform) - layer.Centre, _timing.CurTime)
+            : _stroke.Held;
     }
 
     /// <summary>The Shard's own people walk through where one has come to stand, or a file would be held up by it.</summary>
@@ -275,21 +283,20 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
         // The nave has strokes of its own while one hand does the work of two.
         var now = _timing.CurTime;
         var (held, nave) = (_stroke.Held, WGCathedralNave.Held(now));
-        var began = held && !_held || nave && !_naveHeld;
+        var changed = held != _held || nave != _naveHeld;
         (_held, _naveHeld) = (held, nave);
-        if (!held && !nave || !began && now < _next)
+        if (!changed && (!held && !nave || now < _next))
             return;
 
         _next = WGCathedralTurns.Next(now, Every);
-        var fights = _precentor.Fights;
         var watchers = EntityQueryEnumerator<WGStrokeWatcherComponent, TransformComponent>();
         while (watchers.MoveNext(out var uid, out var watcher, out var xform))
         {
-            if (began)
+            if (watcher.Down || !TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer) || !Awake(watcher, xform))
+            {
                 watcher.Began = false;
-            if (watcher.Down || !TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer)
-                || !(watcher.Aisle ? fights && layer.Held(_transform.GetWorldPosition(xform) - layer.Centre, now) : held))
                 continue;
+            }
 
             if (!watcher.Began)
                 Begin((uid, watcher), xform);

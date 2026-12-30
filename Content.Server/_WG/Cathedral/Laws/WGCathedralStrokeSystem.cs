@@ -163,7 +163,8 @@ public sealed partial class WGCathedralStrokeSystem : EntitySystem
         if (held == _held && nave == _naveHeld && !over)
             return;
 
-        if (held != _held || nave != _naveHeld)
+        // The nave's clock runs all the time, also in the middle of a stroke that somebody rings by hand.
+        if (held != _held || nave != _naveHeld && !held)
             _broken.Clear();
 
         _held = held;

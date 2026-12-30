@@ -1,8 +1,16 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Content.Client._Shitmed.UserInterface.Systems.Targeting.Widgets;
+using Content.Client._WG.Planets;
 using Content.Client._WG.Stylesheets;
 using Content.Client.Stylesheets;
+using Content.Client.UserInterface.Screens;
+using Content.Client.UserInterface.Systems.Actions.Widgets;
+using Content.Client.UserInterface.Systems.Alerts.Widgets;
 using Content.Client.UserInterface.Systems.Chat;
+using Content.Client.UserInterface.Systems.Hotbar.Widgets;
+using Content.Client.UserInterface.Systems.Inventory.Widgets;
+using Content.Client.UserInterface.Systems.MenuBar.Widgets;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.CCVar;
@@ -40,6 +48,7 @@ public sealed partial class WGPastTheEdgeSystem : EntitySystem
     [Dependency] private IUserInterfaceManager _ui = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGPlanetTimepieceHudSystem _timepiece = default!;
 
     /// <summary>Something that was said: by somebody, or by nobody at a place. Start is in real time.</summary>
     public readonly record struct Words(string Text, EntityUid? Who, MapCoordinates At, TimeSpan Start);
@@ -97,6 +106,27 @@ public sealed partial class WGPastTheEdgeSystem : EntitySystem
         at = words.Who is not { } who ? words.At : TerminatingOrDeleted(who) ? null : _transform.GetMapCoordinates(who);
         return at != null;
     }
+
+    /// <summary>What of the HUD lies over the game, in pixels of the screen, with some room round each.</summary>
+    public void Covers(List<UIBox2> covers, float room)
+    {
+        covers.Clear();
+        if (_ui.ActiveScreen is not { } screen)
+            return;
+
+        foreach (var control in new Control?[]
+                 {
+                     (screen as InGameScreen)?.ChatBox, screen.GetWidget<GameTopMenuBar>(), screen.GetWidget<ActionsBar>(), screen.GetWidget<AlertsUI>(),
+                     screen.GetWidget<TargetingControl>(), screen.GetWidget<InventoryGui>(), screen.GetWidget<HotbarGui>()?.HandContainer.Parent, _timepiece.Hud,
+                 })
+        {
+            if (control is not { VisibleInTree: true, PixelWidth: > 0, PixelHeight: > 0 })
+                continue;
+
+            var box = control.GlobalPixelRect;
+            covers.Add(new UIBox2(box.Left - room, box.Top - room, box.Right + room, box.Bottom + room));
+        }
+    }
 }
 
 /// <summary>Writes it there.</summary>
@@ -113,6 +143,7 @@ public sealed partial class WGPastTheEdgeOverlay : Overlay
 
     private readonly WGPastTheEdgeSystem _edge;
     private readonly Font _font;
+    private readonly List<UIBox2> _covers = new();
 
     public override OverlaySpace Space => OverlaySpace.ScreenSpace;
 
@@ -137,6 +168,9 @@ public sealed partial class WGPastTheEdgeOverlay : Overlay
         var centre = eye.Position.Position;
         var half = args.WorldBounds.Box.Size / 2f;
         var now = _timing.RealTime;
+        var bounds = args.ViewportBounds;
+        var view = new UIBox2(bounds.Left + Margin, bounds.Top + Margin, bounds.Right - Margin, bounds.Bottom - Margin);
+        _edge.Covers(_covers, Margin);
         foreach (var words in _edge.Said)
         {
             var age = (float) (now - words.Start).TotalSeconds;
@@ -152,12 +186,48 @@ public sealed partial class WGPastTheEdgeOverlay : Overlay
                 continue;
 
             var size = args.ScreenHandle.GetDimensions(_font, words.Text, scale);
-            var low = (Vector2) args.ViewportBounds.TopLeft + new Vector2(Margin, Margin);
-            var high = Vector2.Max(low, (Vector2) args.ViewportBounds.BottomRight - new Vector2(Margin, Margin) - size);
-            var spot = Vector2.Clamp(_eyes.WorldToScreen(centre + (-eye.Rotation).RotateVec(off)) - size * new Vector2(0.5f, 1f), low, high).Rounded();
+            var wanted = Vector2.Clamp(_eyes.WorldToScreen(centre + (-eye.Rotation).RotateVec(off)) - size * new Vector2(0.5f, 1f), view.TopLeft, Vector2.Max(view.TopLeft, view.BottomRight - size));
+            var spot = Free(wanted, size, view, _covers).Rounded();
+            _covers.Add(UIBox2.FromDimensions(spot, size));
             var alpha = Math.Clamp((WGPastTheEdgeSystem.Stays - age) / Goes, 0f, 1f);
             args.ScreenHandle.DrawString(_font, spot + Vector2.One, words.Text, scale, Color.Black.WithAlpha(alpha));
             args.ScreenHandle.DrawString(_font, spot, words.Text, scale, colour.WithAlpha(alpha));
         }
+    }
+
+    /// <summary>The place nearest to the wanted one where a box of this size lies inside the view and behind none of the covers. Without one it stays where it is wanted.</summary>
+    public static Vector2 Free(Vector2 wanted, Vector2 size, UIBox2 view, List<UIBox2> covers)
+    {
+        var (best, least) = (wanted, float.MaxValue);
+        // Where it is wanted, or along either side of a cover.
+        for (var i = -1; i < covers.Count * 2; i++)
+        {
+            var x = i < 0 ? wanted.X : i % 2 == 0 ? covers[i / 2].Left - size.X : covers[i / 2].Right;
+            if (x < view.Left || x + size.X > view.Right)
+                continue;
+
+            for (var j = -1; j < covers.Count * 2; j++)
+            {
+                var at = new Vector2(x, j < 0 ? wanted.Y : j % 2 == 0 ? covers[j / 2].Top - size.Y : covers[j / 2].Bottom);
+                var distance = (at - wanted).LengthSquared();
+                if (distance >= least || at.Y < view.Top || at.Y + size.Y > view.Bottom || IsBehind(at, size, covers))
+                    continue;
+
+                (best, least) = (at, distance);
+            }
+        }
+
+        return best;
+    }
+
+    private static bool IsBehind(Vector2 at, Vector2 size, List<UIBox2> covers)
+    {
+        foreach (var cover in covers)
+        {
+            if (at.X < cover.Right && at.X + size.X > cover.Left && at.Y < cover.Bottom && at.Y + size.Y > cover.Top)
+                return true;
+        }
+
+        return false;
     }
 }

@@ -24,6 +24,9 @@ public sealed class WGWreckInMaking
     /// <summary>She is stripped and can be put down, or there is no such hull.</summary>
     public bool Ready { get; internal set; }
     public bool Failed { get; internal set; }
+
+    /// <summary>She was given up while she was loading.</summary>
+    internal bool Unwanted;
 }
 
 /// <summary>Loads and strips hulls a little each tick. In one go a large one holds the server up for a second or more.</summary>
@@ -47,10 +50,26 @@ public sealed partial class WGMirrorDockSystem
         return wreck;
     }
 
-    /// <summary>Gives up a wreck that isn't wanted any more, however far it is.</summary>
+    /// <summary>Gives up a wreck that isn't wanted any more. Half a hull can't be deleted, so one that still loads goes once it is whole.</summary>
     public void Drop(WGWreckInMaking wreck)
     {
-        _making.Remove(wreck);
+        wreck.Unwanted = true;
+        if (wreck.Load is not { Finished: false })
+            Discard(wreck);
+    }
+
+    /// <summary>Deletes what there is of a wreck, a little each tick.</summary>
+    private void Discard(WGWreckInMaking wreck)
+    {
+        if (wreck.Load?.Grid is { } grid)
+            _deletes.QueueDel(grid);
+        Close(wreck);
+        wreck.Failed = true;
+    }
+
+    /// <summary>Takes away the map a wreck was made on.</summary>
+    private void Close(WGWreckInMaking wreck)
+    {
         if (wreck.Load is { } load)
             _loads.Abort(load);
         wreck.Load = null;
@@ -82,6 +101,12 @@ public sealed partial class WGMirrorDockSystem
         if (wreck.Failed || wreck.Load is not { Finished: true } load)
             return;
 
+        if (wreck.Unwanted)
+        {
+            Discard(wreck);
+            return;
+        }
+
         if (wreck.Left == null)
         {
             if (load.Grid is { } grid && TryComp<MapGridComponent>(grid, out var plates) && Fits(plates))
@@ -92,7 +117,7 @@ public sealed partial class WGMirrorDockSystem
                 return;
             }
 
-            _loads.Abort(load);
+            Discard(wreck);
             wreck.Load = load.Source == Dinghy.Id ? null : Order(Dinghy);
             wreck.Failed = wreck.Load == null;
             return;

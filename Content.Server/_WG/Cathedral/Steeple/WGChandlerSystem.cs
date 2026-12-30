@@ -183,8 +183,14 @@ public sealed partial class WGChandlerSystem : EntitySystem
         _next = WGCathedralTurns.Next(now, LookEvery);
         var passed = now - _last;
         _last = now;
-        if (TryGet(out var ground, out var steeple) && steeple.Places.Count == WGSteepleClock.Candles && _world.TryGetWorld(out var world))
+        if (TryGet(out var ground, out var steeple) && IsWhole(steeple) && _world.TryGetWorld(out var world))
             Step(ground, steeple, world.Value, now, passed);
+    }
+
+    /// <summary>Whether it has all its candles, and a deck under each of them.</summary>
+    private bool IsWhole(WGSteepleComponent steeple)
+    {
+        return steeple.Places.Count == WGSteepleClock.Candles && steeple.Places.All(place => place.At.IsValid(EntityManager));
     }
 
     private void Step(Entity<WGCathedralLandComponent> ground, WGSteepleComponent steeple, Entity<WGCathedralWorldComponent> world, TimeSpan now, TimeSpan passed)

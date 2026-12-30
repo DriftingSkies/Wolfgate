@@ -63,6 +63,7 @@ public sealed partial class PlanetLightSystem : EntitySystem
     public override void Shutdown()
     {
         base.Shutdown();
+        _overlayMan.RemoveOverlay<AmbientOcclusionOverlay>(); // WOLFGATE: it would stay up if it is turned off before the next connection
         _overlayMan.RemoveOverlay<BeforeLightTargetOverlay>();
         _overlayMan.RemoveOverlay<RoofOverlay>();
         _overlayMan.RemoveOverlay<TileEmissionOverlay>();

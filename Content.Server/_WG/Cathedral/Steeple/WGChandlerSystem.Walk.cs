@@ -117,10 +117,7 @@ public sealed partial class WGChandlerSystem : IMobJob
             if (now < chandler.Until || !Unseen(_transform.GetMapCoordinates(uid)))
                 return true;
 
-            // It wasn't theirs, and stays where they sat.
-            if (chandler.Given is { } given)
-                _hands.TryDrop(uid, given, checkActionBlocker: false);
-            QueueDel(uid);
+            Go((uid, chandler));
             return false;
         }
 
@@ -142,6 +139,14 @@ public sealed partial class WGChandlerSystem : IMobJob
 
         Climb(ground, steeple, (uid, chandler));
         return true;
+    }
+
+    /// <summary>Takes away one that was stopped. What they were given wasn't theirs, and stays where they sat.</summary>
+    private void Go(Entity<WGChandlerComponent> ent)
+    {
+        if (ent.Comp.Given is { } given)
+            _hands.TryDrop(ent.Owner, given, checkActionBlocker: false);
+        QueueDel(ent);
     }
 
     /// <summary>One that the Choir puts down themselves is followed by the next at once.</summary>

@@ -6,6 +6,7 @@ using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.Strange;
+using Content.Server._WG.Performance;
 using Content.Server.Shuttles.Components;
 using Content.Server.Storage.Components;
 using Content.Shared._Mono.Ships.Components;
@@ -14,6 +15,7 @@ using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Procession;
 using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Cathedral.Strange;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Doors.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -349,6 +351,50 @@ public sealed class CathedralStrangeTest
         }
 
         TestContext.Out.WriteLine($"The slowest to put down is {slowest.Hull}: {slowest.Ms:0} ms.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A wreck that isn't wanted any more goes a little each tick, also one that is given up before she is whole.</summary>
+    [Test]
+    public async Task GivenUp([Values] bool whole)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var dock = em.System<WGMirrorDockSystem>();
+        var (loads, deletes) = (em.System<WGGridLoadSystem>(), em.System<WGGridDeleteSystem>());
+        await CathedralTestGround.Done(pair, () => loads.Pending == 0 && deletes.Pending == 0);
+        var before = em.AllEntities<MapGridComponent>().Count();
+        WGWreckInMaking wreck = null;
+        if (whole)
+            wreck = await Wrecked(pair, "Mudskipper");
+        // The pool has them deleted in one go.
+        var budget = server.CfgMan.GetCVar(PerformanceCVars.GridDeleteBudgetMs);
+        try
+        {
+            await server.WaitAssertion(() =>
+            {
+                server.CfgMan.SetCVar(PerformanceCVars.GridDeleteBudgetMs, PerformanceCVars.GridDeleteBudgetMs.DefaultValue);
+                wreck ??= dock.Begin("Mudskipper");
+                dock.Drop(wreck);
+                if (!whole)
+                    return;
+
+                Assert.That(em.EntityExists(wreck.Ship), Is.True, "She goes in one tick.");
+                Assert.That(deletes.Pending, Is.EqualTo(1));
+            });
+            await CathedralTestGround.Done(pair, () => wreck.Failed && loads.Pending == 0 && deletes.Pending == 0, 5);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(wreck.Failed, Is.True, "She is still being made.");
+                Assert.That(em.AllEntities<MapGridComponent>().Count(), Is.EqualTo(before), "She lies about somewhere.");
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(PerformanceCVars.GridDeleteBudgetMs, budget));
+        }
+
         await pair.CleanReturnAsync();
     }
 

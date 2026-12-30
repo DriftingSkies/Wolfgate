@@ -100,7 +100,7 @@ public sealed partial class WGCathedralVisitorComponent : Component
     [ViewVariables]
     public bool Found;
 
-    /// <summary>The most anybody can make of them, as long as their hands are empty and they don't run.</summary>
+    /// <summary>The most anybody can make of them for what they do now, short of violence.</summary>
     [ViewVariables]
     public float Cap = WGSuspicion.Most;
 

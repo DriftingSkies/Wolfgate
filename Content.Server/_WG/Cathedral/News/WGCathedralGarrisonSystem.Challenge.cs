@@ -179,8 +179,10 @@ public sealed partial class WGCathedralGarrisonSystem
     private void Refuse(Entity<WGTimetableComponent> ground, WGBeadleSquad squad, WGChallenge question, Entity<WGCathedralVisitorComponent> visitor)
     {
         squad.Question = null;
-        Say(question.Asker, "wg-cathedral-beadle-refuse");
         Raise(ground, squad, visitor, WGSuspicion.Most);
+        // One who goes round the chapels is let by all the same, and they keep an eye on them.
+        var penitent = _penitents.OnTheWay(visitor) && _news.Suspicion(question.Asker, visitor) < WGSuspicion.Hunted;
+        Say(question.Asker, penitent ? "wg-cathedral-beadle-pass-penitent" : "wg-cathedral-beadle-refuse");
     }
 
     private void Raise(Entity<WGTimetableComponent> ground, WGBeadleSquad squad, Entity<WGCathedralVisitorComponent> visitor, float amount)

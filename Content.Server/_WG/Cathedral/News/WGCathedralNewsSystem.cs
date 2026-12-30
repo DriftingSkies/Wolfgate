@@ -115,9 +115,10 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         {
             // There is nobody left to mind.
             var watchers = EntityQueryEnumerator<WGWatcherComponent>();
-            while (watchers.MoveNext(out _, out var watcher))
+            while (watchers.MoveNext(out var uid, out var watcher))
             {
                 Forget(watcher);
+                Hush(uid, false);
             }
 
             return;
@@ -169,7 +170,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             visitor.Behind = _cells.IsBehind(mob);
             visitor.Spared = visitor.Hymn && _procession.Spares(mob);
             Unname((mob, visitor), HasComp<WGNamelessComponent>(mob));
-            visitor.Cap = visitor.Nameless ? WGSuspicion.NamelessMost : _penitents.OnTheWay(mob) ? WGSuspicion.PenitentMost : WGSuspicion.Most;
+            visitor.Cap = AtMost((mob, visitor));
             _visitors.Add((mob, visitor, at));
         }
 
@@ -277,8 +278,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                         _hints.Learn(mob, WGCathedralHint.Stroke);
                 }
 
-                if ((visitor.Conduct & (WGConduct.Armed | WGConduct.Runs)) == 0)
-                    value = Math.Min(value, visitor.Cap);
+                value = Math.Min(value, visitor.Cap);
                 if (noticed && knew < WGSuspicion.Stranger && value >= WGSuspicion.Stranger && (visitor.Conduct & WGConduct.Robed) != 0)
                     Undone(mob, visitor.Conduct);
                 if (noticed && watcher.Beadle && hound == null && !held && value is >= SaysSlow and < WGSuspicion.Stranger
@@ -352,14 +352,15 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         return distance <= reach * 0.5f || distance <= reach && _senses.CanSeeEntity(watcher, source, reach + 1f);
     }
 
-    /// <summary>Has one of the pilgrims stop humming, or take it up again.</summary>
-    private void Hush(Entity<WGPilgrimComponent?> pilgrim, bool quiet)
+    /// <summary>Has one of the Shard's people stop humming, or take it up again. Whether they did.</summary>
+    private bool Hush(Entity<WGPilgrimComponent?> pilgrim, bool quiet)
     {
         if (!Resolve(pilgrim, ref pilgrim.Comp, false) || pilgrim.Comp.Quiet == quiet)
-            return;
+            return false;
 
         pilgrim.Comp.Quiet = quiet;
         Dirty(pilgrim);
+        return true;
     }
 
     /// <summary>Puts a watcher's number for a visitor, and has it do whatever comes of that.</summary>
@@ -372,7 +373,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             return;
         }
 
-        var hushed = value >= WGSuspicion.Hushes && watcher.Comp.Known.GetValueOrDefault(visitor) < WGSuspicion.Hushes;
+        // They stop humming before they open their eyes, in the middle of it.
+        var hushed = value >= WGSuspicion.Hushes && Hush(watcher.Owner, true);
         watcher.Comp.Known[visitor] = value;
         visitor.Comp.Worst = Math.Max(visitor.Comp.Worst, value);
         if (watcher.Comp.Beadle)
@@ -395,13 +397,9 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         if (value is >= WGSuspicion.Stranger and < WGSuspicion.Hunted && !walker.Lost && noticed && !_stroke.Held)
             _hints.Tell(visitor, WGCathedralHint.Heard);
 
-        // They stop humming before they open their eyes, in the middle of it. On the stroke, and when they are told to be quiet, nobody hums.
-        if (hushed)
-        {
-            Hush(watcher.Owner, true);
-            if (!walker.Lost && !_stroke.Held && _feasts.On?.Mute != true)
-                _edge.BreaksOff(watcher);
-        }
+        // On the stroke, and when they are told to be quiet, nobody hums in the first place.
+        if (hushed && !walker.Lost && !_stroke.Held && _feasts.On?.Mute != true)
+            _edge.BreaksOff(watcher);
 
         if (value >= WGSuspicion.Stranger)
             _table.Lose((watcher, walker));
@@ -428,6 +426,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
         var anybody = false;
         var now = _timing.CurTime;
+        var most = amount < WGSuspicion.Broke ? AtMost((mob, visitor)) : WGSuspicion.Most;
         var map = Transform(mob).MapUid;
         var at = _transform.GetWorldPosition(mob);
         var watchers = EntityQueryEnumerator<WGWatcherComponent, TransformComponent>();
@@ -445,7 +444,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 RemComp<WGListeningComponent>(uid);
 
             var value = watcher.Known.GetValueOrDefault(mob);
-            Set((uid, watcher), (mob, visitor), Math.Clamp(value + amount, 0f, WGSuspicion.Most), now);
+            Set((uid, watcher), (mob, visitor), Math.Clamp(value + amount, 0f, most), now);
             anybody = true;
         }
 
@@ -458,11 +457,20 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         RaiseLocalEvent(ref heard);
     }
 
+    /// <summary>The most that is made of a visitor short of violence. A penitent and a nameless one are never hunted while they hold no weapon and don't run.</summary>
+    private float AtMost(Entity<WGCathedralVisitorComponent> visitor)
+    {
+        if ((visitor.Comp.Conduct & (WGConduct.Armed | WGConduct.Runs)) != 0)
+            return WGSuspicion.Most;
+
+        return visitor.Comp.Nameless ? WGSuspicion.NamelessMost : _penitents.OnTheWay(visitor) ? WGSuspicion.PenitentMost : WGSuspicion.Most;
+    }
+
     /// <summary>Adds to what one watcher makes of a visitor, and has it do whatever comes of that.</summary>
     public void Raise(EntityUid watcher, Entity<WGCathedralVisitorComponent> visitor, float amount)
     {
         if (TryComp<WGWatcherComponent>(watcher, out var comp))
-            Set((watcher, comp), visitor, Math.Clamp(comp.Known.GetValueOrDefault(visitor) + amount, 0f, WGSuspicion.Most), _timing.CurTime);
+            Set((watcher, comp), visitor, Math.Clamp(comp.Known.GetValueOrDefault(visitor) + amount, 0f, AtMost(visitor)), _timing.CurTime);
     }
 
     /// <summary>Puts what one watcher makes of a visitor, and nothing more.</summary>

@@ -7,6 +7,7 @@ using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Faces;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Lattice;
 using Content.Server.Atmos.EntitySystems;
@@ -72,10 +73,24 @@ public sealed class CathedralCellTest
         });
 
         // They may let go of what they hold as they fall, and lie where the squad can't reach at once.
+        bool? ledOff = null;
         var held = await watch.Until(() =>
         {
             if (!watch.Ent.HasComponent<WGCathedralPrisonerComponent>(viewer) && !cells.IsDown(viewer))
                 mobs.ChangeMobState(viewer, MobState.Critical);
+            if (ledOff == null && watch.Garrison.Squads[squad].Taking != null)
+            {
+                var (men, was) = (watch.Men(squad), watch.Garrison.Squads[squad].Errand);
+                var numbers = men.Select(man => watch.News.Suspicion(man, viewer)).ToList();
+                men.ForEach(man => watch.News.Put(man, viewer, WGSuspicion.Most));
+                watch.Ent.System<WGCathedralGarrisonSystem>().Mislead(viewer, watch.Centre);
+                ledOff = watch.Garrison.Squads[squad].Errand != was;
+                for (var i = 0; i < men.Count; i++)
+                {
+                    watch.News.Put(men[i], viewer, numbers[i]);
+                }
+            }
+
             return watch.Ent.HasComponent<WGCathedralPrisonerComponent>(viewer);
         }, 90);
         // Whoever carried them has the door to themselves for a moment.
@@ -83,6 +98,7 @@ public sealed class CathedralCellTest
         await server.WaitAssertion(() =>
         {
             Assert.That(held, Is.True, $"Nobody came for them: they are {(watch.Garrison.Squads[squad].Taking is { } taking ? $"taken by {taking.By} since {taking.Since}" : "left lying")}.");
+            Assert.That(ledOff, Is.False, "They go to look for somebody they have with them.");
             Assert.That(cells.Of(viewer), Is.Not.Null, "They aren't in a cell.");
             var cell = cells.Of(viewer)!;
             Assert.Multiple(() =>

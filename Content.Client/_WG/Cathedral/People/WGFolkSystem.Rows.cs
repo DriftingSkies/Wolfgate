@@ -23,8 +23,8 @@ public sealed partial class WGFolkSystem
         var visitors = EntityQueryEnumerator<WGNaveVisitorComponent, BuckleComponent>();
         while (visitors.MoveNext(out _, out _, out var buckle))
         {
-            // Everyone else's seat is somebody's.
-            if (buckle.BuckledTo is not { } seat || HasComp<WGFolkComponent>(seat) || !TryComp(seat, out TransformComponent? xform) || xform.MapUid != map)
+            // Everyone else's seat is somebody's, and a wheelchair is nobody's row.
+            if (buckle.BuckledTo is not { } seat || HasComp<WGFolkComponent>(seat) || !TryComp(seat, out TransformComponent? xform) || xform.MapUid != map || !xform.Anchored)
                 continue;
 
             var tile = Tile(xform);

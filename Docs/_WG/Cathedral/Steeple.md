@@ -258,9 +258,10 @@ From the mess drawn at the game's own size and light:
 - `WGSteepleClockTest` (unit): one candle goes out each share of its stay, the last as it sinks. However late they are
   made, as many stay lit as when they were kept from it.
 - `CathedralSteepleTest.TheSteeple`: twelve candles to a deck and a Chandler who goes round them; one put out by hand
-  is lit again; stopped, somebody else comes after a whole turn, and a player who came back can take the pole. A
-  runner gets no higher. The top door lets a visitor out and the Choir in, and nobody else. The ninth seat asks
-  whoever sits in it.
+  is lit again; stopped, somebody else comes after a whole turn, and a player who came back can take the pole. What a
+  stopped one was given is left behind. A runner gets no higher. The top door lets a visitor out and the Choir in, and
+  nobody else. The ninth seat asks whoever sits in it. A crew came by the last ship they were aboard of, unless she is
+  one of the Shard's own.
 - `CathedralWorldTest.TheShardStands`: four decks on four layers, one stair up and one down on each.
 - On a real client: stand in the berths for a breath. Look down the well from each deck.
 

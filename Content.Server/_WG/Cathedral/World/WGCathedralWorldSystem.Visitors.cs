@@ -1,3 +1,6 @@
+using System.Linq;
+using Content.Server._WG.Cathedral.Slipway;
+using Content.Server._WG.Cathedral.Strange;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
@@ -50,8 +53,8 @@ public sealed partial class WGCathedralWorldSystem
             var xform = Transform(mob);
             if (!IsAshore(xform))
             {
-                if (xform.GridUid is { } hull)
-                    _cameBy[session.UserId] = Name(hull);
+                if (xform.GridUid is { } hull && Name(hull) is { Length: > 0 } name && !IsTheirs(hull))
+                    _cameBy[session.UserId] = name;
                 continue;
             }
 
@@ -75,6 +78,13 @@ public sealed partial class WGCathedralWorldSystem
         }
 
         _ashore.IntersectWith(_here);
+    }
+
+    /// <summary>Whether a hull is one that nobody can have come by: the Convoy's, the Mirror Dock's, or one that was put together at the steeple and is still tied up there.</summary>
+    private bool IsTheirs(EntityUid hull)
+    {
+        return HasComp<WGConvoyShipComponent>(hull) || HasComp<WGMirrorShipComponent>(hull)
+            || TryGetGround(out var ground) && CompOrNull<WGSlipwayComponent>(ground)?.Moored.Any(ship => ship.Grid == hull) == true;
     }
 
     /// <summary>Whether somebody stands on the Shard itself, its upper storeys and crypts among it, and not aboard a hull that is there.</summary>

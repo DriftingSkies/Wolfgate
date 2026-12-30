@@ -92,8 +92,8 @@ Only by those whose eyes are open.
 | Hardsuit or armour | +6 | |
 | Bleeding | +5 | |
 | Carrying a body | 0 | The faithful do |
-| Penitent with a mark, walking, unarmed | Never above 60 | [Rooms](Rooms.md) |
-| Nameless | Never above 30 | [Rooms](Rooms.md) |
+| Penitent with a mark, walking, unarmed | Never above 60 | Whatever they say, and whoever hears it. Violence takes the mark first ([Rooms](Rooms.md)) |
+| Nameless | Never above 25 | [Rooms](Rooms.md) |
 | Known face | Never below 40 | [Faces](Faces.md) |
 
 Out of sight and hearing it falls 2 a second, 4 in Alms ([Feasts](Feasts.md)). Whoever comes upon one of theirs who is
@@ -151,7 +151,8 @@ Pilgrims have been calling you by it all along the road. Say it aloud, in any se
 
 - One name for each. A crew where one has listened and the rest haven't can be told: anyone may call out somebody else's
   name for them, and it counts.
-- A nameless visitor is never asked. A penitent with a mark is asked and may answer "Penitent."
+- A nameless visitor is never asked. A penitent with a mark is asked and may answer "Penitent." If they say nothing, or
+  the wrong thing twice, it is "Walk on, penitent." all the same, but the squad keeps its eyes on them at 60.
 - One challenge at a time for each squad. They don't ask twice in 5 minutes.
 - A squad that has noticed somebody stands at its posts, where it was when it did, until it fights, is sent off or goes
   back to its round. Noticed on the stroke, it stays as it stands and asks when that is over.
@@ -240,7 +241,8 @@ Players must be able to read why. No bars, no icons.
 - **Eyes.** Two points of light in a hood. Each is one person who has heard you, and they can be counted to the edge of
   the screen. `WGEyes` is a layer of its own, unshaded, on every pilgrim and beadle, by `AppearanceSystem`.
 - Before that: a pilgrim about to open theirs (20 and over) stops humming, in the middle of it. The road goes quieter
-  round you, and all but silent once everyone near has stopped.
+  round you, and all but silent once everyone near has stopped. Beadles stop at 20 too, although their eyes are open
+  already.
 - **Your own torch.** Amber while nobody minds you, its own colour while anyone does ([What you
   bring](Brought.md#your-light)). The rest of your crew see it too.
 - Hunted: the point, the cry. Popup once: "They know you're awake."
@@ -270,7 +272,7 @@ Players must be able to read why. No bars, no icons.
   - `TheyFireTogether`: every shot falls in a volley.
   - `NewsTravels`: a pilgrim who wonders about somebody stops humming before they open their eyes, and hums again once
     it was nothing. With enough suspicion they run to tell a squad, which comes. A held one tells nobody. The bell
-    opens every eye.
+    opens every eye. Beadles stop humming too, and once there is nobody left to mind they all take it up again.
   - `WhatTheySay`: a beadle has a word with somebody who runs, once, and has one of its own with open eyes shut them.
   - `TheyComeInOnTheBell`: squads sent to a noise stand short of it until the bell and go in together as it ends.
 - `CathedralStrokeTest`: they take one thing from each visitor, a runner can be bought off or stood in front of, and a

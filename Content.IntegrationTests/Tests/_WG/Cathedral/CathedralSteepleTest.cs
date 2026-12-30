@@ -12,6 +12,7 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Returned;
 using Content.Server._WG.Cathedral.Steeple;
+using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Planets;
@@ -26,6 +27,7 @@ using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Planets;
 using Content.Shared.Buckle;
 using Content.Shared.Doors.Systems;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Movement.Pulling.Systems;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
@@ -124,9 +126,12 @@ public sealed class CathedralSteepleTest
             Assert.That(place.Ent.System<WGCathedralWorldSystem>().Agrees(viewer), Is.True);
         });
         await SomebodyIsMadeLate(place, viewer);
-        await SomebodyElseHasThePole(place, viewer);
+        var (stopped, given) = await SomebodyElseHasThePole(place, viewer);
         await NobodyRunsUp(place, viewer);
+        Assert.That(await place.Until(() => !place.Ent.EntityExists(stopped), 10), Is.True, "Whoever was stopped sits there for good.");
+        await pair.Server.WaitAssertion(() => Assert.That(place.Ent.EntityExists(given), Is.True, "What they were given goes with them."));
         await ADoorAndASeat(place, viewer);
+        await TheShipTheyCameBy(place, viewer);
 
         // Sent back before its time, they go from the top down until there are as many as the time that is left.
         await pair.Server.WaitAssertion(() => Assert.That(place.Ent.System<WGCathedralWorldSystem>().Hurry(TimeSpan.FromSeconds(20)), Is.True));
@@ -254,11 +259,12 @@ public sealed class CathedralSteepleTest
     }
 
     /// <summary>A returned player takes the pole off a Chandler who was stopped. A candle they are late for waits, and goes out as they come to it.</summary>
-    private static async Task SomebodyElseHasThePole(Place place, EntityUid viewer)
+    private static async Task<(EntityUid Stopped, EntityUid Given)> SomebodyElseHasThePole(Place place, EntityUid viewer)
     {
         var steeple = place.Steeple;
         var server = place.Pair.Server;
         var stopped = steeple.Chandler!.Value;
+        var given = EntityUid.Invalid;
         var (left, won) = (0, TimeSpan.Zero);
         await server.WaitAssertion(() =>
         {
@@ -273,6 +279,9 @@ public sealed class CathedralSteepleTest
             Assert.That(steeple.Back, Is.Null, "Another is still to come.");
             Assert.That(back.TakePost, Is.Not.Null, "They can't leave it again.");
             Assert.That(place.Ent.HasComponent<WGChandlerPoleComponent>(place.Chandler!.Pole), Is.True);
+            given = place.Ent.SpawnAttachedTo("Crowbar", place.Ent.GetComponent<TransformComponent>(stopped).Coordinates);
+            Assert.That(place.Ent.System<SharedHandsSystem>().TryPickupAnyHand(stopped, given, checkActionBlocker: false), Is.True);
+            typeof(WGChandlerComponent).GetField(nameof(WGChandlerComponent.Given))!.SetValue(place.Ent.GetComponent<WGChandlerComponent>(stopped), given);
             // Nowhere near the next one.
             place.Transform.SetCoordinates(viewer, across);
             (left, won) = (steeple.Burning, steeple.Won);
@@ -292,6 +301,7 @@ public sealed class CathedralSteepleTest
             Assert.That(steeple.Back, Is.Not.Null, "Nobody else is to come.");
             place.Ent.RemoveComponent<WGCathedralReturnedComponent>(viewer);
         });
+        return (stopped, given);
     }
 
     /// <summary>Whoever takes a stair at a run is where they were, across the well.</summary>
@@ -344,5 +354,33 @@ public sealed class CathedralSteepleTest
         Assert.That(await place.Until(() => place.Ent.HasComponent<WGChoirOfferComponent>(viewer), 20), Is.True, "Nobody asks them.");
         await server.WaitPost(() => place.Ent.System<SharedBuckleSystem>().TryUnbuckle(viewer, viewer, popup: false));
         Assert.That(await place.Until(() => !place.Ent.HasComponent<WGHarbourSightComponent>(viewer), 5), Is.True, "They still see the harbour on their feet.");
+    }
+
+    /// <summary>Somebody came by the last ship they were aboard of there. One of the Shard's own wrecks isn't one, nor is a hull without a name.</summary>
+    private static async Task TheShipTheyCameBy(Place place, EntityUid viewer)
+    {
+        const string theirs = "ISV Late Supper";
+        var server = place.Pair.Server;
+        var worlds = place.Ent.System<WGCathedralWorldSystem>();
+        var map = place.Ent.GetComponent<TransformComponent>(place.Ground).MapID;
+        var hull = await PlanetFixture.BuildHull(place.Pair, map, (Vector2) place.Ground.Comp.Origin + new Vector2(-70f, 60f));
+        await server.WaitPost(() => place.Transform.SetCoordinates(viewer, new EntityCoordinates(hull, new Vector2(4.5f, 4.5f))));
+        foreach (var (name, wreck) in new[] { (theirs, false), ("Hulk", true), (string.Empty, false) })
+        {
+            await server.WaitPost(() =>
+            {
+                place.Ent.System<MetaDataSystem>().SetEntityName(hull, name);
+                if (wreck)
+                    place.Ent.EnsureComponent<WGConvoyShipComponent>(hull);
+                else
+                    place.Ent.RemoveComponent<WGConvoyShipComponent>(hull);
+            });
+            await PlanetFixture.RunWorldSeconds(place.Pair, 2.5f);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(place.Ent.GetComponent<TransformComponent>(viewer).GridUid, Is.EqualTo(hull), "They have fallen off her.");
+                Assert.That(worlds.CameBy(viewer), Is.EqualTo(theirs));
+            });
+        }
     }
 }

@@ -105,7 +105,7 @@ public sealed partial class WGChandlerSystem
             if (!_mobs.IsAlive(uid))
                 RemCompDeferred<WGChandlerComponent>(uid);
             else if (Unseen(_transform.GetMapCoordinates(uid)))
-                QueueDel(uid);
+                Go((uid, chandler));
         }
     }
 

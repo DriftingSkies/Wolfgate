@@ -481,7 +481,7 @@ of them, and it is there.
   made again straight across the world a breath later and not a third time, the word comes out whole and is answered
   with "Here", the statues walk on the stroke and never while they are looked at, and a torch takes the lamps' colour.
 - `CathedralStrokeTest`: on the stroke a word counts as a step does, once. Whoever stands through it is thought the
-  better of, and one who is hurt ends it for those near.
+  better of, and one who is hurt ends it for those near. Rung by hand it is one stroke as well: a statue strikes once.
 - `CathedralCallTest`: a pilgrim who is asked stops and gives the other half, and a visitor who gives it is told to
   walk on, whatever their accent does to it.
 - `CathedralMannersTest`: none of the small oddities for two breaths, then at most one a breath.

@@ -69,14 +69,15 @@ public sealed class CathedralNewsTest
         }
 
         /// <summary>A second at a time until something is so, for at most so long.</summary>
-        public async Task<bool> Until(Func<bool> so, int seconds)
+        public async Task<bool> Until(Func<bool> so, int seconds, bool penitent = false)
         {
             for (var second = 0; second < seconds; second++)
             {
                 var done = false;
                 await Pair.Server.WaitPost(() =>
                 {
-                    NoPenitent();
+                    if (!penitent)
+                        NoPenitent();
                     done = so();
                 });
                 if (done)
@@ -284,6 +285,39 @@ public sealed class CathedralNewsTest
             watch.Ent.DeleteEntity(watch.Ent.System<SharedHandsSystem>().GetActiveItem(viewer));
             mine.Passed.Clear();
             mine.Asked.Clear();
+
+            // With a chapel's mark on them they are asked as well, and nothing they say or don't say has them hunted.
+            var way = watch.Ent.EnsureComponent<WGPenitentComponent>(viewer);
+            watch.Ent.System<WGPenitentSystem>().Mark((viewer, way), WGCathedralChapelKind.Belfry);
+            watch.News.Raise(men[0], (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer)), WGSuspicion.Most);
+            Assert.That(watch.News.Suspicion(men[0], viewer), Is.EqualTo(WGSuspicion.PenitentMost), "A penitent is hunted.");
+        });
+        Assert.That(await watch.Until(() => mine.Question != null, 25, penitent: true), Is.True, "They don't ask a penitent.");
+        await server.WaitPost(() => watch.Speak(viewer, "Xyzzyva."));
+        var worst = 0f;
+        var refused = await watch.Until(() =>
+        {
+            worst = Math.Max(worst, men.Max(man => watch.News.Suspicion(man, viewer)));
+            return mine.Question == null;
+        }, 25, penitent: true);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(refused, Is.True, "They ask a penitent for ever.");
+            Assert.That(worst, Is.InRange(WGSuspicion.Stranger, WGSuspicion.PenitentMost));
+            Assert.That(mine.Passed, Does.Not.ContainKey(viewer), "Saying nothing is as good as an answer.");
+            watch.News.Heard(viewer, WGSuspicion.Scream, WGSuspicion.ScreamReach);
+            foreach (var man in men)
+            {
+                Assert.That(watch.News.Suspicion(man, viewer), Is.LessThanOrEqualTo(WGSuspicion.PenitentMost));
+                var judged = new MobJudgeHostileEvent(man, viewer);
+                watch.Ent.EventBus.RaiseEvent(EventSource.Local, ref judged);
+                Assert.That(judged.Verdict, Is.Not.EqualTo(MobVerdict.Engage), "They strike at a penitent.");
+            }
+
+            Assert.That(watch.Ent.GetComponent<DamageableComponent>(viewer).TotalDamage > 0, Is.False, "They have struck a penitent.");
+            watch.NoPenitent();
+            watch.News.Forgive();
+            mine.Asked.Clear();
             watch.News.Raise(men[0], (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer)), 40f);
         });
 
@@ -460,6 +494,24 @@ public sealed class CathedralNewsTest
             Assert.That(alarm.Ring(saw), Is.False, "It is rung again at once.");
             Assert.That(watch.Ent.GetComponent<WGCathedralLayerComponent>(watch.Ground).Alarm, Is.False);
         });
+
+        // A beadle falls silent like anybody else. Once the visitor has gone there is nobody left to mind, and they hum again.
+        var both = new List<EntityUid>();
+        var elsewhere = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var visitor = (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer));
+            foreach (var proto in new[] { "WGMobPilgrim", "WGMobBeadleBody" })
+            {
+                var one = watch.Ent.SpawnAttachedTo(proto, new EntityCoordinates(watch.Ground, watch.Centre + watch.At(viewer) + new Vector2(0f, 3f)));
+                both.Add(one);
+                watch.News.Raise(one, visitor, WGSuspicion.Stranger);
+                Assert.That(watch.Ent.GetComponent<WGPilgrimComponent>(one).Quiet, Is.True, $"{proto} goes on humming.");
+            }
+
+            watch.Transform.SetCoordinates(viewer, elsewhere.GridCoords);
+        });
+        Assert.That(await watch.Until(() => both.All(one => !watch.Ent.GetComponent<WGPilgrimComponent>(one).Quiet), 5), Is.True, "They never hum again.");
         await pair.CleanReturnAsync();
     }
 

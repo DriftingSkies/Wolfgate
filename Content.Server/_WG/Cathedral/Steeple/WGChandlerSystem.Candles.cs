@@ -149,7 +149,7 @@ public sealed partial class WGChandlerSystem
     private void Set(WGSteepleComponent steeple, int number, bool lit)
     {
         var place = steeple.Places[number - 1];
-        if (place.IsLit == lit && place.Uid is { } there && !TerminatingOrDeleted(there))
+        if (place.IsLit == lit && place.Uid is { } there && !TerminatingOrDeleted(there) || !place.At.IsValid(EntityManager))
             return;
 
         QueueDel(place.Uid);

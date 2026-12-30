@@ -75,7 +75,8 @@ public sealed partial class WGSteepleSightSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
-        Outside = IsInside() ? Math.Clamp((_sight.Amount - From) / (Whole - From), 0f, 1f) : 0f;
+        var layer = _maps.TryGetMap(_eyes.CurrentEye.Position.MapId, out var map) ? CompOrNull<WGCathedralLayerComponent>(map) : null;
+        Outside = layer != null && IsInside(layer) ? Math.Clamp((_sight.Amount - From) / (Whole - From), 0f, 1f) : 0f;
 
         // There is nothing to be seen of it where the song isn't heard.
         var goal = 0f;
@@ -86,7 +87,9 @@ public sealed partial class WGSteepleSightSystem : EntitySystem
         }
 
         Harbour += Math.Clamp(goal - Harbour, -frameTime / Goes, frameTime / Comes);
-        _sight.Loop(ref _surf, Surf, Length, Loudest, Math.Max(Outside, Harbour));
+        // Nobody who is somewhere else reads the sound of it.
+        if (layer != null || _surf != null)
+            _sight.Loop(ref _surf, Surf, Length, Loudest, Math.Max(Outside, Harbour));
     }
 
     /// <summary>The tiles that are within its walls.</summary>
@@ -97,13 +100,12 @@ public sealed partial class WGSteepleSightSystem : EntitySystem
     }
 
     /// <summary>Whether you look out from one of the decks.</summary>
-    private bool IsInside()
+    private bool IsInside(WGCathedralLayerComponent layer)
     {
-        var eye = _eyes.CurrentEye.Position;
-        if (_player.LocalEntity == null || !_maps.TryGetMap(eye.MapId, out var map) || !TryComp<WGCathedralLayerComponent>(map, out var layer) || layer.Ground || layer.Under)
+        if (_player.LocalEntity == null || layer.Ground || layer.Under)
             return false;
 
-        var off = eye.Position - layer.Centre - Middle;
+        var off = _eyes.CurrentEye.Position.Position - layer.Centre - Middle;
         return Math.Max(MathF.Abs(off.X), MathF.Abs(off.Y)) < Walls;
     }
 }
