@@ -25,6 +25,10 @@ wg-cathedral-beadle-pass-penitent = Walk on, penitent.
 wg-cathedral-beadle-refuse = This one isn't kept.
 wg-cathedral-beadle-hurry = There's no hurry here.
 wg-cathedral-beadle-nothing = Shut your eyes. It's nothing.
+# To a crew they may not touch while the hymn plays.
+wg-cathedral-beadle-beside-1 = We'll walk with you.
+wg-cathedral-beadle-beside-2 = We can wait. It'll stop.
+wg-cathedral-beadle-beside-3 = Mind the lamp. It'd be a shame if it went out.
 wg-cathedral-beadle-take-1 = This one's tired. Take the feet.
 wg-cathedral-beadle-take-2 = Leave the lantern. I have them.
 wg-cathedral-beadle-take-3 = Up. There's a bed made.

@@ -94,13 +94,14 @@ SubscribeLocalEvent<MobOrderAuthorityEvent>(OnAuthority);   // broadcast, so WGS
   ([People](People.md)) goes round whoever has one.
 - Beadles are in NpcSquads: an order to one is `_squads.Command` to the squad, `Follow` being `Move` renewed each 3 s.
 - They walk, and whoever leads them may run. One who is more than 26 tiles behind, with nobody near enough to see, is
-  brought up to 17 tiles behind. The ground round them is put away once no player is near, and they'd find no way over it.
+  brought up to 17 tiles behind. The ground round them is put away once no player is near, and they'd find no way over
+  it.
 
 ### The pulpit
 
 In the church's choir. A member who stands at it gets a window (`WGCathedralPulpitUiKey`):
 
-- **Send** all free squads to a chapel, a road or the close. 60 s between orders.
+- **Send** all free squads to a chapel or the church. 60 s between orders.
 - **Search:** squads walk out from a place in a widening ring for 3 minutes.
 - **Call in:** the processions go home, the doors shut to them. Robes then stand out.
 - What it shows: the chapels' state, the garrison left, pews filled, places the bell has been told of. No live positions
@@ -120,10 +121,11 @@ nothing again, wherever it is set down.
 
 ### Raids
 
-While Up, `WGCathedralRaidSystem` starts an encounter once in a turn of the hand, 7 minutes, against the lanes: one
-ship, two with half the pews full, four at most at once. `WGEncounterCathedralRaider` ([Chapels](Chapels.md)), order:
-the nearest crewed ship that isn't Choir and isn't within 3 km of a station (`WGEncounterSchedulerSystem.Crowded` and
-`IsClearSpace` decide where). They board, take the downed and the dead, fly home. `WGEncounterSystem.Abduct` already
+While Up, the Slipway (`WGSlipwaySystem`) sends one of the ships at its moorings out once in a turn of the hand, 7
+minutes, or two with half the pews full, four at most at once, and none while a visitor is at the moorings.
+`WGEncounterCathedralRaider` ([Chapels](Chapels.md)), order: the nearest crewed ship within 7 km that isn't Choir and
+isn't docked at a station. The world rises at least 5 km from any of those. They board, take the downed and the dead,
+fly home. `WGEncounterSystem.Abduct` already
 boards and carries people off: use it with the Cells as the place to go instead of a ransom.
 
 Players of the Choir with their own ships do the same by hand: a downed person or a body carried to the Cells or a pew.
@@ -137,9 +139,12 @@ Goes in the briefing and the guidebook, in plain words:
 
 ## Tests
 
-- Built: `WGChoirTest`, `WGChoirCapTest`, `CathedralSystemsTest` (the Wall).
-- `CathedralChoirTest`: a member orders a pilgrim and a beadle; a visitor can't; a seventh follower is refused.
-- `SermonOncePerRise`, `PrayerShortensTheWait`.
+- `WGChoirTest` and `WGChoirCapTest` (unit), both under `_WG/Lattice`: how a member dies and gets up, and how many
+  there may be. `CathedralSystemsTest`: the Wall.
+- `CathedralChoirTest`: a member has pilgrims and a squad walk with them, no more than there is room for, and a
+  visitor has nobody. Called in, everybody leaves the roads, and half the squads search round a place. There is one
+  sermon to a rising, a prayer brings the next nearer, and a plan for it takes two.
+- `CathedralCloseTest`: whoever was lost waits outside under their own name until one of the Choir calls them in.
 
 ## Open
 

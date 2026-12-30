@@ -176,14 +176,14 @@ Its own document: [Orbit](Orbit.md). Until step 3 the plain rocky planet shader 
 
 ## Tests
 
-- `CathedralWorldTest.Builds`: the network builds, ground preloads, every layer and the crypts carry `WGChoirHome`, the
-  ground carries `WGCathedralGrid`, a human stands and breathes for 60 s.
-- `CathedralWorldTest.PocketIsNeverRolled`: `WGPocketCathedral` has weight 0.
-- `CathedralWorldTest.ACrashSparesTheChurch`: a hull crashed on the west wall leaves it standing; one crashed on a
-  village wall doesn't.
-- `CathedralWorldTest.NoEdge`: a mob walked straight out at five bearings comes in opposite, still facing the way it was
-  going, with the one it pulls; a hull can't be landed past 300.
-- The existing per-world checks (surface has a weather, ambience and cavern) pick it up; run `Planets` and `Caverns`
+- `CathedralWorldTest.TheShardStands`: the network builds, and every layer and the crypts are the Choir's own. The
+  ground, the church, the steeple and the crypts are where the plan has them.
+- `CathedralCrashTest.ACrashSparesTheChurch`: a ship that falls on a chapel goes through its walls. The church's hold,
+  and the wreck comes to rest.
+- `CathedralRiftTest` and `WGRestTest`: the pocket behind the gate is `WGPocketCathedral`, and no other rift leads to
+  it.
+- `PlanetBoundsTest` (`Tests/_WG/Planets`): over the edge and in again on the far side, with whoever is pulled.
+- The per-world checks (surface has a weather, ambience and cavern) pick it up; run the `Planets` and `Caverns`
   fixtures.
 
 ## Open

@@ -103,6 +103,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
         UpdatesAfter.Add(typeof(NPCSteeringSystem));
         UpdatesBefore.Add(typeof(Content.Server.Physics.Controllers.MoverController));
         SubscribeLocalEvent<MobGunHeardEvent>(OnShot);
+        SubscribeLocalEvent<MobJudgeHostileEvent>(OnJudge);
         SubscribeLocalEvent<WGFollowsHerComponent, MobStateChangedEvent>(OnFollowerState);
         SubscribeLocalEvent<WGFollowsHerComponent, ComponentShutdown>(OnFollowerGone);
         InitializeLeading();
@@ -132,6 +133,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
 
         _next = WGCathedralTurns.Next(now, Every);
         Hear(now);
+        KeepOff(now);
         Mind(now);
     }
 
@@ -186,13 +188,16 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
     }
 
     /// <summary>Whether somebody is close enough to the hymn to be safe from beadles, with empty hands and no shots fired.</summary>
-    public bool Spares(EntityUid uid)
+    public bool Spares(EntityUid uid) => SparedBy(uid) != null;
+
+    /// <summary>Whoever carries the hymn that keeps somebody safe, or the lamp itself where it stands. Null if none does.</summary>
+    public EntityUid? SparedBy(EntityUid uid)
     {
         if (_hymns.Count == 0)
-            return false;
+            return null;
 
         var at = _transform.GetMapCoordinates(uid);
-        return At(at) is { } hymn && (hymn.At.Position - at.Position).Length() <= Truce && _timing.CurTime >= hymn.Source.Comp.Broken;
+        return At(at) is { } hymn && (hymn.At.Position - at.Position).Length() <= Truce && _timing.CurTime >= hymn.Source.Comp.Broken ? hymn.Leads : null;
     }
 
     /// <summary>Whether one of the Shard's people has heard it for long enough to have opened their eyes.</summary>

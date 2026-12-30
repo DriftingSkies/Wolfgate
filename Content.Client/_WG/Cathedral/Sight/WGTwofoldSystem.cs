@@ -147,6 +147,9 @@ public sealed partial class WGTwofoldSystem : EntitySystem
         _done.Clear();
     }
 
+    /// <summary>How far something has turned into what it is in the song, 0 to 1.</summary>
+    public float TurnedBy(EntityUid uid) => _turned.TryGetValue(uid, out var turned) ? turned.At : 0f;
+
     /// <summary>Works out for everything in sight which of the two it should be.</summary>
     private void LookAround(EntityUid map)
     {

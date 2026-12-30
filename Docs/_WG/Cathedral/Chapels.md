@@ -137,10 +137,10 @@ A turned chapel can be broken by the Choir's own hand too. That is their choice 
 `WGCathedralBell` keeps its verb: anyone can ring it. A visitor who rings the standing bell raises the alarm **where
 they are**. Used well, that is a decoy.
 
-**Take the rope yourself.** With the ringer sitting on the floor, a visitor can hold it (`WGBellRopeSystem`): use it once
-to take hold, and again to pull. Nothing happens on the 68th second unless they pull, and if they pull at some other time
-the whole world stops then instead, for four seconds, once in a breath. It is the best seat on the planet for as long as
-the crew below can hold the door. The next ringer takes it out of their hands.
+**Take the rope yourself.** With the ringer sitting on the floor, a visitor can hold it (`WGBellRopeSystem`): use it
+once to take hold, and again to pull. Nothing happens on the 68th second unless they pull, and if they pull at some
+other time the whole world stops then instead, for four seconds, once in a breath. It is the best seat on the planet for
+as long as the crew below can hold the door. The next ringer takes it out of their hands.
 
 ### Kennel
 
@@ -235,7 +235,8 @@ between them. They were cut clean across. You can see her bunks from the side.
 - Players' bodies: the Lattice's rule holds, nobody is turned against their will. A player's body rises as an NPC only
   if the player has left it for good or taken the offer to return ([Returned](Returned.md)). Otherwise it is carried and
   laid out, never turned.
-- What is shut away doesn't get up: in a body bag, a locker, a pew. Nor does anybody who was dead when they were brought.
+- What is shut away doesn't get up: in a body bag, a locker, a pew. Nor does anybody who was dead when they were
+  brought.
 - Bodies carried there also fill pews ([Pews](Pews.md)).
 
 ### Cells
@@ -307,9 +308,9 @@ them for the first time, and so does every pilgrim on it: they stand in the road
 where to go.
 
 - [The timetable](People.md#the-timetable) stops where it is, and those in it stand there. Nobody is in the close.
-- Pilgrims stop work, stop telling, and will follow anyone who asks (`WGCathedralProcessionSystem.Beckon`), 12 at most to
-  a crew, who may take them home for 2,000 each ([Procession](Procession.md) has the same rule). A crew is whoever came by
-  the same ship.
+- Pilgrims stop work, stop telling, and will follow anyone who asks (`WGCathedralProcessionSystem.Beckon`), 12 at most
+  to a crew, who may take them home for 2,000 each ([Procession](Procession.md) has the same rule). A crew is whoever
+  came by the same ship.
 - Beadles fight on. The Precentor too.
 - One popup for everyone there: "It's stopped." An announcement to the sector, plain: "The world has gone quiet."
 - It lasts until any chapel is taken back or the world sinks. **It finishes nothing (Decided).** Under, the masons open
@@ -317,15 +318,24 @@ where to go.
 
 ## Tests
 
-- `CathedralChapelTest`, a case for each kind: stands gives the power, broken takes it away, turned gives the other,
-  mended gives it back after 45 mason-minutes (fast-forward the counter).
-- `OneToAStroke`: three chains cut in one breath go at three strokes; with nobody in the tower at the stroke all that
-  were cut are whole; with the only visitor there down, facing away, or their eyes shut, or a member looking, the same;
-  what is gone stays gone; with the ringer stopped it still goes at 68 s. The parts of the six come to 25.
-- `PrisonersCanSayNo`: a held player declines three times and is let go as the hand comes round the third time.
-- `ACellHoldsTheChoir`: a member who dies in a turned Cells stays down until let out.
-- `TurningIsQuiet`: no noise is added.
-- `BoltedIn`: a squad that searches the Cells passes a visitor behind their own bolt, and finds one who isn't.
-- `AKeeperStopped`: the power and the law are off from the next stroke, back with the next keeper; the state never
-  changed.
-- `AllSix`: broken and turned mixed, it goes quiet; one taken back and it breathes.
+- `CathedralChapelTest`:
+  - `ThereAreTwentyFive`: the six hang on 25 things between them, and each has its keepers and an altar.
+  - `OneToAStroke`: cut chains go one to a stroke while a visitor looks, from close by if every lamp is out. With the
+    last the bell falls, and the alarm and the stroke stop until it is mended.
+  - `AKeeperStopped`: one who is held by the arm lets go. The law stops with the next stroke and is back with the next
+    keeper.
+  - `TheTwoInsideTheDoor`: they come up behind whoever is in there, and leave somebody alone who is locked in. Two
+    people have one over and one can't, and it lies there until it is put back.
+  - `TurningIsQuiet`: a hand on the altar does nothing without the Sultan's hymn. With it the chapel turns, and nobody
+    has heard a thing.
+  - `WhatThereIsToSee`: on a screen of 21 by 15 tiles every part can be looked at from at least forty, and both
+    statues from the doorway.
+- `CathedralRopeTest`: with the ringer on the floor a visitor rings by hand, once in a breath.
+- `CathedralCellTest`: a prisoner says no twice and is let go the third time, the bar works loose, a bolt shot inside
+  keeps others out, and a turned Cells holds the Choir.
+- `CathedralFullWorldTest`: the Slipway raises three lengths and has a ship at the top, and loses what lies on a
+  cradle that is cut. The Kennel is turned by three meals. The Charnel House's dead get up, but for those somebody
+  could come back to.
+- `CathedralChoirTest.AnybodyLeadsOnceItIsQuiet`: with none of the six left it is quiet, and one that is taken back
+  ends that.
+- `CathedralMemoryTest.ItRemembers`: one that was broken last round is half mended.

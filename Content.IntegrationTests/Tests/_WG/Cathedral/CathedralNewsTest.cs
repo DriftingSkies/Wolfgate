@@ -393,7 +393,18 @@ public sealed class CathedralNewsTest
         var pilgrim = watch.Table.Bodies[line]!.Value;
         await server.WaitAssertion(() =>
         {
-            Assert.That(watch.Ent.GetComponent<WGPilgrimComponent>(pilgrim).EyesOpen, Is.False);
+            // They stop humming first, and hum again once it was nothing.
+            var visitor = (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer));
+            var walks = watch.Ent.GetComponent<WGPilgrimComponent>(pilgrim);
+            watch.News.Forgive(viewer);
+            watch.News.Raise(pilgrim, visitor, WGSuspicion.Hushes);
+            Assert.That(walks.Quiet, Is.True, "They go on humming.");
+            Assert.That(walks.EyesOpen, Is.False);
+            watch.News.Forgive(viewer);
+        });
+        Assert.That(await watch.Until(() => !watch.Ent.GetComponent<WGPilgrimComponent>(pilgrim).Quiet, 5), Is.True, "They never hum again.");
+        await server.WaitAssertion(() =>
+        {
             watch.News.Raise(pilgrim, (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer)), 100f);
             Assert.That(watch.Ent.GetComponent<WGPilgrimComponent>(pilgrim).EyesOpen, Is.True);
             Assert.That(Runners(watch), Has.Count.EqualTo(1), "Nobody runs.");

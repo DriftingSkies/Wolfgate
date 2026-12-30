@@ -7,6 +7,7 @@ using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Music;
 using Content.Shared._WG.Cathedral.Nave;
+using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Lattice;
 using Content.Shared.CCVar;
 using Robust.Client.Audio;
@@ -29,6 +30,9 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
 
     /// <summary>Seconds a voice takes to come up or fall away as the listener goes from place to place.</summary>
     private const float Cross = 2.5f;
+
+    /// <summary>Tiles within which those who walk are the ones that are heard humming, and how much is gone from it once all of them have stopped.</summary>
+    private const float Hums = 12f, Hushed = 0.85f;
 
     /// <summary>Seconds before a setting begins at which its stems are read, off the main thread and one after the other.</summary>
     private const float ReadAhead = 25f;
@@ -187,7 +191,11 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
         var where = place?.Place ?? (layer.Under ? WGCathedralPlace.Crypts : layer.Ground ? WGCathedralPlace.Fields : WGCathedralPlace.Steeple);
         WGCathedralSong.Levels(gains, where, place?.Index ?? 1, distance, layer.Filled, layer.Silent, layer.Alarm);
         if (!layer.Alarm)
+        {
+            if (where == WGCathedralPlace.Road)
+                gains[(int) WGSongStem.Road] *= 1f - Hushed * Quiet(me);
             Speakers(me, gains);
+        }
 
         _rung = layer.Alarm ? _rung + frameTime : 0f;
         if (_rung < WGCathedralSong.Bare)
@@ -216,6 +224,25 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
             var gain = _gains[i] * _hush * (1f - _hymn.Amount) * held * _volume;
             _audio.SetVolume(stem, gain <= 0.001f ? Silent : Loudest + 20f * MathF.Log10(gain));
         }
+    }
+
+    /// <summary>How many of those who walk near a listener have stopped humming because of somebody, 0 to 1.</summary>
+    private float Quiet(EntityUid me)
+    {
+        var at = _transform.GetMapCoordinates(me);
+        var (all, quiet) = (0, 0);
+        var pilgrims = EntityQueryEnumerator<WGPilgrimComponent, TransformComponent>();
+        while (pilgrims.MoveNext(out _, out var pilgrim, out var xform))
+        {
+            if (xform.MapID != at.MapId || (_transform.GetWorldPosition(xform) - at.Position).LengthSquared() > Hums * Hums)
+                continue;
+
+            all++;
+            if (pilgrim.Quiet)
+                quiet++;
+        }
+
+        return all == 0 ? 0f : (float) quiet / all;
     }
 
     /// <summary>A speaker that was brought here sings with everyone: the voice of the roads and the men under it, louder the nearer it is.</summary>

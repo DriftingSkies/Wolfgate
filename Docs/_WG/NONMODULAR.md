@@ -77,7 +77,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - engine 291 ignores the sprite-wide RaiseShaderEvent; it is per post-shader now
 - [`Content.Client/Holopad/HolopadWindow.xaml.cs`](../../Content.Client/Holopad/HolopadWindow.xaml.cs): names and job titles are typed by players, and a stray bracket in one threw
 - [`Content.Client/Inventory/StrippableBoundUserInterface.cs`](../../Content.Client/Inventory/StrippableBoundUserInterface.cs): strip rows past the sixth that the window grows to fit
-- [`Content.Client/Light/EntitySystems/PlanetLightSystem.cs`](../../Content.Client/Light/EntitySystems/PlanetLightSystem.cs): ends with the connection, so a reconnect does not keep the old systems in memory
+- [`Content.Client/Light/EntitySystems/PlanetLightSystem.cs`](../../Content.Client/Light/EntitySystems/PlanetLightSystem.cs)
+  - ends with the connection, so a reconnect does not keep the old systems in memory
+  - it would stay up if it is turned off before the next connection
 - [`Content.Client/Light/EntitySystems/SunShadowSystem.cs`](../../Content.Client/Light/EntitySystems/SunShadowSystem.cs): at round start the time can be negative or sit exactly on the first entry, which fell through to the throw; wrap it into the last span instead.
 - [`Content.Client/Light/RgbLightControllerSystem.cs`](../../Content.Client/Light/RgbLightControllerSystem.cs): wizden#34876, unshaded layers on displaced wearers
 - [`Content.Client/Lobby/LobbyUIController.cs`](../../Content.Client/Lobby/LobbyUIController.cs): unknown species falls back to the default

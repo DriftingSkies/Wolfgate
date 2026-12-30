@@ -86,8 +86,8 @@ is a line like any other, and nobody is walking it.
 - **It costs what everything costs that helps you pass.** 0.1 Drift a second, over what the organ gives, and it doesn't
   fade while the organ plays. Walk it for one whole turn without leaving it, and the song asks you, as it does in your
   seat ([Pews](Pews.md#the-seat-that-is-kept-for-you)). You have been walking it, after all.
-- It can be found by watching where people greet nobody. Shut your eyes, and someone is walking it, in their best clothes
-  and about your height. Catch up and look: it is you. As you step into the place they aren't there any more.
+- It can be found by watching where people greet nobody. Shut your eyes, and someone is walking it, in their best
+  clothes and about your height. Catch up and look: it is you. As you step into the place they aren't there any more.
 - Which line is yours is settled as you set foot there: the one, of the 24 that are kept, that goes by nearest to you in
   the next two breaths. With more than 24 ashore two people have the same one, and will meet on it.
 - **It doesn't stay empty for whoever stays.** Someone who dies here, or says yes to the song, is walking theirs by the
@@ -320,13 +320,13 @@ suspicion.
   lamp to lamp. Stand in front of them or take them by the arm for 3 s, or give them something, and they sit down by the
   road for a minute. The rest of the lamps then wait for the hand to come round again.
 - **Four in a row make a stretch of road dark** (`WGRoadLampSystem`). To open eyes it is the same as the hand. A squad
-  whose round leads there stands at the edge of it and looks in until its round comes back that way, and a chapel's squad
-  can't get home. One that has been sent for goes in all the same, and so do hounds.
+  whose round leads there stands at the edge of it and looks in until its round comes back that way, and a chapel's
+  squad can't get home. One that has been sent for goes in all the same, and so do hounds.
 - **Something comes up there.** Once it has been dark for 90 s and a visitor is in it, one of the Remade comes up beside
   the road, off everybody's screen, and another every 3 minutes: one to a road at most and four in all, each from the
-  garrison's number. It knows where whoever is in the dark stands. Anybody in the light it leaves alone, unless they hurt
-  it, and it carries nobody off. With the lamps lit it is gone as soon as nobody looks. On the evening of
-  [Lamps Out](Feasts.md) every road is like that from end to end.
+  garrison's number. It knows where whoever is in the dark stands. Anybody in the light it leaves alone, unless they
+  hurt it, and it carries nobody off. With the lamps lit it is gone as soon as nobody looks. On the evening of [Lamps
+  Out](Feasts.md) every road is like that from end to end.
 
 ### Masons
 
@@ -439,8 +439,8 @@ this round gives its name to the next hound, and the rest come from a list ([Voi
 
 - Four to a pack. They run without a sound and in step, and their feet land together.
 - They stop on the stroke in mid-stride, all four.
-- **A stranger is looked at, by all four, and that is all they do.** They never ask. Stand still for them with nothing in
-  your hands and not bleeding, and in a quarter of a minute they go on. Walk about in front of them and they don't.
+- **A stranger is looked at, by all four, and that is all they do.** They never ask. Stand still for them with nothing
+  in your hands and not bleeding, and in a quarter of a minute they go on. Walk about in front of them and they don't.
 - **Say a hound's name within 10 tiles of it, aloud, and it stops,** sits, and looks at whoever said it for 10 s. Once
   for each hound for each visitor. The names are on their collars (examine, 8 tiles), the houndmaster calls them, and a
   crew may well know one.
@@ -450,8 +450,8 @@ this round gives its name to the next hound, and the rest come from a list ([Voi
 
 ### The watchers
 
-The statues of the old station: inside the chapels' doors, in the nave's aisles, at the crypt stair. A kneeling figure in
-plate armour, stone, or something with wings.
+The statues of the old station: inside the chapels' doors, in the nave's aisles, at the crypt stair. A kneeling figure
+in plate armour, stone, or something with wings.
 
 **They move only on the stroke.** While everyone alive on the world stands still, they stand up and walk: 4 tiles in the
 four seconds, by the straightest way, toward the nearest visitor they can see within 10. Then they are stone again,
@@ -471,8 +471,8 @@ wherever that is, in whatever pose.
   see, and six in the nave's aisles. Those walk only while the Precentor fights, at every stroke there is in the nave.
   A chapel whose keeper is stopped keeps its watchers; the Belfry's keeper stops all of them, since there is no stroke
   to move on.
-- Choir, returned and natives aren't looked at, and nobody who is locked in a cell. A penitent isn't either, unless there
-  is a weapon in their hand.
+- Choir, returned and natives aren't looked at, and nobody who is locked in a cell. A penitent isn't either, unless
+  there is a weapon in their hand.
 - **Build.** `WGStrokeWatcherSystem`: four times a second while the stroke is held, each goes straight at whoever it
   picked as the bell was struck, or back to where it belongs. No Numob: it has one thing to do. They are
   `WGCathedralWatcher` as well, so a fallen anchor's Vigil still wakes some of them for good.
@@ -598,34 +598,20 @@ Pilgrims who want to leave. One in each crypt passage, behind a loose panel, and
 
 ## Tests
 
-- `WGCathedralGarrisonTest` (unit): sizes across 0 to 200 players and all fills; sharing out squads puts all of them on
-  one loud place and a sixth on each of six.
-- `CathedralSquadTest`: a chapel's squad is at its door as the hand rests there, gone for the two breaths after, and
-  back before the third, in three turns running; a shot calls it off its walk; three squads sent to one shot stand 11
-  tiles off it until the stroke ends and go in on the same tick; none of them ever moves faster than a walk; all their
-  shots in a minute fall in 15 windows.
-- `WGCathedralTimetableTest` (unit, 100 seeds): every line ends where it began and is never off the planned cells;
-  `Where` has no jump in it but the edge's, and doesn't move on the stroke; a file's round is one turn to the second,
-  293 s of it walking; at every spot on a road at least 2.5 pass in a breath, and it is never empty for two fifths of a
-  turn or for 90 s at once; one of the 24 that are kept goes by each landing field's stretch of road in any two breaths;
-  two lines that meet, meet each turn at the same second.
-- `CathedralTimetableTest`: one visitor by a road sees the same line pass 432 s apart, within half a second; killed, it
-  doesn't come; pushed 5 tiles off it wakes, and is back in its place a turn later; a body is never made or put away
-  within 14 tiles of anyone; walking a kept line past a beadle, nothing rises; a ship set down on the road is walked
-  round and nobody is late at the church.
-- `CathedralPeopleTest`: a file goes over the edge and all of it comes in opposite, in order; a lamp put out is lit
-  again; a body on the road ends on a bier, straight, head to the church; every job in `expectedJobs` runs to its end;
-  held on the stroke, none of them loses its job.
-- `CathedralBedTest`: a sleeper alone on a road is in a village bed after the second stroke with everything they had in
-  the room; with somebody looking they are where they were; one who is down, buckled or aboard a hull is left alone; an
-  SSD player who comes back can open the door.
-- `CathedralKeeperTest`: held for 5 s they let go; another is there when the hand next rests over it and not before; the
-  seventh time nobody is.
-- `CathedralWatcherTest`: it moves on the stroke and at no other time, not while it is looked at, and never with the
-  ringer stopped; it strikes once beside someone.
-- `CathedralHoundTest`: its name stops it once; its owner keeps it.
-- `CathedralPrecentorTest`: any amount of damage in one breath takes one hand, on the stroke, and none if nobody is
-  looking; damage from the left of it goes to the left hand; those up from that side sit and don't fight; standing still
-  on the nave's stroke spares you; five from the pews stand up with 30 sitting and 17 with 100; a hum on your part in
-  the last verse ends it at the next stroke, and the next one has that name.
-- `CathedralLoadTest` ([Plan](Plan.md)).
+- `WGCathedralTimetableTest` (unit, 8 worlds): everybody is there, nobody moves on the stroke, and a turn later
+  everyone is where they were. A file steps in off the edge by the road the hand has just lain on, and has room for
+  two more. A chapel's squad is home when the hand is on it. Hounds run four together. Stand anywhere by a road and
+  people pass, and it is never empty for long.
+- `CathedralTimetableTest`: they come out of nobody's sight and keep to their lines, one who is taken from their place
+  goes back to it, and the server's cleanup leaves them be. Nobody walks the lines of the dead while the world is up,
+  and somebody new does once it is under, the beadles' first.
+- `CathedralFullWorldTest`: a sleeper is put to bed in a village with everything they had, and can open the door that
+  others can't.
+- `CathedralHoundTest`: they stop for their name, once, hunt whom one of them hunts, and follow blood.
+- `CathedralLampTest`: four lamps out make a stretch dark, something comes up there for whoever is in it, a squad
+  stands before it, and somebody lights it when the hand lies over the road.
+- `CathedralPrecentorTest`: whoever is heard in the nave is looked at, the third shot has them on their feet, first
+  the one hand goes, then the other, then the robe, a stroke each and only while somebody looks. In the last verse it
+  is enough to come in on one's turn. The statues in the aisles are only stone between the nave's strokes.
+- `CathedralChapelTest.AKeeperStopped` and `TheTwoInsideTheDoor`, `CathedralLawsTest` (the statues),
+  `CathedralFolkTest` (their looks) and `CathedralLoadTest` ([Plan](Plan.md)).

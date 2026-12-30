@@ -153,8 +153,8 @@ a ship's, here as well as off the recorders.
 
 - Five locked cases (`WGReliquarySystem`). What is in them can be seen and not had. One key opens all five, and the
   Precentor has it on its belt; or break the glass, which is a loud noise with 100 suspicion for everyone in earshot.
-- **The key without a fight:** it takes 3 s to work it off the belt with the Precentor conducting. Whoever is near thinks
-  a good deal worse of you for it (60), but on the stroke nobody has moved, and nobody sees it. A stroke is 4 s.
+- **The key without a fight:** it takes 3 s to work it off the belt with the Precentor conducting. Whoever is near
+  thinks a good deal worse of you for it (60), but on the stroke nobody has moved, and nobody sees it. A stroke is 4 s.
 - Once the world is under every case is whole and locked again, with whatever was left on it inside. The next Precentor
   has a key too.
 - Gear of those who died in the Coda arrives as it does now, one piece a death. **A Choir member's never does**: they
@@ -204,11 +204,12 @@ The chair is warm.
 
 ## Tests
 
-`CathedralRoomsTest`, on `CathedralTestGround` with the fittings added:
-
-- `PenitentsWay`: six stops open the door for them and not for the person beside them; a sprint takes one mark.
-- `FontTakesNames`: Drift 0, the radio says "Someone", their identity is hidden, both come back; saying the name ends
-  it.
-- `ShipsAreRemembered`: two speak aboard, both die, the hull is deleted: the model reads both lines and no whisper.
-- `TornDoorway`: a mob pulling another arrives with it and its bag; a Keystone carrier doesn't.
-- `TollWantsAPerson`: a dead mouse opens nothing.
+- `CathedralRoomsTest`:
+  - `TheRooms`: robes hang again after a while; the Font takes Drift, name and place, and saying the name gives it
+    back; what is dropped is handed in, wiped, and goes to the Reliquary if nobody asks for it; six stops open the
+    Toll's doors for whoever made them and for nobody else; a lost ship is remembered by what was last said aboard;
+    the torn chapel takes somebody home with whoever they lead, and no Keystone. One shot, and a penitent has walked
+    none of the way.
+  - `AsleepInTheVestry`: two sleep there through somebody who walks past, and not through somebody who talks.
+  - `TheOpenBook`: what is written on the ground is in the open book a breath later, fair and under the kept name.
+- `CathedralReliquaryTest`: the cases and their key.

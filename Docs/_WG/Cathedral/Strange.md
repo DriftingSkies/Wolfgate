@@ -202,7 +202,7 @@ Somebody walks with every visitor from the third breath until they leave: whoeve
 | **A second line of prints** beside yours, half a step behind, that stops when you stop | From the third breath. Always | Client only. The prints in ash are `WGSnowPrintsSystem`'s, given ground that takes them without snow; one more walker is laid 0.8 to the left. Bare feet |
 | **One more voice** | Three of a crew have spoken on the crew channel in half a minute, and then a fourth does: "{ $name }: Here." Once in 10 minutes for a crew | `SendRadioMessage` with a nameless body of that name as the speaker, the last member to speak as the radio, on `WGCrew`. The channel asks only whether the radio is a member's |
 | **One more on the crew monitor** | From the fifth breath, for a crew that has one | A reading for them by name: alive, unhurt, in the middle of you all. `WGSensorGhostSystem` sends one like it for the Remade |
-| **A door held** a moment too long | By any pilgrim you go through a door behind | |
+| **A door held** a moment too long | By any airlock near you, on the Shard or aboard a ship that has landed there | It waits a little longer before it shuts, once each time it is opened |
 | **The prints stop** at your airlock, facing in | When you leave | |
 
 - It is the same one for each visitor all through. Two visitors have two, and a crew of four leaves eight lines of
@@ -331,27 +331,25 @@ in Drift, taken at once.
 
 ## Tests
 
-- `CathedralWellTest`: what is down each of a pair changes places on the bell, a person too; a shut lid stops it.
-- `CathedralOneRoomTest`: in at one door and out at another; a runner comes out where they went in; the table has a cup
-  more than the room has people; with the Cells broken each door opens on its own cottage, and nobody is left inside.
-- `CathedralCompanyTest`: three on the crew channel are answered once, and not again for 10 minutes; the Font stops it.
-- `CathedralExchangeTest`: a yes in the kept seat brings one person up; not when the name was their own; home alive
-  marks the name on the Wall.
-- `CathedralKeptWalkTest`: a recorded path with a stop and a death is walked, with the stop and the fall.
-- `WGLongRoadTest` (unit for the rule, integration for one mob): a runner makes no way in 60 s, inward or out; a walker
-  passes in 27 s and whatever strokes fall in it; somebody 8 tiles behind a runner who doesn't run is 14 in front after;
-  a squad left in front walks on if the runner stands still, and turns round if they don't. On 300 plans, everything
-  within 13 tiles of the middle third is the same at `p` and `p + V`, and no line of the timetable comes within 13 of
-  the road there.
-- `CathedralCandleTest`: one for each first arrival, none for anyone else; a flame points at its owner within 12
-  degrees, on the world and off it; the owner's cooldown; a candle taken home follows its owner's life;
-  `CathedralSystemsTest`'s candle case moves here.
-- `CathedralWrongStationTest`: all seven at their marks, a relic for one's own name and nobody else's, one cup, a stamp,
-  a salute, and what was said aboard a station comes back.
-- `CathedralConvoyTest`: they go on unseen, stand while somebody is near, and take along whoever is aboard. The
-  planner's tests hold their way clear on 40 seeds.
-- `CathedralCartographerTest`: each paper for its price, nothing for somebody who is full, and nothing once hurt.
-- The Mirror Dock is in `CathedralStrangeTest`: three hulls in the normal suite, who is aboard to shut eyes, and
-  `EveryHullLies`, which lays down each ship the yards sell (explicit, slow).
-
-On a real client, run the Long Road and look for the seam.
+- `CathedralStrangeTest`:
+  - `WellsChangeOver`: what is down a well is down the other one after the bell. A lid stops it, and holds nobody for
+    longer than a breath.
+  - `CandlesLean`: whoever comes has a candle that leans toward them wherever they go. It goes out as they die, and
+    can be taken home.
+  - `RunningNeverEnds`: whoever runs on the Long Road is on it still, however far they have run. It lets by whoever
+    stood still on a stroke, and whoever has the Sultan's hymn.
+  - `TheirOwnShipLies`: the Mirror Dock lays out a crew's hull, stripped and open to the path, with their names in its
+    log. The last ship to land with a crew is the one that lies there, or a dinghy for one that is too big
+    (`TheLastToLandLiesThere`). As it is sung they are aboard (`TheyAreAboardAsItIsSung`). `EveryHullLies` lays down
+    each ship the yards sell (explicit, slow).
+- `WGCathedralStrangeTest` (unit): only walking ends the Long Road, candles stand in rings, and flames point.
+- `WGCathedralPlannerTest.TheLongRoadRepeats` (unit): its thirds are the same.
+- `CathedralFullWorldTest`: the One Room is in at one door and out at another, a runner comes out where they went in,
+  no door of it leads nowhere, and there is a cup more than there are people. A knife brings three beadles.
+- `CathedralPewTest.APlaceKept`: a yes in the kept seat. `CathedralMannersTest.OneThingABreath`: a crew's one too
+  many. `WGKeptWalkTest` (unit) and `CathedralKeptWalkTest`: the walk that is kept.
+- `CathedralWrongStationTest`: the shop trades a name for a relic, the clerk stamps, the bar is dry and the captain
+  salutes. The One Room's doors lead out to it and its own don't lead in.
+- `CathedralConvoyTest`: they go on unseen, stand while somebody is near, and take along whoever is aboard.
+- `CathedralCartographerTest`: each paper for its price, and nothing once they are hurt.
+- On a real client, run the Long Road and look for the seam.

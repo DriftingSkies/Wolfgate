@@ -317,11 +317,11 @@ public sealed partial class WGFolkSystem
     }
 
     /// <summary>Sits somebody down where they are, as the screen lies.</summary>
-    private void Place(Entity<SpriteComponent> ent, Made made, WGSeatedLook look, int seat)
+    private void Place(Entity<SpriteComponent> ent, Made made, WGSeatedLook look, int seat, Vector2 moved = default)
     {
         var body = ent.AsNullable();
         _sprites.SetDrawDepth(body, look.Under ? seat - 1 : (int) DrawDepth.Mobs);
-        _sprites.SetOffset(body, look.Offset);
+        _sprites.SetOffset(body, look.Offset + moved);
         foreach (var foot in made.Feet)
         {
             _sprites.LayerSetVisible(body, foot, look.Feet);

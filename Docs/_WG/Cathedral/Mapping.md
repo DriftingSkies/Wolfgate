@@ -54,15 +54,15 @@ And on foot, from the door to the altar:
 - **Paragon.** The map Archipelago, by Sigmasquad, made for Paragon Moon and ported to SS14. Its chapel, keep, tower,
   garrison, tavern, houses, crypts, gaol, harbour and hamlet were measured room by room: outline, spacing, what comes
   into view at each step. It is the best teacher for a building with storeys and for a walk toward something.
-- **Wolfgate's own maps.** Caelestinus, Colossus, Camelot, Lancelot, the Lodge, the Lantern, the Beacon, Jianghui and the
-  planetary hospital, with 18 upstream stations and 16 points of interest beside them, 43 maps in all. They teach how
-  much is on a screen, how floors are edged, what a room holds, and how old and new sit together.
+- **Wolfgate's own maps.** Caelestinus, Colossus, Camelot, Lancelot, the Lodge, the Lantern, the Beacon, Jianghui and
+  the planetary hospital, with 18 upstream stations and 16 points of interest beside them, 43 maps in all. They teach
+  how much is on a screen, how floors are edged, what a room holds, and how old and new sit together.
 - **What is written down already:** the [art direction](../ArtDirection/README.md), the "Wolfgate Guidelines.md" at the
   root, the [mapper's guide for sites](../PlanetPois/MapperGuide.md), the plots of the planet cities
   ([README](../../../Content.Server/_WG/PlanetCities/README.md)), the [Coda sites](../CodaSites/DESIGN.md), the list
   behind the mapping mode's issue checker
-  ([`WGMappingIssueCatalog.cs`](../../../Content.Shared/_WG/MappingMode/Issues/WGMappingIssueCatalog.cs)) and the list CI
-  refuses ([`config.py`](../../../.github/mapchecker/config.py)).
+  ([`WGMappingIssueCatalog.cs`](../../../Content.Shared/_WG/MappingMode/Issues/WGMappingIssueCatalog.cs)) and the list
+  CI refuses ([`config.py`](../../../.github/mapchecker/config.py)).
 
 Taken from both: the plan and the walk from Paragon, the density, trims and dressing from Wolfgate. Where they disagree
 the Shard goes with Paragon on light and storeys and with Wolfgate on floors.
@@ -86,8 +86,8 @@ Set a window of 21 by 15 anywhere indoors and count.
 A pew counts once for its left, middle and right parts together. People don't count: a crowd is not furniture, and at
 the wrong end of the breath there is nobody there.
 
-**The one screen that breaks this on purpose** is the round room under the crossing. It has one kind of floor, no lamp and
-nothing in it.
+**The one screen that breaks this on purpose** is the round room under the crossing. It has one kind of floor, no lamp
+and nothing in it.
 
 ## Plan
 
@@ -112,11 +112,11 @@ nothing in it.
 | Main room, across | 15 at the most, 19 with side aisles behind piers |
 | Corridor | 2 for service, 3 for the public |
 
-- **Draw on the module of four.** Rooms are 3, 7, 11 or 15 wide and walls are 1, so that stubs, windows, doors, lamps and
-  piers fall on the same beat.
+- **Draw on the module of four.** Rooms are 3, 7, 11 or 15 wide and walls are 1, so that stubs, windows, doors, lamps
+  and piers fall on the same beat.
 - **Nine rooms in ten are under 55 tiles.** A room over 60 needs a reason and something in its middle.
-- **No bare square over 2 by 2 in a small room,** 3 by 3 in a hall. The nave's aisle and the space before an altar are the
-  two exceptions.
+- **No bare square over 2 by 2 in a small room,** 3 by 3 in a hall. The nave's aisle and the space before an altar are
+  the two exceptions.
 - **A main room has four to seven ways out,** and each goes to a room somebody uses.
 - **One hidden room to a large building,** 2 by 3, off a service way, without a lamp and with one odd thing in it.
 - **Mirror the ceremony, leave the service crooked.** The nave matches left and right. The kitchen doesn't.
@@ -170,8 +170,8 @@ All start `WGFloorCathedral`. New ones need a line in `openTiles` of `world.yml`
 them.
 
 - **Two floors in a small room, four or five in one over 40 tiles.** One covers about three quarters.
-- **Floors that touch differ in brightness by 40 of 255 or more, or a trim runs between them.** Lay the trim on the lighter
-  of the two.
+- **Floors that touch differ in brightness by 40 of 255 or more, or a trim runs between them.** Lay the trim on the
+  lighter of the two.
 - **The next room has another main floor** three times out of four.
 - **Tile variants come at random,** never all the first. The mapping mode does it by itself.
 - **Loud patterns are one row or one patch.** Two different patterns never touch.
@@ -181,27 +181,27 @@ them.
 Trims are decals `WGCathedralTrim` and one of `Rivet`, `Stone`, `Line`, `Broken`, `Runner`, with `LineN`, `CornerNe`,
 `InnerNe`, `EndN` or `Box` after it. `LineN` goes on the tile whose own north side meets the edge.
 
-- **About 60 trims to 100 tiles.** Round daises, round holes and stairs, down both edges of a runner, along the foot of a
-  wall where the floor changes there, across a step.
-- **Rivet** in plate rooms, **Stone** in stone ones, **Line** (thin, at a third of its strength) where two like floors meet,
-  **Runner** on the runner and nowhere else, **Broken** where a place is let go.
+- **About 60 trims to 100 tiles.** Round daises, round holes and stairs, down both edges of a runner, along the foot of
+  a wall where the floor changes there, across a step.
+- **Rivet** in plate rooms, **Stone** in stone ones, **Line** (thin, at a third of its strength) where two like floors
+  meet, **Runner** on the runner and nowhere else, **Broken** where a place is let go.
 - No trim lies in the open middle of one floor.
-- **Wear is in patches or all over, never both.** Patches: a fifth of the floor, by doors, round a stove, before an altar
-  where people kneel. `DarkPackDecal7` to `24`, faint. Not the stations' `Dirt` decals; the Shard is swept.
+- **Wear is in patches or all over, never both.** Patches: a fifth of the floor, by doors, round a stove, before an
+  altar where people kneel. `DarkPackDecal7` to `24`, faint. Not the stations' `Dirt` decals; the Shard is swept.
 - **One shadow under every north wall:** `DarkPackShadowLow`, at a little over half its strength.
 - Broken tiles are 1 to 3 in a hundred, and none in the church itself.
 
 ## Furniture
 
-- **Sets, not pieces.** A table with its chairs, its cups and the light on it. A bed with a chest, a rug and boots. A desk
-  with a seat, a lamp, a sheet half written.
+- **Sets, not pieces.** A table with its chairs, its cups and the light on it. A bed with a chest, a rug and boots. A
+  desk with a seat, a lamp, a sheet half written.
 - **25 to 45 % of the floor.** A church is at the low end, a workshop at the high one.
 - **Furniture lines the walls** and leaves the middle free, or stands in the middle and leaves the walls free.
 - **Every seat faces something:** a table, a desk, a window, an altar.
-- **Lay the tables.** At least half of all loose items are on tables and shelves, in groups with a cause: a meal, a game, a
-  repair. One loose item to 12 tiles.
-- **One thing on the walls to every 8 tiles of wall:** a clock, pegs, a notice, a coil, a name plate, a mirror. Nothing with
-  words that can be read.
+- **Lay the tables.** At least half of all loose items are on tables and shelves, in groups with a cause: a meal, a
+  game, a repair. One loose item to 12 tiles.
+- **One thing on the walls to every 8 tiles of wall:** a clock, pegs, a notice, a coil, a name plate, a mirror. Nothing
+  with words that can be read.
 - **One rug to a set,** 2 to 6 tiles, with floor showing on two sides.
 - **Always one more than there are people,** and one empty place to a view, without a light on it
   ([Look](Look.md#rows-and-gaps)).
@@ -221,8 +221,8 @@ Trims are decals `WGCathedralTrim` and one of `Rivet`, `Stone`, `Line`, `Broken`
 
 ## Light
 
-- **One lamp to 12 tiles where people live, one to 15 to 20 in a church,** never fewer than one to 35, and no floor more than
-  4 tiles from a light. The crypts are the exception ([Crypts](Crypts.md)).
+- **One lamp to 12 tiles where people live, one to 15 to 20 in a church,** never fewer than one to 35, and no floor more
+  than 4 tiles from a light. The crypts are the exception ([Crypts](Crypts.md)).
 - **Pairs beside what matters:** a door, an altar, a stair, a coffin. The strongest light is at the altar.
 - **At the walls and in the corners, 3 to 6 apart.** The middle stays dim.
 - **One family of lamp to a building.** Bulkhead lamps in the church, strip lamps where ships were left whole, candles
@@ -234,11 +234,11 @@ Trims are decals `WGCathedralTrim` and one of `Rivet`, `Stone`, `Line`, `Broken`
 
 ## Old and new
 
-The art direction asks for old, heavy, repairable equipment with newer pieces fitted on top. On the Shard the old layer is
-the ships, and what is fitted on top of them is hand work: timber, cloth, wax, rope.
+The art direction asks for old, heavy, repairable equipment with newer pieces fitted on top. On the Shard the old layer
+is the ships, and what is fitted on top of them is hand work: timber, cloth, wax, rope.
 
-- **Decide which a piece is before it is drawn.** A console is old. The candle on it is new. A pew is a shuttle bench with
-  the belts cut off.
+- **Decide which a piece is before it is drawn.** A console is old. The candle on it is new. A pew is a shuttle bench
+  with the belts cut off.
 - **Show the join.** Brackets, welds, patches of another plate, a cable that ends at a wall.
 - **Nothing is squalid.** Worn, mended and tidy. Dust belongs to places nobody is in charge of: the torn chapel, dead
   villages, the far crypts.
@@ -247,10 +247,10 @@ the ships, and what is fitted on top of them is hand work: timber, cloth, wax, r
 
 ## Storeys
 
-- **The level above covers three quarters of the building,** and the one above that half. The rest is roof with a parapet and
-  something on it: vents, a hatch, a stove's pipe, a ridge.
-- **Leave a well over the main room,** with a rail and a gallery 1 or 2 wide. You look down through it. You can't look up
-  through it without the look-up action, and a lamp above doesn't shine through it.
+- **The level above covers three quarters of the building,** and the one above that half. The rest is roof with a
+  parapet and something on it: vents, a hatch, a stove's pipe, a ridge.
+- **Leave a well over the main room,** with a rail and a gallery 1 or 2 wide. You look down through it. You can't look
+  up through it without the look-up action, and a lamp above doesn't shine through it.
 - **Stairs stand over stairs.** 1 wide inside, 2 for a crypt.
 - **Cap every stub.** A buttress has a gargoyle, a slab or a mast on it.
 - **A floor above is a roof below.** A well needs a roof somewhere over it, or it rains in the nave.
@@ -308,42 +308,42 @@ Everything starts `WGCathedral`. Turns are quarters anticlockwise from facing so
 
 **How they stand**
 
-- **What hangs on a wall is put on the floor tile before it,** turned away from the wall: 0 under a north wall, 1 beside a
-  west one, 2 above a south one, 3 beside an east one. `Drape` alone goes on the wall's own tile, and only on a north
+- **What hangs on a wall is put on the floor tile before it,** turned away from the wall: 0 under a north wall, 1 beside
+  a west one, 2 above a south one, 3 beside an east one. `Drape` alone goes on the wall's own tile, and only on a north
   wall.
 - **A rail lies along the side it is turned to.** Two on a tile make a corner.
 - **Two tiles wide, standing on the western one:** `Desk`, `Sarcophagus`, `Booth`, `Slate`, `PipeRank`. A
   tomb turned east lies north to south and stands on the southern tile.
 - **Three wide, standing on the middle one:** `Throat`, `PartThroat`, `ChapterTable`.
-- **Benches and pews have a left and a right end, named as you see them from the front.** `Left` is the west end
-  of a row that faces south, the south end of one that faces east, the east end of one that faces north and the north end
-  of one that faces west. Every row in the church faces north, so its `Left` is in the east. An end on the wrong side
-  shows as two arm rests back to back.
-- **What is drawn over more than its own tile turns with the ground** (`noRot: false`): the freighter, a booth, a desk, a
-  rug. A player's view snaps to the nearest quarter when they step off a ship, so all four sides of a building are
+- **Benches and pews have a left and a right end, named as you see them from the front.** `Left` is the west end of a
+  row that faces south, the south end of one that faces east, the east end of one that faces north and the north end of
+  one that faces west. Every row in the church faces north, so its `Left` is in the east. An end on the wrong side shows
+  as two arm rests back to back.
+- **What is drawn over more than its own tile turns with the ground** (`noRot: false`): the freighter, a booth, a desk,
+  a rug. A player's view snaps to the nearest quarter when they step off a ship, so all four sides of a building are
   seen. What stays upright on the screen while the ground turns under it comes apart.
 - **What stands on one tile stays upright** and has four pictures if its sides differ: seats, the altar, the lamps.
 - **Never turned in a map file:** cots, bunks, bedrolls, `ShipCrate`. The game refuses to load the map.
 - **`HullDoor` and the great doors' leaves have a side.** `GreatDoorWest` stands on the west.
 
-**Looks that differ as they are sung** carry `WGTwofold`, and every lamp and window carries `WGFeastLight`. A new one needs
-both ([Sight](Sight.md), [Feasts](Feasts.md)).
+**Looks that differ as they are sung** carry `WGTwofold`, and every lamp and window carries `WGFeastLight`. A new one
+needs both ([Sight](Sight.md), [Feasts](Feasts.md)).
 
 ## How a building becomes a map
 
-- **One file to a storey,** in `Resources/Maps/_WG/Cathedral`, saved as a grid before map init. Tile 0,0 is the building's
-  middle and the door is to the south. The files are named in `World/buildings.yml`, lowest first, five at most. A roof is
-  a storey.
-- **Boxes are odd by odd:** church 61 by 97, chapels 25 by 25, torn chapel 17 by 17, villages 45 by 45, yards 37 by 29, 33
-  by 33 and 41 by 27, vaults 11 by 11, crypt rooms 9 by 7. Nothing stands outside the box or where there is no tile.
-- **Air shows through.** Where a storey has no tile you see the one below. On the ground it is the close or the yard, and
-  only the tile named as `stair` is a real hole. Nothing fixed stands on that tile or on the one it comes out on.
+- **One file to a storey,** in `Resources/Maps/_WG/Cathedral`, saved as a grid before map init. Tile 0,0 is the
+  building's middle and the door is to the south. The files are named in `World/buildings.yml`, lowest first, five at
+  most. A roof is a storey.
+- **Boxes are odd by odd:** church 61 by 97, chapels 25 by 25, torn chapel 17 by 17, villages 45 by 45, yards 37 by 29,
+  33 by 33 and 41 by 27, vaults 11 by 11, crypt rooms 9 by 7. Nothing stands outside the box or where there is no tile.
+- **Air shows through.** Where a storey has no tile you see the one below. On the ground it is the close or the yard,
+  and only the tile named as `stair` is a real hole. Nothing fixed stands on that tile or on the one it comes out on.
 - **What the systems look for is marked in the map,** on prototypes that carry `WGCathedralPost` or on the invisible
   `WGCathedralPost…` markers: where the Precentor and the keepers stand, stations, portraits, captives, the bell.
-- **The church and the chapels are never turned.** Villages, yards, vaults and crypt rooms are, by quarters, so that they
-  face their road. Nothing in them may have one right way round unless it has four pictures.
-- **`walks` and `homes`** of a village say where a pilgrim can go: boxes of clear floor from the gate to every home, and the
-  tiles where the way ends.
+- **The church and the chapels are never turned.** Villages, yards, vaults and crypt rooms are, by quarters, so that
+  they face their road. Nothing in them may have one right way round unless it has four pictures.
+- **`walks` and `homes`** of a village say where a pilgrim can go: boxes of clear floor from the gate to every home, and
+  the tiles where the way ends.
 - **People are never saved in a map.** Mark where they stand.
 - **No tile outside the four docking doors** of the steeple.
 
@@ -358,27 +358,27 @@ What each one is for, and what the systems need of it. Everything else is the ma
 
 Who: everybody. What for: to sing. What you see last: the altar, with the Precentor before it. 61 by 97.
 
-- **The road, the porch, the Toll.** Two pairs of great doors and three Toll doors between porch and nave. The Toll's bier
-  stands in the porch, 24 pigeonholes along its west side, a slate with the count, a portrait on the wall that is seen
-  from the door.
-- **Nave,** 19 wide inside: aisle 3, pews, a side aisle behind them under the windows. Twelve rows in three bays, each bay
-  with the seats of another ship, the oldest in front. Between the bays a ship's frame stands across the nave on four
-  piers and leaves the aisle as a neck. 120 seats, 60 on either side, and 24 kept ones on the aisle.
+- **The road, the porch, the Toll.** Two pairs of great doors and three Toll doors between porch and nave. The Toll's
+  bier stands in the porch, 24 pigeonholes along its west side, a slate with the count, a portrait on the wall that is
+  seen from the door.
+- **Nave,** 19 wide inside: aisle 3, pews, a side aisle behind them under the windows. Twelve rows in three bays, each
+  bay with the seats of another ship, the oldest in front. Between the bays a ship's frame stands across the nave on
+  four piers and leaves the aisle as a neck. 120 seats, 60 on either side, and 24 kept ones on the aisle.
 - **Choir** under the steeple: stalls face each other between four piers, the well is open to the decks above, the
   Precentor stands at (0, 8) and the pulpit at (-2, 5), eight singing pipes, twelve candles round like the hours. The
   stair to the steeple is in the north-east pier, its door at (4, 16).
 - **Sanctuary,** stepping in twice to the altar at (0, 27) under a window five wide.
-- **West side:** Scriptorium, confessionals, refectory, kitchen, the Chapel of Ships, shaped like a hull with its bow to the
-  west. **East side:** Wall of Names, infirmary, dormitory, the cloister round its garth, the Font, the stair to the
+- **West side:** Scriptorium, confessionals, refectory, kitchen, the Chapel of Ships, shaped like a hull with its bow to
+  the west. **East side:** Wall of Names, infirmary, dormitory, the cloister round its garth, the Font, the stair to the
   crypts at (21, 4). **North:** Vestry, Reliquary, Chapter House.
-- **Kept clear:** two tiles round (0, 0); the aisle from the porch to the rail; the nine tiles under the well, which have no
-  roof.
+- **Kept clear:** two tiles round (0, 0); the aisle from the porch to the rail; the nine tiles under the well, which
+  have no roof.
 
 ### The six chapels
 
-25 by 25, three doors side by side at the south and floor straight on from them, an altar to the north with clear floor on
-the side toward the middle, two portraits on the wall either side of the door, a stair to the crypts and a door that only
-stands there as it is sung, both in a small room behind an ordinary one. Three ways out. Each is another plan.
+25 by 25, three doors side by side at the south and floor straight on from them, an altar to the north with clear floor
+on the side toward the middle, two portraits on the wall either side of the door, a stair to the crypts and a door that
+only stands there as it is sung, both in a small room behind an ordinary one. Three ways out. Each is another plan.
 
 The two statues stand on (-2, -8) and (2, -8), three rows in from the door. A row nearer and the leaves of the door hide
 them. Whatever is behind them opens five wide, so that they are seen from the hall as well.
@@ -394,9 +394,10 @@ them. Whatever is behind them opens five wide, so that they are seen from the ha
 
 ### The steeple
 
-Four decks round (0, 11) over the choir, a ship standing on her tail. Every deck is as wide as the one above it or wider,
-the stairs stand over one another, the well goes up three decks and stops. Hull walls and her own glass outside. Her floor
-was the east wall, and it is furnished: nine bunks on end, lockers and consoles on their sides, the lamps all on the west.
+Four decks round (0, 11) over the choir, a ship standing on her tail. Every deck is as wide as the one above it or
+wider, the stairs stand over one another, the well goes up three decks and stops. Hull walls and her own glass outside.
+Her floor was the east wall, and it is furnished: nine bunks on end, lockers and consoles on their sides, the lamps all
+on the west.
 
 ### The torn chapel
 
@@ -439,9 +440,9 @@ any way round. In each, one thing happened, and nobody says what.
 
 ## Never
 
-- **A cross.** The coffin, the organ and the chapel sign of the game all carry one. So does a hatch of four panels, a single
-  leaded window, a carpet that crosses another, a rail with a post through it, and a floor with four equal arms. Look at
-  the gaps as well as at the things.
+- **A cross.** The coffin, the organ and the chapel sign of the game all carry one. So does a hatch of four panels, a
+  single leaded window, a carpet that crosses another, a rail with a post through it, and a floor with four equal arms.
+  Look at the gaps as well as at the things.
 - **A sign of any real faith or of any fork's gods,** which rules out most altars, every chapel vending machine and the
   random altar spawner.
 - **Two points of light side by side.** That is an open eye.

@@ -101,6 +101,11 @@ public sealed class WGBeadleSquad
     public Vector2? LedTo;
     public TimeSpan LedSince;
 
+    /// <summary>Whoever carries the Sultan's hymn that they walk beside, where that was when they last looked, and when one of them next says something to it.</summary>
+    public EntityUid? Hymn;
+    public Vector2 HymnAt;
+    public TimeSpan NextWord;
+
     /// <summary>When something last troubled them, and when they next look for somebody who is down.</summary>
     public TimeSpan Troubled, NextTake;
 

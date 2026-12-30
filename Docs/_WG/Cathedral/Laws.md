@@ -219,7 +219,7 @@ out the candles, and the world sinks at the last one ([Steeple](Steeple.md#the-c
 So there are three ways to go about each chapel: **stop its keeper,** quiet, and good until the hand next lies over it;
 **break it,** loud, and good until it is mended; **turn it,** slow, and it works for you ([Chapels](Chapels.md)).
 
-**With all six gone it is only a place.** Nothing breathes on the ground. The shadows fall away from the light. Those
+**With all six gone it is only a place.** Nothing breathes on the ground, and nothing but a lamp throws a shadow. Those
 who shut their eyes see nothing, and the Choir, who have only ever seen it as it is sung, see it as it is. It ends
 nothing and finishes nothing: the masons begin again as soon as it is under. But a sector that breaks all six in one
 rise gets to stand in the quiet it made.
@@ -396,8 +396,8 @@ It isn't over when they leave, and this is all there is of it:
 ## Where the song doesn't carry
 
 None of the eight holds there, except that the bell can still be heard. Nothing is answered or said again, dice are
-dice, shut eyes see nothing, and whatever the Coda does to somebody elsewhere it does to them there. Pilgrims don't go in
-by choice, and beadles only after somebody. The first time, the player is told: "You can't hear the singing here."
+dice, shut eyes see nothing, and whatever the Coda does to somebody elsewhere it does to them there. Pilgrims don't go
+in by choice, and beadles only after somebody. The first time, the player is told: "You can't hear the singing here."
 
 | Place | |
 |---|---|
@@ -474,26 +474,23 @@ of them, and it is there.
 
 ## Tests
 
-- `WGCathedralBreathTest` (unit): `Open` and `Out` are continuous over the seam; `Held` is 4 s in 72; `Out` is 0 for
-  every rank at the stroke.
-- `CathedralLawsTest`, on `CathedralTestGround`:
-  - `TheyStopAndGoOn`: a pilgrim with a job is still where it was through the hold, and finishes the same job after.
-  - `WhoeverMovesIsNoticed`: one visitor walks through a stroke, one stands. Only the first is known.
-  - `HurtOneAndItEnds`.
-  - `APlaceIsKept`: two visitors get two names; one whose name is on the Wall gets their own; the Font takes it.
-  - `ThePartWhereYouJoinIn`: the right words, nearly the right words, the wrong ones, none.
-  - `DoneAgain`: a shot at `p` puts half its noise at `-p` after 72 s, and that puts none anywhere.
-  - `KeepersKeepIt`: each keeper stopped, each law off, and back when another takes over.
-  - `CathedralQuietTest`: none of them in the marsh, by a working relay anchor or aboard a steadied hull.
-  - `ClocksShowWhenItSinks`, and are right again at home.
-  - `TheHandKeepsTime` (unit): it rests on each chapel's own bearing for the whole stroke, visits all six in 432 s,
-    never goes back, and `OverNext` agrees with it.
-  - `TheySayItWithYou`: at 70 Drift, once in a breath, through the filter; at 60 not.
-  - `TheWord`: whole on the ground and by the gate, caught in the crypts and at home; "Here" once in a breath, never for
-    a member of the Choir, never from a dissenter.
-  - `DiceCount`: two dice of six thrown in one breath agree, and in the next both show one more; it is the road the hand
-    comes to; in the crypts two throws in one breath can differ; a pack shuffled twice is in the same order.
-  - `OneThingABreath`: a visitor beside three pilgrims for 10 minutes is never spoken to twice in 72 s.
+- `WGCathedralBreathTest` (unit): the world opens and shuts with no seam, every stone is home for the stroke, the
+  lamps dip before it, it is the last four seconds, and the hand rests on each chapel's own bearing and comes round in
+  six breaths. With nobody at the bell it never rests.
+- `CathedralLawsTest.EverythingAgrees`: a watch stops ashore and is right again at home, two dice agree, a noise is
+  made again straight across the world a breath later and not a third time, the word comes out whole and is answered
+  with "Here", the statues walk on the stroke and never while they are looked at, and a torch takes the lamps' colour.
+- `CathedralStrokeTest`: on the stroke a word counts as a step does, once. Whoever stands through it is thought the
+  better of, and one who is hurt ends it for those near.
+- `CathedralCallTest`: a pilgrim who is asked stops and gives the other half, and a visitor who gives it is told to
+  walk on, whatever their accent does to it.
+- `CathedralMannersTest`: none of the small oddities for two breaths, then at most one a breath.
+- `CathedralQuietTest`: none of it round a relay that works, in the marsh, in a hiding place under the ground or
+  aboard a steadied hull. `LeechesAndARadio`: whoever wades in the marsh gets leeches, which let go once they are
+  full. One that is pulled off is in the hand and nowhere else. The radio there has somebody to talk to.
+- `CathedralPewTest.APlaceKept` and `CathedralRoomsTest`: a place is kept for each visitor, and the Font takes the
+  name off it.
+- `CathedralNewsTest.TheyFireTogether` and `WGSuspicionTest.VolleysKeepTime`: every shot of theirs falls in a volley.
 - On a real client: stand on a road for three breaths and watch.
 
 ## Open

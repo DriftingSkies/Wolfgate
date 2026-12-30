@@ -208,7 +208,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
             var woken = !watcher.Beadle && _procession.Woken(uid);
             var here = _transform.GetWorldPosition(xform);
-            var eyes = watcher.Beadle || _alarm.Rung || TryComp<WGPilgrimComponent>(uid, out var pilgrim) && pilgrim.EyesOpen;
+            var pilgrim = CompOrNull<WGPilgrimComponent>(uid);
+            var eyes = watcher.Beadle || _alarm.Rung || pilgrim?.EyesOpen == true;
             foreach (var (mob, visitor, at) in _visitors)
             {
                 var distance = (at - here).Length();
@@ -287,6 +288,9 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 if (noticed && visitor.Hides != null && value >= WGSuspicion.Hunted)
                     visitor.Found = true;
             }
+
+            if (pilgrim is { Quiet: true } && watcher.Known.Values.All(value => value < WGSuspicion.Settled))
+                Hush((uid, pilgrim), false);
         }
 
         foreach (var (mob, visitor, _) in _visitors)
@@ -348,6 +352,16 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         return distance <= reach * 0.5f || distance <= reach && _senses.CanSeeEntity(watcher, source, reach + 1f);
     }
 
+    /// <summary>Has one of the pilgrims stop humming, or take it up again.</summary>
+    private void Hush(Entity<WGPilgrimComponent?> pilgrim, bool quiet)
+    {
+        if (!Resolve(pilgrim, ref pilgrim.Comp, false) || pilgrim.Comp.Quiet == quiet)
+            return;
+
+        pilgrim.Comp.Quiet = quiet;
+        Dirty(pilgrim);
+    }
+
     /// <summary>Puts a watcher's number for a visitor, and has it do whatever comes of that.</summary>
     private void Set(Entity<WGWatcherComponent> watcher, Entity<WGCathedralVisitorComponent> visitor, float value, TimeSpan now, bool noticed = true)
     {
@@ -358,6 +372,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             return;
         }
 
+        var hushed = value >= WGSuspicion.Hushes && watcher.Comp.Known.GetValueOrDefault(visitor) < WGSuspicion.Hushes;
         watcher.Comp.Known[visitor] = value;
         visitor.Comp.Worst = Math.Max(visitor.Comp.Worst, value);
         if (watcher.Comp.Beadle)
@@ -380,9 +395,13 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         if (value is >= WGSuspicion.Stranger and < WGSuspicion.Hunted && !walker.Lost && noticed && !_stroke.Held)
             _hints.Tell(visitor, WGCathedralHint.Heard);
 
-        // They stop humming in the middle of it. On the stroke, and when they are told to be quiet, nobody hums.
-        if (value >= WGSuspicion.Stranger && !walker.Lost && !_stroke.Held && _feasts.On?.Mute != true)
-            _edge.BreaksOff(watcher);
+        // They stop humming before they open their eyes, in the middle of it. On the stroke, and when they are told to be quiet, nobody hums.
+        if (hushed)
+        {
+            Hush(watcher.Owner, true);
+            if (!walker.Lost && !_stroke.Held && _feasts.On?.Mute != true)
+                _edge.BreaksOff(watcher);
+        }
 
         if (value >= WGSuspicion.Stranger)
             _table.Lose((watcher, walker));

@@ -158,10 +158,13 @@ All in `Laws`, server unless it says otherwise.
 
 ## Tests
 
-- `CathedralBroughtTest`: a lit torch is amber after the third stroke ashore and not before; running by a pilgrim gives
-  it its own colour in the same half second, and the other visitor's stays; in the marsh it has its own; taken home it
-  has its own. A tune that ends on the stroke takes 30 off with those who heard it, and one that ends off it leaves them
-  standing until the bell and then opens their eyes; a runner in boots behind them isn't heard; notes sent at `p` are
-  sent from `-p` 72 s later with the same program. A paper held up with the right name is an answer. A scram implant
-  used twice at one spot lands on `-p` twice.
+- `CathedralLawsTest`: a lit torch takes the colour of the lamps after the third stroke ashore, and has its own again
+  as soon as somebody has noticed its owner, and at home.
+- `CathedralMusicTest`: people come and stand round whoever plays, with shut eyes, and don't wonder about them. A tune
+  that ends off the stroke leaves them standing until the bell and then opens their eyes; one that ends on it takes
+  suspicion off. It is played again straight across the world with the same program. A boombox is held at the bell and
+  sings along until it is off the world.
+- `CathedralMannersTest.OneThingABreath`: a laugh is given back, and counts as that breath's one thing. Whatever
+  throws a visitor somewhere at random lands them straight across the world.
+- `CathedralNewsTest.WhoWalks`: a paper held up with the right name on it is an answer.
 - On a real client: play into the stroke, and stand across the world and listen.

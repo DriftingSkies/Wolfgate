@@ -12,6 +12,10 @@ public sealed partial class WGPilgrimComponent : Component
     [DataField, AutoNetworkedField]
     public bool Kneeling;
 
+    /// <summary>They have noticed somebody and stopped humming. The road is quieter for it.</summary>
+    [DataField, AutoNetworkedField]
+    public bool Quiet;
+
     /// <summary>They walk with a stave, and it is heard on the road every fourth step.</summary>
     [DataField, AutoNetworkedField]
     public bool Stave;

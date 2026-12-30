@@ -70,6 +70,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     {
         base.Initialize();
         _overlays.AddOverlay(_sung = new WGCathedralSungOverlay());
+        _overlays.AddOverlay(new WGLanternRibbonOverlay());
         _overlays.AddOverlay(new WGShutEyesOverlay());
     }
 
@@ -83,6 +84,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
             _sung.Dispose();
         }
 
+        _overlays.RemoveOverlay<WGLanternRibbonOverlay>();
         _overlays.RemoveOverlay<WGShutEyesOverlay>();
     }
 

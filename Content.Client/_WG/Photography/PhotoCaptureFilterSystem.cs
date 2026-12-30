@@ -77,6 +77,7 @@ public sealed partial class PhotoCaptureFilterSystem : EntitySystem
         typeof(Content.Client._WG.Cathedral.Laws.WGCathedralStoneOverlay),
         typeof(Content.Client._WG.Cathedral.Sight.WGCathedralCloseOverlay),
         typeof(Content.Client._WG.Cathedral.Sight.WGCathedralSungOverlay),
+        typeof(Content.Client._WG.Cathedral.Sight.WGLanternRibbonOverlay),
         typeof(Content.Client._WG.Cathedral.Steeple.WGHarbourOverlay),
         typeof(Content.Client._WG.Cathedral.Steeple.WGLighthouseSeaOverlay),
         typeof(Content.Client._WG.Cathedral.Steeple.WGPassingStonesOverlay),

@@ -53,8 +53,9 @@ Every second, for each lit source, mobs of the world within 18 m:
 | 10 s | Pilgrims | Stop singing, open their eyes, look. Their suspicion of anyone within 6 m of the icon stops rising |
 | 25 s | Pilgrims, once each | 35% follow. The rest go back to what they were at and won't be moved again for 5 minutes |
 | 40 s | Someone in a pew | Wakes and follows. The seat empties ([Pews](Pews.md)) |
-| All the time | Beadles | Don't attack the carrier or anyone within 6 m of the icon **who has no weapon in hand**. They walk alongside and wait |
-| All the time | Remade, hounds | Stay 6 m off |
+| All the time | Beadles | Don't attack the carrier or anyone within 6 m of the icon **who has no weapon in hand**, and carry off nobody who lies there. A squad that has noticed them walks level with the icon, 8 m to one side, and waits |
+| All the time | Remade | Go for nobody within 6 m, armed or not, and don't come in themselves |
+| All the time | Hounds | Go for nobody within 6 m who has no weapon in hand |
 | All the time | Players of the Choir | Walk 15% slower |
 | All the time | A dead member's body | Doesn't rise while it plays (**proposal**) |
 | 45 s at an altar | A chapel | Turns ([Chapels](Chapels.md)) |
@@ -93,11 +94,11 @@ lasts all round.
 
 ## Tests
 
-- `CathedralProcessionTest`: 20 pilgrims beside a lit icon: after 25 s between 4 and 11 follow (seeded); a seat empties
-  at 40 s and not with the Precentor alive; a shot scatters them; a beadle leaves the carrier be and attacks an escort
-  who draws.
-- `WGChoirTest`: a dead member within the hymn stays down and rises 60 s after it stops, if the proposal stands.
-- Followers carried off by a ship are counted once each.
+- `CathedralProcessionTest`: of thirty people by a lit icon some follow, kneel when it stops and leave at a shot.
+  Beadles don't touch whoever walks with it unless they have a gun in hand: a squad that hunts them walks beside them
+  until the lamp is out, and a Remade keeps away (`TheyWalkBeside`). The congregation wakes one by one, except while
+  the Precentor leads. A dead member of the Choir within the hymn stays down.
+- `CathedralCryptsTest` and `CathedralDissenterTest`: those who come home are counted once each.
 
 ## Open
 

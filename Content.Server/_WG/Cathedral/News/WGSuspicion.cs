@@ -37,6 +37,9 @@ public static class WGSuspicion
     /// <summary>Under the first nobody minds. From it eyes open and beadles ask; from the second a visitor is hunted.</summary>
     public const float Stranger = 30f, Hunted = 70f, Most = 100f;
 
+    /// <summary>From this they stop humming, and nothing more yet.</summary>
+    public const float Hushes = 20f;
+
     /// <summary>The most that is made of one who has no name, and of one who goes round the chapels.</summary>
     public const float NamelessMost = 25f, PenitentMost = 60f;
 

@@ -80,6 +80,7 @@ public sealed partial class WGFolkSystem : EntitySystem
         public Made? Robe;
 
         public Direction Faces = Direction.Invalid;
+        public Vector2 Moved;
         public WGLook Look;
 
         /// <summary>They have heard something, and their eyes are open.</summary>
@@ -120,7 +121,7 @@ public sealed partial class WGFolkSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
-        if (!_maps.TryGetMap(_eyes.CurrentEye.Position.MapId, out var map) || !HasComp<WGCathedralLayerComponent>(map))
+        if (!_maps.TryGetMap(_eyes.CurrentEye.Position.MapId, out var map) || !TryComp<WGCathedralLayerComponent>(map, out var layer))
         {
             if (_here || _made.Count > 0)
                 Leave();
@@ -140,6 +141,7 @@ public sealed partial class WGFolkSystem : EntitySystem
             worn.Seen = false;
         }
 
+        MoveRows(map.Value, layer, frameTime);
         var step = frameTime / (_sight.Shut is > 0f and < 1f ? Quick : Turns);
         var all = EntityQueryEnumerator<WGFolkComponent, SpriteComponent, TransformComponent>();
         while (all.MoveNext(out var uid, out var folk, out var sprite, out var xform))
@@ -247,10 +249,10 @@ public sealed partial class WGFolkSystem : EntitySystem
                 worn.Faces = Direction.Invalid;
             }
 
-            if (sits && worn.Robe is { } made && Faces(xform) is var faces && faces != worn.Faces)
+            if (sits && worn.Robe is { } made && (Faces(xform), Moved(xform)) is var (faces, moved) && (faces != worn.Faces || moved != worn.Moved))
             {
-                worn.Faces = faces;
-                Place((uid, sprite), made, WGFolk.Seated(faces, made.Folk.Lift), depth);
+                (worn.Faces, worn.Moved) = (faces, moved);
+                Place((uid, sprite), made, WGFolk.Seated(faces, made.Folk.Lift), depth, moved);
             }
         }
 
@@ -317,7 +319,7 @@ public sealed partial class WGFolkSystem : EntitySystem
         var seated = sits ? WGFolk.Seated(faces, best.Folk.Lift) : new WGSeatedLook(false, Vector2.Zero, true);
         if (worn.Look != WGLook.Ahead)
             sprite.DirectionOverride = faces.GetOpposite();
-        Place((figure, sprite), best, seated, depth);
+        Place((figure, sprite), best, seated, depth, sits ? Moved(xform) : Vector2.Zero);
     }
 
     /// <summary>In the song they turn round as they are, to look over the backs of the pews.</summary>
@@ -375,6 +377,7 @@ public sealed partial class WGFolkSystem : EntitySystem
         }
 
         _gone.Clear();
+        _rows.Clear();
         _sitting.Clear();
         Unmake();
     }

@@ -95,8 +95,8 @@ It tells everyone the same, Choir or not. No names, no numbers and no places of 
   minute ([below](#how-it-comes-and-goes)). The world is whole and enterable for all of it. It is only a picture.
 - **From far off,** its ring shows as a small shape from anywhere in the sector while the world is up. Near by, its disc
   slides by a tenth of the ship's distance, as any planet's does. From where that would take it out of the view it stays
-  at the view's edge on its bearing, and shrinks the farther off it is (`WGCathedralOrbit.Seen`). A ship that flies at it
-  sees it grow ahead.
+  at the view's edge on its bearing, and shrinks the farther off it is (`WGCathedralOrbit.Seen`). A ship that flies at
+  it sees it grow ahead.
 
 Proposed, not ruled on:
 
@@ -250,11 +250,11 @@ If it costs too much on a weak card: drop one file of each rank first, then the 
 
 ## Tests
 
-- `CathedralOrbitTest` (integration): breaking, turning and mending a chapel, filling two pews, ringing the bell and a
-  Lamps Out feast each reach the client's component on both maps; it exists on the sector map only while up.
-- `WGCathedralBreathTest` (unit): the curves are `WGCathedralBreath`'s, which the ground uses too. At 0 and 72 s
-  everything is at rest, no rank is still out when the world is shut, the turn is 60° a breath and never jumps, and
-  every rank is faster than the ground.
+- `WGCathedralOrbitTest` (unit): wherever its star stands the steeple's shadow lies across chapel n at stroke n, it
+  turns a sixth of the way round to a breath and never jumps, from far off it stays in the view on its bearing and
+  only gets smaller, and the steeple comes first and the ring last.
+- `CathedralRisingTest`: the sector has the body only while the world is up, and clients' charts follow.
+- `CathedralSteepleTest`: the time that is left reaches the sky.
 - On a real client: the sky, the hop in, the map backdrop, the scope, from the ground and back; a `Sandbox violation`
   grep; frame time beside Vallum's.
 

@@ -127,7 +127,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         var wind = layer.Keeps(WGCathedralChapelKind.OrganLoft) ? layer.Left(WGCathedralChapelKind.OrganLoft) : 0f;
         // At the loss of a part all that hangs in the air drops, down the screen.
         var fell = (float) (_timing.RealTime - _ash.Fell).TotalSeconds;
-        var drop = fell < Falls ? _eyes.CurrentEye.Rotation.Opposite().RotateVec(Vector2.UnitY) * (Drops * (1f - fell / Falls)) : Vector2.Zero;
+        var drop = fell < Falls ? (-_eyes.CurrentEye.Rotation).RotateVec(-Vector2.UnitY) * (Drops * (1f - fell / Falls)) : Vector2.Zero;
         var feast = _feasts.On;
         var blows = WGCathedralBreath.Wind(t);
         // On one evening the ash isn't called home.

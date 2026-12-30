@@ -2,10 +2,12 @@ using System.Linq;
 using System.Numerics;
 using Content.Server.Chat.Systems;
 using Content.Server._WG.Cathedral.Feasts;
+using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Shared.Chat;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Robust.Shared.Random;
 
@@ -15,7 +17,14 @@ namespace Content.Server._WG.Cathedral.People;
 public sealed partial class WGTimetableSystem
 {
     /// <summary>Calls that have an answer, and lines for the road, as they are numbered in <c>voices.ftl</c>.</summary>
-    public const int Calls = 12, Lines = 31;
+    public const int Calls = 12, Lines = 30;
+
+    /// <summary>The line that says where the hand is, and those that are said in one place instead of the world's line.</summary>
+    private const int AtTheCells = 27;
+    private const string Coming = "coming", Waiting = "waiting";
+
+    /// <summary>Seconds before the hand is over somebody at which they may be told that it is coming.</summary>
+    private static readonly double[] Before = { 4, 8 };
 
     /// <summary>The call that nobody answers, one pair in how many has it, and how long after it an answer would still be one.</summary>
     public const int Missing = 13;
@@ -49,7 +58,7 @@ public sealed partial class WGTimetableSystem
 
     private readonly List<(TimeSpan At, EntityUid Who, string Text)> _answers = new();
     private readonly List<(TimeSpan Until, EntityUid Who)> _missing = new();
-    private readonly Dictionary<int, TimeSpan> _said = new();
+    private readonly Dictionary<string, TimeSpan> _said = new();
     private TimeSpan _nextLine;
 
     /// <summary>Has everyone whose time it is to pass somebody say their half, whether or not the other is there.</summary>
@@ -193,14 +202,13 @@ public sealed partial class WGTimetableSystem
         // What somebody who has died this round really said, or, on one evening, only who they were.
         var words = _feasts.On?.NamesLit == true && _rites.DeadThisRound() is { Count: > 0 } names ? _random.Pick(names.ToList())
             : _random.Prob(OfTheDead) ? _rites.SaidByTheDead() : null;
-        var line = _random.Next(Lines) + 1;
-        if (words == null)
-        {
-            if (_said.TryGetValue(line, out var last) && now - last < LineAgain)
-                return;
-
-            _said[line] = now;
-        }
+        var number = _random.Next(Lines) + 1;
+        var plan = CompOrNull<WGCathedralLandComponent>(ground)?.Plan;
+        // They say where the hand is only while it is there.
+        if (number == AtTheCells && !(layer.Bearings.Count > 0 && plan?.Chapels.Any(one => one.Kind == WGCathedralChapelKind.Cells
+                && one.Road == WGCathedralBreath.Over(now, layer.Bearings.Count)) == true))
+            number++;
+        var line = words == null && MaySay($"{number}", now) ? $"{number}" : null;
 
         var spoke = new HashSet<EntityUid>();
         foreach (var (_, spot, ghost) in _near)
@@ -227,10 +235,39 @@ public sealed partial class WGTimetableSystem
                 nearest = one;
             }
 
+            if (nearest is not { } speaker || _quiet.IsQuiet(speaker) || spoke.Contains(speaker))
+                continue;
+
+            var says = words == null ? Fits(layer, plan, spot, now) ?? line : null;
+            if (words == null && says == null)
+                continue;
+
+            spoke.Add(speaker);
             // Everyone within sight, the one who listens as well, and one more.
-            if (nearest is { } speaker && !_quiet.IsQuiet(speaker) && spoke.Add(speaker))
-                Say(speaker, words ?? Loc.GetString($"wg-cathedral-road-{line}", ("count", count + 1)), _random.Prob(InKeptVoice) ? _relics.KeptVoice() : null);
+            Say(speaker, words ?? Loc.GetString($"wg-cathedral-road-{says}", ("count", count + 1)), _random.Prob(InKeptVoice) ? _relics.KeptVoice() : null);
         }
+    }
+
+    /// <summary>What is said in one place instead of the world's line: that the hand is coming over, or who it is that stands about the close.</summary>
+    private string? Fits(WGCathedralLayerComponent layer, WGCathedralPlan? plan, Vector2 spot, TimeSpan now)
+    {
+        var rests = layer.Keeps(WGCathedralChapelKind.Belfry);
+        if (!WGCathedralBreath.InHand(spot, now, layer.Bearings, layer.Radius, rests)
+            && Before.Any(wait => WGCathedralBreath.InHand(spot, now + TimeSpan.FromSeconds(wait), layer.Bearings, layer.Radius, rests)) && MaySay(Coming, now))
+            return Coming;
+
+        var tile = new Vector2i((int) MathF.Round(spot.X), (int) MathF.Round(spot.Y));
+        return plan?.Cells.GetValueOrDefault(tile) == WGCathedralCell.Close && MaySay(Waiting, now) ? Waiting : null;
+    }
+
+    /// <summary>Whether a line hasn't been said for a while. If it hasn't, it is now.</summary>
+    private bool MaySay(string line, TimeSpan now)
+    {
+        if (_said.TryGetValue(line, out var last) && now - last < LineAgain)
+            return false;
+
+        _said[line] = now;
+        return true;
     }
 
     /// <summary>Whoever goes by a visitor now, near enough to speak to them and in their place.</summary>

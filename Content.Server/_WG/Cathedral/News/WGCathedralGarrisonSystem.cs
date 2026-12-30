@@ -172,7 +172,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
         }
 
         KeepPosts(squad, men);
-        if (GoWith(ground, squad, men, now) || Takes(ground, layer, squad, men, now))
+        if (GoWith(ground, squad, men, now) || Takes(ground, layer, squad, men, now) || WalksBeside(ground, squad, men, now))
             return;
 
         if (squad.Order == null)

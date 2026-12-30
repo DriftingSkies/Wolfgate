@@ -120,13 +120,10 @@ for anyone.
 
 ## Tests
 
-`CathedralRiftTest`:
-
-- `QuietRoundTheGate`: no garbling, no hallucinations and no stumbling over the word within 2 km, and Drift still
-  climbs.
-- `GateIsPlaced`: one per Lattice sector, in range, clear of Rests; 200 seeds of the pure placement in a unit test.
-- `OnlyTheChoirGoIn`: the table above, row by row, by calling `PullThrough` on a small hull with one console. One case
-  per row, one map.
-- `AnyoneLeaves`: the same hull with no Choir aboard goes out by the pocket's rift.
-- `PocketIsTheCathedral`: the pocket behind the gate is `WGPocketCathedral` whichever way it is first opened.
-- `WGRestTest` still passes: ordinary rifts ask their toll and roll their kinds.
+- `CathedralRiftTest`:
+  - `TheGateStandsInTheDeep`: the gate stands in the deep Coda, clear of every Rest, and its rift asks for nothing.
+  - `QuietRoundTheGate`: by its gate the Coda plays no tricks on anybody and the word comes out whole. Further off it
+    is as bad as ever.
+  - `OnlyTheChoirGoIn`: only a living hand of the Choir's at the helm takes a ship in, and the pocket behind it is the
+    Shard's.
+- `WGRestTest`: ordinary rifts ask their toll and roll their kinds, and never this one.

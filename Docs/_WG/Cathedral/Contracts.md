@@ -79,6 +79,7 @@ own rules hold.
 
 ## Tests
 
-- `CathedralContractTest`: how many are posted, and at most two alike; each objective is done by what it waits for, and
-  not by a stranger to the crew; one that is late is called off.
-- The existing contract tests over all prototypes (text exists, reward in range).
+- `CathedralContractTest`: each kind can be posted and has its text, nobody is sent for a prisoner or a lost ship's
+  recorder while there is none, a prisoner answers to the crew and to nobody else, two likenesses that are alike count
+  once, and a job that somebody else has done is called off.
+- The contract tests over all prototypes (text exists, reward in range).

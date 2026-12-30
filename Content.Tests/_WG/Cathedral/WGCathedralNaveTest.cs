@@ -110,6 +110,25 @@ public sealed class WGCathedralNaveTest
         Assert.That(gains[(int) WGSongStem.Road], Is.GreaterThan(0f), "The road hums by itself.");
     }
 
+    /// <summary>It is softer with each floor of the steeple and not to be heard at the top, but the alarm is.</summary>
+    [Test]
+    public void TheTopIsSilent()
+    {
+        Span<float> gains = stackalloc float[WGCathedralSong.Stems];
+        var last = 1f;
+        for (var floor = 1; floor <= 3; floor++)
+        {
+            WGCathedralSong.Levels(gains, WGCathedralPlace.Steeple, floor, 0f);
+            Assert.That(gains[(int) WGSongStem.Bass], Is.InRange(0.1f, last - 0.05f), $"Floor {floor}");
+            last = gains[(int) WGSongStem.Bass];
+        }
+
+        WGCathedralSong.Levels(gains, WGCathedralPlace.Steeple, 4, 0f);
+        Assert.That(gains.ToArray(), Has.All.Zero);
+        WGCathedralSong.Levels(gains, WGCathedralPlace.Steeple, 4, 0f, alarm: true);
+        Assert.That(gains[(int) WGSongStem.Wrath], Is.GreaterThan(0.1f));
+    }
+
     /// <summary>The fuller the church, the further it is heard.</summary>
     [Test]
     public void ItCarriesFurther()

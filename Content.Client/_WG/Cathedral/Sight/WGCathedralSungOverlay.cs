@@ -126,8 +126,8 @@ public sealed partial class WGCathedralSungOverlay : Overlay
 
         // What is nearer the bottom of the screen stands in front.
         var turn = args.Viewport.Eye?.Rotation ?? Angle.Zero;
-        var down = turn.RotateVec(Vector2.UnitY);
-        _grown.Sort((a, b) => Vector2.Dot(b.Tile, down).CompareTo(Vector2.Dot(a.Tile, down)));
+        var up = (-turn).RotateVec(Vector2.UnitY);
+        _grown.Sort((a, b) => Vector2.Dot(b.Tile, up).CompareTo(Vector2.Dot(a.Tile, up)));
         var upright = Matrix3Helpers.CreateRotation(-turn);
         foreach (var (tile, ground, alpha) in _grown)
         {

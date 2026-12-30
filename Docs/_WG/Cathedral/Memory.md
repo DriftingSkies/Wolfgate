@@ -63,6 +63,7 @@ is an ordinary round.
 
 ## Tests
 
-- `CathedralMemoryTest`: a broken chapel, 80 pews and a feast saved; a new round reads them; older than 7 days is not
-  used; bad values are skipped.
-- `WGCathedralMemoryTest` (unit): the arithmetic.
+- `WGCathedralMemoryTest` (unit): what is written down is read back and no more of it than is kept, a line that says
+  nothing does nothing, and a quarter of what was over the ordinary number of seats carries on.
+- `CathedralMemoryTest.ItRemembers`: what was broken is being mended, what was turned has its candle and somebody who
+  hums, the church is fuller, and marks older than a week are gone from the database.

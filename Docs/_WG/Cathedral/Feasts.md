@@ -80,13 +80,9 @@ warning must be enough to plan by. For Masks: "It keeps the Feast of Masks. A ma
 
 ## Tests
 
-- `WGCathedralFeastTest` (unit): no repeats until all are used, the first rise's rule, the Chapter House's choice is
-  taken.
-- `CathedralFeastTest`: for each prototype, every number it sets is read by something (reflection over the fields
-  against a list kept in the test, so a dead one fails).
-- `CathedralFeastTest.WornCounts`: robed and walking at 4 tiles from a beadle, suspicion rises on Silence, Masks and
-  Alms without the hand, the mask or the light, and falls with it.
-- One case each: Silence's spoken word raises suspicion and its stroke still holds everyone; Lamps Out leaves shut eyes
-  their light; Masks makes a gas mask count as a robe and stops the challenge; Open Graves keeps the stones
-  up, and in a graveyard something gets up for whoever is in it and not in a grave (`CathedralFullWorldTest`); Alms
-  opens the Toll; Names takes a visitor's own name for an answer.
+- `WGCathedralFeastTest` (unit): none comes a second time until all have been, and one that was asked for is kept.
+- `CathedralFeastTest`: every number a feast can set is read by something (reflection over the fields against a list
+  in the test). In a robe one still needs the hand, the mask or the light on Silence, Masks and Alms. `WhatEachDoes`
+  goes through every evening but the ashes, which are in `CathedralHoundTest`.
+- `CathedralFullWorldTest`: on Open Graves something gets up in a graveyard for whoever is there, and leaves them
+  alone once they lie in a grave.

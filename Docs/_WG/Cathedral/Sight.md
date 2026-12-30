@@ -140,8 +140,8 @@ cost.
 - **Asking at 80 has to be added.** `WGChoirSystem.Consider` is called only by the Lattice's own loop, over sector maps.
   Here `WGCathedralSightSystem` calls it once a second for each of `Visitors`, with the Drift in their head.
 - Nothing of the Coda's shows on this world or by its gate, however much Drift somebody has: `WGDriftEffectsSystem.Roll`
-  asks `WGCathedralWorldSystem.Agrees` first, and `WGDriftComponent.Quiet` tells their client, so the gauge, the sway, the
-  pulse, the scope and the names on it stay as they are.
+  asks `WGCathedralWorldSystem.Agrees` first, and `WGDriftComponent.Quiet` tells their client, so the gauge, the sway,
+  the pulse, the scope and the names on it stay as they are.
 
 **Client.** `WGCathedralSightSystem` works out the same number and keeps an eased copy (0.6 s, 0.15 s for shut eyes).
 
@@ -161,9 +161,9 @@ cost.
   point of it.
 - It turns by a second layer fading over the first in 0.6 s. Nothing pops.
 - **Some are only the client's:** those who stand in [the close](Land.md#the-close), run on the Long Road and sit by the
-  candles, your crew aboard the Mirror Dock, and whoever is walking the line kept for you. That one is your own character
-  as they were made, in the client only (`WGOwnFigureSystem`), and goes out as you step into the place. They keep the same
-  rule, each with its own point.
+  candles, your crew aboard the Mirror Dock, and whoever is walking the line kept for you. That one is your own
+  character as they were made, in the client only (`WGOwnFigureSystem`), and goes out as you step into the place. They
+  keep the same rule, each with its own point.
 - Only entities in view, every 0.25 s, and only if the number has moved or something has come into view.
 - **The ground** is an overlay in `WorldSpaceBelowEntities`, as `WGGroundCoverOverlay` is: the sung tile drawn over the
   real one, by a blot of noise against the number, so the meadow comes up in patches. Tiles in view are 300 to 400, one
@@ -173,9 +173,9 @@ cost.
 - **Pilgrims, beadles, hounds** wear `WGTwofold` with a sprite over all their own layers, so clothes underneath don't
   matter. **Anyone in a robe and hood wears it too,** players among them, or the Choir could pick visitors out of a
   crowd by who hasn't a face.
-- **Those of the world with a number** (`WGFolk`) are drawn by `WGFolkSystem` and not by a second sprite: who sits in the
-  pews, whose seats are empty, who stands in the close and who minds a candle. Each is one of the 48 of `folk.yml`, in
-  the same place every time ([Pews](Pews.md#who-they-are)).
+- **Those of the world with a number** (`WGFolk`) are drawn by `WGFolkSystem` and not by a second sprite: who sits in
+  the pews, whose seats are empty, who stands in the close and who minds a candle. Each is one of the 48 of `folk.yml`,
+  in the same place every time ([Pews](Pews.md#who-they-are)).
 - **Shut eyes** hide every mob that isn't the world's, items they carry with them, and their lights. Their voices are
   still heard. A soft dark edge closes in to 9 tiles.
 - `PhotoCaptureFilterSystem` leaves unknown overlays out of photographs. This one is in `WorldOverlays`, and so is every
@@ -216,16 +216,16 @@ a screen.
 
 ## Tests
 
-- `WGSightTest` (unit): the number for each row of the table; the hash is stable and evenly spread; the costs sum.
+- `WGCathedralSightTest` (unit): how much of it somebody sees, that everything turns at a point of its own, and that
+  the ground comes up in patches.
 - `CathedralSightTest`:
-  - `ShutEyesCostDrift`, and stop at 95.
-  - `TheSongAsksAtEighty`: on the ground, once, and not again that round.
-  - `ASungDoorIsAWall`: at 0 Drift with open eyes it can't be used; with shut eyes it can; a pulled mob comes through.
-  - `RobesAllLookAlike`: an NPC pilgrim, a returned player and a robed visitor have the same twofold data.
-  - At 90 Drift on the ground nothing of the Coda's is rolled.
-  - Nothing of it where the song doesn't carry (`CathedralQuietTest`).
-- On a real client: Drift from 0 to 95 on a road by a village, looking for pops, for anything that is in neither, and at
-  the frame time. Then shut eyes in the nave.
+  - `ShutEyes`: whoever comes can shut their eyes and pays for it, up to 95. At 90 Drift nothing of the Coda's is
+    rolled. The Choir sees it as it is sung without. Where there is no song they can't.
+  - `ASungDoorIsAWall`: there is a door at the back of a chapel for whoever sees one. To anybody else it is wall.
+- `CathedralQuietTest`: nothing of it where the song doesn't carry.
+- `CathedralLookTest`: both looks are there.
+- On a real client: Drift from 0 to 95 on a road by a village, looking for pops, for anything that is in neither, and
+  at the frame time. Then shut eyes in the nave.
 
 ## Open
 

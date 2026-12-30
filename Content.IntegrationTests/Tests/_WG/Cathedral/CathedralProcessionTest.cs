@@ -10,6 +10,7 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Numob;
+using Content.Server._WG.Remade.Conversion;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
@@ -222,6 +223,86 @@ public sealed class CathedralProcessionTest
 
             Assert.That(hands.TryDrop(viewer, gun, checkActionBlocker: false), Is.True);
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A squad that hunts whoever carries the icon keeps level with them out of its truce, and comes once the lamp is out. A Remade stays away as well.</summary>
+    [Test]
+    public async Task TheyWalkBeside()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var watch = await CathedralNewsTest.Build(pair, 3);
+        var entMan = watch.Ent;
+        var hands = entMan.System<SharedHandsSystem>();
+        var icons = entMan.System<WGSultanIconSystem>();
+        var (viewer, men, squad) = await watch.MeetSquad();
+        var start = new Vector2(0.5f, -58.5f);
+        var icon = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            icon = entMan.SpawnAttachedTo("WGSultanIcon", new EntityCoordinates(watch.Ground, watch.Centre + start));
+            watch.Put(viewer, start);
+            // At the same time, or they are put away for being out of sight.
+            for (var i = 0; i < men.Count; i++)
+            {
+                watch.Put(men[i], start + new Vector2(9f + i % 2, i - 2f));
+                entMan.System<WGTimetableSystem>().Lose((men[i], entMan.GetComponent<WGTimetableWalkerComponent>(men[i])));
+            }
+
+            Assert.That(hands.TryPickupAnyHand(viewer, icon, checkActionBlocker: false), Is.True);
+            icons.SetLit((icon, entMan.GetComponent<WGSultanIconComponent>(icon)), true);
+        });
+        Assert.That(await watch.Until(() => entMan.GetComponentOrNull<WGCathedralVisitorComponent>(viewer)?.Spared == true, 5), Is.True);
+        await server.WaitPost(() =>
+        {
+            foreach (var man in men)
+            {
+                watch.News.Raise(man, (viewer, entMan.GetComponent<WGCathedralVisitorComponent>(viewer)), WGSuspicion.Most);
+            }
+        });
+        Assert.That(await watch.Until(() => watch.Garrison.Squads[squad].Hymn == viewer, 10), Is.True, $"They don't take up with it: {watch.Doing(men[0], viewer)}.");
+
+        // Down the road at a walk. Nobody comes into the truce.
+        var nearest = float.MaxValue;
+        for (var step = 0; step < 40; step++)
+        {
+            await server.WaitPost(() =>
+            {
+                watch.Put(viewer, start + new Vector2(0f, -0.6f * step));
+                nearest = Math.Min(nearest, watch.Men(squad).Min(man => (watch.At(man) - watch.At(viewer)).Length()));
+            });
+            await PlanetFixture.RunWorldSeconds(pair, 0.35f);
+        }
+
+        var level = await watch.Until(() => watch.Men(squad).Count(man => (watch.At(man) - watch.At(viewer)).Length() is > 5f and < 14f) >= 4, 20);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(level, Is.True, $"They stay behind: {string.Join("; ", watch.Men(squad).Select(man => watch.Doing(man, viewer)))}.");
+            Assert.That(nearest, Is.GreaterThan(4f), "They walk into the truce.");
+            Assert.That(entMan.System<MobStateSystem>().IsAlive(viewer), Is.True);
+        });
+
+        // One that has got up at the Charnel House stands beside them.
+        var remade = EntityUid.Invalid;
+        await server.WaitPost(() =>
+        {
+            remade = entMan.SpawnAttachedTo("WGRemadeSlasher", new EntityCoordinates(watch.Ground, watch.Centre + watch.At(viewer) + new Vector2(-3f, 0f)));
+            entMan.EnsureComponent<WGRemadeComponent>(remade);
+        });
+        Assert.That(await watch.Until(() => (watch.At(remade) - watch.At(viewer)).Length() >= WGCathedralProcessionSystem.Truce, 15), Is.True,
+            $"It comes up to them: {watch.Doing(remade, viewer)}.");
+        await server.WaitAssertion(() =>
+        {
+            var judged = new MobJudgeHostileEvent(remade, viewer);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref judged);
+            Assert.That(judged.Verdict, Is.EqualTo(MobVerdict.Hold), "It goes for one who walks with the hymn.");
+            entMan.DeleteEntity(remade);
+            icons.SetLit((icon, entMan.GetComponent<WGSultanIconComponent>(icon)), false);
+        });
+
+        Assert.That(await watch.Until(() => watch.Garrison.Squads[squad].Hymn == null && watch.Men(squad).Exists(man => entMan.System<MobSensesSystem>().InContact(man)), 20), Is.True,
+            $"They let them go when the music stops: {watch.Doing(men[0], viewer)}.");
         await pair.CleanReturnAsync();
     }
 

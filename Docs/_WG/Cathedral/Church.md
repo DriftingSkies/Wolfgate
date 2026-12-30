@@ -65,9 +65,9 @@ the rooms lie.
   answers to the right, over the slate, not in the same order ([Voices](Voices.md#call-and-answer)). Examine them to
   read them: `WGCathedralCallWall` and `WGCathedralAnswerWall`.
 - **Doors:** the Toll's doors porch to nave, the great doors beside them (inside only). Both shut by themselves once
-  nobody has stood in them for four seconds, unless the Toll is paid or the Vigil is over (`WGCathedralSystem.ShutDoors`).
-  One side door from the cloister to the close, locked, breakable. One from the Vestry to the close, unlocked: the
-  servants' way in. The crypt stair.
+  nobody has stood in them for four seconds, unless the Toll is paid or the Vigil is over
+  (`WGCathedralSystem.ShutDoors`). One side door from the cloister to the close, locked, breakable. One from the Vestry
+  to the close, unlocked: the servants' way in. The crypt stair.
 - **The crypt stair** goes down to a round room under the crossing, where the six passages meet
   ([Crypts](Crypts.md#the-one-that-is-recording)). Its floor is the same black stone as the lowest course of the walls,
   and it has been burned.
@@ -138,7 +138,9 @@ and waits ([Sound](Sound.md#in-the-nave-they-look-at-you)).
 
 ## Tests
 
-- `CathedralWorldTest.ChurchIsWhole`: 120 pews and 24 kept seats, 1 altar, 1 bier, 8 pipes, 1 stair, all on the ground's
-  grid; every door works from the side it should; a flood fill from the porch with doors open reaches every room.
-- `CathedralSystemsTest`, `CathedralKeystoneTest`, `CathedralVigilTest` stay on `CathedralTestGround`, unchanged.
+- `CathedralWorldTest.TheShardStands`: one altar, one bier, eight pipes, 120 seats and 24 that are kept, four great
+  doors and the Toll's three, all of it on the ground's own grid and under a roof, and stairs that lead somewhere.
+- `CathedralMapTest`: the maps fit their boxes, every room is reached from outside with the doors open, and nothing
+  stands on the way of those who walk there.
+- `CathedralSystemsTest`, `CathedralKeystoneTest` and `CathedralVigilTest`: the rites, on `CathedralTestGround`.
 - Render the map after every change and look at what the eye goes to first.

@@ -67,9 +67,9 @@ edge of what you can see, and they are looking at the church, so every one of th
 
 **The berths.** While the world opens the headstones come up past the glass, out of the cloud below and into the cloud
 above, without a sound, six files of them, all facing out ([Orbit](Orbit.md#how-it-moves)). They come down again as it
-closes. One passes near enough to read, and that one faces in. It goes by whichever window you are nearest to, and it has
-the name on it that they gave you ([Laws](Laws.md#4-there-is-always-a-place-kept)). If the [Font](Rooms.md) has your name
-there is nothing on it. With your eyes shut they are paper lanterns, going up from the sea.
+closes. One passes near enough to read, and that one faces in. It goes by whichever window you are nearest to, and it
+has the name on it that they gave you ([Laws](Laws.md#4-there-is-always-a-place-kept)). If the [Font](Rooms.md) has your
+name there is nothing on it. With your eyes shut they are paper lanterns, going up from the sea.
 
 **The top.** Eight of the nine seats have a suit in them, sitting up straight, belts done up. There is nobody in them.
 The ninth is turned a little, as a chair is for somebody who has just gone out.
@@ -124,9 +124,9 @@ Everything that makes them late keeps the world up for longer.
   ([Laws](Laws.md#the-clocks)), and from orbit the dark on the steeple stops where it is.
 - A Keystone that sends the world back early blows them out from the top down in a few seconds, all but two minutes'
   worth ([Rising](Rising.md#the-clock)). The Chandler stands and looks up.
-- A returned player can take the pole ([Returned](Returned.md)), off a Chandler who was stopped or from where it lies. Each
-  candle goes out as they stand at it. One they are late for waits, and so does the end, inside the same quarter of an
-  hour. Nobody else comes until they put the pole down or leave the church.
+- A returned player can take the pole ([Returned](Returned.md)), off a Chandler who was stopped or from where it lies.
+  Each candle goes out as they stand at it. One they are late for waits, and so does the end, inside the same quarter of
+  an hour. Nobody else comes until they put the pole down or leave the church.
 - **A member of the Choir can't make them late.** The Chandler stops, and waits for them to get out of the way.
   Otherwise the Choir would have a quarter of an hour for nothing each time. One that a member kills is followed by the
   next at once.
@@ -186,8 +186,8 @@ to the floor of the choir, and the Precentor doesn't look up.
   twice the size of those on the road and growing by half as they pass the deck, one at a time, each a sixth further
   round, three or four in view.
 - **The harbour** is drawn by the client of whoever sits there, before their own eye (`WGHarbourOverlay`): the sea, a
-  quay, three ships coming in, and up to eight at their berths with a name painted before each. The server sends them the
-  names (`WGHarbourSightComponent`). The free berth has the ship they were last aboard of there, or their own name.
+  quay, three ships coming in, and up to eight at their berths with a name painted before each. The server sends them
+  the names (`WGHarbourSightComponent`). The free berth has the ship they were last aboard of there, or their own name.
 - **The sea in the windows** is drawn over the sky and under the deck (`WGLighthouseSeaOverlay`), so it is seen wherever
   there is no floor.
 
@@ -255,15 +255,13 @@ From the mess drawn at the game's own size and light:
 
 ## Tests
 
-- `WGSteepleClockTest` (unit): for stays of 30 to 60 minutes the last candle goes out on the first stroke after the end;
-  a candle put out early, one lit late and a Chandler stopped twice each move it by their own cost and never by more
-  than 15 minutes together; nothing brings it forward but a Keystone.
-- `CathedralSteepleTest`: five decks on five layers, one stair up and one down on each; someone walks from the crossing
-  to the top; a runner gets no higher; a hull docked at the top is still there after 20 minutes with her engines off.
-- `CathedralSteepleTest.OutButNotIn`: the top door lets a visitor out, a member in, a member's cuffed hand in, and
-  nobody else.
-- `CathedralChandlerTest`: sat down, another takes over after a whole turn and not before; the announced five minutes
-  hold.
+- `WGSteepleClockTest` (unit): one candle goes out each share of its stay, the last as it sinks. However late they are
+  made, as many stay lit as when they were kept from it.
+- `CathedralSteepleTest.TheSteeple`: twelve candles to a deck and a Chandler who goes round them; one put out by hand
+  is lit again; stopped, somebody else comes after a whole turn, and a player who came back can take the pole. A
+  runner gets no higher. The top door lets a visitor out and the Choir in, and nobody else. The ninth seat asks
+  whoever sits in it.
+- `CathedralWorldTest.TheShardStands`: four decks on four layers, one stair up and one down on each.
 - On a real client: stand in the berths for a breath. Look down the well from each deck.
 
 ## Open

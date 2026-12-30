@@ -84,6 +84,7 @@ pulling**. Selling is the safe choice, and keeping is the interesting one. Contr
 
 ## Tests
 
-- `WGRelicTest`: each has the shared components, a price, a place and a description. Drift stops at 60. One of each.
-- `WGCathedralPlacementTest` covers the pull.
-- One case for each power, small.
+- `CathedralRelicTest`: each has its price, its Drift, a name and a description, and works off the Shard as well.
+  There is one of each. Four lie where they belong, and the Tongue struck there is the stroke itself.
+- `CathedralReliquaryTest`: the cases are locked until somebody has the key, and breaking one is heard.
+- `WGCathedralRisingTest` (unit): where the next rise comes.

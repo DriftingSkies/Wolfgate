@@ -178,8 +178,8 @@ Numob decides who is an enemy; this only rules on it.
    player's session, so spawn `PointingArrow` the same way it does). Everyone of the world within 4 tiles opens their
    eyes and gets that value and place.
 2. **Tell.** One of those who know, the one furthest from the visitor, takes the job `Tell`. The target is the nearest
-   beadle within 60 tiles, else the Belfry. They run at sprint speed. The rest scatter for 60 s, then go back to what
-   they did. One runner for each visitor and 32-tile square at a time.
+   beadle within 60 tiles, else the Belfry. They run at sprint speed. The rest stand where they are
+   and look, until they have been calm for a while. One runner for each visitor and 32-tile square at a time.
 3. **Told.** A beadle: the whole squad gets a `Report` at the place the runner **saw** them, not where they are now.
    Noise at that place rises by 10. They come at a walk. Whoever they find there starts at 50 with them: enough to be
    [asked](#the-challenge), not enough to be struck.
@@ -239,7 +239,8 @@ Players must be able to read why. No bars, no icons.
 
 - **Eyes.** Two points of light in a hood. Each is one person who has heard you, and they can be counted to the edge of
   the screen. `WGEyes` is a layer of its own, unshaded, on every pilgrim and beadle, by `AppearanceSystem`.
-- Before that: a pilgrim about to open theirs (20 and over) stops singing. The road goes quieter round you.
+- Before that: a pilgrim about to open theirs (20 and over) stops humming, in the middle of it. The road goes quieter
+  round you, and all but silent once everyone near has stopped.
 - **Your own torch.** Amber while nobody minds you, its own colour while anyone does ([What you
   bring](Brought.md#your-light)). The rest of your crew see it too.
 - Hunted: the point, the cry. Popup once: "They know you're awake."
@@ -259,21 +260,19 @@ Players must be able to read why. No bars, no icons.
 
 ## Tests
 
-- `WGSuspicionTest` (unit): both tables of rates, the caps, the thresholds; eyes open at 30 and shut under 15.
-- `CathedralNewsTest` on the test ground with 3 pilgrims, 1 squad, 1 bell:
-  - `QuietWalkersPass`: 60 s beside a pilgrim with no robe, walking, and their eyes stay shut; past a beadle they don't.
-  - `OnTheRoad`: the table of sums, row by row. A patrol met head on ends under 30 with empty hands and at 70 or over
-    with a gun in one.
-  - `RunnersAreHeard`: eyes open within 3 s, shut again 10 s after the visitor stands still in a robe.
-  - `BarefootIsQuieter`, `GunsAreHeard`.
-  - `WhoWalks`: the right name, the wrong one, none, a crewmate's answer, moving off.
-  - `NoticedOnTheStroke`: a squad that is woken by somebody in mid-stroke stands still for the rest of it, then asks.
-  - `NewsTravels`: seen, pointed at, told, and the squad's report is where the runner saw them.
-  - `TheRunnerCanBeStopped`: held for 2 s, the squad never hears.
-  - `NoBellNoAlarm`.
-  - `ChoirWalksFree`: a member with a gun in hand running past a beadle is never a target.
-- `CathedralStrokeTest`, on open ground with pilgrims who stand where they are put:
-  - `WhatItCosts`: a word on the stroke counts once and as much as a step, standing through it takes 15 off, and one who
-    is hurt ends it within 8 tiles and no further.
-  - `GivenAndStopped`: one thing from each visitor, one of a stack, the runner who forgets, the runner who gives up.
-  - `TheDead`: found once, laid straight while nobody looks, and a ship that is heard from the road.
+- `WGSuspicionTest` (unit): past a patrol met head on, past an open pair of eyes, who hears what from how far, and
+  when a line names somebody.
+- `CathedralNewsTest`:
+  - `NoticedOnTheStroke`: a squad that notices somebody while the bell rings stands as still as the others, and asks
+    once it is over.
+  - `WhoWalks`: the kept name satisfies them, said or held up on paper. Another is asked for again, then attacked. A
+    penitent is asked and never attacked, whatever they say. The Choir is never asked.
+  - `TheyFireTogether`: every shot falls in a volley.
+  - `NewsTravels`: a pilgrim who wonders about somebody stops humming before they open their eyes, and hums again once
+    it was nothing. With enough suspicion they run to tell a squad, which comes. A held one tells nobody. The bell
+    opens every eye.
+  - `WhatTheySay`: a beadle has a word with somebody who runs, once, and has one of its own with open eyes shut them.
+  - `TheyComeInOnTheBell`: squads sent to a noise stand short of it until the bell and go in together as it ends.
+- `CathedralStrokeTest`: they take one thing from each visitor, a runner can be bought off or stood in front of, and a
+  body is found once, whoever is nearest being taken for whoever did it.
+- `CathedralEdgeTest.StavesAndNames`: clients are told of staves they can't see, before they come down.

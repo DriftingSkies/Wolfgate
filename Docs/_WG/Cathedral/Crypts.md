@@ -225,19 +225,18 @@ var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dea
 - **The deaf** read it like everyone else. The four seconds are seen: every line is cut, and the amber lights go out and
   come on.
 - **A Remade sleeper in its sarcophagus** gets up for whoever comes within 2.5 tiles of it, and within 5 while the alarm
-  lasts. On the evening of [Open Graves](Feasts.md#the-seven) every sarcophagus opens at 12, the empty ones too. A member
-  of the Choir can stand beside it.
+  lasts. On the evening of [Open Graves](Feasts.md#the-seven) every sarcophagus opens at 12, the empty ones too. A
+  member of the Choir can stand beside it.
 
 ## Tests
 
-- `WGCryptVoicesTest` (unit): over a passage of 260 shelves two on average speak within 5 tiles, three are drawn at
-  most, there is always at least one whichever way the passage runs, and no two in view have the same line; the same
-  tile says the same line in every breath; nothing on the stroke.
-- `CathedralCryptsTest`: six boxes stand well apart; one taken leaves a gap and another put there closes it; a box
-  played twice beside its owner makes a dissenter and beside somebody else doesn't, and that dissenter follows and comes
-  home; a joined player's box holds what they said before and nothing after; the last box has five lines and nothing
-  whispered.
-- `WGCathedralMemoryTest` (unit): a line said there is written down and read back.
+- `WGCryptVoicesTest` (unit): about two shelves talk at once within reach, hardly ever none, and none beside its like.
+  On the stroke they stop where they are. Round a gap they are quiet. Once the alarm is rung one line is sung in place
+  of all of it.
+- `CathedralCryptsTest`: six recorders stand well apart. One that is taken leaves a gap, and another put there closes
+  it. Played beside its owner it makes a dissenter who follows and comes home, and beside somebody else it doesn't.
+  Somebody who joined has theirs, with the last five lines they said before.
+- `WGCathedralMemoryTest` (unit): the last line said on the world is written down and read back.
 - On a real client: walk the length of a passage. If you can say what all of it was about, there are too few lines. If
   you stopped to listen to one, it is right.
 

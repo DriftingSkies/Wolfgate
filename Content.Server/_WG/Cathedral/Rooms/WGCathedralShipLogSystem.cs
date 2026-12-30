@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.Performance;
 using Content.Server._WG.Shipyard;
 using Content.Server.Chat.Systems;
 using Content.Server.Popups;
@@ -68,6 +69,7 @@ public sealed partial class WGCathedralShipLogSystem : EntitySystem
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGGridDeleteSystem _deletes = default!;
 
     private readonly Dictionary<EntityUid, WGLostShip> _ships = new();
     private readonly HashSet<EntityUid> _crewed = new();

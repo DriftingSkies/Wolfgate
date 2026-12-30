@@ -88,8 +88,8 @@ public Vector2? SectorPosition(EntityUid uid);
 public IReadOnlyList<(ICommonSession Session, EntityUid Mob)> Visitors { get; }
 ```
 
-Whether the laws hold somewhere is `WGCathedralQuietSystem.IsQuiet`: they don't in the marsh, by a lit icon, by a working
-relay anchor or aboard a steadied hull.
+Whether the laws hold somewhere is `WGCathedralQuietSystem.IsQuiet`: they don't in the marsh, by a lit icon, by a
+working relay anchor or aboard a steadied hull.
 
 Five more that everything leans on, each in one place:
 
@@ -362,7 +362,7 @@ where the way back is. The rest is for people to tell each other.
 
 ## Admin command
 
-`wgcathedral` takes `status`, `gate`, `build`, `goto [place [number] | x y]`, `rise [x y]`, `sink [minutes]`, `feast
-[id | none]`, `alarm [off]`, `memory [clear]`, `box clear <name>`, `book [clear]`, `wall remove <name>`, `walk` and
-`fold [on | off]`. `status` prints the phase and its clock, the gate, the ground, the second of the breath, who is there,
-the feast and the pews, and is the first thing to read when something looks wrong.
+`wgcathedral` takes `status`, `gate`, `build`, `goto [place [number] | x y]`, `rise [x y]`, `sink [minutes]`, `feast [id
+| none]`, `alarm [off]`, `memory [clear]`, `box clear <name>`, `book [clear]`, `wall remove <name>`, `walk` and `fold
+[on | off]`. `status` prints the phase and its clock, the gate, the ground, the second of the breath, who is there, the
+feast and the pews, and is the first thing to read when something looks wrong.

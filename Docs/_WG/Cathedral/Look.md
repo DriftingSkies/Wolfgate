@@ -198,12 +198,13 @@ Existing art first. Licences are in each `meta.json` and go on the sprite made f
 | Robes and hoods | A monk's habit from Meridian-Rift and a deep hood from Paragon-Moon, in five dyes | CC-BY-SA-3.0 |
 | **New:** pilgrim (two steps, four ways), beadle, lantern at rest and in the air, well hatch, shoes (8 pairs), a pair of hollows (3 depths), viewport and bench, the Precentor from the back (each arm up, held out, or an empty sleeve; the hood turned), the Chandler and pole | | Ours |
 | **New, on its side:** nine bunks, the long table with its nine mugs, crates in nets, lamps on a wall, nine seats on their backs, five more ([Steeple](Steeple.md#learnt-by-looking)) | The game's own furniture, turned and cut | As the parts |
-| **As it is sung:** two ribbons for every lamp. Nothing indoors has a second look | | Ours |
+| **As it is sung:** two ribbons for every lamp, drawn by the client (`WGLanternRibbonOverlay`). Nothing indoors has a second look | | Ours |
 | **New, small:** each kind of chapel part three ways (whole, through and still holding, gone), a shelf of recorders lit and unlit, the loose box, a road sign's eight marks, twelve wells' things, seven windows' colours for the feasts, a hand over the mouth, a paper face and a bowl with a candle for a pilgrim to have on them (four ways each), what is left by a lamp on Alms, a line of lit name for a stone | | Ours |
 
 ## Tests
 
-- `CathedralLookTest`: every prototype with `WGTwofold` has both sprites, the same size, and the same fixtures; none of
-  the plain sprites but the eyes has two unshaded points of light.
+- `CathedralLookTest`: everything with a second look has it, sprite and state, whichever way it joins its neighbours.
+- `CathedralFolkTest`: everybody can be made in all of their clothes without a picture that isn't there, and nobody in
+  the nave or the close is beside somebody like them.
 - Look at every screen of a road, a village, a yard and the nave in both, at 100% zoom, and ask what the eye goes to
   first. If it isn't a person, a lamp or an empty place, something is too bright.

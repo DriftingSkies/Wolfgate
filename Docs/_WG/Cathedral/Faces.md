@@ -54,8 +54,7 @@ fades in two or three rises. Those who have joined the Choir are dropped.
 
 ## What a known face means
 
-- Suspicion never below 40 where a portrait of them hangs within 60 tiles, or for squads whose post that is
-  ([News](News.md)).
+- Suspicion never below 40 where a portrait of them hangs within 60 tiles ([News](News.md)).
 - Hood and robe hold it at 40: they look, they challenge, they don't attack.
 - The Font clears it for its ten minutes.
 - Beadles use the name if they have it: "Stand, { $name }. Who walks?" It isn't the answer they want. Prisoners with a
@@ -70,7 +69,8 @@ fades in two or three rises. Those who have joined the Choir are dropped.
 
 ## Tests
 
-- `WGCathedralMemoryTest` (unit): scoring, halving, the choice of three.
-- `CathedralMemoryTest.ItKnowsAFace`: kill 4 pilgrims, start Tolling twice; portraits carry that name; suspicion
-  stays at 40 near one and falls once it is taken down.
+- `WGCathedralMemoryTest` (unit): the worst three are known, and nobody for a scuffle.
+- `CathedralMemoryTest.ItKnowsAFace`: somebody who hurt it enough has five portraits hung, no two on one tile, and
+  isn't a stranger within sight of one until the last is taken down. A name that was heard is on the plate. The end
+  cell is theirs.
 - On a real client: look at portraits of a human, a synthetic, a taur and a custom body.

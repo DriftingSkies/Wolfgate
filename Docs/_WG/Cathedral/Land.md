@@ -249,30 +249,22 @@ the client. Keep them real.
 
 ## Tests
 
-`WGCathedralPlannerTest` (unit, 300 seeds):
-
-- The same seed gives the same plan. Compare counts and look keys up; `Is.EquivalentTo` on this many cells takes
-  minutes.
-- A flood fill from any landing field over open cells reaches every road, every chapel door and the church's south door.
-- The Round reaches all six chapels without touching a road for more than a crossing.
-- No site overlaps another, a road or the close; every site is inside the radius.
-- Every passage joins its chapel's stair to the round room, over crypt cells alone, and has 200 shelves or more.
-- `Hand` over the plan's own bearings rests on each chapel's footprint.
-- Every road and every chapel has its other at `-p`; the walk in by one road, round the ring, out by its other and over
-  the edge is 725 to 740 tiles for every pair and seed.
-- The Belfry and the Cells are always opposite; the torn chapel is never in a field beside the Cells.
-- Every village's well has one at `-p`, and nothing else is there; villages are never in opposite fields.
-- Every sung door has floor on both sides; the One Room touches no passage.
-- The Long Road's thirds are the same, tile, stone and lamp, and its footpath joins the road at both ends.
-- `WGStandingTest`: the order is the same every time and has no tile twice; none is on a road, the ring or before a
-  door; the first is by the great door and the 2,370th by the ring; with up to 2,370 taken, a line of the timetable
-  crosses the close without treading on one; with more, no line leaves the roads there.
-
-`CathedralWorldTest.LandIsLaid` (integration): the tiles are down after preload, a stair at a chapel leads to the
-crypts, a mob can path from a landing field to the south door.
-
-Draw the plan as a picture for each change to the planner (a console dump to PNG in a test marked explicit), and look at
-it.
+- `WGCathedralPlannerTest` (unit, 40 seeds, read from the building prototypes):
+  - The same seed gives the same plan, and a small world plans as well.
+  - Everything is reached on foot from a landing field, and a ship that sets down in the middle of one isn't heard on
+    any road.
+  - Nothing overlaps. Every scene stands once beside a road, in sight of it, and a screen from any other.
+  - Every road, lamp and chapel has its other straight across, and the Belfry stands across from the Cells.
+  - Every passage leads from its chapel's stair to the round room, between shelves.
+  - The hut stands in the marsh with water on every side, and whoever walks from their field to the nearest lamp comes
+    by the shoes.
+  - The Long Road's middle is the same three times over: ground, stones and lamps.
+  - The Convoy has its way round and stands on none of it, and there are crossroads for the Cartographer.
+  - `Draw` (explicit) makes a picture of the plan, ground and crypts. Look at one after each change to the planner.
+- `WGCathedralAgreementTest.OnePlaceEach` (unit): every place in the close is somebody's own, none is in the church,
+  and the first are by the great door.
+- `WGCathedralTimetableTest` (unit, 8 worlds): no line walks through anything or leaves the plan's ground.
+- `CathedralWorldTest.TheShardStands`: the ground, the church, two chapels and the crypts are where the plan has them.
 
 ## Open
 

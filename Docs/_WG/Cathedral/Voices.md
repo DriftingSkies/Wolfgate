@@ -82,8 +82,8 @@ These don't count as something happening to anyone. Three in ten are lines this 
 - My brother is out there looking for me. He'll be here soon.
 - I know where all of you are going to sit.
 - I couldn't tell you what's behind us. We've never turned round.
-- Mind, it's coming over. It's only the steeple.
-- It'll be over the Cells by now. They'll be asking.
+- Mind, it's coming over. It's only the steeple. (Only 4 to 8 seconds before the hand is over you.)
+- It'll be over the Cells by now. They'll be asking. (Only while it is.)
 - You can walk with it, out by the villages. You have to step along.
 - Mind the ones who are waiting. (Only on the close.)
 - I stood out there a good while myself. You don't notice it.
@@ -120,6 +120,7 @@ said it before, whenever nothing else has been spent on that visitor in the brea
 | One of them falls | There's a place. / Close up. |
 | To someone running | There's no hurry here. |
 | To a pilgrim with open eyes | Shut your eyes. It's nothing. |
+| To a crew with [the hymn](Procession.md) | We'll walk with you. / We can wait. It'll stop. / Mind the lamp. It'd be a shame if it went out. |
 
 ## Those who stand in the close
 
@@ -351,5 +352,6 @@ its collar says HARROW. (A log in the lore book: "Okafor says there never was a 
 
 ## Tests
 
-- `CathedralVoicesTest`: twelve pairs exist and each answer is right by its own rule; no two answers match each other's
-  call; every key in this page's tables exists in Fluent; no line is over 90 characters except papers and dialogue.
+- `WGCathedralVoicesTest` (unit): there are twelve calls with their twelve answers, no two alike, and nobody says a
+  line of more than 90 characters (`voices.ftl` and `news.ftl`).
+- `WGPlainWordsTest` (unit): what an accent makes of an answer can still be made out.

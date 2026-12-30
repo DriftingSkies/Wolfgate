@@ -68,12 +68,14 @@ wg-cathedral-road-22 = The tune's not hard. You've been humming it since you lan
 wg-cathedral-road-23 = My brother is out there looking for me. He'll be here soon.
 wg-cathedral-road-24 = I know where all of you are going to sit.
 wg-cathedral-road-25 = I couldn't tell you what's behind us. We don't turn round.
-wg-cathedral-road-26 = Mind, it's coming over. It's only the steeple.
+wg-cathedral-road-26 = We used to play for matches. Now we just say who's won.
 wg-cathedral-road-27 = It'll be over the Cells by now. They'll be asking.
 wg-cathedral-road-28 = You can walk with it, out by the villages. You have to step along.
 wg-cathedral-road-29 = I stood out there a good while myself. You don't notice it.
 wg-cathedral-road-30 = She's always at the third lamp about now.
-wg-cathedral-road-31 = We used to play for matches. Now we just say who's won.
+# Instead of one of those, where it is true: when the steeple's shadow is about to come over, and on the open ground round the church.
+wg-cathedral-road-coming = Mind, it's coming over. It's only the steeple.
+wg-cathedral-road-waiting = Mind the ones who are waiting.
 
 ent-WGMobPilgrim = pilgrim
     .desc = Someone in a hood, barefoot, with their eyes shut.

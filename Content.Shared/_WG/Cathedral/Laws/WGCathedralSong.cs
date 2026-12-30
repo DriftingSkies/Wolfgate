@@ -26,6 +26,9 @@ public static class WGCathedralSong
     /// <summary>Seconds in which the song breaks off at the alarm, and after which the men's voices come in.</summary>
     public const float BreaksOff = 0.8f, Bare = 8f;
 
+    /// <summary>The floor of the steeple on which it isn't heard any more, unless it is the alarm.</summary>
+    private const int Top = 4;
+
     /// <summary>The Drift from which a visitor's own part begins to be heard, and at which nothing is missing any more.</summary>
     private const float PartFrom = 20f, PartWhole = 90f;
 
@@ -101,6 +104,8 @@ public static class WGCathedralSong
                 gains.Fill(1f);
                 gains[(int) WGSongStem.Organ] = 0.8f;
                 gains[(int) WGSongStem.Road] = gains[(int) WGSongStem.Wrath] = 0f;
+                return;
+            case WGCathedralPlace.Steeple when index >= Top:
                 return;
             case WGCathedralPlace.Steeple:
                 // A third softer with each floor.

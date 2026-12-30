@@ -111,8 +111,8 @@ kind version of the world is kind for long enough to be enjoyed.
   attacked, and hears the attackers' plan said in the voice of a woman carrying bread, word for word. They go through a
   cottage door and come out in the east, before the attackers have reached the chapel.
 - They are shot. In a minute they get up, whole.
-- On the way back they look in at the Organ Loft, as they always do. One of the two is sitting down. The other is still at
-  the bellows, waiting. Outside, the wind doesn't get up.
+- On the way back they look in at the Organ Loft, as they always do. One of the two is sitting down. The other is still
+  at the bellows, waiting. Outside, the wind doesn't get up.
 - Inside the doors of the nave they stop. Everybody has turned round in their seats, every row of them, and is smiling
   at something further up on the left. They needn't do anything about that either, but now they know.
 - They meet somebody in a robe who doesn't finish the call. They needn't do anything about it. They walk beside this

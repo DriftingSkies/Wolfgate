@@ -553,8 +553,7 @@ W.....~~~...z.W    #...S.S.S...#
 
 ## Tests
 
-- `CathedralFloorTest`, on the finished maps: every floor tile reached from the door; nothing between the door and the
-  altar; the statues on their two tiles; as many of each fitting as the documents ask for; the stairs one over another.
-- `CathedralFloorTest.WhereToStand`, for each chapel as drawn and on its side, with a screen of 21 by 15: every part can
-  be looked at from at least forty tiles; both statues are seen from the doorway; and in the Kennel and the Charnel
-  House there is a tile not five steps in from which one look takes in a part and both.
+- `CathedralMapTest`: every map fits its box and has nothing on a missing tile nor two walls on one; every room is
+  reached from outside with the doors open; nothing stands where the faithful walk; the stairs lie open.
+- `CathedralChapelTest.WhatThereIsToSee`, for each chapel with a screen of 21 by 15 tiles: every part can be looked at
+  from at least forty tiles, and both statues are seen from the doorway.

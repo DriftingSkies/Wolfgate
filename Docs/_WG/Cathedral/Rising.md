@@ -175,7 +175,7 @@ do.
 | Each stroke, four of them | One low bell on every station and crewed ship, and the lights dip for half a second. Nothing is shaken and nothing breaks. It is exactly as loud everywhere |
 | At each stroke | Pets on stations turn a quarter of the way to its bearing, all together, and by the fourth they are facing it. Only the rotation is set. Nothing marks a pet, so take living mobs on a station's grid that can be petted (`InteractionPopupComponent`), aren't humanoid and have no player |
 | Between strokes | **A call, and no answer.** A voice on the common channel says the first half of one of the twelve pairs ([Voices](Voices.md#call-and-answer)). If anyone answers it rightly on that channel before the next stroke, their candle is lit before they come ([Strange](Strange.md#the-field-of-candles)) and the first pilgrim they meet thanks them. Nobody is told either thing |
-| It rises | Announcement. The Dies Irae for everyone within 20 km for two minutes |
+| It rises | Announcement, and `seeing.ogg` with it for everyone in the sector |
 | 5 minutes before it sinks | Announcement to the sector and a louder one on the world: how long, and that the rift is the way back after |
 | The last stroke but one | On the world only, the bell doesn't stop: it is struck on every beat until the end |
 | It sinks | Everyone on it: "The sky goes out." |
@@ -210,17 +210,12 @@ Everything on the layers simply stays on them: they never move. Nothing has to b
 
 ## Tests
 
-- `WGCathedralClockTest`, `WGCathedralPlacementTest` (unit): 2,000 seeded sectors with 5 to 9 worlds and 10 to 30
-  stations out to 27 km; every spot returned passes every rule, and a crowded sector returns null rather than a bad
-  spot. Deaths pull it: the pick is the nearest passing candidate to the densest cluster.
-- `CathedralRisingTest` (integration, `CathedralWorldFixture`):
-  - `RisesAndSinks`: the body appears with the network's maps, `orbit.Planet` follows it, then all is as before.
-  - `SinkingKeepsTheWorld`: a mob on the ground, a ship in orbit, one in the crypts; after sinking they are all still
-    there and the network's maps exist.
-  - `LeavesWhereItIs`: a ship leaving orbit while up comes out within the orbit range of the sector body; while under,
-    by the pocket body.
-  - `ClientsHearOfIt`: the client's `StarSystem.Planets` gains one and loses it.
-  - `KeystoneSendsItBack`.
+- `WGCathedralRisingTest` (unit): it waits less and stays longer as anchors fall, every change falls on a stroke, and
+  in two thousand sectors of the size and crowding real ones have every spot keeps its distance. In a crowded one it
+  rises nowhere. It rises where most died.
+- `CathedralRisingTest.RisesAndSinksWithEveryoneOnIt`: it tolls, rises, gives its place in the sector and sinks with
+  whoever is on it, and clients' charts follow.
+- `CathedralKeystoneTest` and `CathedralVigilTest`: what a Keystone does, and the vigil once the Lattice is gone.
 - On a real client: rise and sink with an observer watching the sky and the radar. Tests can't see overlays.
 
 ## Open
