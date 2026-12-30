@@ -202,10 +202,11 @@ in:
 2. **Once the ground is there** (`WGPlanetPreloadedEvent`) `BuildAsync` stands the crypts' walls, the stairs and the
    fittings, and raises `WGCathedralBuiltEvent`. Whoever has much to find or many to make then gives it to
    `WGCathedralChoreSystem`, which does a piece at a time: each keeper, hound and dissenter is one. `Built` is set once
-   all of it is done. Whatever stands about without a state of its own is put away by the Folding module while nobody is
-   near.
+   all of it is done and the [timetable](People.md#the-timetable), drawn on another thread meanwhile, has been taken up.
+   Whatever stands about without a state of its own is put away by the Folding module while nobody is near.
 
-If anything of this fails, `Built` stays off and the Shard doesn't rise.
+If laying or building it fails, `Built` stays off and the Shard doesn't rise. A piece that fails is logged and left out,
+and if the timetable fails there is nobody on its roads.
 
 Graves, trees, hedges and reeds come from the biome, on the plan's tiles, so they stream in and out with the ground and
 cost nothing where nobody is. **What has to keep its state can't be grown:** a lamp that is lit or out, a bier, a bell

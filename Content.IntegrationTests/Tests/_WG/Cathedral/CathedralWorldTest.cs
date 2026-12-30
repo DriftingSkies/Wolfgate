@@ -10,6 +10,7 @@ using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
+using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Foraging;
 using Content.Server._WG.Planets;
 using Content.Shared._Mono.CCVar;
@@ -70,6 +71,7 @@ public sealed class CathedralWorldTest
 
         await CathedralTestGround.Done(pair, () => entMan.GetComponent<WGCathedralLandComponent>(ground).Built, 5);
         Assert.That(entMan.GetComponent<WGCathedralLandComponent>(ground).Built, Is.True, "The Shard never stood.");
+        Assert.That(entMan.GetComponent<WGTimetableComponent>(ground).Table, Is.Not.Null, "It stands, and nobody has drawn its timetable.");
         await CathedralTestGround.NewTurn(pair);
         return (network, ground);
     }

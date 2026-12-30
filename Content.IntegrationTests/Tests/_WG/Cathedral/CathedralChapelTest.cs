@@ -81,8 +81,6 @@ public sealed class CathedralChapelTest
         var (_, ground) = await CathedralWorldTest.Build(pair, seed);
         var entMan = pair.Server.EntMan;
         var table = entMan.GetComponent<WGTimetableComponent>(ground);
-        await CathedralTestGround.Done(pair, () => table.Table != null);
-        Assert.That(table.Table, Is.Not.Null, "The timetable was never drawn.");
         return new Place(pair, (ground, entMan.GetComponent<WGCathedralLandComponent>(ground)), entMan.GetComponent<WGCathedralChapelsComponent>(ground), table);
     }
 

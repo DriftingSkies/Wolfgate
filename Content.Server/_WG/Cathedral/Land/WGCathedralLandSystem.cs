@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Caverns;
 using Content.Server._WG.Folding;
 using Content.Server._WG.Foraging;
@@ -313,8 +314,8 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
         Log.Info($"The Shard stands on {ToPrettyString(ground)}: {plan.Chapels.Length} chapels, {plan.Fittings.Count} fittings, {plan.WaysDown.Count} ways down.");
         var ev = new WGCathedralBuiltEvent(ground);
         RaiseLocalEvent(ref ev);
-        // They have much to find and many to make, and leave it to be done.
-        while (!_chores.Idle)
+        // They have much to find and many to make, and leave it to be done. The timetable is drawn beside that, and may take longer.
+        while (!_chores.Idle || CompOrNull<WGTimetableComponent>(ground)?.Drawing != null)
         {
             await _preload.NextTick();
             if (TerminatingOrDeleted(ground))
