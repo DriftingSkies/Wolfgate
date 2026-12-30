@@ -9,6 +9,7 @@ using Content.Shared._WG.Cathedral.Music;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Lattice;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.CCVar;
 using Robust.Client.Audio;
 using Robust.Client.Player;
@@ -91,7 +92,9 @@ public sealed partial class WGCathedralSongSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
-        if (_player.LocalEntity is not { } me || !TryComp(me, out TransformComponent? xform) || !TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer))
+        // In a vehicle it is heard as it is outside.
+        if (_player.LocalEntity is not { } me || !TryComp(CompOrNull<VehicleInteriorOccupantComponent>(me)?.Vehicle ?? me, out TransformComponent? xform)
+            || !TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer))
         {
             if (_coda.Yields)
             {

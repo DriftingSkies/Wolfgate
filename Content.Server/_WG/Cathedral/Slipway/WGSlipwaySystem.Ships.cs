@@ -147,10 +147,10 @@ public sealed partial class WGSlipwaySystem
         if (!ours)
             return;
 
-        foreach (var (session, mob) in _world.Visitors())
+        foreach (var (_, mob, _) in _world.Present())
         {
             if (!_world.IsChoir(mob))
-                _popup.PopupEntity(Loc.GetString("wg-cathedral-slipway-ours", ("ship", hull.Name)), mob, session, PopupType.Large);
+                _world.Show(mob, Loc.GetString("wg-cathedral-slipway-ours", ("ship", hull.Name)), PopupType.Large);
         }
     }
 

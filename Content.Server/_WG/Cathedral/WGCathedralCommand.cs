@@ -350,7 +350,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
         if (world.Comp.Spot is { } spot)
             shell.WriteLine(Loc.GetString("cmd-wgcathedral-spot", ("position", spot.ToString())));
         shell.WriteLine(Loc.GetString("cmd-wgcathedral-breath", ("at", ((int) WGCathedralBreath.At(now)).ToString()),
-            ("visitors", _worlds.Visitors().Count())));
+            ("visitors", _worlds.Present().Count())));
         if (_feasts.On is { } feast)
             shell.WriteLine(Loc.GetString("cmd-wgcathedral-feast-status", ("feast", Loc.GetString(feast.Name))));
         if (_pews.TryGet(out var nave))

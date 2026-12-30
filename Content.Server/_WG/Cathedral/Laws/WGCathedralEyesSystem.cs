@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Server._WG.Cathedral.Sight;
 using Content.Server._WG.Cathedral.World;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Examine;
 using Content.Shared.Eye.Blinding.Components;
@@ -41,6 +42,10 @@ public sealed partial class WGCathedralEyesSystem : EntitySystem
         if (off.LengthSquared() > wide * wide + high * high)
             return false;
 
+        // Each of those in a vehicle may have turned it another way.
+        if (HasComp<VehicleInteriorComponent>(mob))
+            return true;
+
         var seen = Turned(mob, off);
         return MathF.Abs(seen.X) <= wide && MathF.Abs(seen.Y) <= high;
     }
@@ -59,10 +64,10 @@ public sealed partial class WGCathedralEyesSystem : EntitySystem
             return false;
 
         var at = _transform.GetWorldPosition(xform);
-        foreach (var (_, mob) in _world.Visitors())
+        foreach (var (_, mob, outside) in _world.Present())
         {
-            if (Transform(mob).MapUid == xform.MapUid && Looks(mob, at, most) && CanLook(mob)
-                && _examine.InRangeUnOccluded(mob, thing, most * 1.5f))
+            if (Transform(outside).MapUid == xform.MapUid && Looks(outside, at, most) && CanLook(mob)
+                && _examine.InRangeUnOccluded(outside, thing, most * 1.5f))
                 return true;
         }
 
@@ -79,6 +84,10 @@ public sealed partial class WGCathedralEyesSystem : EntitySystem
     private bool Looks(EntityUid mob, Vector2 at, int most)
     {
         var off = at - _transform.GetWorldPosition(mob);
+        // Out of a vehicle they look to every side.
+        if (HasComp<VehicleInteriorComponent>(mob))
+            return Math.Max(MathF.Abs(off.X), MathF.Abs(off.Y)) <= Math.Min(most, Across) + 0.5f;
+
         var seen = Turned(mob, off);
         if (MathF.Abs(seen.X) > Math.Min(most, Across) + 0.5f || MathF.Abs(seen.Y) > Math.Min(most, Down) + 0.5f)
             return false;

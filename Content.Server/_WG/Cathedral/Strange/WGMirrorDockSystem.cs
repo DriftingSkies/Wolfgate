@@ -212,7 +212,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
             if (xform.MapUid != ground || _seen.Contains(uid) || HasComp<WGMirrorShipComponent>(uid))
                 continue;
 
-            var crew = _world.Visitors().Where(visitor => Transform(visitor.Mob).GridUid == uid && !HasComp<WGChoirMemberComponent>(visitor.Mob) && HasComp<MobStateComponent>(visitor.Mob))
+            var crew = _world.Present().Where(visitor => Transform(visitor.Outside).GridUid == uid && !HasComp<WGChoirMemberComponent>(visitor.Mob) && HasComp<MobStateComponent>(visitor.Mob))
                 .Select(visitor => Name(visitor.Mob)).ToList();
             if (crew.Count == 0)
                 continue;
@@ -259,7 +259,7 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
     private bool Alone(EntityCoordinates berth)
     {
         var at = _transform.ToMapCoordinates(berth);
-        return _world.Visitors().All(visitor => HasComp<GhostComponent>(visitor.Mob) || _transform.GetMapCoordinates(visitor.Mob) is var mob && (mob.MapId != at.MapId || (mob.Position - at.Position).Length() > Unseen));
+        return _world.Present().All(visitor => HasComp<GhostComponent>(visitor.Mob) || _transform.GetMapCoordinates(visitor.Outside) is var mob && (mob.MapId != at.MapId || (mob.Position - at.Position).Length() > Unseen));
     }
 
     /// <summary>It is hot whenever anyone looks.</summary>
@@ -539,13 +539,13 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         KeepWarm();
 
         var (hunted, dead) = (like.Hunted, like.Dead);
-        foreach (var (_, mob) in _world.Visitors())
+        foreach (var (_, mob, outside) in _world.Present())
         {
             if (!like.Crew.Contains(Name(mob)))
                 continue;
 
             dead |= CompOrNull<MobStateComponent>(mob)?.CurrentState == MobState.Dead;
-            hunted |= CompOrNull<WGCathedralVisitorComponent>(mob)?.Worst >= WGSuspicion.Hunted;
+            hunted |= CompOrNull<WGCathedralVisitorComponent>(outside)?.Worst >= WGSuspicion.Hunted;
         }
 
         var paper = SpawnAttachedTo(Diary, helm);

@@ -328,10 +328,10 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     private (EntityCoordinates At, EntityUid? Seat) Wakes(Entity<WGCathedralLandComponent> ground)
     {
         var centre = Comp<WGCathedralLayerComponent>(ground).Centre;
-        var visitors = _world.Visitors().Where(visitor => Transform(visitor.Mob).MapUid == ground.Owner && !HasComp<GhostComponent>(visitor.Mob)
-            && !_world.Belongs(visitor.Mob)).Select(visitor => (visitor.Mob, At: _transform.GetWorldPosition(visitor.Mob))).ToList();
+        var visitors = _world.Present().Where(visitor => Transform(visitor.Outside).MapUid == ground.Owner && !HasComp<GhostComponent>(visitor.Mob)
+            && !_world.Belongs(visitor.Mob)).Select(visitor => (visitor.Outside, At: _transform.GetWorldPosition(visitor.Outside))).ToList();
         float Clear(Vector2 at) => visitors.Count == 0 ? float.MaxValue : visitors.Min(one => (one.At - at).Length());
-        bool Unseen(Vector2 at) => visitors.All(one => _eyes.IsUnseen(one.Mob, at - one.At));
+        bool Unseen(Vector2 at) => visitors.All(one => _eyes.IsUnseen(one.Outside, at - one.At));
 
         var seats = CompOrNull<WGCathedralNaveComponent>(ground)?.Kept.Where(uid => CompOrNull<WGKeptSeatComponent>(uid) is { For: null, Sits: null }
             && Unseen(_transform.GetWorldPosition(uid))).ToList();

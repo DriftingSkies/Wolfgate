@@ -294,10 +294,10 @@ public sealed partial class WGCathedralChapelSystem
             QueueDel(hung);
         }
 
-        foreach (var (session, mob) in _world.Visitors())
+        foreach (var (_, mob, outside) in _world.Present())
         {
-            _popup.PopupEntity(Loc.GetString($"wg-cathedral-broken-{chapel.Kind.ToString().ToLowerInvariant()}"), mob, session, PopupType.Large);
-            if (Transform(mob).MapUid == ground.Owner && (_transform.GetWorldPosition(mob) - _transform.ToMapCoordinates(chapel.Centre).Position).Length() < Reach * 1.5f)
+            _world.Show(mob, Loc.GetString($"wg-cathedral-broken-{chapel.Kind.ToString().ToLowerInvariant()}"), PopupType.Large);
+            if (Transform(outside).MapUid == ground.Owner && (_transform.GetWorldPosition(outside) - _transform.ToMapCoordinates(chapel.Centre).Position).Length() < Reach * 1.5f)
                 _news.Heard(mob, WGSuspicion.Most, WGSuspicion.BlowReach);
         }
     }
@@ -321,9 +321,9 @@ public sealed partial class WGCathedralChapelSystem
         _audio.PlayPvs(sound, at, AudioParams.Default.WithVolume(2f).WithMaxDistance(HeardNear * 1.5f));
         _ash.Jump(at, WGAshJump.Falls, HeardNear);
         var far = Filter.Empty();
-        foreach (var (session, mob) in _world.Visitors())
+        foreach (var (session, _, outside) in _world.Present())
         {
-            var where = _transform.GetMapCoordinates(mob);
+            var where = _transform.GetMapCoordinates(outside);
             if (where.MapId != place.MapId || (where.Position - place.Position).Length() > HeardNear)
                 far.AddPlayer(session);
         }

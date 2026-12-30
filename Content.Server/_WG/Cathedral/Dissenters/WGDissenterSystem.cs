@@ -16,7 +16,6 @@ using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Mobs.Systems;
 using Content.Shared._WG.BankLedger;
-using Content.Shared._WG.Vehicles.Core;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -193,7 +192,7 @@ public sealed partial class WGDissenterSystem : EntitySystem
 
         // Whoever led them is dead, or off without them: somebody else may ask, and until then they stay where they are.
         if ((Leader(ent) ?? free.By) is { } was && _world.OnWorld(xform.MapUid)
-            && (TerminatingOrDeleted(was) || !_mobs.IsAlive(was) || !_world.OnWorld(Transform(Outside(was)).MapUid)))
+            && (TerminatingOrDeleted(was) || !_mobs.IsAlive(was) || !_world.OnWorld(Transform(_world.Outside(was)).MapUid)))
         {
             free.By = null;
             _along.Leave(ent);
@@ -301,12 +300,6 @@ public sealed partial class WGDissenterSystem : EntitySystem
         _npc.SetBlackboard(uid, NPCBlackboard.NavInteract, true);
         if (HomeOf(uid) is { } home)
             _walks.Send(uid, _transform.ToWorldPosition(home), 1.5f);
-    }
-
-    /// <summary>Somebody, or the vehicle they are in, whose inside is a map of its own.</summary>
-    private EntityUid Outside(EntityUid mob)
-    {
-        return TryComp<VehicleInteriorOccupantComponent>(mob, out var inside) && Exists(inside.Vehicle) ? inside.Vehicle : mob;
     }
 
     private void ComeHome(Entity<WGDissenterComponent> ent, TimeSpan now)

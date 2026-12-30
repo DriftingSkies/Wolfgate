@@ -4,7 +4,6 @@ using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
-using Content.Server.Popups;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Strange;
 using Robust.Shared.Map;
@@ -41,7 +40,6 @@ public sealed partial class WGLongRoadSystem : EntitySystem
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedMapSystem _maps = default!;
-    [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
@@ -86,9 +84,9 @@ public sealed partial class WGLongRoadSystem : EntitySystem
                 continue;
 
             if (++on.Turns == Notices)
-                _popup.PopupEntity(Loc.GetString("wg-cathedral-road-same"), uid, uid);
+                _world.Show(uid, Loc.GetString("wg-cathedral-road-same"));
             else if (on.Turns == Told)
-                _popup.PopupEntity(Loc.GetString("wg-cathedral-road-walk"), uid, uid);
+                _world.Show(uid, Loc.GetString("wg-cathedral-road-walk"));
         }
     }
 
@@ -103,7 +101,7 @@ public sealed partial class WGLongRoadSystem : EntitySystem
             return false;
 
         var together = _edge.Together(ent, map);
-        foreach (var (_, other) in _world.Visitors())
+        foreach (var (_, _, other) in _world.Present())
         {
             if (other != ent.Owner && !(_edge.TryGetOutermost(other, map, out var whole) && together.Contains(whole)) && Transform(other).MapUid == Transform(ent).MapUid && (_transform.GetWorldPosition(other) - to).Length() < Clear)
                 return false;
@@ -111,7 +109,7 @@ public sealed partial class WGLongRoadSystem : EntitySystem
 
         foreach (var one in together)
         {
-            _transform.SetWorldPosition(one, _transform.GetWorldPosition(one) + by);
+            _edge.Shift(one, by);
         }
 
         return together.Count > 0;

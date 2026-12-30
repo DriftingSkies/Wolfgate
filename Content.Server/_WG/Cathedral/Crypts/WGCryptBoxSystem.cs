@@ -59,14 +59,12 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
-    [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChoreSystem _chores = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralShipLogSystem _ships = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
     [Dependency] private WGCathedralSystem _cathedral = default!;
-    [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGLastRecorderSystem _recorder = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 

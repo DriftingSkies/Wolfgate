@@ -115,7 +115,7 @@ public sealed partial class WGCathedralSystem : EntitySystem
     /// <summary>Everyone the church's bells reach: whoever is in the Coda, on its own ground or anywhere on its world.</summary>
     private IEnumerable<(ICommonSession Session, EntityUid Mob)> InEarshot(EntityUid grid)
     {
-        return PlayersInBand(4).Concat(PlayersOn(grid)).Concat(_world.Visitors()).DistinctBy(player => player.Session).ToList();
+        return PlayersInBand(4).Concat(PlayersOn(grid)).Concat(_world.Present().Select(one => (one.Session, one.Mob))).DistinctBy(player => player.Session).ToList();
     }
 
     /// <summary>Players aboard a grid.</summary>

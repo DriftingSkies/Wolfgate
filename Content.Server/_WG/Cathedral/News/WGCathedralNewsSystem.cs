@@ -21,6 +21,7 @@ using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Rooms;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Damage;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Ghost;
@@ -136,7 +137,10 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     private void Gather(TimeSpan now)
     {
         _visitors.Clear();
-        foreach (var (_, mob) in _world.Visitors())
+        _crewed.Clear();
+        (_inside, _before) = (_before, _inside);
+        _inside.Clear();
+        foreach (var (_, mob, outside) in _world.Present())
         {
             var xform = Transform(mob);
             if (TryComp<WGPlaceKeptComponent>(mob, out var place))
@@ -144,6 +148,15 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 if (now - place.Last > Away)
                     place.Came = now;
                 place.Last = now;
+            }
+
+            if (outside != mob)
+            {
+                _inside[mob] = outside;
+                // One with somebody of the Choir in it is theirs, whoever else is.
+                if (_mobs.IsAlive(mob))
+                    _crewed[outside] = _crewed.GetValueOrDefault(outside, true) && !_world.Belongs(mob);
+                continue;
             }
 
             if (!TryComp<WGCathedralLayerComponent>(xform.MapUid, out var layer) || !layer.Ground || HasComp<GhostComponent>(mob) || !_mobs.IsAlive(mob)
@@ -158,6 +171,9 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 visitor = AddComp<WGCathedralVisitorComponent>(mob);
                 (visitor.Kept, visitor.Own) = PlaceKept(mob);
                 (visitor.Came, visitor.Called) = (place?.Came ?? now, now);
+                // Whoever has got out of a vehicle since the last look is known as well as it is.
+                if (_before.TryGetValue(mob, out var left))
+                    PassOn(left, mob);
             }
 
             var at = _transform.GetWorldPosition(xform);
@@ -172,6 +188,12 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             Unname((mob, visitor), HasComp<WGNamelessComponent>(mob));
             visitor.Cap = AtMost((mob, visitor));
             _visitors.Add((mob, visitor, at));
+        }
+
+        foreach (var (vehicle, strange) in _crewed)
+        {
+            if (strange)
+                Mind(vehicle, now);
         }
 
         // Whoever flew away, or has nobody in them any more, isn't there to be minded.
@@ -306,7 +328,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 continue;
 
             visitor.Told = true;
-            _popup.PopupEntity(Loc.GetString("wg-cathedral-news-hunted"), mob, mob, PopupType.MediumCaution);
+            _world.Show(mob, Loc.GetString("wg-cathedral-news-hunted"), PopupType.MediumCaution);
         }
     }
 
@@ -416,8 +438,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     /// <summary>Raises the suspicion of everybody who hears something loud. Walls can halve its reach. Whether there was anybody.</summary>
     public bool Heard(EntityUid mob, float amount, float reach, bool walls = true)
     {
-        // A laser names the gun and not whoever holds it.
-        mob = _numob.Attacker(mob);
+        // A laser names the gun and not whoever holds it, and somebody in a vehicle is on another map.
+        mob = _world.Outside(_numob.Attacker(mob));
         if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor))
             return false;
 
@@ -525,7 +547,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
     private void OnShot(ref MobGunHeardEvent args)
     {
-        if (!TryComp<WGCathedralVisitorComponent>(args.User, out var visitor))
+        var user = _world.Outside(args.User);
+        if (!TryComp<WGCathedralVisitorComponent>(user, out var visitor))
             return;
 
         // A burst is heard once, and counts for as many shots as there were.
@@ -536,8 +559,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
         visitor.HeardShots = now + Burst;
         RemComp<WGNamelessComponent>(args.User);
-        Heard(args.User, WGSuspicion.Shot, args.Quiet ? WGSuspicion.QuietShotReach : WGSuspicion.ShotReach, walls: false);
-        _garrison.Noise(args.User, visitor.Shots, args.Quiet);
+        Heard(user, WGSuspicion.Shot, args.Quiet ? WGSuspicion.QuietShotReach : WGSuspicion.ShotReach, walls: false);
+        _garrison.Noise(user, visitor.Shots, args.Quiet);
         visitor.Shots = 0;
     }
 
@@ -546,7 +569,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         if (!args.DamageIncreased || !_numob.TryAttacker(ent, args.Origin, out var by))
             return;
 
-        if (HasComp<WGCathedralVisitorComponent>(by))
+        if (HasComp<WGCathedralVisitorComponent>(_world.Outside(by)))
         {
             if (RemComp<WGShakenComponent>(ent))
                 _table.Pose(ent, false);
@@ -573,8 +596,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
         if (!TryComp<WGCathedralVisitorComponent>(args.Target, out var visitor))
         {
-            // One of the Choir or a returned player; or a visitor with nobody in their body now, who does no harm.
-            if (_world.Belongs(args.Target) || HasComp<WGWatcherComponent>(args.Target)
+            // One of the Choir or a returned player; or a visitor with nobody in their body now, or an empty vehicle, who do no harm.
+            if (_world.Belongs(args.Target) || HasComp<WGWatcherComponent>(args.Target) || HasComp<VehicleInteriorComponent>(args.Target)
                 || HasComp<WGPlaceKeptComponent>(args.Target) && _world.OnWorld(Transform(args.Target).MapUid))
                 args.Rule(MobVerdict.Ignore);
             return;

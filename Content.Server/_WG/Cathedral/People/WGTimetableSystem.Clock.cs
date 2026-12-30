@@ -196,10 +196,10 @@ public sealed partial class WGTimetableSystem
     /// <summary>Whether something could come or go at a place on any level of the Shard without any player seeing it.</summary>
     public bool IsUnseen(MapCoordinates at)
     {
-        foreach (var (_, mob) in _world.Visitors())
+        foreach (var (_, mob, outside) in _world.Present())
         {
-            var here = _transform.GetMapCoordinates(mob);
-            if (here.MapId == at.MapId && !HasComp<GhostComponent>(mob) && !_eyes.IsUnseen(mob, at.Position - here.Position))
+            var here = _transform.GetMapCoordinates(outside);
+            if (here.MapId == at.MapId && !HasComp<GhostComponent>(mob) && !_eyes.IsUnseen(outside, at.Position - here.Position))
                 return false;
         }
 
@@ -209,9 +209,9 @@ public sealed partial class WGTimetableSystem
     /// <summary>Whether a player is within so many tiles of a place on any level of the Shard.</summary>
     public bool Seen(MapCoordinates at, float range)
     {
-        foreach (var (_, mob) in _world.Visitors())
+        foreach (var (_, mob, outside) in _world.Present())
         {
-            var here = _transform.GetMapCoordinates(mob);
+            var here = _transform.GetMapCoordinates(outside);
             if (here.MapId == at.MapId && (here.Position - at.Position).Length() <= range && !HasComp<GhostComponent>(mob))
                 return true;
         }

@@ -37,7 +37,6 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
-    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralWorldSystem _worlds = default!;
     [Dependency] private WGPlanetCommsSystem _comms = default!;
@@ -136,7 +135,7 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
     private void Tell(string key, params (string, object)[] args)
     {
         var (text, sender) = (Loc.GetString(key, args), Loc.GetString("wg-cathedral-world-sender"));
-        var cut = Filter.Empty().AddPlayers(_worlds.Visitors().Where(visitor => !_comms.CanReach(null, visitor.Mob)).Select(visitor => visitor.Session));
+        var cut = Filter.Empty().AddPlayers(_worlds.Present().Where(visitor => !_comms.CanReach(null, visitor.Mob)).Select(visitor => visitor.Session));
         _chat.DispatchGlobalAnnouncement(text, sender, colorOverride: Notice);
         if (cut.Count > 0)
             _comms.Ungated(() => _chat.DispatchFilteredAnnouncement(cut, text, sender: sender, colorOverride: Notice));
@@ -146,15 +145,15 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
     private void TellVisitors(string key)
     {
         var text = Loc.GetString(key);
-        foreach (var (_, mob) in _worlds.Visitors())
+        foreach (var (_, mob, _) in _worlds.Present())
         {
-            _popup.PopupEntity(text, mob, mob, PopupType.LargeCaution);
+            _worlds.Show(mob, text, PopupType.LargeCaution);
         }
     }
 
     private Filter Visitors()
     {
-        return Filter.Empty().AddPlayers(_worlds.Visitors().Select(visitor => visitor.Session));
+        return Filter.Empty().AddPlayers(_worlds.Present().Select(visitor => visitor.Session));
     }
 
     private Filter Everyone()

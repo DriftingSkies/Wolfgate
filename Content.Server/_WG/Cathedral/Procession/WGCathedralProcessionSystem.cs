@@ -341,7 +341,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
         if (_hymns.Count == 0 || TerminatingOrDeleted(args.User))
             return;
 
-        var at = _transform.GetMapCoordinates(args.User);
+        var at = _transform.GetMapCoordinates(_world.Outside(args.User));
         foreach (var hymn in _hymns)
         {
             if (TerminatingOrDeleted(hymn.Leads) || TerminatingOrDeleted(hymn.Source) || hymn.At.MapId != at.MapId || (hymn.At.Position - at.Position).Length() > ShotReach || !_world.OnWorld(Transform(hymn.Leads).MapUid))

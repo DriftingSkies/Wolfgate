@@ -20,6 +20,7 @@ using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Planets;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.GameTicking;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Systems;
@@ -156,7 +157,7 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
         return false;
     }
 
-    /// <summary>Every player on any level of the Shard.</summary>
+    /// <summary>Every player on any level of the Shard, but for those inside a vehicle there.</summary>
     public IEnumerable<(ICommonSession Session, EntityUid Mob)> Visitors()
     {
         foreach (var session in _players.Sessions)
@@ -164,6 +165,22 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
             if (session.AttachedEntity is { } mob && OnWorld(Transform(mob).MapUid))
                 yield return (session, mob);
         }
+    }
+
+    /// <summary>Every player on any level of the Shard, and what they are to anybody out there: themselves, or the vehicle they are in.</summary>
+    public IEnumerable<(ICommonSession Session, EntityUid Mob, EntityUid Outside)> Present()
+    {
+        foreach (var session in _players.Sessions)
+        {
+            if (session.AttachedEntity is { } mob && Outside(mob) is var outside && OnWorld(Transform(outside).MapUid))
+                yield return (session, mob, outside);
+        }
+    }
+
+    /// <summary>Somebody, or the vehicle they are in, whose inside is a map of its own.</summary>
+    public EntityUid Outside(EntityUid mob)
+    {
+        return TryComp<VehicleInteriorOccupantComponent>(mob, out var inside) && Exists(inside.Vehicle) ? inside.Vehicle : mob;
     }
 
     /// <summary>Where something is in the Shard's sector: its own place on the sector map, or that of the world it is on. Null anywhere else.</summary>

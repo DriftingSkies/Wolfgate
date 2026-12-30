@@ -45,7 +45,6 @@ using Content.Shared.SSDIndicator;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
-using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -86,7 +85,6 @@ public sealed partial class WGTimetableSystem : EntitySystem
     [Dependency] private RotateToFaceSystem _face = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _maps = default!;
-    [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StationSpawningSystem _gear = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
@@ -199,11 +197,11 @@ public sealed partial class WGTimetableSystem : EntitySystem
     private void Look(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, TimeSpan now)
     {
         _near.Clear();
-        foreach (var (_, mob) in _world.Visitors())
+        foreach (var (_, mob, outside) in _world.Present())
         {
-            var xform = Transform(mob);
-            if (xform.MapUid == ground.Owner)
-                _near.Add((mob, _transform.GetWorldPosition(xform) - layer.Centre, HasComp<GhostComponent>(mob)));
+            var xform = Transform(outside);
+            if (xform.MapUid == ground.Owner && (outside == mob || !_near.Exists(one => one.Uid == outside)))
+                _near.Add((outside, _transform.GetWorldPosition(xform) - layer.Centre, HasComp<GhostComponent>(mob)));
         }
 
         var table = ground.Comp;

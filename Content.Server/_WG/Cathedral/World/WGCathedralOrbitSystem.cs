@@ -9,7 +9,6 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-    [Dependency] private WGCathedralWorldSystem _worlds = default!;
 
     /// <inheritdoc/>
     public override void Initialize()

@@ -101,7 +101,6 @@ public sealed partial class WGExchangeSystem : EntitySystem
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(0.5), AskAgain = TimeSpan.FromSeconds(60), Holds = TimeSpan.FromMinutes(5), Late = TimeSpan.FromSeconds(100);
 
     [Dependency] private DockingSystem _docking = default!;
-    [Dependency] private GameTicker _ticker = default!;
     [Dependency] private HandsSystem _hands = default!;
     [Dependency] private HumanoidAppearanceSystem _humanoid = default!;
     [Dependency] private IGameTiming _timing = default!;

@@ -68,7 +68,7 @@ public sealed partial class WGCallSystem : EntitySystem
             return;
 
         var range = args.IsWhisper ? Whispered : Aloud;
-        if (_world.Belongs(args.Source) && Nearest<WGCathedralVisitorComponent>(args.Source, range, _ => true) is { } visitor)
+        if (_world.Belongs(args.Source) && Nearest<WGCathedralVisitorComponent>(args.Source, range, one => !one.Comp.Vehicle) is { } visitor)
             _news.Put(visitor, call, args.Source);
 
         if (Nearest<WGWatcherComponent>(args.Source, range, IsPilgrim) is { } pilgrim)

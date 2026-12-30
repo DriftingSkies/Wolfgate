@@ -137,7 +137,7 @@ public sealed partial class WGConvoySystem : EntitySystem
         }
 
         _next = WGCathedralTurns.Next(now, Every);
-        if (_world.Visitors().Any())
+        if (_world.Present().Any())
             SetOff();
     }
 
@@ -193,7 +193,7 @@ public sealed partial class WGConvoySystem : EntitySystem
             return false;
 
         var map = Transform(ground).MapID;
-        var eyes = _world.Visitors().Where(visitor => !HasComp<GhostComponent>(visitor.Mob)).Select(visitor => Transform(visitor.Mob)).Where(xform => xform.MapID == map && !HasComp<WGConvoyShipComponent>(xform.GridUid))
+        var eyes = _world.Present().Where(visitor => !HasComp<GhostComponent>(visitor.Mob)).Select(visitor => Transform(visitor.Outside)).Where(xform => xform.MapID == map && !HasComp<WGConvoyShipComponent>(xform.GridUid))
             .Select(xform => _transform.GetWorldPosition(xform)).ToList();
         var line = WGCathedralPlanner.Line(_way, _at + 1, Hulls.Length);
         foreach (var ship in _line)

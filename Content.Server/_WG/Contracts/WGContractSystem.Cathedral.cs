@@ -194,7 +194,7 @@ public sealed partial class WGContractSystem
         {
             WGCathedralPhase.Up => world.Comp.Sinks + AfterShard,
             WGCathedralPhase.Sinking => world.Comp.Next + AfterShard,
-            WGCathedralPhase.Under => now + AfterShard + (CrewMembers(contract).Any(body => _shard.OnWorld(Transform(body).MapUid)) ? CarriedOff : TimeSpan.Zero),
+            WGCathedralPhase.Under => now + AfterShard + (CrewMembers(contract).Any(body => _shard.OnWorld(Transform(_shard.Outside(body)).MapUid)) ? CarriedOff : TimeSpan.Zero),
             _ => now + contract.Duration,
         };
     }
@@ -545,7 +545,7 @@ public sealed partial class WGContractSystem
                 Withdraw(contract.Id);
             else if (contract.Status != WGContractStatus.Active)
                 continue;
-            else if (CrewBodies(contract).Any(body => (_transform.GetWorldPosition(body) - at.Position).Length() <= AtChapel && _shard.OnWorld(Transform(body).MapUid)))
+            else if (CrewBodies(contract).Select(_shard.Outside).Any(one => (_transform.GetWorldPosition(one) - at.Position).Length() <= AtChapel && _shard.OnWorld(Transform(one).MapUid)))
                 Complete(contract);
             else
                 Void(contract, "wg-contract-reason-chapel-done");
@@ -658,7 +658,7 @@ public sealed partial class WGContractSystem
     /// <summary>Whether somebody has ever been hunted on the Shard, on this visit or one before.</summary>
     private bool Hunted(EntityUid mob)
     {
-        return TryComp<WGCathedralVisitorComponent>(mob, out var visitor) && visitor.Worst >= WGSuspicion.Hunted;
+        return TryComp<WGCathedralVisitorComponent>(_shard.Outside(mob), out var visitor) && visitor.Worst >= WGSuspicion.Hunted;
     }
 
     private string ChapelName(WGCathedralChapelKind kind) => Loc.GetString($"wg-cathedral-place-{kind.ToString().ToLowerInvariant()}");

@@ -75,7 +75,6 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
     [Dependency] private HTNSystem _htn = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
-    [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private NPCSteeringSystem _steering = default!;

@@ -48,7 +48,6 @@ public sealed partial class WGChandlerSystem : EntitySystem
     private static readonly ProtoId<WGCathedralFeastPrototype> Silence = "WGFeastSilence";
 
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private MobJobSystem _jobs = default!;

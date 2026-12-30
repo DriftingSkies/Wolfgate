@@ -117,10 +117,11 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
 
     private void OnShot(ref MobGunHeardEvent args)
     {
-        if (args.Quiet || !HasComp<WGCathedralVisitorComponent>(args.User) || !TryComp<GunComponent>(args.Gun, out var gun) || gun.SoundGunshotModified is not { } sound)
+        var user = _world.Outside(args.User);
+        if (args.Quiet || !HasComp<WGCathedralVisitorComponent>(user) || !TryComp<GunComponent>(args.Gun, out var gun) || gun.SoundGunshotModified is not { } sound)
             return;
 
-        Sound(_transform.GetMapCoordinates(args.User), sound);
+        Sound(_transform.GetMapCoordinates(user), sound);
     }
 
     private void OnBlast(ref ExplosionShockwaveEvent args)

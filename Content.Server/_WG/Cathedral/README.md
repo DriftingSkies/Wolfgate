@@ -163,6 +163,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/News/WGCathedralNewsSystem.Hum.cs`](News/WGCathedralNewsSystem.Hum.cs)
 - [`Content.Server/_WG/Cathedral/News/WGCathedralNewsSystem.Talk.cs`](News/WGCathedralNewsSystem.Talk.cs)
 - [`Content.Server/_WG/Cathedral/News/WGCathedralNewsSystem.Tell.cs`](News/WGCathedralNewsSystem.Tell.cs)
+- [`Content.Server/_WG/Cathedral/News/WGCathedralNewsSystem.Vehicles.cs`](News/WGCathedralNewsSystem.Vehicles.cs)
 - [`Content.Server/_WG/Cathedral/News/WGLastBlowSystem.cs`](News/WGLastBlowSystem.cs)
 - [`Content.Server/_WG/Cathedral/News/WGSuspicion.cs`](News/WGSuspicion.cs)
 - [`Content.Server/_WG/Cathedral/News/WGVolleySystem.cs`](News/WGVolleySystem.cs)
@@ -461,6 +462,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralSystemsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralSystemsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralTestGround.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralTestGround.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralTimetableTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralTimetableTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralVehicleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralVehicleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralVigilTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralVigilTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWorldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWorldTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWrongStationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWrongStationTest.cs)
@@ -469,6 +471,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 
 - [`Content.Tests/_WG/Cathedral/WGCathedralAgreementTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralAgreementTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralBreathTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralBreathTest.cs)
+- [`Content.Tests/_WG/Cathedral/WGCathedralEdgeTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralEdgeTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralFeastTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralFeastTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralMemoryTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralMemoryTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralNaveTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralNaveTest.cs)
@@ -1004,6 +1007,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
   - the Shard is drawn by its own system, which keeps it in view from far off
 - [`Content.Client/_FarHorizons/StarSystem/StarSystemMapSystem.cs`](../../../Content.Client/_FarHorizons/StarSystem/StarSystemMapSystem.cs): with the planets added mid-round
 - [`Content.Client/GPS/UI/HandheldGpsStatusControl.cs`](../../../Content.Client/GPS/UI/HandheldGpsStatusControl.cs): on the Shard it has no minus sign, so two places straight across from each other read the same
+- [`Content.Client/RoundEnd/RoundEndSummaryWindow.cs`](../../../Content.Client/RoundEnd/RoundEndSummaryWindow.cs): long lines wrap, such as the names of those in the pews
 - [`Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml`](../../../Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml): coming back on the Shard, shown only when it has room
 - [`Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml.cs`](../../../Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml.cs): the time left until there is a way back on the Shard
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)

@@ -1,6 +1,7 @@
 using System.Numerics;
+using Content.Server._WG.Cathedral.World;
 using Content.Shared._WG.Cathedral.Land;
-using Content.Shared._WG.Vehicles.Core;
+using Content.Shared._WG.Vehicles.Grid.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Maps;
 using Content.Shared.Movement.Pulling.Components;
@@ -28,6 +29,7 @@ public sealed partial class WGNoEdgeSystem : EntitySystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TurfSystem _turf = default!;
+    [Dependency] private WGCathedralWorldSystem _world = default!;
 
     private TimeSpan _next;
 
@@ -44,8 +46,7 @@ public sealed partial class WGNoEdgeSystem : EntitySystem
             if (session.AttachedEntity is not { } walker || HasComp<GhostComponent>(walker))
                 continue;
 
-            // Inside an armoured car they are on a map of its own, and it is the car that goes over.
-            TryCross(TryComp<VehicleInteriorOccupantComponent>(walker, out var inside) && Exists(inside.Vehicle) ? inside.Vehicle : walker);
+            TryCross(_world.Outside(walker));
         }
     }
 
@@ -64,10 +65,23 @@ public sealed partial class WGNoEdgeSystem : EntitySystem
         var by = Clear(map, layer.Centre, (layer.Centre - at) * ((layer.Radius - In) / distance)) - at;
         foreach (var whole in Together(walker, map))
         {
-            _transform.SetWorldPosition(whole, _transform.GetWorldPosition(whole) + by);
+            Shift(whole, by);
         }
 
         return true;
+    }
+
+    /// <summary>Moves what stands on the ground. A vehicle counts for itself where it is, and stops dead if it finds itself elsewhere.</summary>
+    public void Shift(EntityUid whole, Vector2 by)
+    {
+        _transform.SetWorldPosition(whole, _transform.GetWorldPosition(whole) + by);
+        if (!TryComp<GridVehicleMoverComponent>(whole, out var mover))
+            return;
+
+        mover.Position += by;
+        mover.TargetPosition += by;
+        mover.CurrentTile = mover.Position.Floored();
+        Dirty(whole, mover);
     }
 
     /// <summary>Everything on the ground that has to be moved with somebody: what they ride, whoever pulls them, and what any of those pull.</summary>

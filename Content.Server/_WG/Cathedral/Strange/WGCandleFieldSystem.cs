@@ -21,7 +21,6 @@ using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Server.GameObjects;
 using Robust.Server.Player;
-using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -73,7 +72,6 @@ public sealed partial class WGCandleFieldSystem : EntitySystem
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private PointLightSystem _light = default!;
     [Dependency] private PopupSystem _popup = default!;
-    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private TransformSystem _transform = default!;

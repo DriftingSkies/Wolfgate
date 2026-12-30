@@ -36,19 +36,20 @@ public sealed partial class WGCathedralAshSystem : EntitySystem
 
     private void OnShot(ref MobGunHeardEvent args)
     {
-        if (TerminatingOrDeleted(args.User) || !HasComp<WGCathedralLayerComponent>(Transform(args.User).MapUid))
+        var user = _world.Outside(args.User);
+        if (TerminatingOrDeleted(user) || !HasComp<WGCathedralLayerComponent>(Transform(user).MapUid))
             return;
 
         // A whole squad that fires at once is one noise.
         var now = _timing.CurTime;
-        var square = (_transform.GetWorldPosition(args.User) / Square).Floored();
+        var square = (_transform.GetWorldPosition(user) / Square).Floored();
         if (_shots.TryGetValue(square, out var last) && now < last + Between)
             return;
 
         if (_shots.Count >= Remembered)
             _shots.Clear();
         _shots[square] = now;
-        Jump(Transform(args.User).Coordinates, WGAshJump.Knock, args.Quiet ? QuietShot : Shot);
+        Jump(Transform(user).Coordinates, WGAshJump.Knock, args.Quiet ? QuietShot : Shot);
     }
 
     /// <summary>Has the ash jump where something is heard, for everyone within so many tiles of it.</summary>
@@ -63,9 +64,9 @@ public sealed partial class WGCathedralAshSystem : EntitySystem
     public Filter Within(MapCoordinates from, float? reach)
     {
         var within = Filter.Empty();
-        foreach (var (session, mob) in _world.Visitors())
+        foreach (var (session, _, outside) in _world.Present())
         {
-            var here = _transform.GetMapCoordinates(mob);
+            var here = _transform.GetMapCoordinates(outside);
             if (reach == null || here.MapId == from.MapId && (here.Position - from.Position).Length() <= reach)
                 within.AddPlayer(session);
         }

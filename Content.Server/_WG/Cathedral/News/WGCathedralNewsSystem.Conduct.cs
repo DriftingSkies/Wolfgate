@@ -240,7 +240,7 @@ public sealed partial class WGCathedralNewsSystem
         var visitors = EntityQueryEnumerator<WGCathedralVisitorComponent>();
         while (visitors.MoveNext(out var uid, out var visitor))
         {
-            if (!visitor.Nameless)
+            if (!visitor.Nameless && !visitor.Vehicle)
                 (visitor.Kept, visitor.Own) = KeepPlace(uid);
         }
     }

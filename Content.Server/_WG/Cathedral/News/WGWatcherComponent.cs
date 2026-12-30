@@ -32,7 +32,7 @@ public sealed partial class WGWatcherComponent : Component
     public bool Found;
 }
 
-/// <summary>On a player who has set foot on the Shard and isn't of the Choir: what its people see and hear of them.</summary>
+/// <summary>On a player who has set foot on the Shard and isn't of the Choir, or on the vehicle they are in: what its people see and hear of them.</summary>
 [RegisterComponent, Access(typeof(WGCathedralNewsSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGCathedralVisitorComponent : Component
 {
@@ -46,6 +46,10 @@ public sealed partial class WGCathedralVisitorComponent : Component
 
     [ViewVariables]
     public WGConduct Conduct;
+
+    /// <summary>It is a vehicle, and nobody can ask it for a name.</summary>
+    [ViewVariables]
+    public bool Vehicle;
 
     /// <summary>When they set foot on it.</summary>
     [ViewVariables]

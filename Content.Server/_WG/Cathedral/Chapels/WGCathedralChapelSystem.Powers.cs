@@ -147,9 +147,9 @@ public sealed partial class WGCathedralChapelSystem
         _table.Kneel(table.Value, Kneels);
         _news.Forgive();
         _alarm.Still();
-        foreach (var (session, mob) in _world.Visitors())
+        foreach (var (_, mob, _) in _world.Present())
         {
-            _popup.PopupEntity(Loc.GetString("wg-cathedral-bell-calms"), mob, session, PopupType.Medium);
+            _world.Show(mob, Loc.GetString("wg-cathedral-bell-calms"), PopupType.Medium);
         }
     }
 }

@@ -5,6 +5,7 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server.Popups;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Alert;
 using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
@@ -82,14 +83,25 @@ public sealed partial class WGPenitentSystem : EntitySystem
     /// <summary>A shot, a theft or something broken.</summary>
     private void OnHeard(ref WGCathedralHeardEvent args)
     {
-        if (args.Amount >= WGSuspicion.Broke)
+        if (args.Amount < WGSuspicion.Broke)
+            return;
+
+        if (!TryComp<VehicleInteriorComponent>(args.Mob, out var vehicle))
+        {
             Shun(args.Mob);
+            return;
+        }
+
+        foreach (var inside in vehicle.Passengers)
+        {
+            Shun(inside);
+        }
     }
 
     /// <summary>Takes every mark from somebody, and has the chapels leave them alone for a while.</summary>
     public void Shun(EntityUid mob)
     {
-        if (!_world.OnWorld(Transform(mob).MapUid) || _world.Belongs(mob))
+        if (!_world.OnWorld(Transform(_world.Outside(mob)).MapUid) || _world.Belongs(mob))
             return;
 
         var way = EnsureComp<WGPenitentComponent>(mob);
@@ -99,7 +111,7 @@ public sealed partial class WGPenitentSystem : EntitySystem
             return;
 
         way.Marks.Clear();
-        _popup.PopupEntity(Loc.GetString("wg-cathedral-penitent-shunned"), mob, mob, PopupType.MediumCaution);
+        _world.Show(mob, Loc.GetString("wg-cathedral-penitent-shunned"), PopupType.MediumCaution);
         Show((mob, way));
     }
 
@@ -120,7 +132,7 @@ public sealed partial class WGPenitentSystem : EntitySystem
                 continue;
 
             walked.In = null;
-            if (_world.OnWorld(Transform(uid).MapUid) && !_world.Belongs(uid))
+            if (_world.OnWorld(Transform(_world.Outside(uid)).MapUid) && !_world.Belongs(uid))
                 continue;
 
             // They have gone home, or joined.
@@ -132,6 +144,9 @@ public sealed partial class WGPenitentSystem : EntitySystem
         var visitors = EntityQueryEnumerator<WGCathedralVisitorComponent>();
         while (visitors.MoveNext(out var uid, out var visitor))
         {
+            if (visitor.Vehicle)
+                continue;
+
             var way = CompOrNull<WGPenitentComponent>(uid);
             if ((visitor.Conduct & WGConduct.Runs) != 0)
             {

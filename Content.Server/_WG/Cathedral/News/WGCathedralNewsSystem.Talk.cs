@@ -51,6 +51,9 @@ public sealed partial class WGCathedralNewsSystem
 
         foreach (var (mob, visitor, at) in _visitors)
         {
+            if (visitor.Vehicle)
+                continue;
+
             // To go down on the road is half an answer, and a whole one from somebody who has no voice.
             if (visitor.Asked is not (null or WGTimetableSystem.Missing) && now < visitor.AskedUntil && _standing.IsDown(mob))
                 Answered((mob, visitor), HasComp<MutedComponent>(mob) ? 1f : 0.5f);
@@ -218,7 +221,7 @@ public sealed partial class WGCathedralNewsSystem
         foreach (var (mob, visitor, _) in _visitors)
         {
             // Nobody is called there by a name that isn't theirs, or by none.
-            if (visitor.Quiet || visitor.Nameless)
+            if (visitor.Quiet || visitor.Nameless || visitor.Vehicle)
                 continue;
 
             // Of somebody in a grave they ask it only if they can see them there.

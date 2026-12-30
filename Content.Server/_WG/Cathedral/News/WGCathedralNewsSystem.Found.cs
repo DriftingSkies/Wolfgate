@@ -120,7 +120,8 @@ public sealed partial class WGCathedralNewsSystem
     private void Stare(EntityUid hurt, EntityUid by)
     {
         var now = _timing.CurTime;
-        var (map, at) = (Transform(by).MapUid, _transform.GetWorldPosition(by));
+        var outside = _world.Outside(by);
+        var (map, at) = (Transform(outside).MapUid, _transform.GetWorldPosition(outside));
         if (!_world.OnWorld(map))
             return;
 
@@ -128,18 +129,18 @@ public sealed partial class WGCathedralNewsSystem
         while (watchers.MoveNext(out var uid, out var watcher, out var xform))
         {
             if (!watcher.Beadle || uid == hurt || xform.MapUid != map || HasComp<WGHoundComponent>(uid) || !_mobs.IsAlive(uid)
-                || (_transform.GetWorldPosition(xform) - at).Length() > Stares || !_senses.CanSeeEntity(uid, by, Stares + 0.5f))
+                || (_transform.GetWorldPosition(xform) - at).Length() > Stares || !_senses.CanSeeEntity(uid, outside, Stares + 0.5f))
                 continue;
 
             _table.Stand(uid, now);
-            Face(uid, by);
+            Face(uid, outside);
         }
 
         if (_struck.TryGetValue(by, out var until) && now < until)
             return;
 
         _struck[by] = now + ToldEvery;
-        foreach (var (session, mob) in _world.Visitors())
+        foreach (var (session, mob, _) in _world.Present())
         {
             if (mob != by && _world.IsChoir(mob))
                 _choir.Tell(session, Loc.GetString("wg-cathedral-choir-struck", ("name", Name(by))));

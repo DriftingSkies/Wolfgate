@@ -245,6 +245,9 @@ Players must be able to read why. No bars, no icons.
 
 - **Turrets, drones, mechs and vehicles** from visitors: vehicles are +15 and heard at 30 tiles. A mech is hunted on
   sight.
+- **A vehicle with an inside of its own** (an APC, a tank) stands for whoever is in it: it is what they see, hear and
+  hunt, and what is done from inside is laid to it. Nobody asks it for a name. Whoever gets out is as well known as it
+  was, and what they had made of somebody goes in with them. With one of the Choir aboard it is theirs.
 - **Shots from orbit or a ship's guns** count at the place they land, blamed on the ship's pilot.
 - **A visitor who joins the Choir** is dropped from every `Known`.
 - **Mobs the server has put to sleep** (nobody near) notice nothing. Runners stay awake: `NPCStayAwakeEvent`. The

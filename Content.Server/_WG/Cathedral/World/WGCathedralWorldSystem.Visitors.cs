@@ -2,8 +2,10 @@ using System.Linq;
 using Content.Server._WG.Cathedral.Slipway;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Popups;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 
@@ -13,6 +15,8 @@ namespace Content.Server._WG.Cathedral.World;
 public sealed partial class WGCathedralWorldSystem
 {
     private static readonly TimeSpan CountEvery = TimeSpan.FromSeconds(1);
+
+    [Dependency] private SharedPopupSystem _popup = default!;
 
     /// <summary>Everyone who has stood on its ground this round, and those who have since they last came to it.</summary>
     private readonly HashSet<NetUserId> _setFoot = new();
@@ -43,14 +47,14 @@ public sealed partial class WGCathedralWorldSystem
 
         _nextCount = now + CountEvery;
         _here.Clear();
-        foreach (var (session, mob) in Visitors())
+        foreach (var (session, mob, outside) in Present())
         {
             if (HasComp<GhostComponent>(mob) || HasComp<WGPilgrimComponent>(mob) || !HasComp<MobStateComponent>(mob))
                 continue;
 
             _here.Add(session.UserId);
             // Aboard a hull that has landed is not on the ground yet.
-            var xform = Transform(mob);
+            var xform = Transform(outside);
             if (!IsAshore(xform))
             {
                 if (xform.GridUid is { } hull && Name(hull) is { Length: > 0 } name && !IsTheirs(hull))
@@ -58,7 +62,8 @@ public sealed partial class WGCathedralWorldSystem
                 continue;
             }
 
-            if (!_ashore.Add(session.UserId))
+            // Whoever drives about hasn't set foot on it.
+            if (outside != mob || !_ashore.Add(session.UserId))
                 continue;
 
             var arrived = new WGCathedralArrivedEvent(world, session, mob, _setFoot.Add(session.UserId));
@@ -92,6 +97,22 @@ public sealed partial class WGCathedralWorldSystem
     {
         return xform.GridUid is { } grid && (grid == xform.MapUid
             || TryGetGround(out var ground) && ground.Value.Comp.Decks.ContainsValue(grid));
+    }
+
+    /// <summary>Shows somebody a line, or everybody in a vehicle. Whoever looks out of one doesn't see what is over their own head.</summary>
+    public void Show(EntityUid who, string text, PopupType type = PopupType.Small)
+    {
+        if (TryComp<VehicleInteriorComponent>(who, out var vehicle))
+        {
+            foreach (var inside in vehicle.Passengers)
+            {
+                Show(inside, text, type);
+            }
+        }
+        else if (Outside(who) != who)
+            _popup.PopupCursor(text, who, type);
+        else
+            _popup.PopupEntity(text, who, who, type);
     }
 
     private void ForgetVisitors()

@@ -20,6 +20,7 @@ using Content.Server._WG.Photography;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Contracts;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -180,7 +181,19 @@ public sealed class CathedralContractTest
         });
         await Checked();
 
+        void Falls(WGCathedralChapel chapel)
+        {
+            var ev = new WGCathedralChapelEvent((ground, entMan.GetComponent<WGCathedralLandComponent>(ground)), chapel, WGChapelState.Stands, null);
+            var was = chapel.State;
+            chapel.State = WGChapelState.Broken;
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
+            chapel.State = was;
+        }
+
         // A chapel falls silent, with nobody of the crew there and then with somebody. Done by others, there is nothing left to do.
+        WGCathedralChapel silent = default!;
+        EntityUid vehicle = default;
+        var interiors = entMan.System<VehicleInteriorSystem>();
         await server.WaitAssertion(() =>
         {
             Assert.That(job.Status, Is.EqualTo(WGContractStatus.Completed));
@@ -192,13 +205,24 @@ public sealed class CathedralContractTest
                 if (there)
                     transform.SetCoordinates(mob, chapel.Centre);
 
-                var ev = new WGCathedralChapelEvent((ground, entMan.GetComponent<WGCathedralLandComponent>(ground)), chapel, WGChapelState.Stands, null);
-                var was = chapel.State;
-                chapel.State = WGChapelState.Broken;
-                entMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
+                Falls(chapel);
                 Assert.That(job.Status, Is.EqualTo(there ? WGContractStatus.Completed : WGContractStatus.Void), there ? "Their work isn't paid." : "Somebody else's work is paid, or still to be done.");
-                chapel.State = was;
             }
+
+            // And once more with all of them in a vehicle.
+            job = Take("WGContractShardSilence");
+            silent = here.Chapels.First(one => one.Kind == job.Shard!.Chapel);
+            transform.SetCoordinates(mob, silent.Centre.Offset(Vector2.UnitX));
+            vehicle = entMan.SpawnAttachedTo("WGNpcTargetTestVehicle", silent.Centre);
+            Assert.That(interiors.TryNpcEnter(vehicle, mob), Is.True, "Test setup: the door doesn't open.");
+        });
+        await CathedralTestGround.Done(pair, () => entMan.HasComponent<VehicleInteriorOccupantComponent>(mob));
+        await server.WaitAssertion(() =>
+        {
+            Falls(silent);
+            Assert.That(job.Status, Is.EqualTo(WGContractStatus.Completed), "The work of a crew in a vehicle isn't paid.");
+            Assert.That(interiors.TryExitVehicle(vehicle, mob), Is.True, "Test setup: they can't get out.");
+            entMan.DeleteEntity(vehicle);
 
             // A relic, at the lab and in somebody's hands. One in stasis is still there to be brought.
             var relics = entMan.AllEntities<WGRelicComponent>().Select(one => one.Owner).ToList();

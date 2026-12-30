@@ -112,9 +112,9 @@ public sealed partial class WGHutRadioSystem : EntitySystem
 
     private bool IsHeard(TransformComponent xform)
     {
-        foreach (var (_, mob) in _world.Visitors())
+        foreach (var (_, mob, outside) in _world.Present())
         {
-            if (!HasComp<GhostComponent>(mob) && Off(mob, xform) <= Reach)
+            if (!HasComp<GhostComponent>(mob) && Off(outside, xform) <= Reach)
                 return true;
         }
 

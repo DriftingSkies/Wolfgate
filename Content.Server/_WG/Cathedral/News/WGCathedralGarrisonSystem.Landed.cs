@@ -19,7 +19,7 @@ public sealed partial class WGCathedralGarrisonSystem
         var hull = args.Hull;
         if (!TryGet(out var ground, out _) || args.MapUid != ground.Owner || !TryComp<WGCathedralLayerComponent>(ground, out var layer)
             || CompOrNull<WGCathedralLandComponent>(ground)?.Plan is not { } plan
-            || !_world.Visitors().Any(visitor => Transform(visitor.Mob).GridUid == hull && !HasComp<GhostComponent>(visitor.Mob) && !_world.Belongs(visitor.Mob)))
+            || !_world.Present().Any(visitor => Transform(visitor.Outside).GridUid == hull && !HasComp<GhostComponent>(visitor.Mob) && !_world.Belongs(visitor.Mob)))
             return;
 
         var at = Vector2.Transform(Comp<MapGridComponent>(hull).LocalAABB.Center, _transform.GetWorldMatrix(hull)) - layer.Centre;

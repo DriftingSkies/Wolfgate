@@ -165,8 +165,8 @@ public sealed partial class WGCathedralGarrisonSystem
     /// <summary>Whether any visitor who is on their feet could see what happens at a place, besides one.</summary>
     private bool Watched(Vector2 at, EntityUid but)
     {
-        return _world.Visitors().Any(visitor => visitor.Mob != but && _mobs.IsAlive(visitor.Mob) && !_cells.IsDown(visitor.Mob) && !HasComp<GhostComponent>(visitor.Mob)
-            && Transform(visitor.Mob).MapUid == Transform(but).MapUid && !_eyes.IsUnseen(visitor.Mob, at - At(visitor.Mob)));
+        return _world.Present().Any(visitor => visitor.Mob != but && _mobs.IsAlive(visitor.Mob) && !_cells.IsDown(visitor.Mob) && !HasComp<GhostComponent>(visitor.Mob)
+            && Transform(visitor.Outside).MapUid == Transform(but).MapUid && !_eyes.IsUnseen(visitor.Outside, at - At(visitor.Outside)));
     }
 
     /// <summary>A clear spot out of sight of a place, for a squad to come from.</summary>

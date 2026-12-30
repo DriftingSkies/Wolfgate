@@ -261,9 +261,9 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
     private void CountAt(WGCathedralChapel chapel, float points, List<EntityUid>? but)
     {
         var centre = _transform.ToMapCoordinates(chapel.Centre);
-        foreach (var (_, mob) in _world.Visitors().ToList())
+        foreach (var (_, mob, outside) in _world.Present().ToList())
         {
-            var at = _transform.GetMapCoordinates(mob);
+            var at = _transform.GetMapCoordinates(outside);
             if (but?.Contains(mob) != true && at.MapId == centre.MapId && (at.Position - centre.Position).Length() <= Doing)
                 Count(mob, points);
         }
@@ -275,9 +275,9 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
         if (args.Hummed || !TryComp<WGCathedralLayerComponent>(args.Ground, out var layer))
             return;
 
-        foreach (var (_, mob) in _world.Visitors().ToList())
+        foreach (var (_, mob, outside) in _world.Present().ToList())
         {
-            if (Transform(mob).MapUid == args.Ground && WGCathedralNave.Contains(_transform.GetWorldPosition(mob) - layer.Centre))
+            if (Transform(outside).MapUid == args.Ground && WGCathedralNave.Contains(_transform.GetWorldPosition(outside) - layer.Centre))
                 Count(mob, WGFaceTally.Precentor);
         }
     }

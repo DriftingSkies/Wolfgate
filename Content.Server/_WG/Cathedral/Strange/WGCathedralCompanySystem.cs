@@ -57,6 +57,9 @@ public sealed partial class WGCathedralCompanySystem : EntitySystem
         var visitors = EntityQueryEnumerator<WGCathedralVisitorComponent>();
         while (visitors.MoveNext(out var uid, out var visitor))
         {
+            if (visitor.Vehicle)
+                continue;
+
             if (TryComp<WGCathedralCompanyComponent>(uid, out var with))
                 HoldDoor(uid, now);
 
