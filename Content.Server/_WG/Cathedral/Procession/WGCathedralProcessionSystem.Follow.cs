@@ -36,8 +36,8 @@ public sealed partial class WGCathedralProcessionSystem
     /// <summary>Tiles from their seat at which they sit down in it.</summary>
     private const float AtSeat = 1.1f;
 
-    /// <summary>Tiles from a station's edge at which somebody has come to it, and from a player at which nobody sees them go.</summary>
-    private const float AtStation = 40f, Unseen = 14f;
+    /// <summary>Tiles from a station's edge at which somebody has come to it.</summary>
+    private const float AtStation = 40f;
 
     /// <summary>Tiles from somebody who was brought home at which a player can be thanked for it.</summary>
     private const float PaidWithin = 30f;
@@ -442,9 +442,9 @@ public sealed partial class WGCathedralProcessionSystem
     {
         var at = _transform.GetMapCoordinates(uid);
         var players = EntityQueryEnumerator<ActorComponent, TransformComponent>();
-        while (players.MoveNext(out _, out _, out var xform))
+        while (players.MoveNext(out var player, out _, out var xform))
         {
-            if (xform.MapID == at.MapId && (_transform.GetWorldPosition(xform) - at.Position).Length() < Unseen)
+            if (xform.MapID == at.MapId && !_eyes.IsUnseen(player, at.Position - _transform.GetWorldPosition(xform)))
                 return true;
         }
 

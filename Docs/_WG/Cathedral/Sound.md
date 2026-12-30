@@ -188,8 +188,9 @@ itself. Then the men come in.
 
 ## From past the edge of the screen
 
-You see ten tiles to either side and seven up and down ([Plan](Plan.md#what-a-player-can-see)). Everything further off
-is a sound, and each sound here is one thing only. After an hour a crew can say what is out there without having looked.
+You see ten to fifteen tiles to either side and seven or eight up and down ([Plan](Plan.md#what-a-player-can-see)).
+Everything further off is a sound, and each sound here is one thing only. After an hour a crew can say what is out there
+without having looked.
 
 | What you hear | From how far | What it is |
 |---|---|---|

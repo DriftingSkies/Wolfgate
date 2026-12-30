@@ -24,8 +24,8 @@ public sealed partial class WGRoadLampSystem
     /// <summary>The most of them on the world at once.</summary>
     private const int MostUp = 4;
 
-    /// <summary>The least and most tiles from a visitor at which one comes up, and from the middle of the road.</summary>
-    private const float ComesFrom = 15f, ComesTo = 26f, Beside = 7f;
+    /// <summary>The most tiles from a visitor at which one comes up, and from the middle of the road.</summary>
+    private const float ComesTo = 26f, Beside = 7f;
 
     /// <summary>Tiles from such a place within which footing is looked for (<see cref="WGSquadSystem.Footing"/>).</summary>
     private const int Footing = 2;
@@ -87,7 +87,7 @@ public sealed partial class WGRoadLampSystem
 
             var at = _transform.GetWorldPosition(xform) - layer.Centre;
             // Once the road is lit, or the evening over, it is gone as soon as nobody looks.
-            if (xform.MapUid != ground.Owner || !_table.IsNear(uid, Gone) || !IsStirred(dark.Place) && !_table.IsNear(uid, WGTimetableSystem.Unseen))
+            if (xform.MapUid != ground.Owner || !_table.IsNear(uid, Gone) || !IsStirred(dark.Place) && _table.IsUnseen(at))
             {
                 QueueDel(uid);
                 continue;
@@ -148,7 +148,7 @@ public sealed partial class WGRoadLampSystem
     {
         foreach (var at in place is WGLitRoad road ? BesideRoad(road) : InYard((WGDeadYard) place, centre))
         {
-            if (_table.Nearest(at, ghosts: false) >= ComesFrom && others.Exists(one => (one.At - at).Length() <= ComesTo) && IsOpen(ground, at) && !_squads.IsUnderShip(ground, centre + at))
+            if (_table.IsUnseen(at) && others.Exists(one => (one.At - at).Length() <= ComesTo) && IsOpen(ground, at) && !_squads.IsUnderShip(ground, centre + at))
                 return at;
         }
 

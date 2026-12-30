@@ -350,7 +350,7 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
 
             if (comp.Bodies[i] is not { } body)
             {
-                if (look && _table.Nearest(at) <= WGTimetableSystem.Near && _table.Nearest(at, ghosts: false) >= WGTimetableSystem.Unseen)
+                if (look && _table.Nearest(at) <= WGTimetableSystem.Near && _table.IsUnseen(at))
                     comp.Bodies[i] = Make(ground, layer, at, way);
                 continue;
             }

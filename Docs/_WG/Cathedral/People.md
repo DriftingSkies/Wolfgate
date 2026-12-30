@@ -131,8 +131,9 @@ player (`WGOwnLineComponent`).
 - Walking time is 68 s in every 72 and walking is 2.5 tiles a second, so a line is 1,020 tiles long less its stops. It
   ends where it begins: there and back, or right round over the edge.
 - **A body only where somebody is near.** `WGTimetableSystem`, every 0.5 s: a line whose place is within 24 tiles of
-  someone with a mind gets a body, made from its seed, and never within 14 of anyone; one that is 32 from everyone, and
-  isn't hurt or out of its place, has it put away. That is about 6 to a place on the roads and 21 when a file goes by.
+  someone with a mind gets a body, made from its seed, but never within 14 of anyone or on the widest screen there is;
+  one that is 32 from everyone, and isn't hurt or out of its place, has it put away. That is about 6 to a place on the
+  roads and 21 when a file goes by.
 - **The body has a brain and it is asleep.** With `NPCSystem.ManualSleepRange` the server's own pass leaves it alone, as
   it does the crews of vehicles. `WGTimetableSystem` moves it itself, each tick, after `NPCSteeringSystem` and before
   physics, toward where its line is 0.3 s from now. It raises `SpriteMoveEvent` as each stops and starts, as steering

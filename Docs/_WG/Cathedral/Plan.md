@@ -93,11 +93,15 @@ Systems tell each other of changes by broadcast events:
 
 ## What a player can see
 
-**21 tiles across and 15 down,** so ten to either side of them and seven up and down (`CCVars.ViewportWidth`,
-`ViewportUIController.ViewportHeight`; some have set it to 15 across). The server sends 12 and a half each way. On the
-ground nobody ever sees further, and nothing in these documents may ask them to. Every distance here is to be held
-against it.
+**21 tiles across and 15 down with the chat beside the view, and up to 30 by 17 with the chat over it**
+(`CCVars.ViewportMaximumWidth`, `MainViewport.WgHeightFor`). The server sends 12 and a half each way, and all of any
+chunk that touches. On the ground nobody ever sees further, and nothing in these documents may ask them to. Every
+distance here is to be held against both.
 
+- **What has to be seen** is within the smaller: ten tiles to either side and seven up and down.
+- **What nobody may see,** a statue that walks or somebody who comes out of nothing, is off the larger: fifteen to
+  either side and eight and a half up and down. `WGCathedralEyesSystem` asks it for every player, as they have turned
+  their view, and nobody comes or goes within 14 tiles either.
 - **What is further off is heard, or it is light.** A lantern's light comes onto a screen before whoever carries it.
   Whatever is heard [shakes the ash](Sound.md#the-ash-jumps) at that edge of the screen, so it is seen as well.
 - **What has to be taken in at one look** lies within seven tiles of where you stand, so that it holds whichever way a

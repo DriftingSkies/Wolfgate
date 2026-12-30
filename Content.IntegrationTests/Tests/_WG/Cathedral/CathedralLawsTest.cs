@@ -22,6 +22,7 @@ using Content.Shared.Destructible;
 using Content.Shared.Dice;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Movement.Components;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -147,12 +148,27 @@ public sealed class CathedralLawsTest
         {
             Assert.That(lights.ShowsOwn(viewer), Is.True);
             // Whatever grows here may stand between them.
-            foreach (var one in entMan.System<EntityLookupSystem>().GetEntitiesInRange<OccluderComponent>(entMan.GetComponent<TransformComponent>(viewer).Coordinates, 9f))
+            foreach (var one in entMan.System<EntityLookupSystem>().GetEntitiesInRange<OccluderComponent>(entMan.GetComponent<TransformComponent>(viewer).Coordinates, 15f))
             {
                 entMan.DeleteEntity(one);
             }
 
             (from, looked) = (watch.At(walks), watch.At(watched));
+
+            // The widest of screens counts, whichever way round they have it.
+            var eyes = entMan.System<WGCathedralEyesSystem>();
+            var mover = entMan.GetComponent<InputMoverComponent>(viewer);
+            Assert.That(eyes.IsUnseen(viewer, new Vector2(15f, 5f)), Is.False, "Somebody can come out of nothing at the side of a wide screen.");
+            Assert.That(eyes.IsUnseen(viewer, new Vector2(5f, 15f)), Is.True);
+            Assert.That(eyes.IsUnseen(viewer, new Vector2(0f, 12f)), Is.False, "Somebody can come out of nothing three tiles above it.");
+            watch.Put(watched, looked + new Vector2(0f, -7f));
+            Assert.That(eyes.On(watched), Is.False, "It is looked at from below the screen.");
+            mover.RelativeRotation = Angle.FromDegrees(90);
+            Assert.That(eyes.On(watched), Is.True, "It could walk at the side of a wide screen.");
+            Assert.That(eyes.IsUnseen(viewer, new Vector2(15f, 5f)), Is.True);
+            Assert.That(eyes.IsUnseen(viewer, new Vector2(5f, 15f)), Is.False);
+            mover.RelativeRotation = Angle.Zero;
+            watch.Put(watched, looked);
         });
         Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) > WGCathedralBreath.Stroke - 1.5, 75), Is.True);
         await server.WaitAssertion(() =>

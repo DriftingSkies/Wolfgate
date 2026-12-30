@@ -42,8 +42,8 @@ Short enough to remember. Players are never told them. They see them happen to s
 Six things hold for all eight:
 
 - It is seen before it matters. The first time, it happens to a pilgrim or a crewmate, not to you.
-- **Nothing here sees you before you could see it.** A screen is 21 tiles by 15, and nothing that has eyes looks further
-  than that ([Plan](Plan.md#what-a-player-can-see)). What it can do is hear you first.
+- **Nothing here sees you before you could see it.** A screen is 21 tiles by 15 or more, and nothing that has eyes looks
+  further than that ([Plan](Plan.md#what-a-player-can-see)). What it can do is hear you first.
 - A crew that came to fight can ignore every one of them and still fight.
 - Each can be turned against the world, and says so below.
 - None takes the controls out of a player's hands, and none keeps anyone anywhere longer than a breath without a way
@@ -433,7 +433,7 @@ who has the tune (`Turn`), and where the hand lies (`Hand`, `InHand`, `OverNext`
 | The word | `WGCodaTabooSystem.Spared` | One more case: a speaker or writer on the ground here, where the song carries, or within 2 km of the gate ([Rift](Rift.md#it-is-quiet-round-the-gate)). The "Here" is `WGCathedralAgreementSystem`'s, on the same broadcast as the calls, said by at most 12 of the nearest in the same tick |
 | One line at a time | The murmurs' system | One pick for the whole world every 20 to 60 s, and one pilgrim near each visitor says it |
 | One dream | `SleepingComponent` removed from a visitor | A line of small text, by the rising's number |
-| What nobody saw | `WGCathedralEyesSystem.On(thing, most)` | Any visitor who is awake and standing, not blinded and not with shut eyes, `ExamineSystemShared.InRangeUnOccluded`, within 45 degrees of the way they face, and on their screen: 10 tiles across and 7 up and down, turned by `InputMoverComponent.RelativeRotation` as their view is. Clicking, pointing and aiming all turn a mob already (`RotateToFaceSystem`). Asked by the parts of chapels, the watchers, the One Room's table and whoever lays out the dead |
+| What nobody saw | `WGCathedralEyesSystem.On(thing, most)` | Any visitor who is awake and standing, not blinded and not with shut eyes, `ExamineSystemShared.InRangeUnOccluded`, within 45 degrees of the way they face, and on their screen at its widest: 15 tiles to either side and 8 up and down, turned as their view is (`SharedMoverController.GetParentGridAngle`). Clicking, pointing and aiming all turn a mob already (`RotateToFaceSystem`). Asked by the parts of chapels, the watchers, the One Room's table and whoever lays out the dead |
 | Chance | `SharedDiceSystem.Roll`, `CardStackSystem.ShuffleCards` | Roll makes its number from the tick already, so two dice that land together agree as it is. It asks first: `WGDiceThrownEvent(EntityUid Die, int Sides, int? Side)`, by reference, broadcast, answered on both sides with `1 + Count(now) % Sides` where the song carries. The client goes by the map alone, so in the marsh its own popup can differ from the die, which suits the marsh. A shuffle there sorts the cards by the order they were made in |
 | Clocks | `ClockComponent.StuckTime` | Set on every clock on the world's layers to the round's time at `Leaves` (or the next rise), as the phase changes and as one is carried in. Back to null as it leaves |
 | Afterwards | `WGCathedralAfterComponent` on the mind | Three popups at strokes 10 to 30 minutes after leaving. The letter is a parcel of the mail's own (`MailSystem.SetupMail`), one a rise |

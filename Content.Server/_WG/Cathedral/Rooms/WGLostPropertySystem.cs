@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.World;
 using Content.Server.Forensics;
 using Content.Shared.Explosion.Components;
@@ -31,9 +32,8 @@ public sealed partial class WGLostPropertySystem : EntitySystem
 {
     private const string Holes = "wg-lost-property";
 
-    /// <summary>Things a name can have in the porch, tiles from any visitor at which something is picked up, and breaths it lies until then.</summary>
+    /// <summary>Things a name can have in the porch, and breaths something lies until it is picked up.</summary>
     private const int Most = 30, Lies = 2;
-    private const float Unseen = 12f;
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PopupSystem _popup = default!;
@@ -41,6 +41,7 @@ public sealed partial class WGLostPropertySystem : EntitySystem
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGCathedralSystem _cathedral = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGTimetableSystem _table = default!;
 
     private readonly record struct Dropped(EntityUid Item, EntityUid By, string Name, long Breath);
 
@@ -97,7 +98,6 @@ public sealed partial class WGLostPropertySystem : EntitySystem
             return 0;
 
         var box = _containers.EnsureContainer<Container>(porch, Holes);
-        var visitors = _world.Visitors().Where(visitor => HasComp<WGCathedralVisitorComponent>(visitor.Mob)).Select(visitor => _transform.GetMapCoordinates(visitor.Mob)).ToList();
         var brought = 0;
         for (var i = _dropped.Count - 1; i >= 0; i--)
         {
@@ -112,8 +112,7 @@ public sealed partial class WGLostPropertySystem : EntitySystem
             if (breath - since < Lies)
                 continue;
 
-            var at = _transform.GetMapCoordinates(item);
-            if (visitors.Any(one => one.MapId == at.MapId && (one.Position - at.Position).Length() < Unseen))
+            if (!_table.IsUnseen(_transform.GetMapCoordinates(item)))
                 continue;
 
             _dropped.RemoveAt(i);

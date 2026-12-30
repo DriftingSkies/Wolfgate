@@ -154,7 +154,7 @@ public sealed partial class WGTimetableSystem
             }
             else
             {
-                if (Nearest(place.At, ghosts: false) < Unseen || InShip(ground, place.At))
+                if (!IsUnseen(place.At) || InShip(ground, place.At))
                     continue;
 
                 body = Bring(ground, line, new EntityCoordinates(ground, layer.Centre + place.At));
@@ -191,6 +191,19 @@ public sealed partial class WGTimetableSystem
         }
 
         return false;
+    }
+
+    /// <summary>Whether something could come or go at a place on any level of the Shard without any player seeing it.</summary>
+    public bool IsUnseen(MapCoordinates at)
+    {
+        foreach (var (_, mob) in _world.Visitors())
+        {
+            var here = _transform.GetMapCoordinates(mob);
+            if (here.MapId == at.MapId && !HasComp<GhostComponent>(mob) && !_eyes.IsUnseen(mob, at.Position - here.Position))
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>Whether a player is within so many tiles of a place on any level of the Shard.</summary>

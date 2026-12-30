@@ -764,7 +764,7 @@ public sealed class CathedralNewsTest
             for (var s = 7; s < 14; s++)
             {
                 var place = walk.Where(watch.Now + TimeSpan.FromSeconds(s));
-                if (place.Doing == WGDoing.Walk && (place.At - here).Length() is > WGTimetableSystem.Unseen + 3f and < WGTimetableSystem.Near - 2f
+                if (place.Doing == WGDoing.Walk && CathedralTestGround.IsComing(here - place.At)
                     && place.At.Length() is > 58f and < CathedralWorldTest.Radius - 15f
                     // With beadles beside them there is nobody they have to run to.
                     && watch.Garrison.Squads.All(squad => garrison.Where(squad.Index) is not { } there || (there - watch.Centre - place.At).Length() > 20f)

@@ -120,12 +120,12 @@ public sealed partial class WGCathedralGarrisonSystem
         foreach (var man in men)
         {
             var way = At(man) - to;
-            if (way.Length() <= Lost || _table.IsNear(man, WGTimetableSystem.Unseen))
+            if (way.Length() <= Lost || !_table.IsUnseen(ground, At(man)))
                 continue;
 
             var place = _squads.Footing(ground, to + Vector2.Normalize(way) * Rejoins, At(man));
             var at = _transform.ToMapCoordinates(place).Position;
-            if (!_table.IsNear(ground, at, WGTimetableSystem.Unseen) && !_squads.IsUnderShip(ground, at))
+            if (_table.IsUnseen(ground, at) && !_squads.IsUnderShip(ground, at))
                 _squads.Bring(man, place);
         }
     }

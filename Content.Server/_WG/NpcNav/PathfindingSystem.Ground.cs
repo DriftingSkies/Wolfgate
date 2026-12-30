@@ -101,7 +101,7 @@ public sealed partial class PathfindingSystem
         }
 
         _wgDeck.Clear();
-        foreach (var tile in _maps.GetAllTilesEnumerator(ship, ship))
+        foreach (var tile in _maps.GetAllTiles(ship, ship))
         {
             _wgDeck.Add(tile.GridIndices);
         }

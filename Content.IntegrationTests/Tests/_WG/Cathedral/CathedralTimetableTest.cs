@@ -8,6 +8,7 @@ using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.World;
@@ -91,8 +92,7 @@ public sealed class CathedralTimetableTest
             for (var s = 7; s < 14; s++)
             {
                 var place = line.Where(from + TimeSpan.FromSeconds(s));
-                var distance = (place.At - here).Length();
-                if (place.Doing == WGDoing.Walk && distance is > WGTimetableSystem.Unseen + 3f and < WGTimetableSystem.Near - 2f
+                if (place.Doing == WGDoing.Walk && CathedralTestGround.IsComing(here - place.At)
                     && place.At.Length() is > 58f and < CathedralWorldTest.Radius - 15f
                     && Enumerable.Range(0, s).All(i => line.Where(from + TimeSpan.FromSeconds(i)).Doing == WGDoing.Walk))
                     return place.At;
@@ -181,12 +181,17 @@ public sealed class CathedralTimetableTest
         for (var step = 0; step < 220; step++)
         {
             await pair.RunTicksSync(6);
-            await server.WaitPost(() =>
+            await server.WaitAssertion(() =>
             {
                 foreach (var (who, body) in road.Out())
                 {
                     if (seen.Add(who))
-                        nearest = Math.Min(nearest, (road.At(body) - road.At(viewer)).Length());
+                    {
+                        var way = road.At(body) - road.At(viewer);
+                        nearest = Math.Min(nearest, way.Length());
+                        Assert.That(MathF.Abs(way.X) > WGCathedralEyesSystem.Across || MathF.Abs(way.Y) > WGCathedralEyesSystem.Down, Is.True,
+                            $"{road.Ent.ToPrettyString(body)} came out of nothing on a wide screen, {way} from them.");
+                    }
 
                     var walker = road.Ent.GetComponent<WGTimetableWalkerComponent>(body);
                     Assert.That(walker.Lost, Is.False, $"{road.Ent.ToPrettyString(body)} lost its place with nothing the matter.");
@@ -201,7 +206,7 @@ public sealed class CathedralTimetableTest
         await server.WaitAssertion(() =>
         {
             Assert.That(seen, Does.Contain(line), "The one who was coming never came.");
-            Assert.That(nearest, Is.GreaterThan(WGTimetableSystem.Unseen - 1.5f), "Somebody came out of nothing, in sight.");
+            Assert.That(nearest, Is.GreaterThan(WGCathedralEyesSystem.Unseen - 1.5f), "Somebody came out of nothing, in sight.");
             Assert.That(worst, Is.LessThan(2.5f), "They stray from their lines.");
             Assert.That(road.Ent.GetComponent<DamageableComponent>(viewer).TotalDamage.Float(), Is.LessThan(5f), "The road is no place to stand.");
         });
@@ -341,8 +346,19 @@ public sealed class CathedralTimetableTest
             .Where(tile => tile.Length < CathedralWorldTest.Radius - 20 && !plan.Cells.ContainsKey(tile) && !plan.Church.Enlarged(8).Contains(tile) && stands(tile)).ToArray();
         Assert.That(rocks, Is.Not.Empty, "There are no rocks.");
         await server.WaitPost(() => road.Transform.SetWorldPosition(viewer, road.Centre + rocks[0] + new Vector2(2f, 0f)));
-        await PlanetFixture.RunWorldSeconds(pair, 3f);
+        await CathedralTestGround.Done(pair, () => Lie().Count > 0, 15);
         await server.WaitAssertion(() =>
+        {
+            var there = Lie();
+            Assert.That(there, Is.Not.Empty, $"No rock lies by {rocks[0]}.");
+            Assert.That(there.Where(tile => !stands(tile)), Is.Empty, "There are rocks nobody knows of.");
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        // The rocks that have been laid. The ground is laid a little at a time.
+        HashSet<Vector2i> Lie()
         {
             var there = new HashSet<Vector2i>();
             var all = road.Ent.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
@@ -352,12 +368,8 @@ public sealed class CathedralTimetableTest
                     there.Add(Tile(road.Transform.GetWorldPosition(xform) - road.Centre));
             }
 
-            Assert.That(there, Is.Not.Empty, $"No rock lies by {rocks[0]}.");
-            Assert.That(there.Where(tile => !stands(tile)), Is.Empty, "There are rocks nobody knows of.");
-        });
-
-        await pair.CleanReturnAsync();
-        return;
+            return there;
+        }
 
         static Vector2i Tile(Vector2 at) => new((int) MathF.Round(at.X), (int) MathF.Round(at.Y));
     }

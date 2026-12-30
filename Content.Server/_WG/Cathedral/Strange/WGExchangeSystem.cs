@@ -79,8 +79,8 @@ public sealed partial class WGExchangedComponent : Component
 /// <summary>Taking your kept place and accepting the song frees whoever had it. They walk to your ship and ask for a berth.</summary>
 public sealed partial class WGExchangeSystem : EntitySystem
 {
-    /// <summary>Tiles from a ship at which they get up, at the least, and from anybody who is looking.</summary>
-    private const float FromShip = 14f, FromEyes = 14f;
+    /// <summary>Tiles from a ship at which they get up, at the least.</summary>
+    private const float FromShip = 14f;
 
     /// <summary>Tiles from which they ask, from which they hear an answer, and from a hull at which somebody has come off it.</summary>
     private const float Asks = 5f, Hears = 5f, OffShip = 14f;
@@ -260,7 +260,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
                      .OrderBy(tile => (origin + tile - to).LengthSquared()))
         {
             var at = new Vector2(origin.X + tile.X + 0.5f, origin.Y + tile.Y + 0.5f);
-            if ((at - to).Length() < FromShip || _table.IsNear(ground.Value, at, FromEyes) || !_squads.IsClear(ground.Value, at))
+            if ((at - to).Length() < FromShip || !_table.IsUnseen(ground.Value, at) || !_squads.IsClear(ground.Value, at))
                 continue;
 
             body = SpawnAttachedTo(Freed, new EntityCoordinates(ground.Value, at));
@@ -335,7 +335,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
         if (!here)
         {
             // Nobody sees them come, so it doesn't matter how. They don't walk where nobody is.
-            if (now - ent.Comp.Rose > Late && !_table.IsNear(xform.MapUid!.Value, at, FromEyes) && !_table.IsNear(xform.MapUid.Value, there!.Value.At, FromEyes))
+            if (now - ent.Comp.Rose > Late && _table.IsUnseen(xform.MapUid!.Value, at) && _table.IsUnseen(xform.MapUid.Value, there!.Value.At))
             {
                 _walks.Stop(ent);
                 _transform.SetCoordinates(ent, _squads.Footing(xform.MapUid.Value, there.Value.At));

@@ -4,6 +4,8 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Cathedral;
+using Content.Server._WG.Cathedral.Laws;
+using Content.Server._WG.Cathedral.People;
 using Content.Server.GameTicking;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared.GameTicking;
@@ -64,6 +66,13 @@ public static class CathedralTestGround
             await Task.Delay(10);
             await pair.RunTicksSync(ticks);
         }
+    }
+
+    /// <summary>Whether somebody who walks toward a visitor from this far off gets a body at the next look: near enough for one, and still off a wide screen.</summary>
+    public static bool IsComing(Vector2 off)
+    {
+        return off.Length() is > WGCathedralEyesSystem.Unseen + 3f and < WGTimetableSystem.Near - 2f
+               && (MathF.Abs(off.X) > WGCathedralEyesSystem.Across + 3f || MathF.Abs(off.Y) > WGCathedralEyesSystem.Down + 3f);
     }
 
     /// <summary>Has somebody hold the keys for a way to go, or let go of them. Nobody goes anywhere of their own accord without.</summary>

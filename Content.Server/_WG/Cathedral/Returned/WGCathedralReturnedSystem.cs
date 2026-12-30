@@ -68,9 +68,6 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     /// <summary>One place as a pilgrim for so many players online, and the fewest and the most there are.</summary>
     private const int PlayersPerPlace = 10, FewestPlaces = 3, MostPlaces = 16;
 
-    /// <summary>Tiles from any visitor at which somebody may wake up.</summary>
-    private const float Unseen = 16f;
-
     private static readonly EntProtoId Body = "WGMobReturned", KeepTime = "WGActionKeepTime";
 
     /// <summary>What one of the Choir has under the robe.</summary>
@@ -100,6 +97,7 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     [Dependency] private SharedBuckleSystem _buckle = default!;
     [Dependency] private StationSpawningSystem _gear = default!;
     [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private WGCathedralEyesSystem _eyes = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChoirSystem _choir = default!;
@@ -331,11 +329,12 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     {
         var centre = Comp<WGCathedralLayerComponent>(ground).Centre;
         var visitors = _world.Visitors().Where(visitor => Transform(visitor.Mob).MapUid == ground.Owner && !HasComp<GhostComponent>(visitor.Mob)
-            && !_world.Belongs(visitor.Mob)).Select(visitor => _transform.GetWorldPosition(visitor.Mob)).ToList();
-        float Clear(Vector2 at) => visitors.Count == 0 ? float.MaxValue : visitors.Min(one => (one - at).Length());
+            && !_world.Belongs(visitor.Mob)).Select(visitor => (visitor.Mob, At: _transform.GetWorldPosition(visitor.Mob))).ToList();
+        float Clear(Vector2 at) => visitors.Count == 0 ? float.MaxValue : visitors.Min(one => (one.At - at).Length());
+        bool Unseen(Vector2 at) => visitors.All(one => _eyes.IsUnseen(one.Mob, at - one.At));
 
         var seats = CompOrNull<WGCathedralNaveComponent>(ground)?.Kept.Where(uid => CompOrNull<WGKeptSeatComponent>(uid) is { For: null, Sits: null }
-            && Clear(_transform.GetWorldPosition(uid)) > Unseen).ToList();
+            && Unseen(_transform.GetWorldPosition(uid))).ToList();
         if (seats is { Count: > 0 })
         {
             var seat = _random.Pick(seats);

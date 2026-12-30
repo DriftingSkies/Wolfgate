@@ -230,7 +230,7 @@ public sealed partial class WGChandlerSystem : IMobJob
         _table.Say(chandler, Loc.GetString($"wg-cathedral-chandler-{pick}"));
     }
 
-    private bool Unseen(MapCoordinates at) => !_table.Seen(at, WGTimetableSystem.Unseen);
+    private bool Unseen(MapCoordinates at) => _table.IsUnseen(at);
 
     /// <summary>The storey of the steeple somebody is on, or -1.</summary>
     private int StoreyOf(WGSteepleComponent steeple, EntityUid uid)

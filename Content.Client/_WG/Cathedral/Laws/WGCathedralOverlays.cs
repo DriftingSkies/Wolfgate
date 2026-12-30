@@ -353,8 +353,8 @@ public sealed partial class WGCathedralEdgeOverlay : Overlay
     /// <summary>Tiles short of the world's edge the ash begins to close, and short of it where it is closest.</summary>
     private const float Begins = 20f, Closest = 10f;
 
-    /// <summary>Tiles that can be seen as it begins, and at its closest.</summary>
-    private const float Wide = 15f, Tight = 4f;
+    /// <summary>Tiles that can be seen as it begins, when it is still off the widest screen, and at its closest.</summary>
+    private const float Wide = 29f, Tight = 4f;
 
     private const int Segments = 48;
     private static readonly Color Ash = Color.FromHex("#26222c");

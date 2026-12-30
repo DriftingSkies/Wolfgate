@@ -8,25 +8,48 @@ using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Standing;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
-/// <summary>Whether a visitor is looking at something. What nobody looks at on the Shard isn't settled.</summary>
+/// <summary>What is on a visitor's screen, and whether they look at it. What nobody looks at on the Shard isn't settled.</summary>
 public sealed partial class WGCathedralEyesSystem : EntitySystem
 {
-    /// <summary>Tiles on a player's screen to either side of them, and up and down.</summary>
-    public const int Across = 10, Down = 7;
+    /// <summary>Tiles to either side of a player, and up and down, on the widest screen their settings allow.</summary>
+    public const int Across = 15, Down = 8;
+
+    /// <summary>The least there may be from a player to something that comes or goes without their seeing it.</summary>
+    public const float Unseen = 14f;
 
     /// <summary>The cosine of how far to either side of the way they face somebody still looks at a thing.</summary>
     private const float Quarter = 0.707f;
 
     [Dependency] private ExamineSystemShared _examine = default!;
     [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private SharedMoverController _mover = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+
+    /// <summary>Whether something this far off a player is on their screen, or would be if theirs were the widest there is.</summary>
+    public bool IsOnScreen(EntityUid mob, Vector2 off)
+    {
+        const float wide = Across + 1f, high = Down + 1f;
+        // Past its corners it doesn't matter how they have turned it.
+        if (off.LengthSquared() > wide * wide + high * high)
+            return false;
+
+        var seen = Turned(mob, off);
+        return MathF.Abs(seen.X) <= wide && MathF.Abs(seen.Y) <= high;
+    }
+
+    /// <summary>Whether something this far off a player could come or go without their seeing it.</summary>
+    public bool IsUnseen(EntityUid mob, Vector2 off)
+    {
+        return off.LengthSquared() >= Unseen * Unseen && !IsOnScreen(mob, off);
+    }
 
     /// <summary>Whether a visitor who isn't Choir can see a thing: on screen, in front of them, eyes open, nothing between.</summary>
     public bool On(EntityUid thing, int most = Across)
@@ -56,12 +79,17 @@ public sealed partial class WGCathedralEyesSystem : EntitySystem
     private bool Looks(EntityUid mob, Vector2 at, int most)
     {
         var off = at - _transform.GetWorldPosition(mob);
-        // As it lies on their screen, which they can turn.
-        var seen = TryComp<InputMoverComponent>(mob, out var mover) ? (-mover.RelativeRotation).RotateVec(off) : off;
+        var seen = Turned(mob, off);
         if (MathF.Abs(seen.X) > Math.Min(most, Across) + 0.5f || MathF.Abs(seen.Y) > Math.Min(most, Down) + 0.5f)
             return false;
 
         var distance = off.Length();
         return distance < 0.8f || Vector2.Dot(off / distance, _transform.GetWorldRotation(mob).ToWorldVec()) >= Quarter;
+    }
+
+    /// <summary>A way in the world as it lies on somebody's screen, which they can turn.</summary>
+    private Vector2 Turned(EntityUid mob, Vector2 off)
+    {
+        return TryComp<InputMoverComponent>(mob, out var mover) ? (-_mover.GetParentGridAngle(mover)).RotateVec(off) : off;
     }
 }

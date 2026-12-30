@@ -30,9 +30,9 @@ public sealed partial class WGStandingSystem : EntitySystem
 {
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(5);
 
-    /// <summary>How often a player is told who somebody is, and tiles from which they can make them out.</summary>
+    /// <summary>How often a player is told who somebody is, and tiles to the corner of the widest screen.</summary>
     private static readonly TimeSpan TellEvery = TimeSpan.FromSeconds(0.4);
-    private const float Sees = 14f;
+    private const float Sees = 18f;
 
     /// <summary>Tiles round the porch and the way up to it within which one of the Choir can call somebody in, and from the middle of the great doors to the last leaf of them.</summary>
     private const float Calls = 7f, Leaves = 6f;

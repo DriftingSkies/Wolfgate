@@ -364,7 +364,7 @@ public sealed partial class WGCathedralGarrisonSystem
             {
                 var turn = (n / 3 + 1) / 2 * (n / 3 % 2 == 0 ? 1 : -1) * MathF.PI / 6f;
                 var at = errand.To + new Angle(angle.Theta + turn).ToVec() * (16f + n % 3 * 3f + n / 36 * 9f);
-                if (_table.Nearest(at - layer.Centre, ghosts: false) >= WGTimetableSystem.Unseen && _squads.IsClear(ground, at))
+                if (_table.IsUnseen(at - layer.Centre) && _squads.IsClear(ground, at))
                     spot = at;
             }
 

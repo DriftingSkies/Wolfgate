@@ -9,8 +9,9 @@ like diagrams. This page is what those maps should have been drawn from.
 
 ## In short
 
-1. **Judge one screen at a time.** A player sees 21 by 15 tiles. Whatever part of a building that is, it should hold six
-   kinds of floor, 28 things of 16 kinds, eight loose items, five lamps and a wall.
+1. **Judge one screen at a time,** of 21 by 15 tiles, which is what a player sees with the chat beside the view.
+   Whatever part of a building that is, it should hold six kinds of floor, 28 things of 16 kinds, eight loose items,
+   five lamps and a wall.
 2. **Never put a wall more than 10 tiles from the line people walk.** Past that they are in the open and don't know it.
 3. **Something new comes into view every 5 steps,** and never later than the ninth.
 4. **Rooms are small.** 12 to 22 tiles. A hall is one screen, and a longer one is cut into bays.

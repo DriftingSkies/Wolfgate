@@ -146,11 +146,12 @@ public sealed class CathedralChapelTest
                     var map = entMan.GetComponent<TransformComponent>(grid).MapID;
                     var half = new Vector2(0.5f, 0.5f);
 
+                    // A screen with the chat beside it: 21 tiles by 15.
                     bool Sees(Vector2i from, Vector2i to, bool turned)
                     {
                         var off = turned ? new Vector2i(to.Y - from.Y, to.X - from.X) : to - from;
-                        return Math.Abs(off.X) <= WGCathedralEyesSystem.Across && Math.Abs(off.Y) <= WGCathedralEyesSystem.Down
-                            && examine.InRangeUnOccluded(new MapCoordinates(from + half, map), new MapCoordinates(to + half, map), WGCathedralEyesSystem.Across * 1.5f, null);
+                        return Math.Abs(off.X) <= 10 && Math.Abs(off.Y) <= 7
+                            && examine.InRangeUnOccluded(new MapCoordinates(from + half, map), new MapCoordinates(to + half, map), 15f, null);
                     }
 
                     var statues = new List<Vector2i>();

@@ -55,8 +55,8 @@ namespace Content.Server._WG.Cathedral.People;
 /// <summary>Walks the timetable's people. A line gets a body only near a player, and the body's own mind sleeps while it is walked.</summary>
 public sealed partial class WGTimetableSystem : EntitySystem
 {
-    /// <summary>Tiles from the nearest player at which a line gets a body, and the least there may be so that nobody sees it come.</summary>
-    public const float Near = 24f, Unseen = 14f;
+    /// <summary>Tiles from the nearest player at which a line gets a body, if none of them would see it come.</summary>
+    public const float Near = 24f;
 
     /// <summary>Tiles from everybody at which a body is put away.</summary>
     public const float Far = 32f;
@@ -90,6 +90,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StationSpawningSystem _gear = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralEyesSystem _eyes = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGSquadSystem _squads = default!;
@@ -282,6 +283,24 @@ public sealed partial class WGTimetableSystem : EntitySystem
         return Transform(uid).MapUid is { } map && IsNear(map, _transform.GetWorldPosition(uid), range);
     }
 
+    /// <summary>Whether something could come or go at a place, from the middle of the church, without any player on the ground seeing it.</summary>
+    public bool IsUnseen(Vector2 at)
+    {
+        foreach (var (mob, player, ghost) in _near)
+        {
+            if (!ghost && !_eyes.IsUnseen(mob, at - player))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>The same for a place in the world.</summary>
+    public bool IsUnseen(EntityUid ground, Vector2 at)
+    {
+        return !TryComp<WGCathedralLayerComponent>(ground, out var layer) || IsUnseen(at - layer.Centre);
+    }
+
     /// <summary>Whether a line has come near enough to somebody to need its body, and there is still room for it.</summary>
     private bool IsWanted(WGTimetableComponent table, int line, TimeSpan now)
     {
@@ -302,7 +321,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
 
     private bool IsComing(WGTimetableComponent table, Vector2 at)
     {
-        return Nearest(at) <= Near && Nearest(at, ghosts: false) >= Unseen && !InShip(table, at);
+        return Nearest(at) <= Near && IsUnseen(at) && !InShip(table, at);
     }
 
     private void TryBring(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, int line, TimeSpan now)

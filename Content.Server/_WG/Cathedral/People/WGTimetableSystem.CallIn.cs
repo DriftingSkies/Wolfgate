@@ -57,13 +57,12 @@ public sealed partial class WGTimetableSystem
         return true;
     }
 
-    /// <summary>Whether a place is on any player's screen, whichever way round they have it.</summary>
+    /// <summary>Whether a place is on any player's screen.</summary>
     private bool OnScreen(Vector2 at)
     {
-        foreach (var (_, player, ghost) in _near)
+        foreach (var (mob, player, ghost) in _near)
         {
-            var off = player - at;
-            if (!ghost && Math.Max(Math.Abs(off.X), Math.Abs(off.Y)) <= WGCathedralEyesSystem.Across + 1f)
+            if (!ghost && _eyes.IsOnScreen(mob, at - player))
                 return true;
         }
 

@@ -323,7 +323,7 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
             return null;
 
         var at = ground.Comp.Origin + Wall[stones.Laid] + new Vector2(0.5f, 0.5f);
-        if (date == null && _table.IsNear(ground, at, WGTimetableSystem.Unseen))
+        if (date == null && !_table.IsUnseen(ground, at))
             return null;
 
         stones.Laid++;
@@ -345,7 +345,7 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
         foreach (var tile in plan.Cells.Where(pair => pair.Value == WGCathedralCell.Verge).Select(pair => pair.Key).OrderBy(tile => (tile - near).LengthSquared()).Take(200))
         {
             var at = ground.Comp.Origin + tile + new Vector2(0.5f, 0.5f);
-            if (_table.IsNear(ground, at, WGTimetableSystem.Unseen))
+            if (!_table.IsUnseen(ground, at))
                 return null;
 
             if (_squads.IsClear(ground, at) && !_lookup.GetEntitiesInRange<WGShipKerbComponent>(new MapCoordinates(at, Transform(ground).MapID), 2.5f).Any())
@@ -458,7 +458,7 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
         for (var i = 0; i < 12; i++)
         {
             var at = plate + _random.NextAngle().ToVec() * ComesFrom;
-            if (_table.IsNear(ground, at, WGTimetableSystem.Unseen) || !_squads.IsClear(ground, at) || !_squads.IsClear(ground, at + Vector2.UnitX))
+            if (!_table.IsUnseen(ground, at) || !_squads.IsClear(ground, at) || !_squads.IsClear(ground, at + Vector2.UnitX))
                 continue;
 
             for (var k = 0; k < ship.Masons.Length; k++)

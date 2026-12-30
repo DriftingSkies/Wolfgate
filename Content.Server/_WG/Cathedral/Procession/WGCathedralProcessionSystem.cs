@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._NF.Bank;
 using Content.Server._WG.Cathedral.Faces;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
@@ -80,6 +81,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
     [Dependency] private SharedMoverController _mover = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGCathedralAlarmSystem _alarm = default!;
+    [Dependency] private WGCathedralEyesSystem _eyes = default!;
     [Dependency] private WGCathedralFacesSystem _faces = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;

@@ -19,8 +19,8 @@ public sealed partial class WGCathedralGarrisonSystem
     /// <summary>Tiles from a squad within which it sees to somebody who is down, and from which one of them can lift them.</summary>
     private const float TakesWithin = 12f, Lifts = 1.7f;
 
-    /// <summary>Tiles within which another visitor would see them vanish, between reminders, and from the cell at which they count as there.</summary>
-    private const float SeenWithin = 16f, EachLeg = 18f, AtCell = 2.6f;
+    /// <summary>Tiles from the cell they go on from if somebody is there to see them come, between reminders, and at which they count as there.</summary>
+    private const float ComesFrom = 18f, EachLeg = 18f, AtCell = 2.6f;
 
     /// <summary>Lines a beadle has for it in <c>news.ftl</c>.</summary>
     private const int TakeLines = 3;
@@ -135,7 +135,7 @@ public sealed partial class WGCathedralGarrisonSystem
         if (!there && now - taking.Lifted >= WalksFor && !Watched(here, taking.Who))
         {
             there = !Watched(front, taking.Who);
-            if (!there && (front - here).Length() > SeenWithin + 10f && Aside(ground, front, taking.Who) is { } spot)
+            if (!there && (front - here).Length() > ComesFrom + 8f && Aside(ground, front, taking.Who) is { } spot)
             {
                 foreach (var man in men)
                 {
@@ -166,7 +166,7 @@ public sealed partial class WGCathedralGarrisonSystem
     private bool Watched(Vector2 at, EntityUid but)
     {
         return _world.Visitors().Any(visitor => visitor.Mob != but && _mobs.IsAlive(visitor.Mob) && !_cells.IsDown(visitor.Mob) && !HasComp<GhostComponent>(visitor.Mob)
-            && Transform(visitor.Mob).MapUid == Transform(but).MapUid && (At(visitor.Mob) - at).Length() < SeenWithin);
+            && Transform(visitor.Mob).MapUid == Transform(but).MapUid && !_eyes.IsUnseen(visitor.Mob, at - At(visitor.Mob)));
     }
 
     /// <summary>A clear spot out of sight of a place, for a squad to come from.</summary>
@@ -174,7 +174,7 @@ public sealed partial class WGCathedralGarrisonSystem
     {
         for (var n = 0; n < 36; n++)
         {
-            var at = from + new Angle(n * MathF.PI / 6f).ToVec() * (SeenWithin + 2f + n / 12 * 3f);
+            var at = from + new Angle(n * MathF.PI / 6f).ToVec() * (ComesFrom + n / 12 * 3f);
             if (_squads.IsClear(ground, at) && !Watched(at, who))
                 return at;
         }

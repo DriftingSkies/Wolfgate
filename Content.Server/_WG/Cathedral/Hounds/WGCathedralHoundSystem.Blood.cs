@@ -258,8 +258,8 @@ public sealed partial class WGCathedralHoundSystem
     private void Unseen(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, WGCathedralHoundsComponent hounds, WGHoundPack pack, WGHoundTrail trail, List<int> left,
         TimeSpan now)
     {
-        var near = _table.Nearest(trail.At - layer.Centre, ghosts: false);
-        if (near is < WGTimetableSystem.Near and >= WGTimetableSystem.Unseen && !_squads.IsUnderShip(ground, trail.At))
+        var at = trail.At - layer.Centre;
+        if (_table.Nearest(at, ghosts: false) < WGTimetableSystem.Near && _table.IsUnseen(at) && !_squads.IsUnderShip(ground, trail.At))
         {
             for (var i = 0; i < left.Count; i++)
             {
@@ -278,7 +278,7 @@ public sealed partial class WGCathedralHoundSystem
         if (now < trail.Due)
             return;
 
-        if (Next(hounds, trail, 1) is not { } next || _table.Nearest(next.At - layer.Centre, ghosts: false) < WGTimetableSystem.Unseen)
+        if (Next(hounds, trail, 1) is not { } next || !_table.IsUnseen(next.At - layer.Centre))
         {
             Cast(ground, pack, trail, now);
             return;
