@@ -178,7 +178,8 @@ public sealed class CathedralNewsTest
         var (_, ground) = await CathedralWorldTest.Build(pair, seed, radius: radius);
         var entMan = pair.Server.EntMan;
         var table = entMan.GetComponent<WGTimetableComponent>(ground);
-        await CathedralTestGround.Done(pair, () => table.Mustered > 0);
+        // There are fewer until the first people sit in the pews.
+        await CathedralTestGround.Done(pair, () => table.Mustered >= 5);
         Assert.That(table.Mustered, Is.GreaterThanOrEqualTo(5), "No beadles were ever mustered.");
         await CathedralTestGround.NewTurn(pair);
         return new Watch(pair, ground, table, entMan.GetComponent<WGCathedralGarrisonComponent>(ground), entMan.GetComponent<WGCathedralLayerComponent>(ground).Centre);

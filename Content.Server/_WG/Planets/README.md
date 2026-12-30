@@ -136,8 +136,9 @@ world's in one tick and kept it. A path asked for across ground not built yet ha
 line and round the ships in its way built first, nearest its start first, and waits for them up to ten seconds instead
 of finding no way (`PathfindingSystem.WGPlanetPathWake`). Generation steps that can't be split and run past
 100 ms are logged as `Slow world generation step` (`WGPlanetPreloadSystem.Time`). `WGPlanetPreloadStartingEvent` goes
-out the tick before, for whatever must be placed while the ground is still unloaded, such as cavern mouths, and `WGPlanetPreloadedEvent`
-once the ring is laid. Caverns stay streamed, inside the same circle, with their own ring laid onto bare pinned ground.
+out the tick before, for whatever must be placed while the ground is still unloaded, such as cavern mouths, and
+`WGPlanetPreloadedEvent` once the ring is laid. Caverns stay streamed, inside the same circle, with their own ring laid
+onto bare pinned ground.
 While the lobby is open, `WGPlanetRegistrySystem` builds the lobby preset's round-start worlds where its star system
 will put them (`wg.planet_prebuild`), so the preload runs at `wg.planet_preload_budget_lobby` before anyone is in the
 round; the body that spawns at a prebuilt centre under the same name takes that network over in `TryBuildNetwork`,
