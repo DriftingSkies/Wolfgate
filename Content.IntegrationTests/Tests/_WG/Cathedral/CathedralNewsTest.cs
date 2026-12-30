@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.ChatFormatting;
+using Content.IntegrationTests.Tests._WG.NpcNav;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
@@ -25,6 +26,7 @@ using Content.Shared.Chat;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Pulling.Systems;
@@ -513,6 +515,77 @@ public sealed class CathedralNewsTest
         });
         Assert.That(await watch.Until(() => both.All(one => !watch.Ent.GetComponent<WGPilgrimComponent>(one).Quiet), 5), Is.True, "They never hum again.");
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A squad told of somebody aboard a ship on a road comes and stands beside her. Nobody gets onto her, not even once they are seen on her deck.</summary>
+    [Test]
+    public async Task TheyStandBesideAShip()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var watch = await Build(pair, 5);
+        var plan = watch.Ent.GetComponent<WGCathedralLandComponent>(watch.Ground).Plan!;
+        var houses = plan.Cells.Where(cell => cell.Value is WGCathedralCell.Built or WGCathedralCell.Walk).Select(cell => (Vector2) cell.Key).ToArray();
+        var middle = plan.Roads.SelectMany(one => one.Line).First(point => point.Length() < CathedralWorldTest.Radius - 26f && houses.All(house => (house - point).Length() > 16f)
+            && plan.Chapels.All(chapel => ((Vector2) chapel.Centre - point).Length() > 34f));
+
+        // A hold with a deck three tiles wide round it.
+        var size = new Vector2i(24, 14);
+        var ship = await GroundTestKit.Land(pair, watch.Ent.GetComponent<TransformComponent>(watch.Ground).MapID, watch.Centre + middle, 25, size);
+        await server.WaitPost(() =>
+        {
+            foreach (var x in Enumerable.Range(3, size.X - 6))
+            foreach (var y in Enumerable.Range(3, size.Y - 6))
+            {
+                if (x == 3 || y == 3 || x == size.X - 4 || y == size.Y - 4)
+                    watch.Ent.SpawnAttachedTo("WallSolid", new EntityCoordinates(ship, new Vector2(x + 0.5f, y + 0.5f)));
+            }
+        });
+        var viewer = await PlanetFixture.AttachViewer(pair, ship, new Vector2(size.X, size.Y) / 2f);
+        await server.WaitPost(() =>
+        {
+            watch.Ent.System<SharedGodmodeSystem>().EnableGodmode(viewer);
+            watch.Ent.System<WGCathedralGarrisonSystem>().Tell(0, watch.Centre + middle);
+        });
+        var squad = watch.Garrison.Squads[0];
+        Assert.That(squad.Errand, Is.Not.Null, "Nobody is sent.");
+
+        await Comes(() => squad.Errand?.Stage == WGErrandStage.In, 240, "They never come up to her");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(watch.Men(0), Has.Count.EqualTo(WGCathedralTimetable.SquadSize), "They didn't all come.");
+            foreach (var man in watch.Men(0))
+                Assert.That(GroundTestKit.Off(pair, ship, watch.Transform.GetWorldPosition(man)), Is.InRange(0.3f, 14f), $"{watch.Doing(man, viewer)}.");
+            watch.Transform.SetCoordinates(viewer, new EntityCoordinates(ship, new Vector2(1.5f, 7f)));
+        });
+        for (var second = 0; second < 40; second++)
+            await Comes(() => true, 1, string.Empty);
+
+        // Shut in again, they are looked for and given up.
+        await server.WaitPost(() =>
+        {
+            watch.Transform.SetCoordinates(viewer, new EntityCoordinates(ship, new Vector2(size.X, size.Y) / 2f));
+            watch.News.Forgive(viewer);
+        });
+        await Comes(() => squad.Errand == null, 240, "They never go home");
+        for (var second = 0; second < 20; second++)
+            await Comes(() => true, 1, string.Empty);
+        await pair.CleanReturnAsync();
+
+        async Task Comes(Func<bool> so, int seconds, string what)
+        {
+            var (said, onHer) = (string.Empty, false);
+            var done = await watch.Until(() =>
+            {
+                var aboard = watch.Table.Bodies.Where(body => body is { } uid && watch.Ent.TryGetComponent(uid, out TransformComponent? at) && at.GridUid == ship).ToArray();
+                said = string.Join("; ", (aboard.Length > 0 ? aboard.Select(body => body!.Value) : watch.Men(0)).Select(man => watch.Doing(man, viewer)));
+                onHer = aboard.Length > 0;
+                return onHer || so();
+            }, seconds);
+            Assert.That(onHer, Is.False, $"Somebody is on her: {said}.");
+            Assert.That(done, Is.True, $"{what}: {squad.Errand?.Stage}, {said}.");
+            await PlanetFixture.RunWorldSeconds(pair, 1f);
+        }
     }
 
     /// <summary>A beadle has a word with somebody who runs, once, and has one of its own with open eyes shut them. Runners cry where it was.</summary>

@@ -271,6 +271,8 @@
   categories: [ HideSpawnMenu ]
   save: false
   components:
+  - type: Transform
+    gridTraversal: false # A ship that comes down on it doesn't take it along.
   - type: Instrument
 
 # Sits where a lane crosses a road and sells the way to things (WGCartographerSystem).

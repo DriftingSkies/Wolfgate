@@ -64,6 +64,8 @@ Killable traders are the `Traders` family, run off by numob's wary and morale st
 the `WildXenonids` family: with `TakesHosts` (`MobHostSystem`, job `TakeHost`) a xeno drags a downed host to the
 nearest grown egg and lets go beside it, and never fights a nested host. Points a mob remembers are stored
 relative to the grid under them (`NumobSystem.Anchor`), so they move and turn with a ship without any per-tick update.
+Between docked grids a mob walks by the ports (`MobNavigationSystem`); from the outside of a ship standing on a planet
+it steps down to the ground, but not out of a closed hold.
 
 Traits add branches to the root's slot compounds (`WGNumobSlotReflex`, `Combat`, `Duty`, `Idle`) through their
 `slots`, filled by `MobTraitSlotSystem`, so a module adds behaviour without editing the root. Death keeps a mob's
@@ -338,6 +340,7 @@ source commit or PR. Code AGPL-3.0, no assets.
 - [`Content.Server/_WG/Numob/MobMoraleComponent.cs`](MobMoraleComponent.cs)
 - [`Content.Server/_WG/Numob/MobMoraleSystem.cs`](MobMoraleSystem.cs)
 - [`Content.Server/_WG/Numob/MobNavigationSystem.cs`](MobNavigationSystem.cs)
+- [`Content.Server/_WG/Numob/MobNavigationSystem.Ships.cs`](MobNavigationSystem.Ships.cs)
 - [`Content.Server/_WG/Numob/MobNeedPrototype.cs`](MobNeedPrototype.cs)
 - [`Content.Server/_WG/Numob/MobNeedsComponent.cs`](MobNeedsComponent.cs)
 - [`Content.Server/_WG/Numob/MobNeedSystem.cs`](MobNeedSystem.cs)

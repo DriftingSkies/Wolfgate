@@ -16,6 +16,8 @@
   categories: [ HideSpawnMenu ]
   save: false
   components:
+  - type: Transform
+    gridTraversal: false # A ship that comes down on it doesn't take it along.
   - type: DeviceNetwork
     deviceNetId: Wireless
     transmitFrequencyId: SuitSensor

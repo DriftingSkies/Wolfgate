@@ -77,7 +77,7 @@ public sealed partial class WGCathedralGarrisonSystem
             return true;
 
         var to = at + side * Out(ground, squad) + (moves ? way * Ahead : Vector2.Zero);
-        _squads.Command((squad.Order!.Value, order), WGSquadOrder.Move, _squads.Footing(ground, to), new List<EntityCoordinates>(), together: true);
+        _squads.Command((squad.Order!.Value, order), WGSquadOrder.Move, _squads.Footing(ground, to, Middle(men)), new List<EntityCoordinates>(), together: true);
         return true;
     }
 

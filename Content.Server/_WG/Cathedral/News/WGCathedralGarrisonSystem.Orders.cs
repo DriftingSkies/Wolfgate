@@ -107,7 +107,7 @@ public sealed partial class WGCathedralGarrisonSystem
             return true;
 
         (squad.LedTo, squad.LedSince) = (to, now);
-        _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, to), new List<EntityCoordinates>(), together: true);
+        _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, to, Middle(men)), new List<EntityCoordinates>(), together: true);
         return true;
     }
 
@@ -123,7 +123,7 @@ public sealed partial class WGCathedralGarrisonSystem
             if (way.Length() <= Lost || _table.IsNear(man, WGTimetableSystem.Unseen))
                 continue;
 
-            var place = _squads.Footing(ground, to + Vector2.Normalize(way) * Rejoins);
+            var place = _squads.Footing(ground, to + Vector2.Normalize(way) * Rejoins, At(man));
             var at = _transform.ToMapCoordinates(place).Position;
             if (!_table.IsNear(ground, at, WGTimetableSystem.Unseen) && !_squads.IsUnderShip(ground, at))
                 _squads.Bring(man, place);

@@ -110,6 +110,8 @@ player (`WGOwnLineComponent`).
   built on they go round her as before, and when she leaves they take the road again.
   - Whoever only goes to where she lies, and back, stands before her for as long as that would have taken them, and so
     does a file when she closes the church's door.
+  - Beadles with an errand walk round her too. Sent to where she lies, they stand beside her, on the side they come
+    from, and one who gets onto her deck steps down again.
   - The Convoy is no such ship. It keeps off the roads by itself.
 - **When the bell doesn't keep time.** With the Belfry silent nobody stops, and everyone walks a little slower instead,
   so that each breath they are where they would have been: `Where` takes 72 s for what it did in 68, as the hand does.

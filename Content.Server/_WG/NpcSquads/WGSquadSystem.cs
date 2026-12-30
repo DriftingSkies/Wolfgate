@@ -4,11 +4,8 @@ using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Numob;
 using Content.Server.NPC.HTN;
-using Content.Shared.Maps;
 using Content.Shared.Mobs.Systems;
-using Content.Shared.Physics;
 using Robust.Shared.Map;
-using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -29,9 +26,7 @@ public sealed partial class WGSquadSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobs = default!;
-    [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-    [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGCrewSystem _crew = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private WGCrewWeaponSystem _weapons = default!;
@@ -166,53 +161,6 @@ public sealed partial class WGSquadSystem : EntitySystem
         }
 
         return men.Count == 0 ? sum : sum / men.Count;
-    }
-
-    /// <summary>
-    /// A tile a man can stand on at or near a point of a map: its own, else the nearest clear one within two tiles, with no
-    /// ship over it.
-    /// </summary>
-    public EntityCoordinates Footing(EntityUid map, Vector2 world)
-    {
-        var at = new EntityCoordinates(map, Vector2.Transform(world, _transform.GetInvWorldMatrix(map)));
-        if (!TryComp<MapGridComponent>(map, out var grid))
-            return at;
-
-        var origin = _maps.CoordinatesToTile(map, grid, at);
-        for (var ring = 0; ring <= 2; ring++)
-        {
-            for (var dx = -ring; dx <= ring; dx++)
-            for (var dy = -ring; dy <= ring; dy++)
-            {
-                if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring)
-                    continue;
-
-                var tile = origin + new Vector2i(dx, dy);
-                if (!_maps.TryGetTileRef(map, grid, tile, out var turf) || turf.Tile.IsEmpty
-                    || _turf.IsTileBlocked(map, tile, CollisionGroup.Impassable | CollisionGroup.MidImpassable, grid)
-                    || IsUnderShip(map, _maps.GridTileToWorldPos(map, grid, tile)))
-                    continue;
-
-                return _maps.GridTileToLocal(map, grid, tile);
-            }
-        }
-
-        return at;
-    }
-
-    /// <summary>Whether a ship, or any other grid than the map itself, lies over a point of a map.</summary>
-    public bool IsUnderShip(EntityUid map, Vector2 world) => _maps.TryFindGridAt(map, world, out var grid, out _) && grid != map;
-
-    /// <summary>Whether a man can stand on the very tile at a point of a map, with no ship on it.</summary>
-    public bool IsClear(EntityUid map, Vector2 world)
-    {
-        if (!TryComp<MapGridComponent>(map, out var grid) || IsUnderShip(map, world))
-            return false;
-
-        var at = new EntityCoordinates(map, Vector2.Transform(world, _transform.GetInvWorldMatrix(map)));
-        var tile = _maps.CoordinatesToTile(map, grid, at);
-        return _maps.TryGetTileRef(map, grid, tile, out var turf) && !turf.Tile.IsEmpty
-            && !_turf.IsTileBlocked(map, tile, CollisionGroup.Impassable | CollisionGroup.MidImpassable, grid);
     }
 
     /// <summary>Sends a man somewhere at once, ahead of his fight, for at most so long.</summary>

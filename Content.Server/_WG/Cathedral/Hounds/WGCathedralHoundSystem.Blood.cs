@@ -140,7 +140,7 @@ public sealed partial class WGCathedralHoundSystem
         trail.Due = now + TimeSpan.FromSeconds(Stride * Drops / Trot + 6f);
         for (var i = 0; i < here.Count; i++)
         {
-            var spot = new EntityCoordinates(ground, next.At + new Vector2(i % 2 == 0 ? 0.6f : -0.6f, i / 2 * -0.9f));
+            var spot = _squads.Footing(ground, next.At + new Vector2(i % 2 == 0 ? 0.6f : -0.6f, i / 2 * -0.9f), At(here[i]));
             _commands.Command(here[i], MobCommand.MoveTo(spot, 1.2f, duration: TimeSpan.FromSeconds(20), issuer: Issuer, priority: MobCommand.Encounter));
         }
     }

@@ -122,7 +122,7 @@ public sealed partial class WGCathedralGarrisonSystem
             return;
 
         taking.Next = now + TakeAgain;
-        _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, at), new List<EntityCoordinates>());
+        _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, at, Middle(men)), new List<EntityCoordinates>());
     }
 
     /// <summary>Walks a prisoner toward the Cells, and skips the rest of the way once nobody else can see them.</summary>
@@ -159,9 +159,7 @@ public sealed partial class WGCathedralGarrisonSystem
 
         taking.Next = now + TakeAgain;
         here = At(by);
-        var way = front - here;
-        var leg = way.Length() <= EachLeg ? front : here + Vector2.Normalize(way) * EachLeg;
-        _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, leg), new List<EntityCoordinates>());
+        _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, _squads.Along(ground, here, front, EachLeg), here), new List<EntityCoordinates>());
     }
 
     /// <summary>Whether any visitor who is on their feet could see what happens at a place, besides one.</summary>

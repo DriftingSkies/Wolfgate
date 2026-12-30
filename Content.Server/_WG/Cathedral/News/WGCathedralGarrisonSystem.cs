@@ -242,7 +242,13 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
         }
 
         if (squad.Errand == null)
-            _squads.Command((uid, order), WGSquadOrder.Hold, posts: men.Select(man => Transform(man).Coordinates).ToList());
+            _squads.Command((uid, order), WGSquadOrder.Hold, posts: Stands(ground, men));
+    }
+
+    /// <summary>Where each of some people stands, or beside the ship they have got onto.</summary>
+    private List<EntityCoordinates> Stands(EntityUid ground, IEnumerable<EntityUid> men)
+    {
+        return men.Select(man => Transform(man).GridUid == ground ? Transform(man).Coordinates : _squads.Footing(ground, At(man))).ToList();
     }
 
     /// <summary>Has a squad that holds a place stand there. Left to themselves they stroll off, whoever they are watching.</summary>

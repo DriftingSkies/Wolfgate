@@ -26,6 +26,10 @@ objective, or, ordered with `together`, only once every man is.
   for its rally point, or straight away from the enemy if it has none, and holds there.
 - **Leaders.** When the leader falls the next man takes over and says so.
 
+- **Ships.** On a planet nobody is sent under a ship that has landed: a place under her is moved out beside her, on the
+  side the squad comes from (`WGSquadSystem.Footing.cs`), a post she comes down on as well, and a bound goes past her.
+  The squad's own entity stays on the ground, whatever comes down on it.
+
 A man sent somewhere (`WGSquadMemberComponent.MoveOrder`) goes at once, ahead of his own fight: `WGSquadCompound`
 puts that move before the crew's plan (`WGSquadMoveOperator`). A man in a squad does not go off after an enemy by
 himself (`Pursues` off); the squad decides that.
@@ -61,11 +65,13 @@ toward the squad's enemy count.
 - [`Content.Server/_WG/NpcSquads/WGSquadComponents.cs`](WGSquadComponents.cs)
 - [`Content.Server/_WG/NpcSquads/WGSquadMoveOperator.cs`](WGSquadMoveOperator.cs)
 - [`Content.Server/_WG/NpcSquads/WGSquadSystem.cs`](WGSquadSystem.cs)
+- [`Content.Server/_WG/NpcSquads/WGSquadSystem.Footing.cs`](WGSquadSystem.Footing.cs)
 - [`Content.Server/_WG/NpcSquads/WGSquadSystem.Tactics.cs`](WGSquadSystem.Tactics.cs)
 - [`Content.Server/_WG/NpcSquads/WGSquadSystem.Voice.cs`](WGSquadSystem.Voice.cs)
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/NpcSquads/SquadShipTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcSquads/SquadShipTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcSquads/SquadVoiceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcSquads/SquadVoiceTest.cs)
 
 ### Prototypes

@@ -132,11 +132,10 @@ stands on is left bare when the rest comes back. A planet layer's navmesh, and t
 (a city's upper levels, wrecks), is built only within `wg.planet_pathfinding_range` of players and awake NPCs,
 `wg.planet_pathfinding_chunk_budget` chunks an update (`PathfindingSystem.WGPlanetLazy`); upstream built a whole
 world's in one tick and kept it. A path asked for across ground not built yet has the unbuilt chunks along its straight
-line built first, nearest its start first, and waits for them up to ten seconds instead of finding no way
-(`PathfindingSystem.WGPlanetPathWake`). Generation steps that can't be split and run past 100 ms are logged as
-`Slow world generation step` (`WGPlanetPreloadSystem.Time`).
-`WGPlanetPreloadStartingEvent` goes out the tick before,
-for whatever must be placed while the ground is still unloaded, such as cavern mouths, and `WGPlanetPreloadedEvent`
+line and round the ships in its way built first, nearest its start first, and waits for them up to ten seconds instead
+of finding no way (`PathfindingSystem.WGPlanetPathWake`). Generation steps that can't be split and run past
+100 ms are logged as `Slow world generation step` (`WGPlanetPreloadSystem.Time`). `WGPlanetPreloadStartingEvent` goes
+out the tick before, for whatever must be placed while the ground is still unloaded, such as cavern mouths, and `WGPlanetPreloadedEvent`
 once the ring is laid. Caverns stay streamed, inside the same circle, with their own ring laid onto bare pinned ground.
 While the lobby is open, `WGPlanetRegistrySystem` builds the lobby preset's round-start worlds where its star system
 will put them (`wg.planet_prebuild`), so the preload runs at `wg.planet_preload_budget_lobby` before anyone is in the

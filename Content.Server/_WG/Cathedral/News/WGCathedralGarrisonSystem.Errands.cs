@@ -310,7 +310,7 @@ public sealed partial class WGCathedralGarrisonSystem
                 errand.Stage = WGErrandStage.In;
                 errand.Due = now + LooksFor;
                 if (TryComp<WGSquadComponent>(squad.Order, out var order))
-                    _squads.Command((squad.Order.Value, order), WGSquadOrder.Assault, _squads.Footing(ground, errand.To), new List<EntityCoordinates>());
+                    _squads.Command((squad.Order.Value, order), WGSquadOrder.Assault, _squads.Footing(ground, errand.To, Middle(men)), new List<EntityCoordinates>());
                 return;
 
             case WGErrandStage.In when now >= errand.Due && !men.Any(man => _senses.InContact(man)):
@@ -343,7 +343,7 @@ public sealed partial class WGCathedralGarrisonSystem
         var way = from - errand.To;
         var shortBy = errand.Search == null ? ShortBy : 1f;
         var halt = way.Length() <= shortBy ? from : errand.To + Vector2.Normalize(way) * shortBy;
-        var spot = _squads.Footing(ground, halt);
+        var spot = _squads.Footing(ground, halt, from);
         errand.Short = _transform.ToMapCoordinates(spot).Position;
         errand.Due = now + Time(from, errand.To) + LongestMarch;
         Rouse(ground, squad, men, now);
@@ -395,6 +395,6 @@ public sealed partial class WGCathedralGarrisonSystem
         squad.Troubled = now;
         ground.Comp.Sent.Remove(squad.Index);
         if (TryComp<WGSquadComponent>(squad.Order, out var order))
-            _squads.Command((squad.Order.Value, order), WGSquadOrder.Hold, posts: _squads.Standing(order).Select(man => Transform(man).Coordinates).ToList());
+            _squads.Command((squad.Order.Value, order), WGSquadOrder.Hold, posts: Stands(ground, _squads.Standing(order)));
     }
 }

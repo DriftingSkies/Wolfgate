@@ -38,7 +38,7 @@ public sealed partial class WGCathedralProcessionSystem
                 continue;
 
             var to = hymn.At.Position + (way.LengthSquared() < 0.01f ? Vector2.UnitY : Vector2.Normalize(way)) * ShiesTo;
-            _commands.Command(uid, MobCommand.Retreat(_squads.Footing(xform.GridUid ?? map, to), 1f, ShiesFor, Shied, MobCommand.Encounter));
+            _commands.Command(uid, MobCommand.Retreat(_squads.Footing(xform.GridUid ?? map, to, _transform.GetWorldPosition(xform)), 1f, ShiesFor, Shied, MobCommand.Encounter));
         }
     }
 
