@@ -21,7 +21,19 @@ public sealed partial class WGTimetableComponent : Component
     /// <summary>The table being drawn, off the main thread.</summary>
     public Task<WGCathedralTimetable>? Drawing;
 
-    public WGCathedralTimetable? Table;
+    /// <summary>The table everybody goes by, and as it was drawn, with no ship lying on it.</summary>
+    public WGCathedralTimetable? Table, Drawn;
+
+    /// <summary>The table being taken round the ships on the ground, off the main thread.</summary>
+    public Task<WGCathedralTimetable>? Bending;
+
+    /// <summary>Every ship on the ground, as she was at the last look.</summary>
+    [ViewVariables]
+    public Dictionary<EntityUid, WGGroundedShip> Ships = new();
+
+    /// <summary>Those that have come to rest, and that the lines go round.</summary>
+    [ViewVariables]
+    public Dictionary<EntityUid, WGGroundedShip> Rounded = new();
 
     /// <summary>The body of each line, made the first time somebody comes near.</summary>
     [ViewVariables]
@@ -143,6 +155,10 @@ public sealed partial class WGTimetableWalkerComponent : Component
     /// <summary>When their body was last put away.</summary>
     [ViewVariables]
     public TimeSpan PutAway;
+
+    /// <summary>Tiles they were from their place when they were last walked.</summary>
+    [ViewVariables]
+    public float Off;
 
     /// <summary>Since when they have been too far from their place; null while they are in it.</summary>
     [ViewVariables]

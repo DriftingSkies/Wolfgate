@@ -16,6 +16,10 @@ public sealed partial class WGOwnLineComponent : Component
     [AutoNetworkedField]
     public WGWayPoint[] Way = Array.Empty<WGWayPoint>();
 
+    /// <summary>How far along each of those points is.</summary>
+    [AutoNetworkedField]
+    public float[] Along = Array.Empty<float>();
+
     [AutoNetworkedField]
     public WGWayStop[] Stops = Array.Empty<WGWayStop>();
 
@@ -31,4 +35,7 @@ public sealed partial class WGOwnLineComponent : Component
     /// <summary>How they made themselves, for whoever is seen to walk it. Null for one who has no character.</summary>
     [AutoNetworkedField]
     public WGCrewPortrait? Look;
+
+    /// <summary>The line as it was last told them. Only the server has it.</summary>
+    public WGTimetableLine? Told;
 }

@@ -44,6 +44,10 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     /// <summary>Seconds until the wind is the marsh's own for whoever has come into it.</summary>
     private const float Turns = 2f;
 
+    /// <summary>Strokes of the bell after which it is softer for whoever has heard them, and by how many decibels.</summary>
+    private const int Often = 10;
+    private const float Softer = 3f;
+
     /// <summary>The sounds of one breath: when each starts, and how loud it is on the ground, above it and in the crypts.</summary>
     private static readonly (double At, double Length, string Path, float Ground, float Above, float Under)[] Sounds =
     {
@@ -74,6 +78,9 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
 
     /// <summary>When the bell was last rung by hand, once that has been heard.</summary>
     private TimeSpan? _rung;
+
+    /// <summary>How often this player has heard the bell.</summary>
+    private int _strokes;
 
     private EntityUid? _map;
 
@@ -258,8 +265,11 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         var volume = layer.Ground ? sound.Ground : layer.Under ? sound.Under : sound.Above;
         // The bell hangs crooked and rings flat once a chain is gone, and the wind is weaker for every pipe.
         var left = layer.Left(by);
-        var param = AudioParams.Default.WithVolume(volume - (by == WGCathedralChapelKind.OrganLoft ? 6f * (1f - left) : 0f))
-            .WithPitchScale(by == WGCathedralChapelKind.Belfry ? 1f - 0.12f * (1f - left) : 1f)
+        var bell = by == WGCathedralChapelKind.Belfry;
+        if (bell && ++_strokes > Often)
+            volume -= Softer;
+        var param = AudioParams.Default.WithVolume(volume - (bell ? 0f : 6f * (1f - left)))
+            .WithPitchScale(bell ? 1f - 0.12f * (1f - left) : 1f)
             .WithPlayOffset((float) into);
         _playing[index] = _audio.PlayGlobal(new SoundPathSpecifier(sound.Path), Filter.Local(), false, param)?.Entity;
     }

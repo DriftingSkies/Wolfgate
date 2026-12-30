@@ -169,7 +169,8 @@ public sealed partial class WGSquadSystem : EntitySystem
     }
 
     /// <summary>
-    /// A tile a man can stand on at or near a point of a map: its own, else the nearest clear one within two tiles.
+    /// A tile a man can stand on at or near a point of a map: its own, else the nearest clear one within two tiles, with no
+    /// ship over it.
     /// </summary>
     public EntityCoordinates Footing(EntityUid map, Vector2 world)
     {
@@ -188,7 +189,8 @@ public sealed partial class WGSquadSystem : EntitySystem
 
                 var tile = origin + new Vector2i(dx, dy);
                 if (!_maps.TryGetTileRef(map, grid, tile, out var turf) || turf.Tile.IsEmpty
-                    || _turf.IsTileBlocked(map, tile, CollisionGroup.Impassable | CollisionGroup.MidImpassable, grid))
+                    || _turf.IsTileBlocked(map, tile, CollisionGroup.Impassable | CollisionGroup.MidImpassable, grid)
+                    || IsUnderShip(map, _maps.GridTileToWorldPos(map, grid, tile)))
                     continue;
 
                 return _maps.GridTileToLocal(map, grid, tile);
@@ -198,10 +200,13 @@ public sealed partial class WGSquadSystem : EntitySystem
         return at;
     }
 
-    /// <summary>Whether a man can stand on the very tile at a point of a map.</summary>
+    /// <summary>Whether a ship, or any other grid than the map itself, lies over a point of a map.</summary>
+    public bool IsUnderShip(EntityUid map, Vector2 world) => _maps.TryFindGridAt(map, world, out var grid, out _) && grid != map;
+
+    /// <summary>Whether a man can stand on the very tile at a point of a map, with no ship on it.</summary>
     public bool IsClear(EntityUid map, Vector2 world)
     {
-        if (!TryComp<MapGridComponent>(map, out var grid))
+        if (!TryComp<MapGridComponent>(map, out var grid) || IsUnderShip(map, world))
             return false;
 
         var at = new EntityCoordinates(map, Vector2.Transform(world, _transform.GetInvWorldMatrix(map)));

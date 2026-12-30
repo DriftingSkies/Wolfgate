@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Strange;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -82,6 +83,16 @@ public sealed class CathedralConvoyTest
             Assert.That(convoy.GoOn(), Is.False, "They go while somebody looks.");
             transform.SetCoordinates(viewer, new EntityCoordinates(ground, hull.Center - new Vector2(0f, hull.Height / 2f + 25f)));
             Assert.That(convoy.GoOn(), Is.True, "They don't go when nobody looks.");
+        });
+
+        // Whoever walks on the roads needn't go round something that is elsewhere in a moment.
+        var table = ent.GetComponent<WGTimetableComponent>(ground);
+        await CathedralTestGround.Done(pair, () => table.Ships.Count == 5);
+        await PlanetFixture.RunWorldSeconds(pair, 1.5f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(table.Ships.Keys, Is.EquivalentTo(convoy.Line.Select(ship => ship.Owner)));
+            Assert.That(table.Rounded, Is.Empty, "They go round the Convoy.");
         });
         await pair.CleanReturnAsync();
     }

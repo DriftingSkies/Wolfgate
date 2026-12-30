@@ -259,7 +259,7 @@ public sealed partial class WGCathedralHoundSystem
         TimeSpan now)
     {
         var near = _table.Nearest(trail.At - layer.Centre, ghosts: false);
-        if (near is < WGTimetableSystem.Near and >= WGTimetableSystem.Unseen)
+        if (near is < WGTimetableSystem.Near and >= WGTimetableSystem.Unseen && !_squads.IsUnderShip(ground, trail.At))
         {
             for (var i = 0; i < left.Count; i++)
             {

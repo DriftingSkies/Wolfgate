@@ -2,7 +2,7 @@
 
 The Monolithian Shard: a world behind a rift deep in the Coda, and the Choir's base. Now and then it rises into the
 sector for half an hour, and takes whoever is still on it along as it sinks. The design is in
-`Docs/_WG/Cathedral/DESIGN.md`; `Plan.md` beside it says what is built.
+`Docs/_WG/Cathedral/DESIGN.md`; `Plan.md` beside it says how it fits together.
 
 **For players.** The world keeps one clock, a breath of 72 seconds. On the stroke everybody who belongs there stands
 still, and so should you. Running, light, noise and blood open people's eyes. Shut your own and you see the world as it
@@ -30,8 +30,8 @@ The old rites are `WGCathedralSystem`'s and work on any grid with `WGCathedralGr
 doors, the hymn and the bell, the Wall of Names, the Keystone and the Vigil. The contracts it posts as it begins to toll
 are `WGContractSystem.Cathedral.cs`.
 
-The tests are `Content.IntegrationTests/Tests/_WG/Cathedral` and `Content.Tests/_WG/Cathedral`. Most use
-`WGSurfaceCathedralTest`, the same ground at a radius of 128 with two roads and two chapels.
+The tests are `Content.IntegrationTests/Tests/_WG/Cathedral` and `Content.Tests/_WG/Cathedral`. Most build the same
+ground at a radius of 128 with two roads and two chapels (`CathedralWorldTest.Build`).
 
 Rollback: both tables are left alone. `wolfgate_cathedral_name` lists characters who have died and who was brought home
 (`came_home`), and `wolfgate_cathedral_mark` holds what the world remembers of the last round. Neither has a value for a
@@ -173,6 +173,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/People/WGOwnLineSystem.cs`](People/WGOwnLineSystem.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableBuilder.cs`](People/WGTimetableBuilder.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableBuilder.Patrols.cs`](People/WGTimetableBuilder.Patrols.cs)
+- [`Content.Server/_WG/Cathedral/People/WGTimetableBuilder.Ships.cs`](People/WGTimetableBuilder.Ships.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableBuilder.Ways.cs`](People/WGTimetableBuilder.Ways.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableComponents.cs`](People/WGTimetableComponents.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableSystem.CallIn.cs`](People/WGTimetableSystem.CallIn.cs)
@@ -180,6 +181,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/People/WGTimetableSystem.cs`](People/WGTimetableSystem.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableSystem.Fill.cs`](People/WGTimetableSystem.Fill.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableSystem.Kept.cs`](People/WGTimetableSystem.Kept.cs)
+- [`Content.Server/_WG/Cathedral/People/WGTimetableSystem.Ships.cs`](People/WGTimetableSystem.Ships.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableSystem.Talk.cs`](People/WGTimetableSystem.Talk.cs)
 - [`Content.Server/_WG/Cathedral/People/WGTimetableSystem.Walk.cs`](People/WGTimetableSystem.Walk.cs)
 - [`Content.Server/_WG/Cathedral/Prisoners/WGCathedralCellSystem.cs`](Prisoners/WGCathedralCellSystem.cs)

@@ -34,8 +34,11 @@ public sealed partial class WGTimetableBuilder
         }
     }
 
-    /// <summary>Tiles the second two hounds of a pack run behind the first, and to either side of their way.</summary>
-    private const float PackSpacing = 1.5f, PackSide = 0.65f;
+    /// <summary>
+    /// Tiles the second two hounds of a pack run behind the first, one of each two behind the other, and to either side of
+    /// their way. No two are as far along, or they would stand on one spot where the way turns about.
+    /// </summary>
+    private const float PackSpacing = 1.5f, PackBehind = 0.6f, PackSide = 0.65f;
 
     /// <summary>The packs' rounds: two roads each, as the patrols have, on roads and at times of their own.</summary>
     private void Hounds(List<WGTimetableLine> lines)
@@ -45,7 +48,7 @@ public sealed partial class WGTimetableBuilder
             var lead = OnTheRoads(WGCathedralTimetable.Squads - 1 - _plan.Chapels.Length + pack * 3);
             for (var n = 0; n < WGCathedralTimetable.PackSize; n++)
             {
-                lines.Add(lead.For(lines.Count, n % 2 == 0 ? PackSide : -PackSide, n / 2 * PackSpacing));
+                lines.Add(lead.For(lines.Count, n % 2 == 0 ? PackSide : -PackSide, n / 2 * PackSpacing + n % 2 * PackBehind));
             }
         }
     }

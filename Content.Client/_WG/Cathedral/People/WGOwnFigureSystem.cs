@@ -76,7 +76,7 @@ public sealed partial class WGOwnFigureSystem : EntitySystem
         {
             Leave();
             _of = (me, own.Way);
-            _line = new WGTimetableLine(0, own.Way, own.Stops, own.Offset, own.Side, kept: true);
+            _line = new WGTimetableLine(0, own.Way, own.Stops, own.Offset, own.Side, kept: true, along: own.Along);
         }
 
         var place = _line.WhereWalked(own.Clock.Walked(_timing.CurTime));

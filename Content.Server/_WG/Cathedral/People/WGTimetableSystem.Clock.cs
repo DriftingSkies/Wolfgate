@@ -29,16 +29,25 @@ public sealed partial class WGTimetableSystem
         return place with { Doing = WGDoing.Stand, Facing = -place.Facing };
     }
 
-    /// <summary>Where a squad's round is now, from the middle of the church, whether or not the squad waits for it.</summary>
-    public static Vector2 OnRound(WGTimetableComponent table, int squad, TimeSpan now)
+    /// <summary>
+    /// Where a squad's round is now, from the middle of the church, whether or not the squad waits for it. As it was drawn it
+    /// keeps to the road, whatever ship they have to go round there.
+    /// </summary>
+    public static Vector2 OnRound(WGTimetableComponent table, int squad, TimeSpan now, bool drawn = false)
     {
-        return table.Table!.Lines[table.Table.LineOf(squad)].WhereWalked(Walked(table, now)).At;
+        return LeadOf(table, squad, drawn).WhereWalked(Walked(table, now)).At;
     }
 
-    /// <summary>Where a squad stands and waits for its round to come back to it, or null if it doesn't.</summary>
-    public static Vector2? WaitsAt(WGTimetableComponent table, int squad)
+    /// <summary>Where a squad stands and waits for its round to come back to it, or where that is on the road. Null if it doesn't wait.</summary>
+    public static Vector2? WaitsAt(WGTimetableComponent table, int squad, bool drawn = false)
     {
-        return table.Waits.TryGetValue(squad, out var waits) ? table.Table!.Lines[table.Table.LineOf(squad)].WhereWalked(waits).At : null;
+        return table.Waits.TryGetValue(squad, out var waits) ? LeadOf(table, squad, drawn).WhereWalked(waits).At : null;
+    }
+
+    private static WGTimetableLine LeadOf(WGTimetableComponent table, int squad, bool drawn)
+    {
+        var lines = drawn && table.Drawn is { } first ? first : table.Table!;
+        return lines.Lines[lines.LineOf(squad)];
     }
 
     /// <summary>Has a squad wait where its round is now, or go on with it.</summary>
@@ -145,7 +154,7 @@ public sealed partial class WGTimetableSystem
             }
             else
             {
-                if (Nearest(place.At, ghosts: false) < Unseen)
+                if (Nearest(place.At, ghosts: false) < Unseen || InShip(ground, place.At))
                     continue;
 
                 body = Bring(ground, line, new EntityCoordinates(ground, layer.Centre + place.At));

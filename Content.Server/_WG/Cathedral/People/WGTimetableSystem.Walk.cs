@@ -29,6 +29,9 @@ public sealed partial class WGTimetableSystem : IMobJob
     /// <summary>The latest somebody walks their line, in seconds, and how much of that they make up for in each.</summary>
     private const double Latest = 12, MakesUp = 0.3;
 
+    /// <summary>Tiles from their place at which they have enough to do to come up to it.</summary>
+    private const float Trails = 1.5f;
+
     /// <summary>How long somebody has to have had nothing on their mind before they go back to their place.</summary>
     private static readonly TimeSpan CalmFor = TimeSpan.FromSeconds(12);
 
@@ -66,7 +69,7 @@ public sealed partial class WGTimetableSystem : IMobJob
 
             // The table stands still on the stroke, and for nothing else that keeps one of them.
             var stands = now < walker.StandsUntil || _stroke.HeldAt(uid);
-            if (!held && ground.Stopped == null)
+            if (!held && ground.Stopped == null && (stands || walker.Off < Trails))
                 walker.Behind = stands ? Math.Min(walker.Behind + frameTime, Latest) : Math.Max(walker.Behind - frameTime * MakesUp, 0);
 
             Walk((uid, walker), mover, xform, layer, ground, now, stands);
@@ -78,7 +81,7 @@ public sealed partial class WGTimetableSystem : IMobJob
     {
         var at = _transform.GetWorldPosition(xform) - layer.Centre;
         var place = Where(table, ent.Comp, now);
-        var off = (place.At - at).Length();
+        var off = ent.Comp.Off = (place.At - at).Length();
         Pose(ent, ent.Comp.Squad < 0 && (now < table.KneelUntil || place.Doing == WGDoing.Kneel && off < 0.8f));
 
         // Over the edge of the world, with nothing in between.
@@ -207,6 +210,7 @@ public sealed partial class WGTimetableSystem : IMobJob
     public void Settle(Entity<WGTimetableWalkerComponent> ent)
     {
         ent.Comp.Lost = false;
+        ent.Comp.Off = 0;
         ent.Comp.Astray = null;
         ent.Comp.FallIn = null;
         ent.Comp.Called = false;
@@ -359,7 +363,7 @@ public sealed partial class WGTimetableSystem : IMobJob
         for (var wait = 4; wait < WGTimetableLine.Turn; wait += 2)
         {
             var place = Where(table, ent.Comp.Line, now + TimeSpan.FromSeconds(wait));
-            if (place.Doing == WGDoing.Home || (place.At - at).Length() > (wait - 3) * pace)
+            if (place.Doing == WGDoing.Home || (place.At - at).Length() > (wait - 3) * pace || InShip(table, place.At))
                 continue;
 
             ent.Comp.FallIn = new EntityCoordinates(ent.Comp.Ground, layer.Centre + place.At);

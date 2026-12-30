@@ -93,12 +93,21 @@ public sealed partial class WGCathedralNewsSystem
         if (WGCathedralBreath.InHand(at, now, layer.Bearings, layer.Radius, layer.Keeps(WGCathedralChapelKind.Belfry)) || _lamps.IsDark(at))
             conduct |= WGConduct.Dark;
 
-        // Whoever is where somebody ought to be is taken for them, on the road and in a file.
-        if (_chapels.Kept(WGCathedralChapelKind.Kennel) && _table.PlaceOf(mob, now) is { } place && (place.At - at).Length() < WGTimetableSystem.OwnPlace
-            || _table.InFile(mob, at, (conduct & WGConduct.Robed) != 0, now))
-            conduct |= WGConduct.InLine;
+        // Whoever is where somebody ought to be is taken for them, and nobody minds that they run where all the others hurry.
+        if (InLine(mob, at, (conduct & WGConduct.Robed) != 0, now) is not { } hurries)
+            return conduct;
 
-        return conduct;
+        conduct |= WGConduct.InLine;
+        return hurries && (conduct & WGConduct.Runs) != 0 ? conduct & ~WGConduct.Runs | WGConduct.Walks : conduct;
+    }
+
+    /// <summary>Whether whoever ought to be where a visitor is, on the road or in a file, has to hurry there. Null if nobody ought to.</summary>
+    private bool? InLine(EntityUid mob, Vector2 at, bool robed, TimeSpan now)
+    {
+        if (_chapels.Kept(WGCathedralChapelKind.Kennel) && _table.PlaceOf(mob, now) is { } place && WGTimetableSystem.IsAt(place, at, WGTimetableSystem.OwnPlace))
+            return place.Hurries;
+
+        return _table.InFile(mob, at, robed, now);
     }
 
     /// <summary>How somebody goes, or what they ride. Whoever is carried, dragged or thrown doesn't go anywhere themselves, and nobody runs lying down.</summary>

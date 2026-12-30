@@ -124,7 +124,8 @@ public sealed partial class WGCathedralGarrisonSystem
                 continue;
 
             var place = _squads.Footing(ground, to + Vector2.Normalize(way) * Rejoins);
-            if (!_table.IsNear(ground, _transform.ToMapCoordinates(place).Position, WGTimetableSystem.Unseen))
+            var at = _transform.ToMapCoordinates(place).Position;
+            if (!_table.IsNear(ground, at, WGTimetableSystem.Unseen) && !_squads.IsUnderShip(ground, at))
                 _squads.Bring(man, place);
         }
     }

@@ -6,7 +6,7 @@ namespace Content.Server._WG.Cathedral.People;
 public readonly record struct WGTimetableMeet(double At, int Caller, int Answerer);
 
 /// <summary>Everyone who walks the Shard's roads and when, for as long as the world is there.</summary>
-public sealed class WGCathedralTimetable
+public sealed record WGCathedralTimetable
 {
     /// <summary>The squads of beadles there are lines for, and how many walk in each.</summary>
     public const int Squads = 18, SquadSize = 5;

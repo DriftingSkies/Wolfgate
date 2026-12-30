@@ -17,6 +17,9 @@ public sealed partial class WGTimetableBuilder
     /// <summary>Points of a road between two nodes.</summary>
     private const int RoadStep = 4;
 
+    /// <summary>Half of what somebody takes up in width, and the most room there is ever reckoned to be to either side of a way.</summary>
+    private const float Shoulders = 0.6f, MostRoom = 1.8f;
+
     /// <summary>A chapel's door, from its middle, before it is turned; the tile before it.</summary>
     private static readonly Vector2i ChapelDoor = new(0, -WGCathedralPlanner.ChapelSize / 2 - 2);
 
@@ -361,8 +364,7 @@ public sealed partial class WGTimetableBuilder
         if (known > 0)
             return (known - 1) / 100f;
 
-        const float shoulders = 0.6f, most = 1.8f;
-        var room = most;
+        var room = MostRoom;
         for (var x = -3; x <= 3; x++)
         for (var y = -3; y <= 3; y++)
         {
@@ -370,7 +372,7 @@ public sealed partial class WGTimetableBuilder
                 continue;
 
             var off = new Vector2(Math.Max(0f, Math.Abs(x) - 0.5f), Math.Max(0f, Math.Abs(y) - 0.5f)).Length();
-            room = Math.Min(room, Math.Max(0f, off - shoulders));
+            room = Math.Min(room, Math.Max(0f, off - Shoulders));
         }
 
         known = (byte) (room * 100f + 1f);
@@ -476,16 +478,18 @@ public sealed partial class WGTimetableBuilder
         return points.ToArray();
     }
 
-    /// <summary>Whether somebody can walk straight from one point to another without their shoulders touching anything.</summary>
+    /// <summary>Whether somebody can walk straight from one point to another without their shoulders touching anything, and without crossing what the way went round.</summary>
     private bool IsClear(Vector2 from, Vector2 to)
     {
+        var shuns = this[Tile(from)] != Shunned && this[Tile(to)] != Shunned;
         var way = to - from;
         var length = way.Length();
-        var across = new Vector2(-way.Y, way.X) / length * 0.4f;
+        var across = new Vector2(-way.Y, way.X) / length;
         for (var s = 0f; s <= length; s += 0.25f)
         {
             var at = from + way * (s / length);
-            if (!Open(at) || !Open(at + across) || !Open(at - across))
+            if (!Open(at) || !Open(at + across * 0.4f) || !Open(at - across * 0.4f) || shuns && this[Tile(at)] == Shunned
+                || _wide && (IsBarred(Tile(at + across * ForTwo)) || IsBarred(Tile(at - across * ForTwo))))
                 return false;
         }
 

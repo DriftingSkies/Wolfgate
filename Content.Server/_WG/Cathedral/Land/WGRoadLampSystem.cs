@@ -338,13 +338,13 @@ public sealed partial class WGRoadLampSystem : EntitySystem
 
         for (var squad = 0; squad < ground.Comp.Mustered; squad++)
         {
-            var at = WGTimetableSystem.OnRound(ground, squad, now);
+            // By the road itself: where they go round a ship they are off it, and would walk past the dark.
+            var at = WGTimetableSystem.OnRound(ground, squad, now, drawn: true);
             var dark = DarkAt(lamps, at, OnRoad, StopsShort) != null;
-            if (WGTimetableSystem.WaitsAt(ground, squad) is { } waits)
+            if (WGTimetableSystem.WaitsAt(ground, squad, drawn: true) is { } waits)
             {
                 // With the lamps lit and nobody there to see it they needn't wait for their round.
-                if (!dark && ((at - waits).Length() < Rejoins
-                              || DarkAt(lamps, waits, OnRoad, StopsShort + Past) == null && _table.Nearest(waits) > WGTimetableSystem.Far && _table.Nearest(at) > WGTimetableSystem.Far))
+                if (!dark && ((at - waits).Length() < Rejoins || DarkAt(lamps, waits, OnRoad, StopsShort + Past) == null && !IsSeen(ground, squad, now)))
                     _table.Wait(ground, squad, false);
             }
             else if (dark && !lamps.Inside.GetValueOrDefault(squad, true))
@@ -357,5 +357,12 @@ public sealed partial class WGRoadLampSystem : EntitySystem
             else
                 lamps.Inside[squad] = dark;
         }
+    }
+
+    /// <summary>Whether anybody is near the place where a squad waits, or where it would be if it didn't.</summary>
+    private bool IsSeen(WGTimetableComponent table, int squad, TimeSpan now)
+    {
+        return WGTimetableSystem.WaitsAt(table, squad) is { } waits && _table.Nearest(waits) <= WGTimetableSystem.Far
+               || _table.Nearest(WGTimetableSystem.OnRound(table, squad, now)) <= WGTimetableSystem.Far;
     }
 }

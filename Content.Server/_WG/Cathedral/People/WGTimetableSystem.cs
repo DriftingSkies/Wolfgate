@@ -156,6 +156,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
             {
                 table.NextLook = now + LookEvery;
                 Fill((uid, table), now);
+                MindShips((uid, table), layer);
                 Look((uid, table), layer, now);
                 Murmur((uid, table), layer, now);
             }
@@ -184,7 +185,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
 #pragma warning disable RA0004 // It is done.
         var table = drawing.Result;
 #pragma warning restore RA0004
-        ground.Comp.Table = table;
+        ground.Comp.Table = ground.Comp.Drawn = table;
         ground.Comp.Bodies = new EntityUid?[table.Lines.Length];
         ground.Comp.Gone = new bool[table.Lines.Length];
         // Beadles aren't there until they are mustered, nor hounds until they are let out, nor anybody who has yet to stay.
@@ -284,7 +285,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
     /// <summary>Whether a line has come near enough to somebody to need its body, and there is still room for it.</summary>
     private bool IsWanted(WGTimetableComponent table, int line, TimeSpan now)
     {
-        return table.Coming.Count < MostAtOnce && !IsSent(table, line) && IsComing(Where(table, line, now).At);
+        return table.Coming.Count < MostAtOnce && !IsSent(table, line) && IsComing(table, Where(table, line, now).At);
     }
 
     /// <summary>Whether whoever walks a line is alive and nowhere: they have no body yet, or it has been put away. False for one that was carried off.</summary>
@@ -299,9 +300,9 @@ public sealed partial class WGTimetableSystem : EntitySystem
         return Transform(body).GridUid == ground && !HasComp<BeingCarriedComponent>(body);
     }
 
-    private bool IsComing(Vector2 at)
+    private bool IsComing(WGTimetableComponent table, Vector2 at)
     {
-        return Nearest(at) <= Near && Nearest(at, ghosts: false) >= Unseen;
+        return Nearest(at) <= Near && Nearest(at, ghosts: false) >= Unseen && !InShip(table, at);
     }
 
     private void TryBring(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, int line, TimeSpan now)
@@ -311,7 +312,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
             return;
 
         var place = Where(ground, line, now);
-        if (!IsComing(place.At))
+        if (!IsComing(ground, place.At))
             return;
 
         if (Bring(ground, line, new EntityCoordinates(ground, layer.Centre + place.At)) is { } brought)
@@ -497,7 +498,8 @@ public sealed partial class WGTimetableSystem : EntitySystem
             return;
 
         var place = _squads.Footing(map, goal + Vector2.Normalize(way) * from);
-        if (!Seen(_transform.ToMapCoordinates(place), Near))
+        var at = _transform.ToMapCoordinates(place);
+        if (!Seen(at, Near) && !_squads.IsUnderShip(map, at.Position))
             _transform.SetCoordinates(uid, place);
     }
 

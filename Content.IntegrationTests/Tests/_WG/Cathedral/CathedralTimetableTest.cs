@@ -7,9 +7,11 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._Mono.Cleanup;
+using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.NpcSquads;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
@@ -21,6 +23,8 @@ using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
@@ -236,6 +240,126 @@ public sealed class CathedralTimetableTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ship that has come to rest on a road is walked round, with everybody's eyes shut and nobody out of their place. Once she is gone they take the road again.</summary>
+    [Test]
+    public async Task TheyGoRoundAShip()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var road = await Build(pair, 3);
+        var table = road.Table;
+        var system = road.Ent.System<WGTimetableSystem>();
+        var land = road.Ent.GetComponent<WGCathedralLandComponent>(road.Ground);
+        var plan = land.Plan!;
+
+        // She lies across the first stretch of road with nothing built beside it.
+        const float half = 7.5f;
+        var houses = plan.Cells.Where(cell => cell.Value is WGCathedralCell.Built or WGCathedralCell.Walk).Select(cell => (Vector2) cell.Key).ToArray();
+        var middle = plan.Roads.SelectMany(one => one.Line).First(point => point.Length() < CathedralWorldTest.Radius - 22f && houses.All(house => (house - point).Length() > 14f)
+            && plan.Chapels.All(chapel => ((Vector2) chapel.Centre - point).Length() > 32f) && !plan.Church.Enlarged(12).Contains(Tile(point)));
+        var drawn = table.Table!;
+        var hull = await PlanetFixture.BuildHull(pair, road.Ent.GetComponent<TransformComponent>(road.Ground).MapID, road.Centre + middle - new Vector2(half));
+        await CathedralTestGround.Done(pair, () => table.Rounded.Count == 1 && table.Bending == null && table.Table != drawn, 15);
+        Assert.That(table.Rounded.Keys, Is.EqualTo(new[] { hull }), "She was never found.");
+
+        // Built on where she lies, she is gone round as before until there is a way round all of her.
+        var before = table.Table!;
+        await server.WaitPost(() => road.Ent.System<SharedMapSystem>().SetTile(hull, road.Ent.GetComponent<MapGridComponent>(hull), new Vector2i(15, 7), new Tile(1)));
+        for (var tries = 0; tries < 600 && ReferenceEquals(table.Table, before); tries++)
+            await pair.RunTicksSync(1);
+        Assert.That(table.Table, Is.Not.SameAs(drawn), "They walk through her while she is built on.");
+        await CathedralTestGround.Done(pair, () => table.Bending == null && table.Rounded.TryGetValue(hull, out var now) && now.Box.Width > 15.5f, 15);
+        var ship = table.Rounded[hull];
+        var bent = table.Table!;
+        Assert.That(ship.Box.Width, Is.EqualTo(16f).Within(0.1f), "Nobody minds what has been built on.");
+        Assert.That(bent, Is.Not.SameAs(before));
+        Assert.That(ship.Holds(middle), Is.True, "She lies somewhere else.");
+        Assert.That(bent, Is.Not.SameAs(drawn), "Nobody goes round her.");
+
+        // The busiest minute of the turn, and somebody who watches it from a little out of the way.
+        var goers = Enumerable.Range(0, bent.Beadles).Where(line => bent.Lines[line] != drawn.Lines[line]).ToArray();
+        var from = Enumerable.Range(0, 60).Select(n => n * 6).MaxBy(start => goers.Count(line => Enumerable.Range(start + 15, 40).Any(second => ship.Holds(drawn.Lines[line].Where(TimeSpan.FromSeconds(second)).At))));
+        var ways = goers.SelectMany(line => Enumerable.Range(0, 216).Select(n => bent.Lines[line].Where(TimeSpan.FromSeconds(n * 2)).At)).Where(at => (at - middle).Length() < 30f).ToArray();
+        var viewer = EntityUid.Invalid;
+        var stand = Vector2.Zero;
+        await server.WaitAssertion(() =>
+        {
+            stand = Enumerable.Range(0, 24).Select(turn => middle + Angle.FromDegrees(turn * 15).ToVec() * 17f)
+                .Where(at => road.Ent.System<WGSquadSystem>().IsClear(road.Ground, road.Centre + at)).MinBy(at => Math.Abs(ways.Min(way => (way - at).Length()) - 11f));
+            Assert.That(road.Ent.System<WGSquadSystem>().IsClear(road.Ground, road.Centre + middle), Is.False, "There is room for somebody inside her.");
+            var foot = road.Ent.System<WGSquadSystem>().Footing(road.Ground, road.Centre + middle - new Vector2(0f, half - 0.5f));
+            Assert.That(ship.Holds(road.Transform.ToMapCoordinates(foot).Position - road.Centre), Is.False, "Somebody is put down under her.");
+        });
+        await CathedralTestGround.NewTurn(pair, from);
+        viewer = await PlanetFixture.AttachViewer(pair, road.Ground, road.Centre + stand);
+
+        var (round, worst) = (new HashSet<int>(), 0f);
+        for (var step = 0; step < 300; step++)
+        {
+            await pair.RunTicksSync(6);
+            await server.WaitAssertion(() =>
+            {
+                foreach (var (who, body) in road.Out())
+                {
+                    var walker = road.Ent.GetComponent<WGTimetableWalkerComponent>(body);
+                    var at = road.At(body);
+                    Assert.That(ship.Holds(at), Is.False, $"{road.Ent.ToPrettyString(body)} is inside her at {at}.");
+                    Assert.That(walker.Lost, Is.False, $"{road.Ent.ToPrettyString(body)} lost its place at {at}, {walker.Off} from it.");
+                    // Hounds have none to shut.
+                    if (road.Ent.TryGetComponent<WGPilgrimComponent>(body, out var pilgrim))
+                        Assert.That(pilgrim.EyesOpen, Is.EqualTo(walker.Squad >= 0), $"{road.Ent.ToPrettyString(body)} at {at}");
+                    if (walker.Behind <= 0)
+                        worst = Math.Max(worst, (at - bent.Lines[who].Where(road.Now).At).Length());
+                    if (ship.Holds(drawn.Lines[who].Where(road.Now).At))
+                        round.Add(who);
+                }
+            });
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(round, Has.Count.GreaterThan(1), "Nobody went round her.");
+            Assert.That(worst, Is.LessThan(2.5f), "They stray from their way round.");
+            var own = road.Ent.GetComponent<WGOwnLineComponent>(viewer);
+            Assert.That(own.Told, Is.SameAs(bent.Kept[own.Line]));
+            Assert.That(own.Along, Has.Length.EqualTo(own.Way.Length));
+            road.Ent.DeleteEntity(hull);
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 2f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(table.Table, Is.SameAs(drawn), "They go round nothing.");
+            var own = road.Ent.GetComponent<WGOwnLineComponent>(viewer);
+            Assert.That(own.Told, Is.SameAs(drawn.Kept[own.Line]));
+        });
+
+        // What is said to stand on the ash does: every rock there is.
+        var stands = system.Rocks(road.Ground, land.Origin)!;
+        var rocks = Enumerable.Range(-100, 201).SelectMany(x => Enumerable.Range(-100, 201).Select(y => new Vector2i(x, y)))
+            .Where(tile => tile.Length < CathedralWorldTest.Radius - 20 && !plan.Cells.ContainsKey(tile) && !plan.Church.Enlarged(8).Contains(tile) && stands(tile)).ToArray();
+        Assert.That(rocks, Is.Not.Empty, "There are no rocks.");
+        await server.WaitPost(() => road.Transform.SetWorldPosition(viewer, road.Centre + rocks[0] + new Vector2(2f, 0f)));
+        await PlanetFixture.RunWorldSeconds(pair, 3f);
+        await server.WaitAssertion(() =>
+        {
+            var there = new HashSet<Vector2i>();
+            var all = road.Ent.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
+            while (all.MoveNext(out var meta, out var xform))
+            {
+                if (xform.MapUid == road.Ground && xform.Anchored && meta.EntityPrototype?.ID.StartsWith("WGCathedralRock") == true)
+                    there.Add(Tile(road.Transform.GetWorldPosition(xform) - road.Centre));
+            }
+
+            Assert.That(there, Is.Not.Empty, $"No rock lies by {rocks[0]}.");
+            Assert.That(there.Where(tile => !stands(tile)), Is.Empty, "There are rocks nobody knows of.");
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        static Vector2i Tile(Vector2 at) => new((int) MathF.Round(at.X), (int) MathF.Round(at.Y));
     }
 
     /// <summary>One who is taken from their place wakes, and goes back to it once they are left alone. One who is dead isn't replaced before the world is under.</summary>

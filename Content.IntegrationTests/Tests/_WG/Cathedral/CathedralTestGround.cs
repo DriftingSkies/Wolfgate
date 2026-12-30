@@ -38,17 +38,17 @@ public static class CathedralTestGround
     }
 
     /// <summary>
-    /// Moves both clocks on to three seconds into the next turn. A pair keeps its clock from test to test, so whether a test met the
-    /// bell or somebody who walks by would depend on those that ran before it.
+    /// Moves both clocks on to a second of the next turn, the third unless another is given. A pair keeps its clock from test to test,
+    /// so whether a test met the bell or somebody who walks by would depend on those that ran before it.
     /// </summary>
-    public static async Task NewTurn(TestPair pair)
+    public static async Task NewTurn(TestPair pair, double second = 3)
     {
         (TimeSpan, GameTick) began = default;
         await pair.Server.WaitPost(() =>
         {
             var timing = pair.Server.ResolveDependency<IGameTiming>();
             var (time, tick) = timing.TimeBase;
-            timing.TimeBase = began = (time + TimeSpan.FromSeconds(WGTimetableLine.Turn + 3 - timing.CurTime.TotalSeconds % WGTimetableLine.Turn), tick);
+            timing.TimeBase = began = (time + TimeSpan.FromSeconds(WGTimetableLine.Turn + second - timing.CurTime.TotalSeconds % WGTimetableLine.Turn), tick);
         });
         await pair.Client.WaitPost(() => pair.Client.ResolveDependency<IGameTiming>().TimeBase = began);
     }

@@ -75,8 +75,9 @@ public sealed partial class WGOwnLineSystem : EntitySystem
             if (!HasComp<WGCathedralVisitorComponent>(mob) || _table.PlaceOf(mob, now) is not { } place)
                 continue;
 
-            var off = place.At - (_transform.GetWorldPosition(mob) - layer.Centre);
-            if (off.Length() < WGTimetableSystem.OwnPlace && _chapels.Kept(WGCathedralChapelKind.Kennel))
+            var at = _transform.GetWorldPosition(mob) - layer.Centre;
+            var off = place.At - at;
+            if (WGTimetableSystem.IsAt(place, at, WGTimetableSystem.OwnPlace) && _chapels.Kept(WGCathedralChapelKind.Kennel))
             {
                 Walks(mob, place, now);
                 continue;

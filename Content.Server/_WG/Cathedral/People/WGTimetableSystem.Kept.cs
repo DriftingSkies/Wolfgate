@@ -55,6 +55,9 @@ public sealed partial class WGTimetableSystem
         });
     }
 
+    /// <summary>Whether a place, from the middle of the church, is within so many tiles of where somebody ought to be. It can be twice as many where they hurry.</summary>
+    public static bool IsAt(WGTimetablePlace place, Vector2 at, float within) => (place.At - at).Length() < (place.Hurries ? within * 2f : within);
+
     /// <summary>Where a visitor ought to be on the road now. Null for one with no line of their own, and for one who isn't on the ground.</summary>
     public WGTimetablePlace? PlaceOf(EntityUid visitor, TimeSpan now)
     {
@@ -103,11 +106,12 @@ public sealed partial class WGTimetableSystem
             if (_world.Belongs(mob) || HasComp<GhostComponent>(mob) || _mobs.IsDead(mob) || KeptLine(ground, mob, now) is not { } line)
                 continue;
 
-            if (!EnsureComp<WGOwnLineComponent>(mob, out var own) || own.Line != line)
+            // It is told again when it goes round a ship.
+            var kept = ground.Comp.Table!.Kept[line];
+            if (!EnsureComp<WGOwnLineComponent>(mob, out var own) || own.Told != kept)
             {
-                var kept = ground.Comp.Table!.Kept[line];
-                (own.Line, own.Offset, own.Side, own.Clock, own.Look) = (line, kept.Offset, kept.Side, clock, _faces.LookOf(mob));
-                (own.Way, own.Stops) = (kept.Way.ToArray(), kept.Stops.ToArray());
+                (own.Told, own.Line, own.Offset, own.Side, own.Clock, own.Look) = (kept, line, kept.Offset, kept.Side, clock, _faces.LookOf(mob));
+                (own.Way, own.Along, own.Stops) = (kept.Way.ToArray(), kept.Distances.ToArray(), kept.Stops.ToArray());
                 Dirty(mob, own);
             }
             else if (own.Clock != clock)
@@ -145,15 +149,15 @@ public sealed partial class WGTimetableSystem
         foreach (var (visitor, line) in ground.Comp.KeptFor)
         {
             var place = ground.Comp.Table!.Kept[line].WhereWalked(walked);
-            if (place.Doing != WGDoing.Home && Nearest(place.At) <= Near && !IsIn(ground, layer, visitor, place.At))
+            if (place.Doing != WGDoing.Home && Nearest(place.At) <= Near && !IsIn(ground, layer, visitor, place))
                 _empty.Add(place.At);
         }
     }
 
     /// <summary>Whether a visitor is in their place.</summary>
-    private bool IsIn(EntityUid ground, WGCathedralLayerComponent layer, EntityUid visitor, Vector2 place)
+    private bool IsIn(EntityUid ground, WGCathedralLayerComponent layer, EntityUid visitor, WGTimetablePlace place)
     {
-        return !TerminatingOrDeleted(visitor) && Transform(visitor).MapUid == ground && (_transform.GetWorldPosition(visitor) - layer.Centre - place).Length() < OwnPlace;
+        return !TerminatingOrDeleted(visitor) && Transform(visitor).MapUid == ground && IsAt(place, _transform.GetWorldPosition(visitor) - layer.Centre, OwnPlace);
     }
 
     /// <summary>Has somebody who passes a place that is kept say good evening to whoever it is kept for, there or not, and wait for an answer.</summary>
@@ -169,7 +173,7 @@ public sealed partial class WGTimetableSystem
 
         var call = Call(greet) + 1;
         Say(caller, Loc.GetString("wg-cathedral-kept-greets", ("name", who.Name), ("call", Loc.GetString($"wg-cathedral-call-{call}"))));
-        if (IsIn(ground, layer, who.Visitor, ground.Comp.Table!.Kept[greet.Answerer].WhereWalked(Walked(ground, now)).At))
+        if (IsIn(ground, layer, who.Visitor, ground.Comp.Table!.Kept[greet.Answerer].WhereWalked(Walked(ground, now))))
             _news.Put(who.Visitor, call, caller);
     }
 
@@ -185,27 +189,30 @@ public sealed partial class WGTimetableSystem
         return null;
     }
 
-    /// <summary>Whether somebody walks with a file: in the space where another pair would be, or in a robe and near any of them. The place is from the middle of the church.</summary>
-    public bool InFile(EntityUid mob, Vector2 at, bool robed, TimeSpan now)
+    /// <summary>
+    /// Whether whoever walks with a file has to hurry just there: in the space where another pair would be, or in a robe and
+    /// near any of them. Null if they don't walk with one. The place is from the middle of the church.
+    /// </summary>
+    public bool? InFile(EntityUid mob, Vector2 at, bool robed, TimeSpan now)
     {
         if (!TryGetTable(out var ground) || Transform(mob).MapUid != ground.Value.Owner || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
-            return false;
-
-        if (GapAt(ground.Value, at, now) >= 0)
-            return true;
-
-        if (!robed)
-            return false;
+            return null;
 
         var table = ground.Value.Comp.Table!;
+        if (GapAt(ground.Value, at, now) is >= 0 and var gap)
+            return table.Gaps[gap].WhereWalked(Walked(ground.Value, now)).Hurries;
+
+        if (!robed)
+            return null;
+
         for (var line = table.Files; line < table.Beadles; line++)
         {
             if (Walks(ground.Value, line) is { } body && (_transform.GetWorldPosition(body) - layer.Centre - at).Length() < WithFile
                 && Left(ground.Value, FileOf(table, line)) >= LeastFile)
-                return true;
+                return Where(ground.Value, line, now).Hurries;
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>The space in a file that a place is in, or -1.</summary>
@@ -215,7 +222,7 @@ public sealed partial class WGTimetableSystem
         var gaps = ground.Comp.Table!.Gaps;
         for (var gap = 0; gap < gaps.Length; gap++)
         {
-            if ((gaps[gap].WhereWalked(walked).At - at).Length() < InGap && Left(ground, gap / GapsInFile) >= LeastFile)
+            if (IsAt(gaps[gap].WhereWalked(walked), at, InGap) && Left(ground, gap / GapsInFile) >= LeastFile)
                 return gap;
         }
 

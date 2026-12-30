@@ -148,7 +148,7 @@ public sealed partial class WGRoadLampSystem
     {
         foreach (var at in place is WGLitRoad road ? BesideRoad(road) : InYard((WGDeadYard) place, centre))
         {
-            if (_table.Nearest(at, ghosts: false) >= ComesFrom && others.Exists(one => (one.At - at).Length() <= ComesTo) && IsOpen(ground, at))
+            if (_table.Nearest(at, ghosts: false) >= ComesFrom && others.Exists(one => (one.At - at).Length() <= ComesTo) && IsOpen(ground, at) && !_squads.IsUnderShip(ground, centre + at))
                 return at;
         }
 

@@ -24,8 +24,8 @@ public readonly record struct WGWayPoint(Vector2 At, float Room);
 [Serializable, NetSerializable]
 public readonly record struct WGWayStop(float Along, float Seconds, WGDoing Doing, Vector2? Facing = null);
 
-/// <summary>Where somebody in the timetable is, from the middle of the church, and what they are doing.</summary>
-public readonly record struct WGTimetablePlace(Vector2 At, Vector2 Facing, WGDoing Doing, float Along);
+/// <summary>Where somebody in the timetable is, from the middle of the church, and what they are doing. They hurry where they go round something and nobody could keep up at a walk.</summary>
+public readonly record struct WGTimetablePlace(Vector2 At, Vector2 Facing, WGDoing Doing, float Along, bool Hurries = false);
 
 /// <summary>One line of the timetable: a loop that takes one turn of the hand. The time alone gives the place, so nothing is networked.</summary>
 public sealed class WGTimetableLine
@@ -37,10 +37,13 @@ public sealed class WGTimetableLine
     public const double Turn = WGCathedralBreath.Round * WGCathedralBreath.Length, Moving = WGCathedralBreath.Round * WGCathedralBreath.Stroke;
 
     /// <summary>Tiles to either side of a point that its direction is taken over, which rounds the corners.</summary>
-    private const float Round = 1.6f;
+    public const float Round = 1.6f;
 
     /// <summary>Tiles between two points of a way that nobody walks: the step over the edge of the world.</summary>
     private const float Step = 60f;
+
+    /// <summary>How much longer a leg is than it is said to be where they hurry.</summary>
+    private const float Haste = 1.02f;
 
     private readonly WGWayPoint[] _way;
     private readonly float[] _along;
@@ -70,7 +73,10 @@ public sealed class WGTimetableLine
     public IReadOnlyList<WGWayPoint> Way => _way;
     public IReadOnlyList<WGWayStop> Stops => _stops;
 
-    public WGTimetableLine(int seed, WGWayPoint[] way, WGWayStop[] stops, float offset, float side = 0f, float behind = 0f, int file = -1, bool kept = false)
+    /// <summary>How far along each point of the way is.</summary>
+    public IReadOnlyList<float> Distances => _along;
+
+    public WGTimetableLine(int seed, WGWayPoint[] way, WGWayStop[] stops, float offset, float side = 0f, float behind = 0f, int file = -1, bool kept = false, float[]? along = null)
     {
         Seed = seed;
         Offset = offset;
@@ -80,14 +86,17 @@ public sealed class WGTimetableLine
         Kept = kept;
         _way = way;
         _stops = stops;
-        _along = Measure(way);
+        _along = along ?? Measure(way);
         _closed = (way[0].At - way[^1].At).LengthSquared() < 0.01f;
     }
+
+    /// <summary>The same times on another way. Its points are as far along as they are said to be, however far apart they lie.</summary>
+    public WGTimetableLine By(WGWayPoint[] way, float[] along, WGWayStop[] stops) => new(Seed, way, stops, Offset, Side, Behind, File, Kept, along);
 
     /// <summary>The same way at the same times, for somebody else.</summary>
     public WGTimetableLine For(int seed, float side, float behind = 0f, bool kept = false)
     {
-        return new WGTimetableLine(seed, _way, _stops, Offset, side, behind, File, kept);
+        return new WGTimetableLine(seed, _way, _stops, Offset, side, behind, File, kept, _along);
     }
 
     /// <summary>How far along each point of a way is.</summary>
@@ -171,9 +180,13 @@ public sealed class WGTimetableLine
         var back = Along(leg, along - Round, -1);
         // At a point where somebody turns about, this shrinks to nothing and grows again, and nobody jumps across.
         var way = (ahead - back) / (Round * 2f);
+        // Longer than that where they go round something, and nobody steps further aside for it.
+        if (way.LengthSquared() > 1f)
+            way = Vector2.Normalize(way);
         var side = Math.Clamp(Side, -room, room);
         var facing = way.LengthSquared() > 0.01f ? Vector2.Normalize(way) : Direction(leg);
-        return new WGTimetablePlace(here + new Vector2(way.Y, -way.X) * side, facing, doing, along);
+        var hurries = !IsStep(leg) && (_way[leg + 1].At - _way[leg].At).Length() > (_along[leg + 1] - _along[leg]) * Haste + 0.001f;
+        return new WGTimetablePlace(here + new Vector2(way.Y, -way.X) * side, facing, doing, along, hurries);
     }
 
     /// <summary>A point so far along, going no further than the step over the edge on either side.</summary>
@@ -204,7 +217,8 @@ public sealed class WGTimetableLine
         return _way[leg].At + (_way[leg + 1].At - _way[leg].At) * part;
     }
 
-    private bool IsStep(int leg)
+    /// <summary>Whether nobody walks from a point of the way to the next: it is the step over the edge of the world.</summary>
+    public bool IsStep(int leg)
     {
         return (_way[leg + 1].At - _way[leg].At).LengthSquared() > Step * Step;
     }

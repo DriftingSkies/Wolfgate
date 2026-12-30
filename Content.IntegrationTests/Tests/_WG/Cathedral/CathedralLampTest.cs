@@ -185,6 +185,14 @@ public sealed class CathedralLampTest
             }
 
             Assert.That(squad, Is.Positive, "No squad ever comes that way.");
+
+            // Had something landed just there, they would be off the road by then, and have to stop all the same.
+            var then = watch.Now + TimeSpan.FromSeconds(wait + 2);
+            var place = WGTimetableSystem.OnRound(watch.Table, squad, then);
+            var ship = new WGGroundedShip(Matrix3x2.CreateTranslation(-place), Box2.CenteredAround(Vector2.Zero, new Vector2(10f, 10f)));
+            SetTable(WGTimetableBuilder.Round(ent.GetComponent<WGCathedralLandComponent>(watch.Ground).Plan!, watch.Table.Drawn!, new[] { ship }));
+            Assert.That((WGTimetableSystem.OnRound(watch.Table, squad, then) - place).Length(), Is.GreaterThan(4f), "They don't go round it.");
+            Assert.That(WGTimetableSystem.OnRound(watch.Table, squad, then, drawn: true), Is.EqualTo(place));
         });
 
         await PlanetFixture.RunWorldSeconds(pair, wait + 4);
@@ -192,6 +200,7 @@ public sealed class CathedralLampTest
         await server.WaitAssertion(() =>
         {
             Assert.That(WGTimetableSystem.WaitsAt(watch.Table, squad), Is.Not.Null, "They walk on into the dark.");
+            SetTable(watch.Table.Drawn!);
             stands = Place();
             Assert.That(ent.System<WGTimetableSystem>().Where(watch.Table, watch.Table.Table!.LineOf(squad), watch.Now).Doing, Is.EqualTo(WGDoing.Stand));
             Assert.That(ent.System<WGRoadLampSystem>().IsDark(WGTimetableSystem.OnRound(watch.Table, squad, watch.Now)), Is.True);
@@ -246,6 +255,8 @@ public sealed class CathedralLampTest
         await server.WaitAssertion(() => Assert.That(road.Dark, Is.Empty));
         await pair.CleanReturnAsync();
         return;
+
+        void SetTable(WGCathedralTimetable table) => typeof(WGTimetableComponent).GetField(nameof(WGTimetableComponent.Table))!.SetValue(watch.Table, table);
 
         Vector2 Place() => ent.System<WGTimetableSystem>().Where(watch.Table, watch.Table.Table!.LineOf(squad), watch.Now).At;
 
