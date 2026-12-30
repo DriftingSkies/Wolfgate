@@ -87,15 +87,16 @@ room with no air of its own.
 ## No edge
 
 Every other world stops at a wall of rock. This one hasn't got one. Past the last trees the ash thickens until you can
-see four tiles, and if you go straight on it thins again, and there are trees, and a lamp, and it is the road on the far
-side. You have been walking toward the church since you turned your back on it.
+see nothing but yourself, and if you go straight on it thins again, and there are trees, and a lamp, and it is the road
+on the far side. You have been walking toward the church since you turned your back on it.
 
 - **How:** `WGNoEdgeSystem` looks at every player four times a second. One further out than 312 is moved to `-p`, 309
   from the middle, with what they ride and what they pull, eight things in a line at most. Facing and walking are left
   alone: going out at one side is coming in at the other. The barrier the bounds module puts round every world stands at
   320, so nobody ever reaches it.
-- **What hides it:** from 300 out the ash closes in. Each client draws a dark edge round its own player, 15 tiles off
-  where it begins and 4 at 310. Both ends of the step look the same because at 4 tiles there is nothing to see but ash.
+- **What hides it:** from 300 out the ash closes in. Each client draws a dark edge round its own player, off the widest
+  screen where it begins and 1.5 tiles off at 312. Both ends of the step look the same because there is nothing to see but
+  ash. After the step it opens by 6 tiles a second at the most, so what is over there has arrived before it is seen.
 - Ships in the air are turned back as on any world. A ship can't land past 300.
 - **The processions go over it,** once in each round they make ([People](People.md#the-procession)). Their own system
   carries each of them across as they come to it, so a file is for a while half here and half on the other side. So does

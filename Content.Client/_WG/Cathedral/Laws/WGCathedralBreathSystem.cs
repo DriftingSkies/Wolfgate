@@ -87,6 +87,9 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     /// <summary>How far you are into the marsh, 0 to 1.</summary>
     private float _marsh;
 
+    /// <summary>Tiles this player can see for the ash at the edge of the world.</summary>
+    public float EdgeSight { get; private set; } = WGCathedralEdgeOverlay.Wide;
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -121,6 +124,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         {
             Leave();
             _map = map;
+            EdgeSight = WGCathedralEdgeOverlay.Wide;
         }
 
         var now = _timing.CurTime;
@@ -128,6 +132,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         var out_ = eye.Position - layer.Centre;
         var distance = out_.Length();
         var way = distance < 0.01f ? Vector2.Zero : out_ / distance * Math.Min(1f, distance / Near);
+        EdgeSight = WGCathedralEdgeOverlay.Sight(EdgeSight, layer.Radius - distance, frameTime);
 
         var still = _config.GetCVar(CCVars.ReducedMotion);
         // Two people at a bellows. Each pipe that is gone takes a little of it.

@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Client._WG.Cathedral.Feasts;
 using Content.Client._WG.Cathedral.Procession;
 using Content.Client._WG.Cathedral.Sight;
+using Content.Client._WG.Shuttles.UI;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Strange;
@@ -353,18 +354,23 @@ public sealed partial class WGCathedralHandOverlay : Overlay
 /// <summary>The ash that closes in past the last trees, so nobody sees where the Shard goes over into its other side.</summary>
 public sealed partial class WGCathedralEdgeOverlay : Overlay
 {
-    /// <summary>Tiles short of the world's edge the ash begins to close, and short of it where it is closest.</summary>
-    private const float Begins = 20f, Closest = 10f;
+    /// <summary>Tiles short of the world's edge the ash begins to close, and short of it where it is closest: where one goes over.</summary>
+    public const float Begins = 20f, Closest = 8f;
 
-    /// <summary>Tiles that can be seen as it begins, when it is still off the widest screen, and at its closest.</summary>
-    private const float Wide = 29f, Tight = 4f;
+    /// <summary>Tiles that can be seen as it begins, when it is still off the widest screen, and at its closest: no more than oneself.</summary>
+    public const float Wide = 29f, Tight = 1.5f;
+
+    /// <summary>Tiles of sight it gives back in a second at the most, so that the far side is there before it is seen.</summary>
+    public const float Opens = 6f;
 
     private const int Segments = 48;
     private static readonly Color Ash = Color.FromHex("#26222c");
 
     [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private IEyeManager _eyes = default!;
 
     private readonly DrawVertexUV2DColor[] _ring = new DrawVertexUV2DColor[(Segments + 1) * 2];
+    private float _sight = Wide;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
 
@@ -377,23 +383,31 @@ public sealed partial class WGCathedralEdgeOverlay : Overlay
     /// <inheritdoc/>
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        return args.Viewport.Eye is { } eye
-               && _entities.TryGetComponent<WGCathedralLayerComponent>(args.MapUid, out var layer)
-               && layer.Ground
-               && (eye.Position.Position - layer.Centre).Length() > layer.Radius - Begins;
+        if (args.Viewport.Eye is not { } eye || !_entities.TryGetComponent<WGCathedralLayerComponent>(args.MapUid, out var layer) || !layer.Ground)
+            return false;
+
+        _sight = ShuttleHullRoofOverlay.IsPilotPass(eye, _eyes.CurrentEye, primaryOnly: true)
+            ? _entities.System<WGCathedralBreathSystem>().EdgeSight
+            : Sight(Wide, layer.Radius - (eye.Position.Position - layer.Centre).Length(), 0f);
+        return _sight < Wide;
     }
 
     /// <inheritdoc/>
     protected override void Draw(in OverlayDrawArgs args)
     {
-        if (args.Viewport.Eye is not { } eye || !_entities.TryGetComponent<WGCathedralLayerComponent>(args.MapUid, out var layer))
+        if (args.Viewport.Eye is not { } eye)
             return;
 
         var at = eye.Position.Position;
-        var how = Math.Clamp(((at - layer.Centre).Length() - (layer.Radius - Begins)) / (Begins - Closest), 0f, 1f);
-        var sight = Wide + (Tight - Wide) * how;
-        Ring(args.WorldHandle, at, sight * 0.6f, sight, 0f, 1f);
-        Ring(args.WorldHandle, at, sight, 60f, 1f, 1f);
+        Ring(args.WorldHandle, at, _sight * 0.6f, _sight, 0f, 1f);
+        Ring(args.WorldHandle, at, _sight, 60f, 1f, 1f);
+    }
+
+    /// <summary>Tiles that can be seen this far short of the world's edge, by whoever could see so many a moment ago. It closes at once and opens slowly.</summary>
+    public static float Sight(float before, float left, float seconds)
+    {
+        var how = Math.Clamp((Begins - left) / (Begins - Closest), 0f, 1f);
+        return Math.Min(Wide + (Tight - Wide) * how, before + Opens * seconds);
     }
 
     private void Ring(DrawingHandleWorld handle, Vector2 at, float inner, float outer, float from, float to)
