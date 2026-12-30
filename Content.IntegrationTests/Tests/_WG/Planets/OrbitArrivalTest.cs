@@ -99,7 +99,7 @@ public sealed class OrbitArrivalTest
                 Assert.That(entMan.HasComponent<CEZGridFallerComponent>(hull), Is.True,
                     "Precondition: the hull is not on a z-network at all, so nothing is being tested.");
                 Assert.That(entMan.GetComponent<CEZPhysicsComponent>(hull).CachedGroundHeight, Is.Zero,
-                    "The hull reads open air under her origin, so she would drop a level a tick.");
+                    "The hull read its floor from the empty tile at its origin, so it could sink through the layers.");
                 Assert.That(zLevels.WgIsParkedInOrbit((hull, entMan.GetComponent<MapGridComponent>(hull))), Is.True,
                     "The orbit hold is not engaged on the hull.");
             }
@@ -118,6 +118,48 @@ public sealed class OrbitArrivalTest
                 Assert.That(entMan.HasComponent<CEZTransitMapComponent>(mapUid), Is.False,
                     "The hull started falling out of orbit on its own.");
             }
+        });
+
+        await Teardown(pair, layers);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A hull with lift and no tile at its origin stays on the air layer, instead of walking down to the ground.</summary>
+    [Test]
+    public async Task HullWithAnOpenOriginHoldsItsAirLayer()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var zLevels = server.System<CEZLevelsSystem>();
+
+        await EnableFeature(pair);
+        var layers = await BuildStandalone(pair);
+        var air = layers[1];
+
+        var hull = await BuildHull(pair, await MapIdOf(pair, air));
+        await AddLandingThrusters(pair, hull, 3);
+        await OpenOriginTile(pair, hull);
+        await server.WaitPost(() => zLevels.WakeBody(hull));
+        await Nudge(pair, hull);
+
+        await server.WaitAssertion(() =>
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(entMan.GetComponent<TransformComponent>(hull).MapUid, Is.EqualTo(air),
+                    "Precondition: the hull had already left the air layer.");
+                Assert.That(zLevels.WgTryGetLiftRatio(hull, out var lift) && lift >= CEZLevelsSystem.WGFullLiftRatio, Is.True,
+                    "Precondition: the hull cannot hold itself up.");
+            }
+        });
+
+        await server.WaitRunTicks(pair.SecondsToTicks(5f));
+
+        await server.WaitAssertion(() =>
+        {
+            var mapUid = entMan.GetComponent<TransformComponent>(hull).MapUid;
+            Assert.That(mapUid, Is.EqualTo(air), $"The hull left its air layer for {entMan.ToPrettyString(mapUid)}.");
         });
 
         await Teardown(pair, layers);
@@ -180,7 +222,7 @@ public sealed class OrbitArrivalTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Clears the tile under the grid origin, so the hull has no floor of her own there.</summary>
+    /// <summary>Clears the tile under the grid origin, so the ground-height walk finds no floor.</summary>
     private static async Task OpenOriginTile(TestPair pair, EntityUid hull)
     {
         var server = pair.Server;
