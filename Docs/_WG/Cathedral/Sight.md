@@ -1,7 +1,6 @@
 # Sight
 
-Two of everything: the world as it is, and the world as it is sung. Law 3 of [the laws](Laws.md). Step 6 of
-[Plan](Plan.md), with the first pilgrims.
+Two of everything: the world as it is, and the world as it is sung. Law 3 of [the laws](Laws.md).
 
 ## What players meet
 
@@ -97,9 +96,8 @@ you never see a flower.
 
 ## Sung doors
 
-A wall that is a door if you can see it. Twelve on the world: one at the back of each chapel, from the field into the
-small room with the crypt stair; three in the church, into the Vestry, the Scriptorium and the cloister; three in
-graveyard walls.
+A wall that is a door if you can see it. There are nine: one at the back of each chapel, from the field into the small
+room with the crypt stair, and three in the church, into the Vestry, the Scriptorium and the cloister.
 
 - With shut eyes, or at 60 Drift, it is a door and can be used: 2 s, 5 Drift, and you are on the other side. Whoever you
   are pulling comes too.
@@ -109,15 +107,16 @@ graveyard walls.
 
 ## Marks
 
-The other way round, as the recorders in [the crypts](Crypts.md#as-it-is-sung) are. Dissenters scratch signs low on
-walls, kerbs and stones for those who come after: an arrow, a door, a hand, a struck-out bell. Nobody who sees the world
-as it is sung can see them, so beadles walk past them every day.
+The other way round, as the recorders in [the crypts](Crypts.md#as-it-is-sung) are. Dissenters chalk signs on the
+ground for those who come after. Nobody who sees the world as it is sung can see them, so beadles walk over them every
+day.
 
-- Forty or so, by the planner: two to each passage, one at each cell of theirs, a line of arrows from the nearest road
-  to the torn chapel, one beside every sung door that opens near a beadles' post.
-- A Choir player with open eyes can read them. With shut, not. One who scrapes off a mark has done the Choir a service.
-- Visitors can add their own: a sharp thing and 5 s, one of the eight signs. They last until the world has been under
-  once.
+- About 23 are there from the start (`WGDissenterSystem`): a hand beside the door of each place where a dissenter hides,
+  an arrow to it from either way along the passage, and a line of arrows from the nearest road to the torn chapel.
+- A Choir player with open eyes can read them. With shut, not. Anybody can scrape one off, in 3 s. Nobody is thanked for
+  it.
+- Visitors can add their own with a sharp thing, in 5 s: an arrow, a hand, a barred way, danger, a skull, a question, a
+  paw or a box. 16 to a visitor at most. They last until the world has been under once.
 
 ## Photographs
 
@@ -137,24 +136,16 @@ cost.
 - Others see that somebody's eyes are shut: examine says so. To a beadle further than 6 tiles off, someone walking with
   shut eyes passes for a pilgrim, robe or none.
 - Anything that would blind them, does. Shut eyes help nobody who has been flashed.
-- **Asking at 80 has to be added.** `WGChoirSystem.Consider` is called only by the Lattice's own loop, over sector maps.
-  Here `WGCathedralSightSystem` calls it once a second for each of `Visitors`, with the Drift in their head.
+- **They are asked at 80 here too.** The Lattice's own loop looks only at sector maps (`WGChoirSystem.Consider`), so
+  here `WGCathedralSightSystem` calls it once a second for each visitor, with the Drift in their head.
 - Nothing of the Coda's shows on this world or by its gate, however much Drift somebody has: `WGDriftEffectsSystem.Roll`
   asks `WGCathedralWorldSystem.Agrees` first, and `WGDriftComponent.Quiet` tells their client, so the gauge, the sway,
   the pulse, the scope and the names on it stay as they are.
 
 **Client.** `WGCathedralSightSystem` works out the same number and keeps an eased copy (0.6 s, 0.15 s for shut eyes).
 
-```csharp
-/// Something that looks different as it is and as it is sung.
-[RegisterComponent] public sealed partial class WGTwofoldComponent : Component
-{
-    [DataField] public SpriteSpecifier.Rsi? Sung;   // null: it isn't in the song at all
-    [DataField] public bool OnlySung;               // as it is, there is nothing here
-    [DataField] public bool Visitor;                // left out only when your eyes are shut
-    [DataField] public Color? Light;                // its light's colour as it is sung
-}
-```
+Whatever looks different as it is sung has `WGTwofoldComponent`: the layers it has there, or none if it isn't in the
+song at all, and the colour of its light.
 
 - **Each thing turns at its own point.** `at = 0.1 + 0.8 * hash(NetEntity)`; it is sung once the number passes `at`. The
   hash is of the entity and nothing else, so two people with as much Drift see the same tree in flower. That is the
@@ -198,9 +189,6 @@ ground tiles (4), trees (3), road and kerb (2), lamp, headstone and lantern, pil
 window, beadle, hound (4 pets), chapel walls and altar, cell door, slab, cradle. [Look](Look.md) has
 how each should be drawn.
 
-Until they are drawn, step 6 ships with ground, trees, lamps, headstones and pilgrims. Those five are most of what fills
-a screen.
-
 ## Edge cases
 
 - **Blind characters** see neither. With shut eyes they see it as it is sung, like anyone. It will be the only place in
@@ -229,5 +217,5 @@ a screen.
 
 ## Open
 
-- Should visitors be shown to shut eyes as an outline rather than not at all? Proposed: not at all. Losing sight of your
-  crew is the price, and the fright.
+- Shut eyes don't show visitors at all, not even as an outline. Losing sight of your crew is the price, and the fright.
+  Nobody has ruled on that.

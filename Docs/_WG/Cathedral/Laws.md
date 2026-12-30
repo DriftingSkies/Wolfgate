@@ -2,9 +2,8 @@
 
 What is wrong with this world, said once and kept to everywhere. Every other document here follows this page.
 
-**Decided:** all eight laws stay. The rest of this page is a proposal except where it says so. It grew out of three
-things that were settled first: its people run it, it punishes haste, and the pews are the score. What is built and what
-isn't yet is in [Plan](Plan.md#where-it-stands).
+**Decided:** all eight laws stay. They grew out of three things that were settled first: its people run it, it punishes
+haste, and the pews are the score.
 
 ## What is wrong with it
 
@@ -91,8 +90,9 @@ Whoever moves during it is the only thing moving.
 - **Turned:** they stop even when they are after you. A crew being chased that keeps running gains four seconds, 18
   tiles at a sprint. In a fight it is the moment to reload, or to cross the nave.
 - **Hurt one and it is over** for everyone within 8 tiles of them. It is no free kill.
-- **The statues don't stop.** The church's watchers are stone at every other moment. In those four seconds, while
-  everyone alive stands still, they walk ([People](People.md#the-watchers)).
+- **The statues don't stop.** The church's watchers, some of the knights and gargoyles that stand about in it, are stone
+  at every other moment. In those four seconds, while everyone alive stands still, they walk
+  ([People](People.md#the-watchers)).
 - **The Precentor doesn't stop.** It is the one giving the beat. When it has one hand left it gives it three times as
   fast ([People](People.md#the-precentor)).
 
@@ -412,42 +412,28 @@ the plan; the relays are a short list refreshed once a second. The client is tol
 
 ## The build
 
-```csharp
-/// The breath of the world: pure functions of the time, the same on both sides. Content.Shared/_WG/Cathedral.
-public static class WGCathedralBreath
-{
-    public const double Length = 72;
-    public static double At(TimeSpan now);                    // seconds into the breath, 0 to 72
-    public static long Count(TimeSpan now);                   // which breath it is
-    public static float Open(double t);                       // 0 shut, 1 open. Orbit's curve
-    public static float Out(double t, int rank, float place); // how far a stone has gone. Orbit's curve
-    public static float Wind(double t);                       // slope of Open over 0.078: 1 out, -1.1 in
-    public static bool Held(double t);                        // the stroke: 68 to 72
-    public static WGSongPart? Turn(TimeSpan now);             // who has the tune now. Sound
-    public static TimeSpan NextStroke(TimeSpan now);
-    public static float Hand(TimeSpan now, float[] chapels);  // the shadow's bearing: over road n % 6 as breath n ends
-    public static bool InHand(Vector2 at, TimeSpan now, float[] chapels);   // half-width 7 falling to 3 at the edge
-    public static TimeSpan OverNext(int chapel, TimeSpan now);              // when it next rests there
-}
-```
+Everything goes by `WGCathedralBreath` (`Content.Shared/_WG/Cathedral/Laws`): pure functions of the time, the same on
+both sides, so nothing is sent and nothing drifts. Seconds into the breath (`At`), which breath it is (`Count`), how far
+the world stands open (`Open`), the wind (`Wind`), how far a stone has gone (`Out`), the stroke (`Held`, `NextStroke`),
+who has the tune (`Turn`), and where the hand lies (`Hand`, `InHand`, `OverNext`).
 
 | Law | Where | How |
 |---|---|---|
 | 1, wind | `WolfWeatherSystem` (client, `_WG`) | `WolfWeatherMapState` gets a `Vector2 Blow`, added to `Wind` in `Advance`. `WGCathedralBreathSystem` (client) sets it each frame: from the church to the eye, times `3 * Wind(t)`. That is 38 tiles out over the opening and 38 back |
-| 1, stones | `WGBreathStoneComponent`, client only | Rank is five even bands of distance from the church, place is a hash of the tile. Offset up to 2.5 tiles, scale 1 to 0.85, alpha to 0 over the last third. Under it a hole that is always there. Nothing networked, nothing collides |
+| 1, stones | `WGCathedralStoneOverlay`, client only | Rank is five even bands of distance from the church, place is a hash of the tile. Offset up to 2.5 tiles, scale 1 to 0.85, alpha to 0 over the last third. Under it a hole that is always there. Nothing networked, nothing collides |
 | 1, light | `WGBreathLightComponent`, client only | Energy times `Open(t)`. Wells, stairs, one grave in eight |
 | 1, shadows | `SunShadowComponent` on the ground map | The client writes `Direction` and `Alpha` itself: from the eye toward the church, length 1.4 to 3. In view it is one direction, since the view is 21 tiles and the church is far. Take `SunShadowCycleComponent` off the map once it is made (`BiomeSystem.EnsurePlanet` puts it on), or the client's own cycle writes over it every tick. Headstones, trees, lamp posts and walls need `SunShadowCast` |
-| The hand | `WGHandOverlay`, client only | One long wedge drawn into the light target before the lamps, as `SunShadowOverlay` draws its shadows: black at 0.6 with a soft edge of 1.5 tiles, or gold at 0.35 to shut eyes. The six bearings come with the world's state. The server asks `InHand` in one place, for what is seen |
+| The hand | `WGCathedralHandOverlay`, client only | One long wedge drawn into the light target before the lamps, as `SunShadowOverlay` draws its shadows: black at 0.6 with a soft edge of 1.5 tiles, or gold at 0.35 to shut eyes. The six bearings come with the world's state. The server asks `InHand` in one place, for what is seen |
 | 2 | `WGCathedralStrokeSystem` (server) | At 68 s, `WGHeldComponent` on every awake garrison mob, taken off at 72. **Don't cancel `UpdateCanMoveEvent`:** steering answers a mob that can't move with `NoPath`, and its job ends. `NPCSteeringSystem.HoldsCourse` (`_WG/Numob/Steering`) is asked first for each mob: say yes for a held one, with no direction. `AttackAttemptEvent` and `ShotAttemptedEvent` are cancelled for it. The bell is played by each client from the clock |
 | 4 | `WGCathedralNewsSystem` | `WGPlaceKeptComponent { Name, Whole, Own }` on the visitor, for as long as they live. Names come from the page of 200 the headstones use ([Land](Land.md)); one more query looks for the character's own. Never a name some living player is using this round, unless it is their own. The seat is `WGCathedralPewSystem`'s, the grave `WGOpenGraveSystem`'s, the line `WGTimetableSystem`'s, the lights on the way the client's `WGKeptWaySystem` |
 | 4, the name fits | `RadioTransformMessageEvent` | It has the channel and a `Name` that the radio takes back. The broadcast that [the organ](Chapels.md#organ-loft) needs serves here too: on `WGCrew`, one line in a breath. `TransformSpeakerNameEvent` won't do, since it doesn't know the channel |
-| 5 | `WGCathedralAnswerSystem` | Broadcast `EntitySpokeEvent`. Lower case, no punctuation; right if at least 7 in 10 of the answer's words are there |
+| 5 | `WGCallSystem` | Broadcast `EntitySpokeEvent`. Lower case, no punctuation; right if at least 7 in 10 of the answer's words are there |
 | 6 | `WGCathedralCanonSystem` | A queue of 64, each with a time and the mirrored place `-p`. One a second for each 8-tile square. Sounds are played there with a range of 40 tiles, and the noise goes in at half ([People](People.md#the-garrison)). Words are said by the nearest pilgrim within 20 tiles of that place, or not at all |
 | 6, writing | `WGWrittenTextEvent` | Raised on the server for all that is written, with who writes it. It gets one more field, what it is written on, and only paper counts. The same queue, to the lectern |
-| The word | `WGCodaTabooSystem.Spared` | One more case: a speaker or writer on the ground here, where the song carries, or within 2 km of the gate ([Rift](Rift.md#it-is-quiet-round-the-gate)). The "Here" is `WGCathedralAnswerSystem`'s, on the same broadcast as the calls, said by at most 12 of the nearest in the same tick |
+| The word | `WGCodaTabooSystem.Spared` | One more case: a speaker or writer on the ground here, where the song carries, or within 2 km of the gate ([Rift](Rift.md#it-is-quiet-round-the-gate)). The "Here" is `WGCathedralAgreementSystem`'s, on the same broadcast as the calls, said by at most 12 of the nearest in the same tick |
 | One line at a time | The murmurs' system | One pick for the whole world every 20 to 60 s, and one pilgrim near each visitor says it |
 | One dream | `SleepingComponent` removed from a visitor | A line of small text, by the rising's number |
-| What nobody saw | `WGCathedralEyes.On(EntityUid thing, int most = 10)` | Any of `Visitors` awake and standing, not blinded and not with shut eyes, `ExamineSystemShared.InRangeUnOccluded`, within 45 degrees of the way they face, and on their screen: 10 tiles across and 7 up and down, turned by `InputMoverComponent.RelativeRotation` as their view is. Clicking, pointing and aiming all turn a mob already (`RotateToFaceSystem`). Asked by the parts of chapels, the watchers, the One Room's table and whoever lays out the dead |
+| What nobody saw | `WGCathedralEyesSystem.On(thing, most)` | Any visitor who is awake and standing, not blinded and not with shut eyes, `ExamineSystemShared.InRangeUnOccluded`, within 45 degrees of the way they face, and on their screen: 10 tiles across and 7 up and down, turned by `InputMoverComponent.RelativeRotation` as their view is. Clicking, pointing and aiming all turn a mob already (`RotateToFaceSystem`). Asked by the parts of chapels, the watchers, the One Room's table and whoever lays out the dead |
 | Chance | `SharedDiceSystem.Roll`, `CardStackSystem.ShuffleCards` | Roll makes its number from the tick already, so two dice that land together agree as it is. It asks first: `WGDiceThrownEvent(EntityUid Die, int Sides, int? Side)`, by reference, broadcast, answered on both sides with `1 + Count(now) % Sides` where the song carries. The client goes by the map alone, so in the marsh its own popup can differ from the die, which suits the marsh. A shuffle there sorts the cards by the order they were made in |
 | Clocks | `ClockComponent.StuckTime` | Set on every clock on the world's layers to the round's time at `Leaves` (or the next rise), as the phase changes and as one is carried in. Back to null as it leaves |
 | Afterwards | `WGCathedralAfterComponent` on the mind | Three popups at strokes 10 to 30 minutes after leaving. The letter is a parcel of the mail's own (`MailSystem.SetupMail`), one a rise |
@@ -492,8 +478,3 @@ of them, and it is there.
   name off it.
 - `CathedralNewsTest.TheyFireTogether` and `WGSuspicionTest.VolleysKeepTime`: every shot of theirs falls in a volley.
 - On a real client: stand on a road for three breaths and watch.
-
-## Open
-
-- The names of the laws in code are musical (`Fermata`, `Canon`, `DaCapo`), after the Lattice's bands. Players never see
-  them.

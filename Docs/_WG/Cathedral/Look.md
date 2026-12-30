@@ -1,7 +1,6 @@
 # Look
 
-How the world is drawn from the ground. From space it is [Orbit](Orbit.md). It holds for every step of [Plan](Plan.md)
-that puts something in view.
+How the world is drawn from the ground. From space it is [Orbit](Orbit.md).
 
 ## The one idea
 
@@ -13,20 +12,23 @@ explained. A visitor who has served aboard anything will recognise a stair.
 
 | On the world | It was | As it is sung |
 |---|---|---|
-| Kerbs along the roads | Hull plate on edge, scraps of a name still on it | Dressed stone |
+| Kerbs along the roads | Hull plate on edge, scraps of a name still on it | Pale stone, like the road |
 | Headstones | Plate cut square, name punched in with a drift | Paper lanterns at rest in the grass |
-| Cottages | A length of hull sunk to its waist, the airlock for a door | A house with a lit window |
-| Wells | An airlock's inner hatch, lying on its back in the ground | A well with a flower in the bucket |
+| Cottages | A length of hull sunk to its waist, the airlock for a door | White boards and a lit window |
+| Wells | An airlock's inner hatch, lying on its back in the ground | The same |
 | Road lamps | A running lamp on a length of conduit | A lantern with ribbons |
-| The bell | The bell of an engine, hung mouth down | A bell |
-| Organ pipes | Coolant line and thruster nozzles, graded by size | Pipes, gilded |
-| Pews | Shuttle benches, the belts cut off | Pews |
-| Church windows | Cockpit canopies, leaded together | Glass in five colours |
-| The nave's roof | A keel, upside down, the frames for ribs | A roof with stars painted on it |
-| Robes | Suit liners and rescue blankets, one band of reflective tape left at the hem | Their best clothes |
-| Beadles' staves | Handrail | A walking stick |
-| Confessionals | Suit lockers in pairs | Curtained booths |
-| The shelves in the crypts | Avionics racks, with a recorder in every bay, still running ([Crypts](Crypts.md)) | White shelves with nothing on them |
+| The bell | The bell of an engine, hung mouth down | The same |
+| Organ pipes | Coolant line and thruster nozzles, graded by size | The same |
+| Pews | Shuttle benches, the belts cut off | The same |
+| Church windows | Cockpit canopies, leaded together | The same panes, with the sun behind them |
+| The nave's roof | A keel, upside down, the frames for ribs | The same |
+| Robes | Suit liners and rescue blankets, one band of reflective tape left at the hem | Their best clothes. A black suit for a beadle, with a flower in the lapel |
+| Beadles' staves | Handrail | Not there |
+| Confessionals | Suit lockers in pairs | The same |
+| The shelves in the crypts | Avionics racks, with a recorder in every bay, still running ([Crypts](Crypts.md)) | The same shelves with nothing on them |
+
+Indoors only the windows, the portraits and those shelves look different with your eyes shut. Furniture stays as it is,
+so a room is still the room you know.
 
 **One thing was never a ship.** The lowest course of the church's wall, and the floor of the round room under it, is
 stone, black, older than the rest and cut by somebody else. There is no text about it anywhere, and masons say they
@@ -98,8 +100,7 @@ Processions step together, left foot and right, by the world's clock and not eac
 **Shoes.** Pilgrims go barefoot. Beside the road, where each landing field's crews come onto it, stand their shoes, 270
 pairs, heels together: work boots, deck slippers, magboots, somebody's flippers. No two heaps are alike, and some are
 greyer than others. There is one more heap at the last lamp of every road. Anyone may take theirs off; barefoot you are
-heard half as far
-([News](News.md#what-is-heard)).
+heard half as far ([News](News.md#what-is-heard)).
 
 ## Rows and gaps
 
@@ -166,40 +167,29 @@ From the trial stretch of road, at the game's own size and light:
 ## People and small things
 
 - **Everybody is drawn as the game draws its crews:** a body, hair and clothes of their own, at the same size. Nobody is
-  a
-  picture of a person made for the place. That goes for the dead, the sitting and the sung as well.
+  a picture of a person made for the place. That goes for the dead, the sitting and the sung as well.
 - **What makes them pilgrims is what was done to them:** no hair, a face washed white, shut eyes, hands and feet with
-  half
-  their colour gone, undyed cloth with a pale hem.
+  half their colour gone, undyed cloth with a pale hem.
 - **Small things are the game's size.** A book is half as tall as a person, a cup a third. Art from elsewhere is often
-  drawn
-  larger, and one large cup on a bench makes the bench look small. Where the game has the thing, use the game's.
+  drawn larger, and one large cup on a bench makes the bench look small. Where the game has the thing, use the game's.
 - **Two things on a seat at most,** and never on one that somebody sits in.
 
-## What has to be drawn
+## What it is drawn from
 
-Existing art first. Licences are in each `meta.json` and go on the sprite made from it.
+The game's own art first, then art from other servers under a licence that allows it, brought to the few greys of this
+world so that all of it looks like one place. Where a piece comes from and its licence are in its `meta.json`, and the
+sources are listed in the module's [README](../../../Content.Server/_WG/Cathedral/README.md#credits).
 
-| Needed | Start from | Licence |
-|---|---|---|
-| Headstones | `Land/headstone.rsi`: five stones from Adventure Time, RMC-14 and Coyote Bayou, brought to one grey | CC-BY-SA-3.0 |
-| Kerb | `Tiles/hull.png`, `Tiles/plating.png`, cut to 16 wide | As the tiles |
-| Cottage walls, plain | `Structures/Walls/shuttle.rsi`, darkened, four tints | CC-BY-SA-3.0 |
-| Cottage walls, sung | `Structures/Walls/wood.rsi` | CC-BY-SA-3.0 |
-| Cottage doors, plain | `Structures/Doors/Airlocks/Standard/airlock-hatch.rsi` | CC-BY-SA-4.0 |
-| Road lamp | `_WG/CodaSites/Lighting/lantern_post.rsi`, post redrawn as conduit | CC-BY-SA-3.0 |
-| Dead trees, and the same in flower | `_CP14/Structures/Flora/tree_died.rsi`: blossom drawn over the same branches | CC-BY-SA-4.0 |
-| Pews | `_WG/Cathedral/Furniture/pew.rsi`, belts' anchor rings added | CC-BY-SA-3.0 |
-| Bell | `_WG/Cathedral/Structures/bell.rsi` for size, `Structures/Shuttles/thruster.rsi` for the shape | CC-BY-SA-3.0 |
-| Organ | `_WG/Cathedral/Structures/singing_pipe.rsi` | CC-BY-SA-3.0 |
-| Statues | `_WG/Cathedral/Statues/knight.rsi`, a kneeling and a walking pose added | CC-BY-SA-3.0 |
-| Windows | `_WG/CodaSites/Structures/stained_glass.rsi`, 17 states | CC-BY-SA-3.0 |
-| Those who sit in the pews and stand in the close | The 48 people of `folk.yml`: the game's own bodies, hair and clothes, put on in the client ([Pews](Pews.md#who-they-are)). No picture is kept | As the parts |
-| Robes and hoods | A monk's habit from Meridian-Rift and a deep hood from Paragon-Moon, in five dyes | CC-BY-SA-3.0 |
-| **New:** pilgrim (two steps, four ways), beadle, lantern at rest and in the air, well hatch, shoes (8 pairs), a pair of hollows (3 depths), viewport and bench, the Precentor from the back (each arm up, held out, or an empty sleeve; the hood turned), the Chandler and pole | | Ours |
-| **New, on its side:** nine bunks, the long table with its nine mugs, crates in nets, lamps on a wall, nine seats on their backs, five more ([Steeple](Steeple.md#learnt-by-looking)) | The game's own furniture, turned and cut | As the parts |
-| **As it is sung:** two ribbons for every lamp, drawn by the client (`WGLanternRibbonOverlay`). Nothing indoors has a second look | | Ours |
-| **New, small:** each kind of chapel part three ways (whole, through and still holding, gone), a shelf of recorders lit and unlit, the loose box, a road sign's eight marks, twelve wells' things, seven windows' colours for the feasts, a hand over the mouth, a paper face and a bowl with a candle for a pilgrim to have on them (four ways each), what is left by a lamp on Alms, a line of lit name for a stone | | Ours |
+| What | From |
+|---|---|
+| People | The game's own bodies, hair and clothes, put on in the client: the 48 of `folk.yml` for those who sit in the pews and stand in the close ([Pews](Pews.md#who-they-are)), and everyone on the roads. No picture of them is kept |
+| Robes and hoods | A monk's habit from Meridian-Rift and a deep hood from Paragon-Moon, in five dyes |
+| Headstones | Five stones from Adventure Time, RMC-14 and Coyote Bayou, in one grey |
+| Walls, great doors, pipes | DS13-2.0 |
+| Windows and airlocks | Meridian-Rift's shuttles |
+| Pews, altars, wells, hedges, the bell, the organ | Mostly Paragon-Moon |
+| What lies on its side in the [steeple](Steeple.md#learnt-by-looking) | The game's own furniture, turned and cut |
+| The ribbons on the lamps, the well's inside, the hollows | Drawn by the client as strips and shapes of colour |
 
 ## Tests
 

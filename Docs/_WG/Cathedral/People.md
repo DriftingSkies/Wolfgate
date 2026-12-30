@@ -1,7 +1,6 @@
 # The people
 
-Who lives on the world and what they do all day. Steps 6 and 7 of [Plan](Plan.md). What they notice and whom they tell
-is in [News](News.md).
+Who lives on the world and what they do all day. What they notice and whom they tell is in [News](News.md).
 
 **Decided:** its people run it, on Numob. Stop the person and what they do stops. There is no gravedigger.
 
@@ -16,10 +15,10 @@ is in [News](News.md).
 | [Keepers](#the-keepers): ringer, blowers (2), washer, houndmaster, turnkey, shipwright | Pilgrim bodies with a job | Pilgrims' family, one job each | 7 |
 | [Lamplighters](#the-lamplighter) | Whoever is nearest on the road | The same | 2 at most, from the timetable |
 | [Masons](#masons) | None | None: a clock | Nobody meets them |
-| [The Chandler](Steeple.md#the-chandler) | Pilgrim body, a pole and a light | None: a walk of its own | 1 |
+| [The Chandler](Steeple.md#the-chandler) | Pilgrim body, a pole and a light | Pilgrims' family, one job | 1 |
 | Watchers | Statues | None, until the stroke ([below](#the-watchers)) | 36 |
-| Precentor | `WGMobPrecentor` | Family of its own, a boss | 1 |
-| Dissenters | Pilgrim bodies | Pilgrims' family with a dialogue | 7: one to a passage, and one on the roads who hums out of tune |
+| Precentor | `WGMobPrecentor` | None: a clock of its own ([How it is built](#how-it-is-built)) | 1 |
+| Dissenters | Pilgrim bodies | Pilgrims' family with a dialogue | 7: one to a passage, and one on the roads who hums out of tune. One more at the altar of each chapel that was turned last round |
 
 ### How many
 
@@ -94,25 +93,24 @@ is a line like any other, and nobody is walking it.
   next stroke. It is a hood like any other. To shut eyes it is them, and they are glad to see you. It knows how to walk
   and nothing else.
 
-**The build.** `WGCathedralTimetable`, pure and shared: the server builds it from the plan, the client is sent only the
-line that is kept for its own player.
+**The build.** `WGTimetableBuilder.Build(plan, seed)` makes a `WGCathedralTimetable` on the server, off the main thread.
+It holds the lines of all who walk (those alone and in twos, the files, 18 squads of 5, 2 packs of 4, then the kept
+lines once more for those who have stayed), the lines nobody walks (`Kept`), the spaces in the files (`Gaps`), and who
+meets whom when (`Meets`, `Greets`).
 
-```csharp
-public sealed class WGTimetableLine
-{
-    public int Seed;                  // looks, name, which calls. The same 148 people every round, on new roads
-    public (Vector2 At, float Stop)[] Way;   // points on planned cells, and the stay at each: 10 to 75 s
-    public float Offset;              // where in the turn it begins
-    public int? File; public int Rank;       // in a file: the leader's line, 1.6 / 2.5 s later for each pair
-    public bool Kept;                 // nobody walks this one
-}
-static WGTimetableLine[] Build(WGCathedralPlan plan, int seed);
-static (Vector2 At, Angle Facing, WGDoing Doing) Where(WGTimetableLine line, TimeSpan now);   // stops on the stroke
-static IEnumerable<(int A, int B)> Meets(...);   // passing within 1.5 tiles. The lower seed calls
-// Round a landed ship. The time it takes comes out of the next stop.
-static WGTimetableLine Bend(WGTimetableLine line, Box2 hull, WGCathedralPlan plan);
-```
+A `WGTimetableLine`, shared, has a seed for who walks it, so they are the same 148 people every round on new roads; a
+way, with stops of 10 to 75 s; where in the turn it begins; and how far behind and beside the leader they go. `Where`
+says where that is at any time, and stands still on the stroke. A client is sent only the line that is kept for its own
+player (`WGOwnLineComponent`).
 
+- **A ship on their way is walked round.** Once she lies still, every line that she lies on is taken round her
+  (`WGTimetableBuilder.Round`), over ground that can be walked on, and where there is any, over ground with room for two
+  beside each other. As soon as they are past her they are where they would have been, so nobody comes late to anything:
+  until then they walk up to 1.3 times as fast. Nobody comes out of a line inside a ship. While she loses a wing or is
+  built on they go round her as before, and when she leaves they take the road again.
+  - Whoever only goes to where she lies, and back, stands before her for as long as that would have taken them, and so
+    does a file when she closes the church's door.
+  - The Convoy is no such ship. It keeps off the roads by itself.
 - **When the bell doesn't keep time.** With the Belfry silent nobody stops, and everyone walks a little slower instead,
   so that each breath they are where they would have been: `Where` takes 72 s for what it did in 68, as the hand does.
   When the whole world is held at some other time (a visitor on the rope, a turned Belfry) the table's own clock stops
@@ -123,28 +121,25 @@ static WGTimetableLine Bend(WGTimetableLine line, Box2 hull, WGCathedralPlan pla
 - **Who leaves it for good:** those who die, those who go off behind [the Sultan's hymn](Procession.md), and whoever
   takes a keeper's post. Theirs are lines nobody walks until the world is under, and nobody has been told to go round
   them.
-- **Don't take the lines as they come.** 80 drawn at random leave a road empty for three fifths of the time and up to
-  four minutes at once, since everyone's shortest way is the same few roads. Draw 1,400 (home, one to three places to
-  go, home, 500 to 950 tiles in all, the rest of the turn shared out among the stops), and keep the 80 that together
-  leave the least road empty, one at a time, the best first. Then the 24 that are kept, chosen so that one of them goes
-  by every landing field's stretch of road in any two breaths: 12 would do it.
+- **The lines aren't taken as they come.** 80 drawn at random would leave a road empty for three fifths of the time and
+  up to four minutes at once, since everyone's shortest way is the same few roads. So 1,400 are drawn (home, one to
+  three places to go, home, 500 to 950 tiles in all, the rest of the turn shared out among the stops), and the 80 are
+  taken that together leave the least road empty, one at a time, the best first. The 24 that are kept are chosen so that
+  one of them goes by every landing field's stretch of road in any two breaths: 12 would do it.
 - Walking time is 68 s in every 72 and walking is 2.5 tiles a second, so a line is 1,020 tiles long less its stops. It
   ends where it begins: there and back, or right round over the edge.
 - **A body only where somebody is near.** `WGTimetableSystem`, every 0.5 s: a line whose place is within 24 tiles of
   someone with a mind gets a body, made from its seed, and never within 14 of anyone; one that is 32 from everyone, and
   isn't hurt or out of its place, has it put away. That is about 6 to a place on the roads and 21 when a file goes by.
-- **The body has a brain and it is asleep.** `HTNComponent.SleepPlayerCheckRangeOverride = NPCSystem.ManualSleepRange`,
-  then `SleepNPC`: the server's own pass leaves such a one alone, as it does the crews of vehicles
-  (`WGVehicleCrewSystem.cs`). `WGTimetableSystem` moves it itself, each tick, as `WGAquaticSystem` moves fish: write
-  `CurTickWalkMovement` toward `Where(now + 0.3 s)`, and `LastInputTick`, after `NPCSteeringSystem` and before physics.
-  Raise `SpriteMoveEvent` as each stops and starts, as steering does: idle movers are taken off the update list
-  (`WGParkedMoverComponent`), and one whose input is only written to is found again up to ten ticks late. All of them
-  have to start on the same tick after the stroke.
+- **The body has a brain and it is asleep.** With `NPCSystem.ManualSleepRange` the server's own pass leaves it alone, as
+  it does the crews of vehicles. `WGTimetableSystem` moves it itself, each tick, after `NPCSteeringSystem` and before
+  physics, toward where its line is 0.3 s from now. It raises `SpriteMoveEvent` as each stops and starts, as steering
+  does: idle movers are taken off the update list (`WGParkedMoverComponent`), and without that event they would be found
+  again up to ten ticks late, where all of them have to start on the same tick after the stroke.
 - **What wakes the brain:** their eyes opening, a hurt, a thing handed to them, a hand on them, a dead friend in the
-  road, being 4 tiles from their place for 5 s. Then the range goes back to what it was, `WakeNPC`, and the line has
-  nobody on it until they step back in.
-- A way round a visitor who stands in it is worked out here and not by steering: 0.9 to the free side while they are
-  within 1.5 tiles of the way ahead.
+  road, being 4 tiles from their place for 5 s. The line has nobody on it until they step back in.
+- They step round a visitor in their way without any steering: 0.9 to the free side while somebody is within 1.6 tiles
+  ahead of them.
 
 ### The truce
 
@@ -156,57 +151,21 @@ New NPC faction `WGPilgrim`, friendly with `WGChoir` and `WGRemade`. Beadles are
 
 ## Families and traits
 
-`Resources/Prototypes/_WG/Cathedral/numob_family.yml`:
-
-```yaml
-- type: mobFamily
-  id: WGCathedralPilgrims
-  priority: 150
-  parents: [ WGMobPilgrim ]
-  always: true
-  root: WGPilgrimCompound          # Opening, Duty, Job, Quiet; as WGCivilianCompound without the vendor needs
-  expectedJobs: [ FallIn, Tell, Kneel, Keep, Ring, Light, Mend, Carry, Listen ]
-  alliedWith: [ WGCathedralHounds, Squatters ]
-  traits: [ WGPilgrimBody, WGPilgrimWatch ]
-
-- type: mobTrait
-  id: WGPilgrimBody
-  layer: Body
-  components:
-  - type: MobSenses
-  - type: MobHazard
-  - type: MobRules
-    engagement: Never              # they never fight
-  - type: MobRoutine
-    cycle: [ { activity: Spots, minutes: 6 }, { activity: Rest, minutes: 4 }, { activity: Wander, minutes: 3 } ]
-
-- type: mobFamily
-  id: WGCathedralHounds
-  priority: 150
-  parents: [ WGMobCathedralHound ]
-  always: true
-  traits: [ Animal, WGHoundPack ]  # MobPack: minAllies 2, shadowRange 6
-```
-
-The exact compounds to copy from are `WGCivilianCompound` and its parts in
-`Resources/Prototypes/_WG/Numob/civilians.yml`, and `Resources/Prototypes/_WG/CavernEncounters/numob_family.yml` for a
-family that brings its own root. A family's tree must be able to run every stage of each job in `expectedJobs`, or a
-test fails (`NumobRequirementsSystem.Jobs`).
+In `people.yml` (pilgrims), `beadles.yml` and `hounds.yml`. Pilgrims are a family of their own with their own root,
+`WGPilgrimCompound`, and never fight. A family's tree must be able to run every stage of each job in `expectedJobs`, or
+a test fails (`NumobRequirementsSystem.Jobs`).
 
 ## Jobs
 
-Each is an `IMobJob` in `Content.Server/_WG/Cathedral/People`, one system to a job. Copy the shape of
-`WGCrewFireSystem`. The mob holds its own state in one component to a job.
+Each is an `IMobJob` of the category `Duty`, one system to a job. The mob holds its own state in one component to a job.
 
-| Job | Category | Who | Stages | Ends when |
-|---|---|---|---|---|
-| `Tell` | Emergency | Any pilgrim | Run, Say | The news is told ([News](News.md)) |
-| `Ring` | Emergency | Bell-ringer | Climb, Ring | Three blows |
-| `Keep` | Duty | A keeper | Go, Keep | Never by itself ([The keepers](#the-keepers)) |
-| `Carry` | Duty | Two pilgrims | Fetch, Straighten, Lift, Bear, Lay | A dead body is on a bier or in a pew |
-| `FallIn` | Duty | Whoever has lost their place in [the timetable](#the-timetable) | Go, Wait | Their time comes round. The brain goes back to sleep |
-| `Light` | Duty | Lamplighter | Go, Light, Sit | No lamp of their road is out |
-| `Kneel` | Routine | Pilgrims | Go, Kneel | 40 s |
+| Job | Who | Stages | Ends when |
+|---|---|---|---|
+| `Tell` | Any pilgrim, ahead of whatever else they have to do | Run, Sit | The news is told ([News](News.md#how-it-travels)). Whoever is stopped sits for 5 minutes |
+| `Keep` | A keeper | Go, Keep, Sit, Leave | Never by itself ([The keepers](#the-keepers)) |
+| `FallIn` | Whoever has lost their place in [the timetable](#the-timetable) | Go, Wait | Their time comes round. The brain goes back to sleep |
+| `Light` | [A lamplighter](#the-lamplighter) | Go, Light, Sit | No lamp of their road is out |
+| `Snuff` | [The Chandler](Steeple.md#the-chandler) | Go, Wait, Sit | Never by itself |
 
 ### The procession
 
@@ -227,14 +186,14 @@ either side of the middle of the road.
 - **The Toll's doors open for them** (a rule beside the Vigil's in `OnOneWayOpen`: a procession member within 6 tiles).
 - **The gap.** Behind every fourth pair there is a space of 2.5 tiles where another pair would be. Nobody looks at it
   and nobody steps into it. A visitor who walks in it is in the procession, robe or none; one in a robe is anywhere
-  within 2.5 tiles of the line (`InProcession(mob)`, which is what [News](News.md) asks). Those in front of you will not
-  turn round. If you leave it, the one behind says "Mind the step," to nobody.
+  within 2.5 tiles of the line. Those in front of you will not turn round. If you leave it, the one behind says "Mind
+  the step," to nobody.
 - One that is killed leaves a second gap, and nobody closes up. When half of a file are gone the rest walk on as they
   were, with the spaces between them.
 - From the second rising on, eight more walk where a visitor walked last time, once, by no road at all
   ([Strange](Strange.md#the-kept-walk)).
-- **Block:** a ship that lands on their way is walked round, through the graves, from the next stroke on (`Bend`). Until
-  then they kneel where they are, facing it.
+- **A ship on their way** they walk round, two and two, through the graves if it has to be. With one in the church's
+  door they stand before her until they would have come out again ([The timetable](#the-timetable)).
 - When the alarm sounds everyone on the road opens their eyes, breaks up and goes home, by the door their line goes in
   at or else to the nearest village, and stays in for as long as it lasts. For that time the timetable is empty, and
   players in robes who stay outside stand out. When it is over they come out where their lines are by then, all of them
@@ -278,10 +237,11 @@ who are awake, and a hound that is somebody's own, are spared (`WGLaidStraightSy
 
 ### The dead are laid straight
 
-A body lying outside gets seen to at the next stroke that nobody is looking. Its eyes are shut, it lies straight in the
-middle of the tile with its head to the side the church is on, and it is some time before anyone fetches it. Examine:
-"Somebody has shut their eyes." A crew coming back for one of theirs will find them tidied. Whoever is dragged away and
-left somewhere else is seen to again (`WGLaidStraightSystem`).
+A body lying outside gets seen to at the next stroke that nobody is looking. Its eyes are shut, and it lies straight in
+the middle of the tile with its head to the side the church is on. Examine: "Somebody has shut their eyes." A crew
+coming back for one of theirs will find them tidied. Whoever is dragged away and left somewhere else is seen to again
+(`WGLaidStraightSystem`). Nobody fetches a body while the world is up; a visitor's is in a pew once it has sunk
+([Pews](Pews.md#filling-and-emptying)).
 
 ### Whoever falls asleep is put to bed
 
@@ -305,9 +265,9 @@ road.
 - It is a way to cross the world unseen. It takes two breaths, somebody else picks where, and your boots are off.
 
 **The build.** `WGCathedralBedSystem`, on the stroke, over `Visitors`: `SleepingComponent`, or
-`SSDIndicatorComponent.IsSSD`, for 72 s. `WGCathedralEyes.On` says whether anyone is looking. The blanket is a sprite
-layer. Then `SetCoordinates` to the bed and `TryBuckle`, boots unequipped on the floor, hands emptied onto the chair.
-Nobody walks them there, since nobody is to see it.
+`SSDIndicatorComponent.IsSSD`, for 72 s. `WGCathedralEyesSystem.On` says whether anyone is looking. The blanket is a
+sprite layer. Then `SetCoordinates` to the bed and `TryBuckle`, boots unequipped on the floor, hands emptied onto the
+chair. Nobody walks them there, since nobody is to see it.
 
 ### The lamplighter
 
@@ -320,8 +280,8 @@ suspicion.
   lamp to lamp. Stand in front of them or take them by the arm for 3 s, or give them something, and they sit down by the
   road for a minute. The rest of the lamps then wait for the hand to come round again.
 - **Four in a row make a stretch of road dark** (`WGRoadLampSystem`). To open eyes it is the same as the hand. A squad
-  whose round leads there stands at the edge of it and looks in until its round comes back that way, and a chapel's
-  squad can't get home. One that has been sent for goes in all the same, and so do hounds.
+  whose round leads there, round a ship or not, stands at the edge of it and looks in until its round comes back that
+  way, and a chapel's squad can't get home. One that has been sent for goes in all the same, and so do hounds.
 - **Something comes up there.** Once it has been dark for 90 s and a visitor is in it, one of the Remade comes up beside
   the road, off everybody's screen, and another every 3 minutes: one to a road at most and four in all, each from the
   garrison's number. It knows where whoever is in the dark stands. Anybody in the light it leaves alone, unless they
@@ -370,8 +330,8 @@ is gone stays gone for the round.
 - One crew meets all of them. Six crews at six chapels meet a sixth each.
 - 30 of the congregation at most are awake at once; the rest stand up as those fall.
 
-Spawning is `_crew.SpawnCrewman(role, post, ..., loadout, body, name, WGCrewProfileBeadle)`, then `_squads.Form(ground,
-voice)` and `Join`, as `WGTrenchWarSystem` does. One man a tick.
+Each of them has a line in the timetable and gets a body as anyone on the road does, by `SpawnCrewman` with the profile
+`WGCrewProfileBeadle`. An NpcSquads squad of theirs is formed as they are first sent somewhere.
 
 **Beadles** carry a stave, and two in five a long gun. The one in front has a lantern, **the only white light on the
 roads** ([Laws](Laws.md#white-light)). It lights six tiles, so it comes onto a screen two seconds before they do. The
@@ -387,10 +347,10 @@ do that. Anyone who can still walk can get away from them, for as long as there 
 not a shot between. The lantern dips a second before. Behind a stone when it dips, up when it has gone by: a crew that
 has found the time of it can cross open ground in front of twenty of them.
 
-- `WGVolleyComponent { Every: 4, Window: 0.25 }` on those with a gun, and a handler of `ShotAttemptedEvent` on it that
-  refuses every shot outside the window. `MobAim` for them has bursts of one, `semiAutoInterval` 0.5 and `hitGap` 0, or
-  the first to hit would make the rest miss.
-- Always walking is one more case in `MobWalk` (`NPCSteeringSystem.Walk.cs`), for whoever has `WGNeverRunsComponent`.
+- `WGVolleySystem` refuses every shot of theirs outside a quarter of a second in each four. `MobAim` for them has bursts
+  of one, `semiAutoInterval` 0.5 and `hitGap` 0, or the first to hit would make the rest miss.
+- They never run because `WGCathedralGarrisonSystem` gives them no pace to run at: 2.4 tiles a second in a fight, and up
+  to 3.4 in step, to make good a delay.
 - The gun is one of its own, `WGCathedralLongGun`, from `BaseWeaponSniper` with the wooden rifle's looks: one round at a
   time, 45 to somebody with no armour on. **Not `WeaponSniperMosin`,** which can be handed in for a bounty, and there
   would be 36 of them lying about. It sells for 50.
@@ -517,10 +477,11 @@ pews to the right. There are two sides to a choir, and they take it in turns.
 - **What humming costs:** 25 Drift, and the next one has your name. It is made under the ground out of the oldest name
   in the pews, unless somebody else gave the last beat. When the world comes up again you can go and look. It is
   conducting, from behind, and examining it tells you who it is.
-- Its robe is empty all the way down. What is left on the floor is a robe, a key, and a baton made from a ship's aerial.
+- Its robe is empty all the way down. What is left on the floor is a robe and a baton made from a ship's aerial, once a
+  round [one of its hands](Relics.md), and the key of the Reliquary, unless somebody has had it off its belt already.
 
-Dead: the hymn stops, the congregation fights as a crowd with no plan, and it drops the Reliquary's key. There is
-another one there the next time the world rises.
+Dead: the hymn stops, and the congregation fights as a crowd with no plan. There is another one there the next time the
+world rises.
 
 ### What it should come to
 
@@ -549,33 +510,26 @@ people as [in the chapels](#what-a-fight-should-come-to). Tune towards it.
 
 ### How it is built
 
-Phases are the numob's `MobPattern` component, in YAML, as Carcinoma's apex and defenders use it
-(`Resources/Prototypes/_WG/Carcinoma/apex.yml`, `Resources/Prototypes/_WG/Numob/patterns.yml`):
+`WGCathedralPrecentorSystem`, on a clock of its own. It isn't on Numob: it goes nowhere and picks no target, and
+everything it does falls on a stroke. `WGPrecentorComponent` has the verse, which hands are gone, and what each has had.
 
-- A list of phases, the last one that matches wins, and it never goes back within a fight. Each has conditions
-  (`healthAtMost`, `after`, `inHazard`, `signal`), a `speed`, and `steps`.
-- A step picks one of its `actions` by weight, after a `windup` with a `telegraph` and `sound`, then waits its
-  `recovery`. The second verse's stroke is a step: 4 s of windup, 20 s of recovery, begun on a third of the breath so
-  that every third one is the world's own. The telegraph is the light in the nave going down, as it does outside.
-- **All three phases go by `signal`,** none by health: `verse`, `second`, `last`. `CathedralPrecentorSystem` raises
-  `MobPatternSignalEvent` on it.
-- **The hands.** `WGPrecentorComponent { Left, Right, Robe }`, each a `WGPartState` and the damage it has had. The same
-  system handles `BeforeDamageChangedEvent` on it: cancels it, and adds it to the hand on the side `Origin` is on, half
-  to each if there is none. So it has no health of its own for a gun to find. Whose eyes are on it is counted as for a
-  chapel's parts, by `WGCathedralChapelSystem`.
+- **The hands.** Damage to it is cancelled and counted for the hand on the side it came from, half to each if nobody
+  knows. So it has no health of its own for a gun to find. On a stroke, whichever has had enough gives once somebody has
+  looked at it for 2 s, one to a stroke. If nobody looked, it is whole again.
 - **Its back.** The sprite has one direction and `noRot: true`, so it is drawn for the viewer's screen and not for the
-  way it faces. A sleeve each side, up or hanging, is a layer. The last verse swaps the state.
-- **The nave's own stroke.** Nobody on the server asks `Held(now)` for itself. They ask
-  `WGCathedralStrokeSystem.HeldAt(coordinates)`, which is the world's stroke, but in the nave and choir during the
-  second verse also the last 4 s of each third of a breath. Beadles, congregation, statues and hands all go by it.
-- With no contact for `resetAfter` (20 s) the pattern starts over. Set it to 10 minutes, or hiding behind a column
-  resets the fight. Starting over gives it both hands back.
-- Raising the congregation is an action with an event of its own. The number is worked out as each verse begins:
-  `Min(Ceiling(sitting / 6f), 20)`, then two thirds of that at each stroke, 30 awake at most.
+  way it faces. Each sleeve is a layer, up or hanging.
+- **The nave's own stroke.** In the second verse there are three strokes to a breath in the nave, the last 4 s of each
+  third, and every third one is the world's own. The ground's layer says so (`Quick`), and beadles, congregation,
+  statues and hands all ask `WGCathedralStrokeSystem.HeldAt`. Whoever moves on one, after the first 0.75 s and with
+  nothing between, is thrown and gets 25 Drift.
+- **How many stand up** is worked out as each verse begins: one in six of those who sit there, 20 at most, and two
+  thirds of that again after each of the world's strokes, 30 up at once at most.
+- **It forgets nothing in a hurry.** Only 10 minutes with nobody in the nave give it both hands back.
 
 ## Dissenters
 
-Pilgrims who want to leave. One in each crypt passage, behind a loose panel, and one on the roads who hums out of tune.
+Pilgrims who want to leave. One in each crypt passage, behind a loose panel, one on the roads who hums out of tune, and
+one at the altar of each chapel that was turned last round.
 
 - `WGStranger` with a dialogue (`WGStrangerDialoguePrototype`), started by the visitor or by them if someone unhunted
   comes within 3 tiles.

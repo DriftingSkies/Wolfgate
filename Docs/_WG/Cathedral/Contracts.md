@@ -1,6 +1,6 @@
 # Work before it rises
 
-Contracts for the world. Step 15 of [Plan](Plan.md).
+Contracts for the world.
 
 **Decided:** there is work posted before it rises: rescue a named prisoner, photograph a chapel, bring a dissenter home.
 

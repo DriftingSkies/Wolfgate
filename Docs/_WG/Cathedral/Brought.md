@@ -1,7 +1,6 @@
 # What you bring with you
 
-What this world makes of the ordinary things a crew has on it when it lands: a torch, a guitar, a voice, a dog. Step 7
-of [Plan](Plan.md), with the music in step 12.
+What this world makes of the ordinary things a crew has on it when it lands: a torch, a guitar, a voice, a dog.
 
 One thought runs through all of it. **The world takes whatever you bring for one of its own, until you show it
 otherwise.**
@@ -105,31 +104,30 @@ All in `Laws`, server unless it says otherwise.
     from it when its state comes in. For the lamps that are synced the server sets it too, or the next state would put
     it back.
   - **The lit layer** of the item, in the hand and on the head as well, takes its colour from the appearance value
-    `ToggleableVisuals.Color` (`ToggleableVisualsSystem`). Set it to white to give a lamp its own colour back, and don't
-    take the value away: the layer keeps the last colour it was given.
+    `ToggleableVisuals.Color` (`ToggleableVisualsSystem`). White gives a lamp its own colour back. The value is never
+    taken away again, since the layer keeps the last colour it was given.
   - **A blade is not a lamp.** Energy blades (`BaseMeleeWeaponEnergy`) take the colour of the blade from the same value,
-    and have `ToggleableVisualsColorModulatesLights` set. Leave out whatever has that.
+    and have `ToggleableVisualsColorModulatesLights` set. Whatever has that is left alone.
   - **The small light at the hand:** one entity per visitor with a lamp lit, `WGCathedralHandLight`, a synced
     `PointLight` of 1.5 tiles attached to them. It is what tells the others, since a beam is only its far end.
   - Going amber waits for the stroke. Going back doesn't wait for anything: the light and the two points in the hood are
     the same half second.
   - The Choir's lights and those of the returned are always amber.
-- **Listening.** `WGCathedralMusicSystem`. An instrument with `Playing` whose player is one of `Visitors`: everyone of
-  the world within 14 tiles, not yet in its `Heard`, gets the job `Listen`, new among [the people's jobs](People.md):
-  walk to a free place 3.5 to 4.5 tiles from the player, no two within 1.5 of each other, and face them, up to two
-  strokes. A squad's place is on the side it came from. Keepers don't leave their work, and a chapel's squad doesn't
-  leave its door for a tune it can't see being played. `WGListeningComponent` on them makes News skip all they would
-  hear but guns and blasts. The bell comes first: a stroke while it plays holds everyone as always, and they go on
-  listening after.
-- **Its end:** the last note, not the closed window, so that nobody is caught by a second of clicking. 1.5 s without one
-  is the end.
+- **Listening.** `WGCathedralMusicSystem`, for whoever of `Visitors` is playing. It sends those who hear them by a
+  command each to a free place 3.5 to 4.6 tiles from the player and 1.5 from the next, as near as can be to the side
+  they come from: from 14 tiles, or 7 through a wall, and 14 of them at most. Keepers don't leave their work, and
+  beadles come only if they can see who plays. `WGListeningComponent` on them makes News skip all they would hear but
+  guns and blasts. A stroke while it plays holds everyone as always, and they go on listening after it. After two
+  breaths they have it and go back.
+- **Its end** is the last note, not the closed window, so that nobody is caught by a second of clicking: 1.5 s without
+  one, or 8 s while a key is held down.
 - **Again, across the world.** The server never plays an instrument. It passes `InstrumentMidiEventEvent` on
   (`InstrumentSystem.OnMidiEventRx`), and each client makes the sound. One marked line there raises the same notes as a
   local event. They are kept for 72 s and sent on from `WGCathedralEchoInstrument` at `-p`: nothing to see, the same
   program and bank. `Playing` can only be set by its own system, so the method for it is in a partial of that in our
   folder. Four at once in the world, and what a player may send is limited already.
-- **Boombox.** On the stroke `WGBoomboxSystem` holds its queue, and the box gets a `WGSongSource` with the voice of the
-  roads. Off the world it goes on where it was.
+- **Boombox.** `WGAgreedSpeakerSystem`. On the stroke `WGBoomboxSystem` holds its queue, and from then on every client
+  near it hears the humming of the roads louder the nearer it is. Off the world it goes on where it was.
 - **Languages.** Everyone of the world speaks `Universal`. Answers are compared before anything is done to them for the
   hearers' sake.
 - **Laughing and the rest.** A handler of `EmoteEvent` on `WGCathedralPlaceComponent`. The same emote by
@@ -149,7 +147,7 @@ All in `Laws`, server unless it says otherwise.
 - **The bell rings the alarm:** every eye is open, so everyone in sight of anyone has their own colour. Red stays the
   world's.
 - **Lamps Out:** the crew's own are the only lights on the road, amber or not, and are seen at 20.
-- **Two players at once** are heard as one. The one who stops last has ended it.
+- **Two people who play near each other** each have listeners of their own.
 - **Someone plays something awful:** it is what they played, and it was heard by whoever was near, as anywhere. Admins
   see both instruments in the log with the one name.
 - **The Organ Loft's blowers stopped:** nothing is played again. **The Belfry silent:** there is no bell for them to

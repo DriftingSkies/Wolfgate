@@ -1,7 +1,6 @@
 # The steeple
 
-What stands over the church, and who walks down it. The decks are part of step 5 of [Plan](Plan.md), the Chandler of
-step 9.
+What stands over the church, and who walks down it.
 
 ## What players meet
 
@@ -14,8 +13,6 @@ bunks are bolted to the walls.
 
 **Decided:** the steeple burns down as a candle, its lit windows showing the time left
 ([Orbit](Orbit.md#what-it-tells)).
-
-Everything else here is proposed.
 
 ## What it is
 
@@ -161,11 +158,10 @@ to the floor of the choir, and the Precentor doesn't look up.
 
 ## The build
 
-- **Four maps** in `Resources/Maps/_WG/Cathedral`: `steeple_hold.yml`, `steeple_mess.yml`, `steeple_berths.yml`,
-  `steeple_top.yml`; the crossing is in `church.yml`. Upper floors on a world's flight layers are done already for
-  Crocus: `WGPlanetPoiSystem.CreateCityGrid` makes a static grid at the world's centre on a layer, with
-  `CEZMappingAnchorGridComponent` to hold it up and `CanSplit` off, and `BuildCityAsync` merges a level's map onto it.
-  Take the layers from `WGPlanetNetworkComponent.Layers`: 0 the ground, 1 and 2 the air, 3 the clouds, 4 orbit.
+- **Four maps** in `Resources/Maps/_WG/Cathedral`, `church_1.yml` to `church_4.yml` from the hold to the top; the
+  crossing is in `church.yml`. As with the upper floors of a planet's city, each layer of the world has one static grid
+  at its centre, with `CEZMappingAnchorGridComponent` to hold it up and `CanSplit` off, and the map is merged onto it.
+  The layers are 0 the ground, 1 and 2 the air, 3 the clouds and 4 orbit.
 - **Each grid also gets `ForceAnchor`.** That is what keeps the top in orbit: `WGOrbitDecaySystem` spares a grid with
   one and everything docked to it, and `ShuttleSystem.Impact` spares it when a hull runs into it. A ship can't hop out
   of orbit while she is docked to one, so she has to let go first. `GridGodMode` on all four guards the fittings; the
@@ -179,9 +175,9 @@ to the floor of the choir, and the Precentor doesn't look up.
   which takes an arm and a leg (`WGOrbitalMobFallSystem`), so the well stops at the berths.
 - **On its side:** the fittings are ordinary sprites turned a quarter and drawn against the wall, in a handful of new
   prototypes. Nothing in the engine is turned. See [below](#learnt-by-looking).
-- **The view from the roof:** on the last six tiles, `SharedContentEyeSystem.SetMaxZoom` and `SetZoom` to 1.5, and
-  `UpdatePvsScale` with them, or what is out there isn't sent. Back to 1 as they leave. One or two people are ever up
-  there. If the ground two layers down can't be sent that far, leave it out: the place is worth the walk without it.
+- **The view from the roof:** on the last ten tiles, `SharedContentEyeSystem.SetMaxZoom` and `SetZoom` to 1.5, and
+  `UpdatePvsScale` with them (`WGRidgeViewComponent`), or what is out there isn't sent. Back to 1 as they leave. One or
+  two people are ever up there.
 - **The stones** past the glass are the client's, from `WGCathedralBreath.Out`, as those on the roads are: drawn nearly
   twice the size of those on the road and growing by half as they pass the deck, one at a time, each a sixth further
   round, three or four in view.
@@ -191,26 +187,19 @@ to the floor of the choir, and the Precentor doesn't look up.
 - **The sea in the windows** is drawn over the sky and under the deck (`WGLighthouseSeaOverlay`), so it is seen wherever
   there is no floor.
 
-`WGChandlerSystem` (server), a state on the gate and no Numob: like the watchers they have one thing to do.
+`WGChandlerSystem` (server) keeps the count in `WGSteepleComponent`, on the ground: the 48 places, the highest number
+that is lit, the time from one to the next, and how late it has been made. `WGSteepleClock` is the arithmetic of it.
 
-```csharp
-public int Lit;                    // 0 to 48. The next to go is always the highest one still lit
-public TimeSpan Every;             // Stay / 48, or the time under / 48 going up
-public TimeSpan Won;               // how late they have been made, 15 min at most
-public EntityUid? Chandler;        // whoever has the pole
-public HashSet<int> Wrong;         // candles out of their order, to be put right first
-```
-
-- `Leaves` is no longer a time set at the rise. It is `Next + (Lit − 1) · Every`, and it moves only when `Won` does. The
-  phase system reads it, `WGCathedralOrbitComponent` carries it, and the disc's `wgLeft` is `Lit / 48`, eased.
-- `Every` is a time and not a number of breaths, so the end may fall inside a breath; the last candle waits for the next
-  stroke, as every change of phase does.
-- They walk by hand along each deck's own ring of twelve points and are set down at the next deck's stair: paths don't
-  cross maps. Asleep because nobody is near, they are still counting: only the time matters then.
+- **One goes out every 48th of the stay,** always the highest that is lit, and the last as the world sinks. Once it is
+  under they are lit again one after another, the last as the bells begin.
+- **While the Chandler is late, has been stopped or has a candle to put right** (30 s for each that is out of its order)
+  the end moves by as much, 15 minutes at most (`WGCathedralWorldSystem.Stretch`). `WGCathedralOrbitComponent` carries
+  it to every client, and the disc shows what is left.
+- **There is only a body while a player is on a deck or in the church,** and it comes and goes where nobody sees it.
+  They walk by a job of their own (`Snuff`), and at a stair they are set down on the next deck: paths don't cross maps.
+  A candle waits 8 s for them. With nobody near only the time matters.
 - A candle is an entity with its number (`WGSteepleCandleComponent`), a light, and one verb each way: 2 s, a flame to
   light it.
-- **Until step 9** the candles go out by the clock, and nobody is there. It works, and it is one of the few times that
-  something here will be without its reason.
 
 ## Learnt by looking
 
@@ -218,8 +207,8 @@ From the mess drawn at the game's own size and light:
 
 - **Only a side wall will do.** Lockers, chairs and a drinks machine turned a quarter against the east wall are plainly
   lying down. Against the north wall they would be turned by half, and look upside down instead.
-- **Tables have to be drawn.** The game draws them from above, so turned they are still a table. This one wants its own
-  sprite from the side: a long edge, two legs, nine mugs standing on it.
+- **A table that is turned is still a table,** since the game draws them from above. What lays this one down is the wall
+  it is bolted to and the nine mugs along its edge, every one of them on its side.
 - **Crowd that wall and leave the rest bare.** One thing out of true is a mistake. Eight in a row are a room.
 - **The lamps on the west wall do most of it.** Everything on the deck is lit from the side.
 - **A stack can't be seen from above, a row can.** Whatever stood one over another in her has to stand side by side

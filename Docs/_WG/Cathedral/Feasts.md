@@ -1,7 +1,5 @@
 # Feasts
 
-Step 12 of [Plan](Plan.md).
-
 **Decided:** each rising keeps one feast. It takes the place of the bell's hours.
 
 ## What players meet
@@ -34,7 +32,7 @@ landing, with nothing said:
 | **Silence** | Every pilgrim walks with one hand held over their mouth. The beadles too | A hand to their lips, as people do outside a room where a child has gone to sleep |
 | **Lamps Out** | Nothing past the end of your own light. The beadles carry no lantern: you hear [the staves](Sound.md#from-past-the-edge-of-the-screen), and the ash jumps at the end of your light, and that is all you get. No lamp says where [the hand](Laws.md#the-hand) is | An ordinary evening |
 | **Masks** | Paper faces in the hoods, all of them made with care and all a little too large. Look at one: "A paper face. It is meant to be { $name }." **They are the faces of whoever is ashore tonight,** in turn, so a crew learns from them who else has come. Now and then it is yours | The same people, holding the masks in their hands by the string, on the way home from something |
-| **Open Graves** | No stones anywhere. Every grave is open and lit, both sides of the road, all evening | A bed made up in each, with the sheet turned down |
+| **Open Graves** | No stones by the roads. Every grave is open and lit, both sides of the road, all evening. In a yard the stones stay, since people hide behind them, and a grave lies open at the foot of each | A bed made up in each, with the sheet turned down |
 | **Ashes** | The ground is pale, the air is thick, and you can see six tiles. The road is trodden with bare prints, all one way | Blossom, coming down like snow, and it lies where it falls |
 | **Alms** | Each carries a bowl in both hands with a stub of candle burning in it, so a file is a line of lights. By every lamp stand things that people have left: a loaf, a cup, a tin | Baskets, and long tables by the road |
 | **Names** | The names on the stones are alight, amber, and go up with the stones as the world opens. One is white, and it is [yours](Laws.md#white-light), spelled right | The paper lanterns have names written on them. Everyone you meet wishes you good evening by yours |
@@ -59,19 +57,16 @@ The first rise of a round is never Lamps Out or Names. Between rounds the last t
 
 ## The build
 
-- Prototype `wgCathedralFeast`: `id`, `name`, `announce`, `desc` (for the guidebook), `colour` for the windows, and a
-  short list of numbers others read: `sightScale`, `suspicionDecay`, `speechRange`, `lamps`, `patrols`, `tollFree`,
-  `maskIsRobe`, `scentAll`, `gravesOpen`, `noNameless`, `strokeSound`, `stonesStayUp`, `ashStays`, `answerScale`,
-  `challenge` (Kept, None, Own), `worn` (None, Hand, Mask, Bowl), `namesLit`.
-- `WGCathedralWorldSystem.Feast` returns the live one, or null while under. **Other systems read its numbers; no system
-  checks for a feast by its ID.** A new feast is then YAML, a line of Fluent, and at most one new number.
-- `worn` is one layer on the shared robe, `WGFeastLayer`, set as the feast begins on everyone of the world. The bowl has
-  a light of radius 2. Whose face a mask is comes from `Visitors` and the pilgrim's number, by the name others would
-  see.
-- A visitor puts the same layer on by doing the same thing: an emote, `WGHush`, that stays on until they speak or use
-  that hand; any mask; any burning light in the hands. `Worn(mob)` answers for all three, and News asks nothing else.
-- Begins at Up, ends as it sinks. Weather for Ashes: a second weather prototype, set on the network for the visit. Fog
-  of sight for Lamps Out is the map light alone: `mapLight` to `#0c0a10`, lamps off. To shut eyes it stays `#c8a070`.
+- Prototype `wgCathedralFeast` (`feasts.yml`): its lines, the colour of the windows, and a short list of what it
+  changes. Whatever is left out is as on an ordinary evening.
+- `WGCathedralFeastSystem.On` is the live one, or null. **Other systems read its numbers; no system checks for a feast
+  by its ID.** A new feast is then YAML, a line of Fluent, and at most one new number.
+- What everyone has with them, `worn`, is one layer on the shared robe: a hand over the mouth, a paper face, or a bowl
+  with a light. Whose face a mask is comes from who is ashore and the pilgrim's number, by the name others would see.
+- A visitor puts the same layer on by doing the same thing: the emote that hushes, which stays on until they speak or
+  use that hand; any mask; any burning light in the hands.
+- It begins as the world is up and ends as it sinks. Ashes brings a weather of its own. Lamps Out is a darker sky and
+  the lamps off. To shut eyes the light stays as it always is.
 
 ## Text
 

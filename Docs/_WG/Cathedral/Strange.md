@@ -1,6 +1,6 @@
 # Strange places
 
-Steps 14 and 16 of [Plan](Plan.md). Places, and a few things that aren't in any one place.
+Places, and a few things that aren't in any one place.
 
 **Decided:** the Long Road, the Field of Candles and the Mirror Dock came first; the Wrong Station, the Convoy and the
 Cartographer after them. All are built.
@@ -8,23 +8,20 @@ Cartographer after them. All are built.
 Each is one system and one idea, and each is one of [the laws](Laws.md) taken as far as it goes. None has a sign, and
 none is explained by anyone.
 
-| | Law | Where | When it is built |
-|---|---|---|---|
-| [The Long Road](#the-long-road) | Whoever runs begins again | One of the six roads | First |
-| [The Field of Candles](#the-field-of-candles) | A place kept | A field | First |
-| [The Mirror Dock](#the-mirror-dock) | A place kept, for ships | A field | First |
-| [The wells](#the-wells) | Done again on the far side | Every field has one | With the land, step 4 |
-| [The One Room](#the-one-room) | Whoever runs begins again | Behind the doors of the villages | With the first three |
-| [One more than you came with](#one-more-than-you-came-with) | A place kept | Beside you | With the pilgrims, step 6 |
-| [The exchange](#the-exchange) | A place kept | At your ship | With the dead who come back, step 8 |
-| [The kept walk](#the-kept-walk) | Done again | The roads, from the second rising | With the first three |
-| [The measured ship](#the-measured-ship) | Nothing by itself | The landing fields, the north wall | With the first three |
-| [The Wrong Station](#the-wrong-station) | A place kept | One of the villages | Last |
-| [The Convoy](#the-convoy) | Whoever runs begins again | Round the world, outside the chapels | Last |
-| [The Cartographer](#the-cartographer) | Nothing by itself | Where a lane meets a road | Last |
-
-The six from the wells down are proposed. [Plan](Plan.md#what-earns-its-place) has the order to cut them in. If there is
-room for three, they are the wells, one more than you came with, and the exchange.
+| | Law | Where |
+|---|---|---|
+| [The Long Road](#the-long-road) | Whoever runs begins again | One of the six roads |
+| [The Field of Candles](#the-field-of-candles) | A place kept | A field |
+| [The Mirror Dock](#the-mirror-dock) | A place kept, for ships | A field |
+| [The wells](#the-wells) | Done again on the far side | Every field has one |
+| [The One Room](#the-one-room) | Whoever runs begins again | Behind the doors of the villages |
+| [One more than you came with](#one-more-than-you-came-with) | A place kept | Beside you |
+| [The exchange](#the-exchange) | A place kept | At your ship |
+| [The kept walk](#the-kept-walk) | Done again | The roads, from the second rising |
+| [The measured ship](#the-measured-ship) | Nothing by itself | The landing fields, the north wall |
+| [The Wrong Station](#the-wrong-station) | A place kept | One of the villages |
+| [The Convoy](#the-convoy) | Whoever runs begins again | Round the world, outside the chapels |
+| [The Cartographer](#the-cartographer) | Nothing by itself | Where a lane meets a road |
 
 ## The Long Road
 
@@ -70,8 +67,8 @@ turnkey stopped it is a road ([Laws](Laws.md#8-nothing-happens-by-itself)).
 - **The third's two ends have to meet.** The blotches of ash and grass and the plates of the kerb all run over from the
   last tile into the first. A straight edge across the ground is seen at once.
 - **It can't be seen:** the client smooths moves of under 2 tiles only (`MaxInterpolationDistance`), so this one takes
-  the camera with it. What comes into view arrives in the same state as the move. Keep things that are entities few in
-  there, since only so many can be new to a client in one tick; the stones are the client's own.
+  the camera with it. What comes into view arrives in the same state as the move. Few things in there are entities,
+  since only so many can be new to a client in one tick; the stones are the client's own.
 - **Whatever is drawn by its place in the world has to agree too.** The ash and the wind take their place less a whole
   number of `V` while you are in there. The stones go up by the clock of the middle third.
 - **People in sight give it away,** which is the other reason why pilgrims go round. The way round lies 14 tiles out,
@@ -96,20 +93,20 @@ One candle for each person who has set foot on the world. **Decided:** limited t
 - **With your eyes shut** somebody stands by every candle with their eyes on the flame, minding it. Those by the unlit
   ones are waiting.
 - Examine: the owner's character name.
-- **Snuffing one** (1 s): 30 Drift to the owner wherever they are, as now. New limits: an owner can be hit once in 10
-  minutes, a snuffer can snuff one in 2 minutes, and it is 40 suspicion with every pilgrim near.
-- **Taking your own:** you can pick up your own candle and take it home. Then nobody can snuff it. In a holder it burns
-  while you live, goes out when you die, and lights again if you're revived: worth having on a ship.
+- **Snuffing one,** by hand (1 s): 30 Drift to the owner wherever they are. An owner can be hit once in 10 minutes, a
+  snuffer can snuff one in 2 minutes, and it is 40 suspicion with every pilgrim near.
+- **Taking your own,** by a verb: you can take your own candle home. Then nobody can snuff it. In a holder it burns
+  while you live, goes out when you die, and lights again if you're revived: worth having on a ship. One that is lost
+  stands in its place in the field again.
 - Taking somebody else's: also possible. That is a hold over them, and a gift.
 - A Choir member's candle is violet. Anybody can read who has joined.
 - **Some were set out before you came.** One in ten is unlit, and has a name under it already: somebody alive in the
   sector this round who hasn't been here. Examine: "{ $name }. Not yet."
 - They stay lit after you go home, and lean toward you from the far end of the sector.
 
-**The build.** Grown from `WGCathedralLivingCandle` and `TendCandles`: the world's `SetFoot` set replaces "all living
-players", and places come from a list the planner makes. A flame is a layer of its own, turned about the wick. The
-server works the leanings out every 5 s, rounded to 16 ways, and sends one only if it has changed. For somebody off the
-world that is the bearing from the world to them.
+**The build.** `WGCandleFieldSystem`: one for each who has set foot there, at places from a list the planner makes. A
+flame is a layer of its own, turned about the wick. The server works the leanings out every 5 s, rounded to 16 ways, and
+sends one only if it has changed. For somebody off the world that is the bearing from the world to them.
 
 ## The Mirror Dock
 
@@ -131,12 +128,12 @@ Your own ship, already landed here and long rotted.
 - **Named after them.** The hull's name with "Lost" gone wrong on it. In the pilot's chair, a body in a suit with no
   face. Its log, one paper: the crew's real names (from the ship's log, [Rooms](Rooms.md)) and a date with no year. The
   last entry is chosen from 12 in `strange.ftl`, by how their visit is going: hunted, unhurt, someone dead.
-- **With your eyes shut** she is new. The lamps are on and there are people aboard, going about: those who landed in
+- **With your eyes shut** her lamps are on and there are people aboard, going about: those who landed in
   her, in the clothes they have on now, four of them at most. Each goes on with what they are doing until the one they
   are comes in at the door.
 - One thing in it works: the locker by the airlock holds something they will need, and it is always the same: a
   first-aid kit and one flare.
-- Hulls over 60 by 60, or with no vessel ID: a dinghy with their ship's name painted on.
+- Hulls over 60 by 60, or with no file of their own: a Bucket with their ship's name painted on.
 - **There is a cup of tea on the console, and it is hot.** It is hot whenever anyone looks.
 - The shipwright keeps it. With the Slipway's keeper stopped, or the Slipway broken, the apron is bare.
 
@@ -159,7 +156,7 @@ villages, and each of those has a lone one at the opposite point (`-p`).
 - What was dropped by somebody else long ago comes up now and then: one of twelve small things, once a rise.
 - `WGWellSystem`: at 68 s swap the contents of each pair. Where the song doesn't carry at either end, nothing changes
   over. The lid shut (3 s, a verb, needs nothing): nothing goes in or out at that end, and whoever is inside knocks. At
-  the next stroke it can be pushed open from the inside. Two people and 30 things fit in one.
+  the next stroke whoever is under it pushes it off. Two people and 30 things fit in one.
 
 ## The One Room
 
@@ -171,9 +168,9 @@ each with a coat on a hook beside it. You can go out by any of them.
 
 - **Where:** a real place, 19 by 7 inside its walls ([Floors](Floors.md#the-torn-chapel-and-the-one-room)), on the
   crypts' map under nothing in particular, laid by the planner with rock round it. Fifteen doors in its walls, one to
-  each of five cottages in each of three villages. Where one of those is missing because
-  [the Wrong Station](#the-wrong-station) stands instead, its five doors lead out to that. None lead in from there: its
-  doors are to its own rooms.
+  each of five cottages in each of three villages. Where one of those is missing because [the Wrong
+  Station](#the-wrong-station) stands instead, its five doors lead out to that. None lead in from there: its doors are
+  to its own rooms.
 - **The doors are hatches like any other.** `WGOneRoomSystem` looks ten times a second who has gone through one and puts
   them down at its other side, with whatever they carry and pull. Both doors fall shut behind them after 3 s. Whoever
   runs **on the way out** is put at the door they came in by instead: run through this room and you are back where you
@@ -234,8 +231,7 @@ as anyone. Finding themselves aboard already, they ask from where they stand.
 - It is what a crew has to bring back when they come back one short, and it isn't who they went for.
 - They go by `WGLongWalkSystem`: a way over the plan, by the roads where there are any, 8 tiles at a time, because the
   pathfinder gives up after some 30. Whoever is taken back is sent home by it too.
-- `WGExchangeSystem` on the join. The Wall's table (`WolfgateCathedralNames`) gets a `CameHome` date. It hasn't been
-  merged yet, so the migration can be remade with it.
+- `WGExchangeSystem` keeps it. The Wall's table has a date for whoever came home.
 
 ## The kept walk
 
@@ -248,8 +244,10 @@ it while the rest stand round, and then they help each other up and go on to the
 - **Whose:** of all who set foot there last time, the longest walk with an end worth keeping: a death first, then a
   chapel broken or turned, then a relic taken, then the longest.
 - **How:** `WGKeptWalkSystem` notes each visitor's place every 3 s, and what they did there, 600 points at most. The
-  walk is eight lines of [the timetable](People.md#the-timetable) with those points for their way, walked once. They
-  were walked, so they can be. Where they stood for over 10 s, the procession kneels.
+  walk is eight lines of [the timetable](People.md#the-timetable) with those points for their way, walked once, less any
+  round that was only made while waiting. It goes round what stands in it now and didn't then, and ends where the
+  visitor flew or fell instead of walking. Where they stood for over 10 s, the procession kneels. A member's own walk
+  isn't kept.
 - Eight pilgrims. They set out on the third breath of the rising, once, and carry candles.
 - **Words are kept too,** at the places they were said, by the rules of law 6.
 - It gives away where a crew hid, where the loose panel is, and which door they used. The Choir know that. So do crews

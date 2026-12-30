@@ -1,7 +1,5 @@
 # The dead who come back
 
-Step 8 of [Plan](Plan.md).
-
 **Decided:** dead players can come back as pilgrims or as the Choir's, if they choose. Nobody can tell which pilgrim is
 a player.
 
@@ -43,8 +41,9 @@ back to it. Whoever has found a life at a station by then isn't asked.
 - **Making them.** `StationSpawningSystem.SpawnPlayerMob` with a random profile of that species: name from the pilgrims'
   name list, no job, no traits, no loadout. **Not their own profile:** their look would give them away, and their gear
   and bank are not to be used here. New mind (`CreateMind`, `TransferTo`); the old mind stays with the old body.
-- **`WGCathedralReturnedComponent { User, As, Was }`.** `OnWorld` systems put them in `ReturnedHere`, not
-  `Visitors`.
+- **`WGCathedralReturnedComponent`** makes them one of the world's own (`WGCathedralWorldSystem.Belongs`), so nothing
+  there takes them for a visitor. Nothing over their head shows others that they are a player, whatever their account
+  has.
 - **Bank and cards:** no ID, no bank account. `TryBankWithdraw` and `TryBankDeposit` both refuse a body without
   `BankAccountComponent`. `SpawnPlayerMob` adds one only with a job that has a role loadout, so pass no job.
   `TryGetBalance(EntityUid)` doesn't look for the component and answers with the player's selected character, so a
@@ -104,8 +103,9 @@ Walking round in a robe is good for a quarter of an hour. What else there is:
   member of the Choir, who could keep the world up with it for nothing.
 - **Ring it, or don't.** One who has the ringer's post decides whether the runner was heard.
 - **Say the calls** to visitors, and see who answers.
-- **Lead a file.** At the head of a procession for two minutes it is theirs, and goes where they walk, along any road or
-  lane. When they let it go it stands where it is until its own place in the turn comes by, and falls in.
+- **Lead a file.** They can ask those on the road to come with them, by the same verbs as [the
+  Choir](Choir.md#leading-the-garrison), and the file goes where they walk, along any road or lane. When they let it go
+  it stands where it is until its own place in the turn comes by, and falls in.
 - **Open your eyes,** go to the cell behind the panel, and see who is there.
 - Lamps, shoes, letters, bread.
 
@@ -136,4 +136,4 @@ without a reason, like anyone. A pilgrim who joins the Choir becomes one, by the
 
 ## Open
 
-- Should a returned pilgrim be able to look their old crew in the face and say who they were? Proposed: no, as above.
+- A returned pilgrim may not tell their old crew who they were. Nobody has ruled on that.

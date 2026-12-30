@@ -1,6 +1,6 @@
 # The rift
 
-The way in and out while the world is under. Step 2 of [Plan](Plan.md).
+The way in and out while the world is under.
 
 ## What players meet
 
@@ -17,21 +17,19 @@ the hand on your helm."
 - It is there from the start of the round, deep in the Coda.
 - Only a ship with a Choir member at the helm may go in. Any ship may leave.
 
-## Placing it
+## Where it is
 
-`WGCathedralWorldSystem.PlaceGate(EntityUid map)`, called from `Update` once for each sector map that has a
-`WGLatticeFieldComponent` and whose Rests have settled (`WGRestSystem.Settled(map)`).
+`WGCathedralWorldSystem` looks every 10 seconds for a sector with a Lattice whose Rests have settled, and places one
+gate there (`PlaceGate`). There is one in a round.
 
-- Distance from the centre 100 to 118 km, any bearing.
-- At least 20 km from every Rest (`RestsOn(map)`), as they keep from each other, and 5 km from any grid. This is
-  `WGRestSystem.Clear`; make it `internal` with the distances as arguments rather than copying it.
-- 60 tries, then the best of them with a warning in the log. There is always a gate in a round with a Lattice.
+- 100 to 118 km from the centre, any bearing.
+- At least 20 km from every Rest, as they keep from each other, and 5 km from any grid.
+- 60 tries, then whichever of them was furthest from any Rest, with a warning in the log. A round with a Lattice always
+  has a gate.
 
-Spawn `WGCathedralGate` there: no sprite, `CleanupImmune`, `WGCathedralWorld`. Then `_rests.OpenRift(at, gate, back:
-false)`, with the rift's `Toll` set to null and its colour to `#C9A15A`, so that on a scanner it is not one of the
-violet ones.
-
-`WGCathedralPrototype` (exists) gains the placement numbers. They are read from there, not written in code.
+`WGCathedralGate` is a point with nothing to see. It is pinned (`ForceParentSystem`), and no cleanup takes it. Its rift
+asks for no toll and is `#C9A15A` on a scanner, so it isn't one of the violet ones. The distances are in the
+`wgCathedral` prototype.
 
 ### It is quiet round the gate
 
@@ -46,28 +44,15 @@ Within 2 km of it everything agrees ([Laws](Laws.md#what-is-wrong-with-it)):
   it. A crew will take a while to notice what they have just said.
 - The rift holds the Fermata, one chord that never resolves. In the pocket it does.
 
-## Changes to the Rests module
+## What it uses of the Rests
 
-All in `_WG`, so no markers. Each is small:
+It is an ordinary rift of the [Rests](../../../Content.Server/_WG/Rests/README.md) with a pocket of its own behind it.
 
-1. `WGRiftComponent.Kind` (`ProtoId<WGPocketPrototype>?`). `Exit` passes it: `EnsurePocket(rift.Rest, rift.Kind)`.
-   **Without this the gate's pocket is a random one**, because `EnsurePocket` picks a kind for a Rest it doesn't know.
-2. `WGPocketPrototype.MinWrecks` and `MaxWrecks` (3 and 5, today's numbers). The Cathedral's are 0: no salvage there.
-3. Two events, raised on the rift by `PullThrough`:
-
-```csharp
-/// Raised on a rift as a ship has held in it long enough; a handler may turn her away and say why.
-[ByRefEvent]
-public record struct WGRiftAttemptEvent(EntityUid Ship, HashSet<EntityUid> Group, bool Cancelled, LocId? Reason);
-
-/// Raised on a rift once a ship is on her way.
-[ByRefEvent]
-public readonly record struct WGRiftCarriedEvent(EntityUid Ship, HashSet<EntityUid> Group);
-```
-
-   The attempt goes before the toll is looked for. `Refuse` takes the reason, default `wg-rift-wants`, and keeps its 20
-   second quiet.
-4. `Tint` takes a colour as well as a kind.
+- `WGRiftComponent.Kind` says which kind of pocket that is. Other rifts leave it out, and theirs is rolled.
+- `WGPocketPrototype.MinWrecks` and `MaxWrecks` are 0 for this one: there is no salvage there. Elsewhere it is 3 to 5.
+- `WGRiftAttemptEvent` is raised on a rift once a ship has held in it long enough, before the toll is looked for. A
+  handler may turn her away and say why. This is where the helm is looked at.
+- `WGRiftCarriedEvent` is raised once she is on her way, with every hull docked to her.
 
 ## Who is at the helm
 

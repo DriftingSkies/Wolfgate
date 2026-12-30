@@ -1,7 +1,5 @@
 # Memory between rounds
 
-Step 15 of [Plan](Plan.md).
-
 **Decided:** it remembers. A chapel broken last round starts the next in scaffolding.
 
 ## What is kept
@@ -9,7 +7,7 @@ Step 15 of [Plan](Plan.md).
 | What | Effect next round |
 |---|---|
 | Chapels broken when the round ended | Start Broken with the work half done, in scaffolding: 22 minutes of the masons' time, so mended before the first rise unless something is broken again |
-| Chapels turned when the round ended | Start standing, with one gold candle on the altar and one [who is awake](People.md#dissenters) beside it, humming out of tune |
+| Chapels turned when the round ended | Start standing, with one gold candle on the altar |
 | Pews filled | A quarter of what was over 30 carries on: 80 filled gives 42 at the start. Never more than 50 |
 | The last three feasts | Left until the others have been used |
 | Known faces | The first portrait of the round is the last round's worst, by name. Characters are the same people from round to round |
@@ -24,23 +22,11 @@ more than one round, but for the crowd in the close. That only grows, and does n
 
 ## The table
 
-One table of short facts, read once:
+One table of short facts, read once: `WolfgateCathedralMark`, with the round, when it was written, a kind and a value of
+128 characters at most. The kinds are `chapel-broken`, `chapel-turned`, `pews`, `feast`, `face`, `precentor`, `said` and
+`ship`. `WGCathedralMemory` turns them into what a round begins with, and back.
 
-```csharp
-public class WolfgateCathedralMark          // WOLFGATE(Cathedral)
-{
-    [Key] public int Id { get; set; }
-    public int RoundId { get; set; }
-    public DateTime Saved { get; set; }     // when, since a round's number says nothing of its age
-    // chapel-broken, chapel-turned, pews, feast, face, precentor, said. Later: ship
-    [Required, MaxLength(32)] public string Kind { get; set; } = "";
-    [Required, MaxLength(128)] public string Value { get; set; } = "";
-}
-```
-
-- `ServerDbManager.Cathedral.cs` (exists) gets `GetCathedralMarksAsync(int before)` and `SaveCathedralMarksAsync(int
-  round, list)`. Index on `RoundId`.
-- Migration `WolfgateCathedralMarks`, both databases, made with `Content.Server.Database/add-migration.ps1`.
+- `ServerDbManager.Cathedral.cs` reads and writes it. The migration is `WolfgateCathedralMarks`, for both databases.
 - **Written** when the round ends (`GameRunLevelChangedEvent` to PostRound), one batch, replacing any for that round. A
   crashed round writes nothing, and the one before it is used.
 - **Read** when the gate is placed: the highest round lower than this one, if it is at most 7 days old. Reading is

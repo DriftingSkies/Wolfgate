@@ -1,9 +1,6 @@
 # The crypts
 
-What is under the roads. The passages and shelves are part of step 4 of [Plan](Plan.md), the boxes that can be taken of
-step 14. All of it is built, but for what Plan lists.
-
-Nothing on this page has been ruled on except where it says **Decided**. The passages themselves are the planner's
+What is under the roads: the shelves, and the boxes that can be taken. The passages themselves are the planner's
 ([Land](Land.md#the-crypts)).
 
 ## What players meet
@@ -44,17 +41,16 @@ that wouldn't agree** ([Land](Land.md#the-marsh)). **This is everything that was
 |---|---|---|
 | Voices | One, everywhere at once | Hundreds, no two alike |
 | It is quiet | Always | For four seconds in seventy-two |
-| Your noise | Carries | Is lost among the rest |
-| The stroke | They all stand still. You are the one who moves | They all stop talking. You are the one who is heard |
+| Your noise | Is heard by whoever minds | There is nobody down here who minds |
+| The stroke | They all stand still. You are the one who moves | They all stop talking. You are the one who can be heard |
 | Light, as the world opens | Comes up out of the ground | Comes down the stairs. It isn't from here either |
 | A die | Shows everyone the same | Falls as it likes |
 | Music | One song, and your voice is missing | The basses, through stone. It doesn't miss you |
 
-**So this is where a crew can talk.** While the shelves are talking, everything a visitor does is heard a quarter as far
-as it says in [News](News.md#what-is-heard): running at 3 tiles, speech at 2. On the stroke it is heard as far as
-anywhere, and there is nothing to hide it. And no words said down here are said again up there a breath later
-([Laws](Laws.md#6-what-is-done-here-is-done-again)): there is no pilgrim to say them. A shot still is. Crews will find
-out by themselves that it is safe to argue down here, and then that they have been arguing for ten minutes.
+**So this is where a crew can talk.** Nobody who minds is down here to hear it, and no words said here are said again up
+there a breath later ([Laws](Laws.md#6-what-is-done-here-is-done-again)): there is no pilgrim to say them. A shot still
+is. Crews will find out by themselves that it is safe to argue down here, and then that they have been arguing for ten
+minutes.
 
 **One watcher stands in each passage** ([People](People.md#the-watchers)), like the others only walking on the stroke.
 It is dark, the passage bends, and those four seconds are the only ones in which you could have heard it. It is also the
@@ -79,7 +75,7 @@ tomorrow and for whoever comes after you.
 
 ## The boxes that can be taken
 
-Loose ones, standing in front of the rest. 2 s, no sound. Small, and heavy for it.
+Loose ones, standing in front of the rest. A hand takes one at once and without a sound. Small, and heavy for it.
 
 | Whose | How many | What is on it |
 |---|---|---|
@@ -88,8 +84,7 @@ Loose ones, standing in front of the rest. 2 s, no sound. Small, and heavy for i
 | **A player who joined the Choir this round** | One for each, 6 at most | Five things they said aloud this round, before |
 
 **Taking one leaves a gap,** and 4 tiles each way from a gap the shelves are quiet. They don't stop because of you. They
-seem to have been waiting for that one to finish. In the gap you are heard as far as on any road. A crew that strips a
-passage has made itself a corridor with no cover in it, and has to walk back through it.
+seem to have been waiting for that one to finish. A crew that strips a passage has to walk back through it in silence.
 
 - Put another box down there and they begin again. Any tape recorder left playing will do.
 - **Play one** in the hand: the next line, aloud, heard at 8 tiles like anybody's speech, with the name of whoever said
@@ -123,14 +118,14 @@ make of it is theirs.
 
 The same cellar with nothing on its shelves. It is perfectly quiet.
 
-**The boxes aren't in the song.** With shut eyes, or far enough gone, you can't see them and you can't hear them. So a
-Choir player walks through here in silence and finds nothing whatever, and it is the only place on their world that
-feels empty to them. If they open their eyes they are standing in the middle of all that talk. Then they can find their
-own box, and do what they like with it.
+**The boxes aren't in the song.** With shut eyes, or far enough gone, you can't see them, and you don't hear the
+shelves. Only a box that somebody plays is heard by everyone. So a Choir player walks through here in silence and finds
+nothing whatever, and it is the only place on their world that feels empty to them. If they open their eyes they are
+standing in the middle of all that talk. Then they can find their own box, and do what they like with it.
 
 - Dissenters live here for that reason ([People](People.md#dissenters)). They come down to listen. Some of them are
-  looking for theirs.
-- Beadles walk with their eyes open, so they hear it all. They go through here faster than they go anywhere else.
+  looking for theirs, and two of the six know where a pilgrim's box stands and tell whoever asks.
+- Beadles walk with their eyes open, so they would hear all of it. None of them comes down here.
 - A member can't be told by another where the boxes are, or not so that it helps.
 
 ## The one that is recording
@@ -156,8 +151,8 @@ It isn't playing. It is recording.
 ## The build
 
 - **The shelf** is a wall, `WGCathedralShelf`, four variants, laid by the planner's marker tile along the passages so
-  that it streams in and out with the ground and costs nothing. Its amber lights are one unshaded layer. It has
-  `WGTwofold` with an empty white shelf for its sung side.
+  that it streams in and out with the ground and costs nothing. Its amber lights are one unshaded layer. With shut eyes
+  it is drawn with nothing on it.
 - **What the shelves say is the client's alone.** `WGCryptVoicesSystem` (client), every 0.25 s, for shelves within 5
   tiles of the player's eye:
 
@@ -173,11 +168,9 @@ var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dea
   read the same. The text is drawn by an overlay in the world, not as a chat bubble. Nothing is sent. A list of gaps
   comes from the server: `WGCryptGapsComponent { List<Vector2i> }` on the level's map.
 - **The murmur** under the text is a loop of voices through a small speaker, with no words in it that can be made out,
-  three takes of 18 s ([Sound](Sound.md#what-has-to-be-made)). It stops on the stroke with everything else, and in a
-  gap.
-- **Being heard:** `WGCathedralNewsSystem` multiplies `Loud` by 0.25 for a visitor on the crypts' map who isn't in a
-  gap, while the breath is under 68 s.
-- **`WGRecorderComponent { Kind, Whose, Lines }`** on the loose box, server only, filled by `WGCryptBoxSystem`:
+  three takes of 19 s ([Sound](Sound.md#the-recordings)). It stops on the stroke with everything else, and in a gap.
+- **`WGRecorderComponent`** on the loose box (`Kind`, `Whose`, `Lines`, and where it stood), server only, filled by
+  `WGCryptBoxSystem`:
   - a ship's from the Chapel of Ships' record ([Rooms](Rooms.md#the-chapel-of-ships)), which keeps her first 5 lines
     beside her last 10;
   - a pilgrim's from Fluent, six sets, as the garrison is placed at the rise, with the name of one who walks;
@@ -197,7 +190,6 @@ var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dea
 |---|---|---|
 | A shelf speaks | 3 s in each 18 | Two at once within 5 tiles. Four can't be read, one is only a line |
 | Lines | 40 | A passage has about 260 shelves. Each line comes back every 40 tiles, and never twice in view |
-| Heard | A quarter as far | Running is 3 tiles instead of 10. A beadle has to be nearly on you |
 | Gap | 4 tiles each way | Two boxes taken side by side don't cost twice |
 | A ship's recorder | 6,000 | Small change for a crew. The contract for a named one pays more |
 
@@ -209,8 +201,8 @@ var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dea
 - **On the stroke the lamps go out,** and that is what the deaf and the inattentive will see: all the orange in the
   passage goes grey at once.
 - **The watcher is only an outline,** at the edge of a torch's light. Any brighter and it is a statue in a corridor.
-- **With shut eyes it is nearly blank,** pale floor and pale shelves, and your crew are gone from it as they are
-  everywhere ([Sight](Sight.md)). Nothing has to be added.
+- **With shut eyes the shelves are empty,** and your crew are gone from it as they are everywhere ([Sight](Sight.md)).
+  Nothing has to be added.
 
 ## Edge cases
 
@@ -242,6 +234,4 @@ var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dea
 
 ## Open
 
-- Should a pilgrim's box be found by its shelf or by asking? Proposed: dissenters know two of the six, and tell you in
-  place of one of the things they tell now.
-- Whether the last box should ever say something that wasn't said by a player. Proposed: never.
+- The last box only ever says what a player has said there. Nobody has ruled on that.

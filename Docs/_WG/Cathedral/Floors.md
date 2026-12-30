@@ -1,11 +1,11 @@
 # Floor plans
 
-Where everything stands in the church, the six chapels, the steeple, the torn chapel and the One Room, tile by tile. For
-steps 5, 9 and 14 of [Plan](Plan.md). What a room does is in [Rooms](Rooms.md), what a chapel does in
-[Chapels](Chapels.md), the decks in [Steeple](Steeple.md), what it all looks like in [Look](Look.md).
+Where everything stands in the church, the six chapels, the steeple, the torn chapel and the One Room, tile by tile.
+What a room does is in [Rooms](Rooms.md), what a chapel does in [Chapels](Chapels.md), the decks in
+[Steeple](Steeple.md), what it all looks like in [Look](Look.md).
 
-**These are to draw the maps from.** A wall may move and a corner may be furnished. What is said under each plan is what
-the plan is for, and has to be true still when it has been drawn.
+**The maps were drawn from these.** A wall has moved here and there, and the corners have been furnished. What is said
+under each plan is what the plan is for, and has to stay true of the map.
 
 ## How to read them
 

@@ -11,14 +11,13 @@ comes in like a breath. On one bell in every 72 seconds everyone stops where the
 and if you shut yours you see what they see. Somebody has kept a place for you, and there is a name on it.
 
 It takes the place of the Cathedral station, whose map is gone. The systems written for the station have moved to the
-world ([What carries over](#what-carries-over)). What is built, and what isn't yet, is in
-[Plan](Plan.md#where-it-stands).
+world ([What carries over](#what-carries-over)). All of it is built. [Plan](Plan.md) says how it fits together.
 
 This page is the overview. Each part has a document of its own with the code it hooks into, its numbers, its edge cases
 and its tests ([The documents](#the-documents)). Where the two differ, the part's document is right.
 
-**Decided** marks what the project lead has settled. Everything else is a proposal, and every number is a starting point
-to tune in the prototypes. Drift, the bands and the anchors are explained in `Docs/_WG/Lattice/DESIGN.md`.
+**Decided** marks what the project lead has settled. Everything else can still be changed, and every number is there to
+be tuned in the prototypes. Drift, the bands and the anchors are explained in `Docs/_WG/Lattice/DESIGN.md`.
 
 ## In short
 
@@ -65,7 +64,7 @@ it ([Laws](Laws.md#the-hand)). It is also the only dark in the open ground befor
 
 | Document | What is in it |
 |---|---|
-| [Plan](Plan.md) | Names, folders, shared code, order of work, performance, tests. Read it first |
+| [Plan](Plan.md) | Names, folders, shared code, performance, tests. Read it first |
 | [Visit](Visit.md) | What it should be like: six visits, minute by minute |
 | [Laws](Laws.md) | What is wrong with the place. Everything else follows it |
 | [Sight](Sight.md) | The world as it is and as it is sung |
@@ -93,7 +92,7 @@ it ([Laws](Laws.md#the-hand)). It is also the only dark in the open ground befor
 | [Choir](Choir.md) | Getting up again, orders, pulpit, sermon, raids |
 | [Returned](Returned.md) | Dead players as pilgrims or Choir |
 | [Procession](Procession.md) | The Sultan's hymn, carried in |
-| [Strange](Strange.md) | Long Road, Field of Candles, Mirror Dock, the wells, the One Room, who walks beside you, and three for later |
+| [Strange](Strange.md) | Long Road, Field of Candles, Mirror Dock, the wells, the One Room, who walks beside you, the Wrong Station, the Convoy, the Cartographer |
 | [Relics](Relics.md) | Eight things worth taking, and what they cost |
 | [Contracts](Contracts.md) | Work posted before it rises |
 | [Memory](Memory.md) | What carries over to the next round |
@@ -319,18 +318,18 @@ are the garrison, and the players lead them.
 
 ## Strange places
 
-**Decided:** three at first, three later.
+**Decided:** the first three and the last three.
 
 - **The Long Road:** a stretch that repeats for anyone who runs. Walk and it ends. Run from beadles on it, who only
   walk, and by the third time round they are in front of you.
 - **The Field of Candles:** one candle for everyone who has set foot on the world. Each flame leans at its owner,
   wherever they are, and snuffing it is felt there.
 - **The Mirror Dock:** your own ship, already landed there and long rotted.
-- Proposed beside them: **the wells,** which change places on the bell; **the One Room** behind every village door;
+- Beside them: **the wells,** which change places on the bell; **the One Room** behind every village door;
   **one more than you came with,** whose prints run beside yours; **the exchange,** in which somebody goes free when one
   of yours stays; **the kept walk,** in which pilgrims walk the way you walked last time; **the boxes** in the crypts,
   one of which wakes the pilgrim it belongs to; **the measured ship.**
-- Later: **the Wrong Station,** a village built like Caelestinus Central by people who remember it badly; **the
+- And: **the Wrong Station,** a village built like Caelestinus Central by people who remember it badly; **the
   Convoy,** dead hulls that move on when nobody looks; **the Cartographer,** who sells the positions of Rests, priced in
   Drift.
 
@@ -358,20 +357,15 @@ The station's power, air, hull regrowth and docks have no use on a world and are
 ## What is hard
 
 1. **A planet that comes and goes.** Clients draw planets from a list fixed by the star system's prototype. A body that
-   appears mid-round has to be sent to them, and the radar and sector map read that same list. The hop into orbit reads
-   the prototype instead and needs a change of its own.
+   appears mid-round is sent to them besides, and the radar and sector map read that same list. The hop into orbit is
+   told of it separately.
 2. **One world, two bodies.** A world's layers know one body in space. This one has a body in its pocket and, while it
    is up, another in the sector, and both have to lead to the same ground.
 3. **The Lattice is on another map.** The Keystone, the Vigil and the Coda's bands are looked up on the map someone is
    standing on. On the ground they have to be looked up on the sector's.
 4. **The cost of a crowd.** A built world stays in memory for the round, and its people are Numob mobs. The world is
-   built when first needed, and the garrison's ceiling is set by measuring with 175 players in mind. A greater
-   fragment's limit of 150 alive is the first guess.
-
-## Build order
-
-Sixteen steps, each playable before the next is started. They are in [Plan](Plan.md#order-of-work). The first three
-carry the risk: the bare world, the rift, rising and sinking.
+   built when first needed, only those near somebody have a body, and what nobody is near is put away
+   ([Plan](Plan.md#performance-budget)).
 
 ## Open questions
 
@@ -379,5 +373,5 @@ carry the risk: the bare world, the rift, rising and sinking.
   should know.
 - **No limit on getting up again.** If fights against the Choir never end, the first thing to try is a longer wait each
   time ([Choir](Choir.md)).
-- **Does the Sultan's hymn keep a dead member down?** Proposed: yes, for as long as it plays
-  ([Procession](Procession.md)).
+- **The Sultan's hymn keeps a dead member down** for as long as it plays near them ([Procession](Procession.md)). Nobody
+  has ruled on that.

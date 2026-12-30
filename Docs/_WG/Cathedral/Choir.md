@@ -1,9 +1,8 @@
 # The Choir's own
 
-What a player of the Choir can do. The song's rules are built and live in the Lattice module; the rest is step 11 of
-[Plan](Plan.md).
+What a player of the Choir can do. The song's own rules live in the Lattice module.
 
-## Built already (Lattice module)
+## The song's rules (Lattice module)
 
 | Rule | Where |
 |---|---|
@@ -82,17 +81,12 @@ Under, the world is theirs. Coming in by the rift ([Rift](Rift.md)) they have:
 
 ### Leading the garrison
 
-`MobOrderAuthorityEvent(Mob, Commander)` is broadcast by Numob's orders. A handler that says yes for garrison mobs and
-Choir commanders is all it takes for the existing right-click orders to work: follow, hold, stand down, carry on.
+Four verbs on a pilgrim or a beadle (`WGCathedralProcessionSystem.Lead`): "Come with Me", "All of You, Come with Me",
+"Wait Here" and "Go Back". A beadle brings the whole squad.
 
-```csharp
-SubscribeLocalEvent<MobOrderAuthorityEvent>(OnAuthority);   // broadcast, so WGShipCommand's handler is no conflict
-```
-
-- Up to 6 followers to a member, 12 with the Precentor dead. More than that is one player holding the whole garrison.
-- An order lasts 5 minutes. It has priority Director, and until it runs out the garrison's sharing out
-  ([People](People.md)) goes round whoever has one.
-- Beadles are in NpcSquads: an order to one is `_squads.Command` to the squad, `Follow` being `Move` renewed each 3 s.
+- Up to 6 followers to a member, 12 while there is no Precentor. More than that is one player holding the whole
+  garrison.
+- They come for 5 minutes, and until that is over the garrison's sharing out ([People](People.md)) goes round them.
 - They walk, and whoever leads them may run. One who is more than 26 tiles behind, with nobody near enough to see, is
   brought up to 17 tiles behind. The ground round them is put away once no player is near, and they'd find no way over
   it.
@@ -109,8 +103,8 @@ In the church's choir. A member who stands at it gets a window (`WGCathedralPulp
 
 ### The sermon
 
-At the pulpit, only while Up, once each rise: 60 s of speaking to every radio in the sector on the common channel,
-through `WGFragmentText`, sender "The Choir". Players write their own words. The usual filters and admin log apply.
+At the pulpit, only while Up, once each rise: for 60 s whatever a member says there goes out to the whole sector as
+announcements, 20 lines at most. Players write their own words. The usual filters and admin log apply.
 
 ### Prayer at the altar, planning
 
@@ -124,9 +118,8 @@ nothing again, wherever it is set down.
 While Up, the Slipway (`WGSlipwaySystem`) sends one of the ships at its moorings out once in a turn of the hand, 7
 minutes, or two with half the pews full, four at most at once, and none while a visitor is at the moorings.
 `WGEncounterCathedralRaider` ([Chapels](Chapels.md)), order: the nearest crewed ship within 7 km that isn't Choir and
-isn't docked at a station. The world rises at least 5 km from any of those. They board, take the downed and the dead,
-fly home. `WGEncounterSystem.Abduct` already
-boards and carries people off: use it with the Cells as the place to go instead of a ransom.
+isn't docked at a station. The world rises at least 5 km from any of those. They board, take one of the crew alive
+and fly home. Whoever they take wakes in the Cells.
 
 Players of the Choir with their own ships do the same by hand: a downed person or a body carried to the Cells or a pew.
 

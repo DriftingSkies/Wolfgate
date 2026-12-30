@@ -1,7 +1,6 @@
 # From orbit
 
-What a ship sees when the world hangs in front of it, and what it can read there. Steps 3, 7, 9 and 10 of
-[Plan](Plan.md).
+What a ship sees when the world hangs in front of it, and what it can read there.
 
 ## What players meet
 
@@ -79,7 +78,7 @@ everyone down there standing still. The curves are in one place, `WGCathedralBre
 | The red lamp burns lower | Some of its parts are gone ([Chapels](Chapels.md#breaking)), down to two fifths with one left. Anyone in orbit can see which chapel is being fought over, and how it goes | As each part goes |
 | Its lamp is gold | It is turned | |
 | Its lamp and its road are dark, the yard round it dimmed | It is broken, and stays so until it is mended whole | |
-| The lamps on the outer rail, ten over each road, lit from the road outward and evenly over all six | The pews, two seats to a lamp, rounded down. Any side of the ring tells the same. With full pews the lamps close into a whole circle | `WGCathedralPewsEvent` |
+| The lamps on the outer rail, ten over each road, lit from the road outward and evenly over all six | The pews, two seats to a lamp, rounded down. Any side of the ring tells the same. With full pews the lamps close into a whole circle | [Pews](Pews.md) |
 | Every light of the world's own turns red: the shaft, the windows, the roads, the villages, the lamps | The bell has rung ([News](News.md)). It lasts as long as the alarm, 5 minutes, and takes 4 s to turn either way. Sunlight on the ground stays as it was | The alarm |
 | Road and village lights out, chapel lamps and steeple still lit | The feast is Lamps Out | [Feasts](Feasts.md) |
 
@@ -98,7 +97,7 @@ It tells everyone the same, Choir or not. No names, no numbers and no places of 
   at the view's edge on its bearing, and shrinks the farther off it is (`WGCathedralOrbit.Seen`). A ship that flies at
   it sees it grow ahead.
 
-Proposed, not ruled on:
+Built, and not ruled on:
 
 - **In the pocket, while the world is up,** only the steeple and its light are left hanging. The way in still works. The
   steeple is in both places at once, and the world comes and goes round it ([Steeple](Steeple.md#what-it-is)).
@@ -125,63 +124,34 @@ under itself at the far pole and sets. When its time is up it runs back.
 
 ## The state on clients
 
-```csharp
-/// What a cathedral world's disc shows. Rides each map that draws one: the pocket's, and the sector's while up.
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
-public sealed partial class WGCathedralOrbitComponent : Component
-{
-    [DataField, AutoNetworkedField] public Vector2 At;              // the body's place, which picks it out of the list
-    [DataField, AutoNetworkedField] public WGChapelState[] Chapels; // 6, by road, in the plan's order
-    [DataField, AutoNetworkedField] public byte[] Parts;            // 6, how many of its parts each still has
-    [DataField, AutoNetworkedField] public byte Lamps;              // lit ones, 0 to 60
-    [DataField, AutoNetworkedField] public bool Alarm;
-    [DataField, AutoNetworkedField] public bool LampsOut;
-    [DataField, AutoNetworkedField] public TimeSpan Whole;          // when it is fully laid
-    [DataField, AutoNetworkedField] public TimeSpan Leaves;         // gone; under, when it next rises. It can move
-}
-```
+`WGCathedralOrbitComponent` rides each map that draws the world: its pocket's, and the sector's while it is up. It holds
+the body's place, which picks it out of the map's planets, the six chapels and how whole each is, the lamps on the rail,
+the alarm, Lamps Out, when the world came into that sky and when it goes, and between which times its steeple burns down
+or lights again.
 
-- **Server:** `WGCathedralOrbitSystem` listens to the phase, chapel, pews and alarm events and writes both maps'
-  components. It is dirtied only when a value changes, and for the pews at most every 5 s. The two times need a
-  `TimeOffsetSerializer`.
-- **Client:** `WGCathedralOrbitClientSystem.Feed(Planet planet, ShaderInstance shader)` finds the component whose `At`
-  is within 1 m of the planet and sets the inputs. For any other shader it returns at once.
-- The fades (4 s for the bell, 2 s for a chapel) are the client's, kept beside the component and stepped in
-  `FrameUpdate`.
-- The bodies are sent to every client (`AddGlobalOverride`) and their maps go with them, so the state should be known on
-  the ground and on the hold map too. Look at this on a real client.
+- **Server:** `WGCathedralOrbitSystem` listens to the phase, the chapels and the alarm, counts the pews, and writes both
+  maps' components. They are sent only when a value has changed.
+- **Client:** `WGCathedralOrbitSystem.Feed` finds the component at the planet's place and sets the shader's inputs. For
+  any other shader it returns at once.
+- The fades (4 s for the bell, 2 s for a chapel) are the client's own, stepped in `FrameUpdate`.
+- The bodies are sent to every client (`AddGlobalOverride`) and their maps go with them, so the state is known on the
+  ground and on the hold map too.
 
-Inputs of the shader beside those every planet gets:
-
-| Input | Type | |
-|---|---|---|
-| `wgBreath` | float | 0 to 72 |
-| `wgTurn`, `wgCloud` | float | Angles of the ground and the clouds, 0 to 2π |
-| `wgRanks` | float[5] | The ranks' angles |
-| `wgStill` | float | 1 breathes, 0 stays closed. It still turns. Eases over 5 s once the world is laid, so it never starts mid-breath |
-| `wgChapels` | float[6] | 0 broken, 1 stands, 2 turned; 0.4 to 1 with parts gone; in between while it fades |
-| `wgPews`, `wgAlarm`, `wgRoads` | float | 0 to 60, 0 to 1, 0 to 1 |
-| `wgLaid`, `wgLeft` | float | How much of it is laid; how much of its time is left |
-
-`ShaderInstance.SetParameter` takes a `float[]`. Inputs a shader doesn't declare are skipped, so the atmosphere, liquid
-and ring values `SetupPlanetShader` always sends do no harm.
+The shader's inputs are listed at its top. Those that tell something are `wgBreath`, `wgOpen` and `wgTurn` (the breath,
+how far it stands open, how far it has turned), `wgChapelsA` and `wgChapelsB` (three chapels each: 0 broken, 1 stands, 2
+turned, less with parts gone), `wgPews` (the share of the rail's 60 lamps that is lit), `wgRoads`, and `wgLaid` and
+`wgLeft` (how much of it is laid, how much of its time is left).
 
 ## Where it is drawn
 
-`SetupPlanetShader` sets inputs once and keeps the shader. Each of the four places that draws one needs a `Feed` before
-it:
+`SetupPlanetShader` sets inputs once and keeps the shader, so each of the four places that draws one feeds it first:
 
-| Place | File | What changes |
+| Place | File | What is different |
 |---|---|---|
-| The sky in space | `PlanetOverlay.Draw` | One marked line in the loop, `// WOLFGATE(Cathedral)`. Far Horizons file: the marker is required |
-| The hop into orbit | `WGPlanetApproachOverlay` | Ours. **It can't find this world as written:** see below |
-| The map's backdrop over a world | `ShuttleMapControl.PlanetBackground` | Ours. Feed it with `wgStill` 0: a ring that moves behind the plot is in the way |
-| The scan scope's small discs | `WGPlanetScopeSprites.DrawBody` | Ours. It frames a disc at 1.35 radii, which cuts off the steeple and the ring. Read a `reach` from the planet's `customData` floats, 2.4 here |
-
-**The hop.** `EnsureShader` builds the system afresh from its prototype and takes the planet nearest to
-`PlanetPosition`. A world added mid-round isn't in the prototype, so it would show another planet. Give
-`WGPlanetApproachComponent` a `ProtoId<PlanetTypePrototype>? Extra`, set in `WGPlanetHopSystem.Effects` when the body is
-an added one, and build `new Planet(type, protoMan, PlanetPosition)` from it.
+| The sky in space | `PlanetOverlay.Draw` | The world's own system draws it, and keeps it in view from far off |
+| The hop into orbit | `WGPlanetApproachOverlay` | It builds a system from its prototype, which a world added mid-round isn't in. `WGPlanetHopSystem.Effects` says which world it is |
+| The map's backdrop over a world | `ShuttleMapControl` | Its ring keeps still: one that moves behind the plot is in the way |
+| The scan scope's small discs | `WGPlanetScopeSprites` | The planet's `reach`, 2.45 radii, leaves room for the steeple and the ring |
 
 ## The shader
 
@@ -200,7 +170,7 @@ nearest hit is shaded. All lengths are in planet radii.
 | Cut face | The lower half's top, seen as a ring: strata, pale at the outside, lit from within at the inside |
 | Hollow | 36 vaults on the far wall, 30 towers standing and hanging, the shaft of light on the axis |
 | Steeple | 1.32 tall, half-width 0.047 falling to a point plus a flared foot; 8 faces, 9 stages with collars, two lancets to a face |
-| Lesser spires | 60, tallest at the foot of the steeple, out to 0.6 rad from the pole. Draw those past the horizon before the world and the rest after it, or they are cut off as they come round |
+| Lesser spires | 60, tallest at the foot of the steeple, out to 0.6 rad from the pole. Those past the horizon are drawn before the world and the rest after it, or they would be cut off as they come round |
 | Chapels | At latitude 0.60 rad, one every 60°, each in a round walled yard 0.11 in radius with straight rows and a cross of paths |
 | Dust | One sheet from 1.13 to 1.54, fine ringlets with a gap between ranks, clumped along the orbit. A fifth of its strength is there always, so the ring never vanishes |
 | Stones | Two files to a rank, 156 to 204 places in each, a few empty. Upright, 0.014 wide and 0.031 high with round shoulders, thinner towards the ring's ends where they are seen edge on. The nearest one wins |
@@ -216,17 +186,17 @@ nearest hit is shaded. All lengths are in planet radii.
 | Villages and roads, at peace and under alarm | `(1, .55, .22)`, `(1.2, .12, .06)` |
 | A chapel standing, turned | `(1, .17, .09)`, `(1, .66, .24)` |
 
-- **Light.** Use `starPos` for the bearing and height 0.26, not the shared 0.4: a lower sun gives the longer shadow. The
-  look holds with the star at any of eight bearings, so it can rise anywhere. Take only the star's hue, at half
-  strength, and not its brightness: a dim star leaves a world black.
+- **Light.** It comes from the star's bearing at a height of 0.18, not the shared 0.4: a lower sun gives the longer
+  shadow. The look holds with the star at any of eight bearings, so it can rise anywhere. Only the star's hue is taken,
+  at half strength, and not its brightness: a dim star would leave the world black.
 - **Size.** `earthMass: 1.9` makes the disc 12 m across. The rail is then 20 m across and the steeple's tip stands 13 m
   over the centre, which fits a normal view. It is about 190 pixels in radius at normal zoom, and reads well at that
   size.
-- **Anything drawn below two pixels** shimmers as the world turns: fade the rows of graves, the lancets and the ringlets
-  by `fwidth`.
+- **Anything drawn below two pixels** shimmers as the world turns, so edges are softened by the size of a pixel
+  (`wgPixel`), and fine rows fade out where they get too small.
 - **The ring's own light.** The sun falls on each stone's face, the world's shadow crosses the ring with a soft edge,
   and the stones behind the world are lit warm by the break.
-- **Past 2.4 radii discard at once.** The overlay draws the whole viewport for every world, near or not.
+- **Nothing is drawn past 2.5 radii.** The overlay goes over the whole viewport for every world, near or not.
 
 ## Numbers
 
@@ -234,7 +204,7 @@ nearest hit is shaded. All lengths are in planet radii.
 |---|---|---|
 | One breath | 72 s | Slow enough that you notice it only when you stay |
 | Opening | 0.125 radii more than at rest | Twice that looked like a mouth |
-| Cost | About 1.5 × Vallum's disc | 4.8 ms against 3.3 for the same 1400 px frame. Measure again in the game |
+| Cost | About 1.5 × Vallum's disc | 4.8 ms against 3.3 for the same 1400 px frame |
 | Update of the pews | 5 s at most | They change in ones and twos |
 
 If it costs too much on a weak card: drop one file of each rank first, then the cloud's shadow.

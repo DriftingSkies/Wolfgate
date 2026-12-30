@@ -1,7 +1,5 @@
 # Relics
 
-Step 15 of [Plan](Plan.md).
-
 **Decided:** relics with a price.
 
 ## What players meet
@@ -37,11 +35,12 @@ is out in the sector the world leans toward you.
 | **A Reed of the Throat** | Speak through it: radio with no radio, on any band, through any jamming | Each use 8 Drift. It keeps your voice: NPC pilgrims speak in it | Organ Loft |
 | **The Unburnt Shroud** | Laid over the dead: they don't rot and don't rise | Whoever sleeps under it living wakes with 60 Drift | Charnel House |
 | **The Gaoler's Ring** | Opens any handcuffs, and every lock close to it | Anyone can open yours | Cells |
-| **The Precentor's Hand** | Point: NPCs of the world do as you say once a minute (hold, go) | It goes on conducting. For 16 seconds of every breath it is held out, open, to whoever is nearest ([Sound](Sound.md#in-the-nave-they-look-at-you)). On the stroke your own hand opens and drops what it holds | Precentor |
-| **The Page Torn Out** | A name on it can't go on the Wall this round. Write one | The world knows whose name it is. They are a known face ([Faces](Faces.md)) | Scriptorium |
+| **The Precentor's Hand** | Point with it in your hand: NPCs of the world do as you say once a minute (hold, go) | It goes on conducting. For 16 seconds of every breath it is held out, open, to whoever is nearest ([Sound](Sound.md#in-the-nave-they-look-at-you)). On the stroke your own hand opens and drops what it holds | Precentor |
+| **The Page Torn Out** | A name on it can't go on the Wall this round. Write one | The world knows whose name it is. They are a known face ([Faces](Faces.md)) | None |
 
 Four are placed each round: two in the Reliquary's cases, which are [locked](Rooms.md#the-reliquary), and two in their
-chapel. Taking one with a pilgrim watching is 100 suspicion and noise 5.
+chapel. The Page is only ever found in a case, and the Hand only where the Precentor falls. Taking one with a pilgrim
+watching is 100 suspicion and noise 5.
 
 ## What they look like
 

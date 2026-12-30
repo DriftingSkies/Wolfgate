@@ -1,6 +1,6 @@
 # Faces
 
-The world remembers who hurt it. Step 15 of [Plan](Plan.md).
+The world remembers who hurt it.
 
 **Decided:** it learns your face. Portraits hang in every chapel the next time it rises.
 

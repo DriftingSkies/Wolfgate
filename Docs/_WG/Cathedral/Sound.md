@@ -1,6 +1,6 @@
 # Sound
 
-What the world sounds like. Steps 1, 4 and 6 of [Plan](Plan.md): the wind, then the song, then its people.
+What the world sounds like: the wind, the song and its people.
 
 ## What players hear
 
@@ -253,35 +253,30 @@ throat a long way back. On the stroke not even that.
 
 - **The part** is `WGCathedralPlaceComponent.Part`, given on arrival with the name and networked: the client needs it
   for the hole, the server for the heads. `WGCathedralBreath.Turn(now)` says which part has the tune, from the clock.
-- **The heads:** a congregant's sprite is a body and a head, the head with three pictures: ahead, left, right. Which one
-  is up is the client's own business. `WGCathedralNaveSystem` (client) asks `WGNaveHeads.Look(seat, visitors, now)`, a
-  pure function, for each congregant on the screen: the nearest visitor in the nave with that part, under 90 Drift, who
-  hasn't hummed this turn. Nothing is sent but the visitors' parts, their Drift band and the last breath they hummed in,
-  all three on `WGCathedralPlaceComponent`. They turn 1 s after the turn begins, each up to half a second late, and turn
-  back within a tenth of a second of each other. The server only has the nearest say its line. The Precentor's sprite
-  has two more states, one arm out to the left or the right, picked in the same way.
-- **Humming** is a new emote, `WGHum`, with "hum", "hums", "sings" and "sings along" as its words. An `EmoteEvent` on a
-  visitor while it is their turn is a right answer. Nothing listens at any other time.
-- **`WGCodaSongPrototype` gains two fields.** `Clock` (bool): it starts at `now mod Seconds`, by
-  `AudioParams.WithPlayOffset`, follows on with no gap, and the next setting is picked by the breath's count and not by
-  chance. `Missing` (bool): the listener's part is held back by their Drift.
-- `WGCodaSongSystem.StartSong` picks at random and waits 20 to 60 s between pieces. For a `Clock` piece both are
-  skipped. Drift from the clock by more than 0.1 s (a pause, a long frame) is put right by restarting the stems in the
-  four silent seconds, where nobody hears it.
-- **The places** are `WGSongSource` entities of different sources over the same stems. Going from one to another must
-  not stop the stems: if the old and the new piece share their `Stems`, keep them playing and only change which are up.
-  That is the one real change to the mixer.
-- **The Precentor's hands** hold two stems each: tenors and sopranos to the left, basses and altos to the right.
-  `WGPrecentorComponent` is networked, and in the nave and choir the mixer puts down the two of a hand that has given.
-  The close is a piece of its own, 24 s, started four seconds into the hum: three bars that lead there, and three of the
-  chord.
-- Turned stems aren't used here. Nothing on this world is out of tune.
-- **The wind** isn't an ambience loop. `WGPlanetAmbience` plays its beds at one loudness. Two beds of its own,
-  `wind-out` and `wind-in`, 26 s each, are started by `WGCathedralBreathSystem` on the clock, with `Blow` as their gain.
-  The world's `wgPlanetAmbience` keeps the one-shots only.
-- **The stroke** is one entity's worth of sound played by each client from the clock. The four seconds are a gain of 0
-  on the wind, the song, the ambience and every loop whose source has `WGCathedralGarrison` or is one of the world's
-  fittings.
+- **The heads** belong to people whom each client dresses for itself ([Pews](Pews.md#who-they-are)), and which way they
+  look is its own business as well. `WGCathedralNaveSystem` (client) asks `WGCathedralNave.Look`, a pure function, for
+  each of them on the screen: the nearest visitor in the nave with that part, under 90 Drift, who hasn't hummed this
+  turn. Nothing is sent but what `WGNaveVisitorComponent` says of each visitor in the nave: their part, whether they are
+  past 90, and the last breath they hummed in. They turn 1 s after the turn begins, each up to half a second late, and
+  turn back within a tenth of a second of each other. The server only has the nearest say its line. The Precentor's
+  sleeves go the same way: up, out to one side, or hanging.
+- **Humming** is an emote, `WGHum`, with "hum", "hums" and "humming" as its words. An `EmoteEvent` on a visitor while it
+  is their turn is a right answer. Nothing listens at any other time.
+- **The song is the client's own work,** all of it from the clock (`WGCathedralSongSystem`), and the Coda's song keeps
+  quiet for as long as somebody is on the world. All the voices of a setting start together, at the bar the world has
+  come to, and run on to the end whether they are heard or not. So going from place to place never starts or stops
+  anything: it only brings voices up or takes them down, over 2.5 s.
+- **Who is how loud where** is one pure function, `WGCathedralSong.Levels`. The server says once a second what kind of
+  place each player stands in (`WGCathedralPlaceComponent`, sent only to them). A listener's own part is held back by
+  their Drift.
+- **The Precentor's hands** hold the voices of their side: tenors and sopranos to the left, altos and basses to the
+  right, and the octave under those. The ground's layer says which side has fallen silent, and with both the organ stops
+  as well. The close is a recording of its own: three bars that lead there, three of the chord, and what rings on after.
+- Nothing on this world is out of tune, so none of the Coda's turned voices is used here.
+- **The wind** isn't an ambience loop: `WGCathedralBreathSystem` starts `wind_out` and `wind_in` on the clock, once in a
+  breath each, softer for every pipe that is gone. The world's `wgPlanetAmbience` has the one-shots only.
+- **The stroke** is played by each client from the clock. For its four seconds the song is taken down where it is, and
+  the wind has died before it.
 - **Steps:** the Shard's people have a silent `FootstepModifier`, and each client plays one sound for all who walk near
   it (`WGPilgrimStepsSystem`). A visitor's own go through `WGFootfallSystem`, which the mover asks: louder on the
   stroke, and held back to the beat.
@@ -292,38 +287,48 @@ throat a long way back. On the stroke not even that.
   each other, and `WGCathedralAshSystem` has the ash jump there, or where the server says (`WGAshJumpEvent`).
 - **Nothing here may play a sound that somebody has to know about without showing it as well.** Decide what it looks
   like first.
-- **The stethoscope** says what `StethoscopeSystem.GetDamageMessage` picks. Ask first whether the one listened to
-  belongs to the world, or is a visitor on it past 60 Drift.
+- **The stethoscope:** `StethoscopeSystem` asks first whether the one listened to belongs to the world, or is a visitor
+  on it past 60 Drift.
 - Everything here is under the Ambience and Music sliders as usual, and follows the same rules for combat music and
   internet sounds as the rest of the song. Only the alarm holds combat music off: it is a fight's music itself, and two
   at once are mud.
 
-## What has to be made
+## The recordings
 
-| Sound | Length | Notes |
+In `Resources/Audio/_WG/Cathedral`, each with a line in `attributions.yml`. `hymn.ogg`, 96 s, is what the organ plays
+(`organ.yml`). `Office` has what is sung:
+
+| File | Length | What |
 |---|---|---|
-| Three settings of the office: four parts, the basses' octave below, the road's one voice, and an organ | 144 s each | Voices with real vowels and a room round them. The first is written: G minor, and it stops on D |
-| Wind out, wind in | 26 s | No whistle |
-| The stroke | 11 s | An engine bell struck with something soft, on the office's own keynote, G. Heard once every 72 s for hours: nothing in it above 600 Hz. It rings on under the first bar after. A third of a semitone flatter for each chain that has gone |
-| The alarm's three blows | 4.5, 4.5 and 11 s | The same bell and `seeing.ogg` in one. Nothing that rings above 900 Hz: a high ring sounds like a plucked string |
-| What is sung under the alarm | Three, 144 s each | [Above](#the-alarm) |
-| The hull's creak | 4, 3 to 6 s | |
-| A stone lifting, and coming home | 6 each, 1 s | Grit, then nothing. Coming home, one soft knock |
-| Bare feet on cinders, in file | 8 pairs | |
-| A stave on stone | 3 taps | Iron. On the beat, never between |
-| A lantern set down | 1, half a second | One knock and the bail falling over |
-| Skylarks | 72 s | One take, the same every time |
-| The Precentor's close | 24 s | The four parts and the octave below, coming in under somebody's hum: from C minor to D, up through G minor and C minor again, D with its fourth held over, and home to G in the major, with C minor passing through it once. Heard at most once in a rising, by whoever is in the nave |
-| The crowd in the close | 24 s | Hundreds of people outdoors, not speaking. No word, no laugh |
-| Talk on the road | 24 s | Heard with shut eyes, everywhere on the ground and loudest on a road or in a village. No word to be made out, and pleased |
-| A cart, a door, sweeping | 1 each, 4 to 10 s | A long way off. They and the creak are all that is heard while the world is open |
-| Humming that breaks off | 3, 1 to 2 s | One of them has heard you. It comes to no end, it only stops |
-| The well | 3 s | Down, and the same backwards for up |
-| The shelves' murmur | 3 takes, 18 s | Many people talking at once through small speakers in a stone passage. Ordinary voices, no word to be made out, somebody laughing once in each. No gap in it anywhere longer than a quarter of a second |
-| A part going | 6, about 3 s | A chain, a gate, a cradle, a pipe, a bier, a bolt. Each comes in the silence after the stroke, and is the only sound in it |
-| Stone walking | 4 steps, 1 s apart | Heard in the crypts only, on the stroke |
+| `soprano`, `alto`, `tenor`, `bass`, `profondo`, `organ`, `road`, in `first`, `second` and `third` | 144 s | The three settings: the four parts, the basses' octave below, the organ, and the road's one voice. The first is in G minor, and it stops on D |
+| `wrath`, in the same three | 144 s | What is sung under [the alarm](#the-alarm) |
+| `close` | 28 s | The Precentor's close. The four parts and the octave below, coming in under somebody's hum: from C minor to D, up through G minor and C minor again, D with its fourth held over, and home to G in the major, with C minor passing through it once. Heard at most once in a rising, by whoever is in the nave |
 
-`Resources/Audio/_WG/Cathedral/attributions.yml` gets a line for each. `hymn.ogg`, there now, goes out with step 5.
+And `Shard` has the rest:
+
+| File | Length | What |
+|---|---|---|
+| `wind_out`, `wind_in` | 26, 21 s | No whistle |
+| `stroke` | 11 s | An engine bell struck with something soft, on the office's own keynote, G. Heard once every 72 s for hours: nothing in it above 600 Hz. It rings on under the first bar after. About 0.7 of a semitone flatter for each chain that has gone |
+| `alarm_1` to `alarm_3` | 4.5, 4.5, 11 s | The same bell and `seeing.ogg` in one. Nothing that rings above 900 Hz: a high ring sounds like a plucked string |
+| `toll`, `sinks` | 15, 17 s | The bells before a rising, and the world going under, for the whole sector ([Rising](Rising.md)) |
+| `knell` | 76 s | The world's last breath, for whoever is still on it. The great bell coming down as well |
+| `creak_1` to `creak_3` | 11 to 13 s | The hull, taking the strain |
+| `stone_up`, `stone_down`, 6 of each | 3 s | A stone lifting, and coming home. Grit, then nothing. Coming home, one soft knock |
+| `file`, `foot`, 8 of each | 1, 0.6 s | Bare feet on cinders: those of a file, and one pair |
+| `tap`, 3 | 1.6 s | A stave on stone. Iron. On the beat, never between |
+| `lantern` | 1.7 s | A lantern set down. One knock and the bail falling over |
+| `larks` | 72 s | Skylarks. One take, the same every time |
+| `close` | 24 s | The crowd in the close. Hundreds of people outdoors, not speaking. No word, no laugh |
+| `talk` | 24 s | Heard with shut eyes, everywhere on the ground and loudest on a road or in a village. No word to be made out, and pleased |
+| `cart`, `door`, `sweeping` | 4 to 10 s | A long way off. They and the creak are all that is heard while the world is open |
+| `breaks_off`, 3 | 1.4 to 2 s | Humming that breaks off. One of them has heard you. It comes to no end, it only stops |
+| `sea` | 36 s | Out of the steeple's windows, [as it is sung](Steeple.md) |
+| `well_down`, `well_up` | 3 s | Down, and the same backwards for up |
+| `murmur`, 3 | 19 s | The shelves. Many people talking at once through small speakers in a stone passage. Ordinary voices, no word to be made out, somebody laughing once in each. No gap in it anywhere longer than a quarter of a second |
+| `part_chain`, `_gate`, `_cradle`, `_pipe`, `_bier`, `_bolt` | 6 s | A part going. Each comes in the silence after the stroke, and is the only sound in it |
+| `walks`, 4 | 2.6 s | Stone walking. Heard in the crypts only, on the stroke |
+| `relic` and one for each of six [relics](Relics.md) | 2.6 to 10 s | A relic that is used |
 
 ## Learnt by listening
 
@@ -353,11 +358,11 @@ throat a long way back. On the stroke not even that.
 
 - **Hearing isn't needed for anything.** What each sound says is also seen: the stroke by [everything
   stopping](Laws.md#limits), whatever is further off by [the ash](#the-ash-jumps).
-- **Fatigue.** The stroke is what people will hear most. It sits 6 dB under a normal gunshot, and after a visitor's
-  tenth it is 3 dB softer for them.
+- **Fatigue.** The stroke is what people will hear most. Nothing in it is sharp, and once a visitor has heard ten of
+  them it is 3 dB softer for them.
 - **The heads aren't needed either.** Someone with the sound off sees them turn and can hum at them.
-- **Memory:** seven stems of 144 s by three settings is about the size of the five site pieces. Load them as the world
-  comes in reach, not at the start of the round.
+- **Memory:** three settings whole are some 250 MB. So a client holds only the one that is being sung, reads the next in
+  its last 25 seconds, off the main thread (`WGAudioPreloadSystem`), and gives the old one back.
 
 ## Tests
 

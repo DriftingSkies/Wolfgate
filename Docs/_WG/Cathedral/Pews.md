@@ -1,6 +1,6 @@
 # The pews
 
-How the Choir keep score. Step 10 of [Plan](Plan.md).
+How the Choir keep score.
 
 **Decided:** the pews are the score.
 
@@ -39,6 +39,8 @@ player's body never does (`Rises` empty).
 (`WGFolkComponent.Number`) and the number says who sits there, so the same person is in the same seat all round. Whoever
 sits beside, behind or before them is another, and no two neighbours share both a species and a colour of robe.
 
+- **Everybody else is one of the same 48:** whoever walks the roads, stands in the close or minds a candle. On the road
+  only their looks are their species': the body under the robe is a human one, without accents or abilities.
 - **They are drawn as the game draws anybody.** `WGFolkSystem` dresses a body on the client once, with the clothes'
   own prototypes, and everyone with that number wears a copy. No picture of a person is kept as a file.
 - **As it is,** all of them are shaved, washed white in the face, and in a robe and hood of undyed cloth: ash, clay,

@@ -1,7 +1,7 @@
 # The six chapels
 
-Step 9 of [Plan](Plan.md). Where they stand is in [Land](Land.md), what stands where in them in
-[Floors](Floors.md#the-chapels), who mends them in [People](People.md).
+Where they stand is in [Land](Land.md), what stands where in them in [Floors](Floors.md#the-chapels), and who mends them
+in [People](People.md).
 
 **Decided:** six chapels, six powers. A chapel can be broken, or turned.
 
@@ -30,21 +30,13 @@ What stops, stops on the next stroke. What comes back comes back on one.
 
 ## The state
 
-```csharp
-[RegisterComponent] public sealed partial class WGCathedralChapelComponent : Component   // on the chapel's altar
-{
-    public WGChapelKind Kind;
-    public WGChapelState State;       // Stands, Broken, Turned
-    public EntityUid? Keeper;         // whoever is at the work now (People, the keepers)
-    public float Mended;              // 0 to 1 while Broken and under
-    public List<EntityUid> Parts;     // what has to be broken
-}
-```
+`WGCathedralChapelsComponent`, on the ground, holds a `WGCathedralChapel` for each: whether it stands, is broken or is
+turned, its parts, its posts, and how far the masons have come.
 
-`WGCathedralChapelSystem.Has(WGChapelKind)` is the one question everything else asks: true while it Stands and somebody
-is at the work. `Turned(kind)` for the other half. The laws ask `Kept(kind)`: the same as `Has`, as it was at the last
-stroke. All three read the gate. `WGCathedralChapelEvent` on every change of state and as each part goes; a keeper
-coming or going raises nothing, and isn't shown from space.
+`WGCathedralChapelSystem.Has(kind)` is the one question everything else asks: true while the chapel stands and somebody
+is at the work. `Turned(kind)` is the other half. The laws ask `Kept(kind)`: the same as `Has`, as it was at the last
+stroke. `WGCathedralChapelEvent` is raised on every change of state and as each part goes. A keeper coming or going
+raises nothing, and isn't shown from space.
 
 Every ship can read all six from space: red stands, gold is turned, dark is broken ([Orbit](Orbit.md)).
 
@@ -151,10 +143,11 @@ as long as the crew below can hold the door. The next ringer takes it out of the
 | Keeper | The houndmaster, going along the pens |
 | Parts | **4:** the pen gates, 150 damage each |
 | Broken | The hounds scatter, two to a gate. 8 loose ones, no master, no trails. Beadles don't challenge: they let you by or they don't, on what they see. The line that was kept for you is only a piece of road, and pilgrims walk through it |
-| Turned | Also turned by feeding: 8 pieces of raw meat handed to the pens (`MobOfferEvent`, `MobTame`). Two hounds follow whoever fed them last and lead to the nearest prisoner, then to the nearest visitor who is down |
+| Turned | Also turned by feeding: 8 pieces of raw meat handed to the pens (`MobOfferEvent`, `MobTame`). Two hounds follow whoever fed them last, open doors, and lead to the nearest prisoner, then to the nearest visitor who is down |
 
-On a table in the room to the left of the door is a box of collars. If the crew has lost an animal in the Coda this
-round, its collar is in the box, and the hound is in the third pen.
+On a table in the room to the left of the door is a basket of collars. If the Coda has taken an animal with a name of
+its own this round, its collar is in the basket, its name is on one of the beds, and the hound is in the third pen. A
+bed is made up, with its name on it, for any such animal that a visitor brings.
 
 ### Slipway
 
@@ -163,7 +156,7 @@ between them. They were cut clean across. You can see her bunks from the side.
 
 | | |
 |---|---|
-| Stands | One of the round's lost ships is put together here, a length to each turn of the hand, under or up. As the third is finished the cradles are empty, and she lies whole at [the steeple's moorings](Steeple.md#the-way-in-and-the-way-out). Three at most. While the world is up they fly out as raiders |
+| Stands | One of the round's lost ships is put together here, a length to each turn of the hand, under or up. Two lengths are up already as the round begins. As the third is finished the cradles are empty, and she lies whole at [the steeple's moorings](Steeple.md#the-way-in-and-the-way-out). Three at most. While the world is up they fly out as raiders |
 | Keeps | What was lost and is still in use: [the Mirror Dock](Strange.md#the-mirror-dock), and every third road lamp, which still runs off a ship's cell |
 | Keeper | The shipwright, taking the name off a ship's bell |
 | Parts | **3:** the cradles, 400 damage each, at either end. Blasts work. The length on it comes down with it, and is to do again. None of those after it goes up before it has |
@@ -180,14 +173,11 @@ between them. They were cut clean across. You can see her bunks from the side.
 - **The lengths are fittings,** one small ship of 20 tiles by 11 in 82 pieces, which serves for every ship. The ship
   herself is loaded once, from the shipyard's file, and put at a free arm by `ShuttleSystem.TryFTLDock`, as the old
   station's berths did. With no arm free, or a visitor on the top deck, she waits, and so do the cradles.
-- Raiders are an encounter, `WGEncounterCathedralRaider`, copied from `WGEncounterNecroticFleet`, `start: Manual`,
-  profile `WGCrewProfileChoir`. `WGEncounterSystem.TrySpawn` picks hulls from the prototype's `vessels`; give it one
-  optional argument, a hull by ship key, for this.
+- Raiders are an encounter, `WGEncounterCathedralRaider`, with the lost ship for its hull. They take the living only.
 - They keep their old name with the paint gone: "The Mudlark" is still on the radar.
-- One flown out by visitors can't be sold. The shipyard asks for a deed, and only a `WGSalvageClaim` gives an
-  encounter's ship one, so give none. To be sure, its altar carries `ShipyardSellCondition { blockSale: true, reason:
-  ... }`, which the console looks for among the grid's direct children. A drydock won't break her up either
-  (`WGDrydockUnbreakable`).
+- One flown out by visitors can't be sold. She has no deed, and a candle stand aboard her carries
+  `ShipyardSellCondition`, which the console looks for among the grid's direct children. A drydock won't break her up
+  either (`WGDrydockUnbreakable`).
 - A lost ship that somebody has found and boarded is no longer lost, and one with anybody still aboard isn't taken.
 
 ### Organ Loft
@@ -207,19 +197,14 @@ between them. They were cut clean across. You can see her bunks from the side.
 - **Why so little.** 45 is reached in about 6 minutes and is under the 50 where the sung world starts to show
   ([Sight](Sight.md)). So a visit in which nobody does anything clever ends with everyone uneasy and nobody lost. What
   takes people further is what they choose to do.
-- Drift: `_driftMind.Add(mob, 0.12f, Unmooring, cap: 45f)` once a second over `Visitors`. It must be every second:
+- Drift: 0.12 once a second for each visitor on the ground, capped at 45. It has to be every second:
   `WGDriftMindSystem` ticks once a second and fades by 0.4 any head that nothing fed since its last tick, so feeding
   every 2 s would lose 0.4 in between.
-- Noise: nothing garbles radio yet, not even the Lattice, whose `GarbleAt` is for signals and readouts.
-  `RadioReceiveAttemptEvent` can only refuse a message. `RadioSystem.SendRadioMessage` raises
-  `RadioTransformMessageEvent` on the radio before it sends, by reference, and takes the words back from it. Raise that
-  one broadcast as well (one argument, marked `WOLFGATE(Cathedral)`), and have `WGCathedralChapelSystem` subscribe
-  broadcast: if `args.RadioSource` is on the world, `args.Message = WGLatticeMath.Garble(args.Message, 0.3f, seed)`.
-  That is plain text; `WGFragmentText`'s scramble is markup, which radio escapes. The two present subscribers are
-  directed, so neither clashes.
-- **Trap:** `SendRadioMessage` adds the words to `_messages` before the transform and removes them after it, by the
-  changed text. A garbled message would leave its original in the set, and nobody could send that line again all round.
-  Nobody changes the words today. Keep the first text in a local and remove that one, in the same marked edit.
+- Noise: `RadioSystem.SendRadioMessage` raises `RadioTransformMessageEvent` broadcast as well as on the radio (one
+  marked argument), and `WGCathedralChapelSystem` garbles 0.3 of the words of whoever speaks by radio on the world
+  (`WGLatticeMath.Garble`, which is plain text). Once the organ is turned it does so to the Choir's instead.
+- `SendRadioMessage` keeps a list of what is being sent and takes the words out of it again at the end. It takes out the
+  first text and not the garbled one, or nobody could send that line again all round.
 
 ### Charnel House
 
@@ -246,14 +231,14 @@ between them. They were cut clean across. You can see her bunks from the side.
 |---|---|
 | Stands | 12 cells. Prisoners taken by raiders and beadles are held and offered the song |
 | Keeps | Every way that comes back on itself: [the Long Road](Strange.md#the-long-road), [the One Room](Strange.md#the-one-room), the steeple's stair |
-| Keeper | The turnkey, trying every door in turn |
+| Keeper | The turnkey, trying every door in turn. Sit them down and nobody tries the doors: the quiet way to get people out |
 | Parts | **4:** the long bolts. Each runs through the doors of three cells in a row. 250 damage, or 10 s of work with a crowbar. Three cells open with each |
 | Broken | Every cell opens. No one can be held |
 | Turned | They hold the Choir. A member locked in a cell doesn't rise if they die there, and can't answer the pulpit |
 
-- **Taking prisoners:** beadles don't finish off someone who is down. Two carry them (`Carry`) to a cell, take what is
-  in their hands, back and belt to one of two chests inside the gatehouse, and treat the bleeding. A tank they are
-  breathing from is left them. The gate is shut and never locked: only the cells are.
+- **Taking prisoners:** beadles don't finish off someone who is down. One of them carries them to a cell, takes what is
+  in their hands, on their back and on their belt to one of two chests inside the gatehouse, and treats the bleeding. A
+  tank they are breathing from is left them. The gate is shut and never locked: only the cells are.
 - **A prisoner** gets `WGChoirSystem.Offer(session, mob)` as they are locked in, and again each time the hand lies over
   the Cells. They can see it coming, through the bars. It is public and ignores the caps and Drift. They can say no each
   time. On this world a yes only means joining.
@@ -287,8 +272,8 @@ in them change, and the hounds, the light, the statues, the glass cases and the 
 - **The rope pulls.** Whoever takes hold of it is told so: "It pulls." When the bell falls the rope runs up through the
   roof and doesn't come back, and the masons hang another. Nobody on the world will say what is on the other end of it.
 - **The bolt works.** Shoot it from the inside and the turnkey tries the door, finds it shut and goes on, and so does
-  anyone who is searching. It is the best place to hide on the world, and it is a cell. Each time the hand comes over
-  somebody asks through the door, kindly, whether you are ready.
+  anyone who is searching. Leave it open and the turnkey locks you in. It is the best place to hide on the world, and it
+  is a cell. Each time the hand comes over somebody asks through the door, kindly, whether you are ready.
 
 ## Which matters most
 

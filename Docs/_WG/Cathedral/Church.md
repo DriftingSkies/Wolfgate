@@ -1,7 +1,7 @@
 # The church
 
-The building at the centre. Step 5 of [Plan](Plan.md). What each room does is in [Rooms](Rooms.md), and every tile of it
-in [Floors](Floors.md#the-church).
+The building at the centre. What each room does is in [Rooms](Rooms.md), and every tile of it in
+[Floors](Floors.md#the-church).
 
 ## What players meet
 
@@ -89,25 +89,18 @@ the rooms lie.
 
 ## Placing it
 
-The centre is known, so it doesn't go through the POI tables. In `WGCathedralLandSystem`, after the tiles are laid:
+The centre is known, so it doesn't go through the POI tables. `WGCathedralLandSystem` puts it down after the tiles are
+laid:
 
-1. Load the map to a staging map, then merge it into the ground at the plan's `Church` box. `WGPlanetPoiSystem` does
-   exactly this for cities, a level a tick (`Content.Server/_WG/PlanetCities/WGPlanetPoiSystem.Cities.cs`,
-   `LoadCityLevelAsync`, `BuildCityAsync`) and for sites (`.Loading.cs`, `.MergeSlices.cs`). Add one public method in a
-   partial there: `Task<bool> WgStampAsync(EntityUid ground, ResPath path, Vector2i origin, int quarter)`, using the
-   same steps, so there is one merge in the codebase.
-2. Pin its tiles, so the biome grows nothing in it.
+1. `WGPlanetPoiSystem.StampAsync` loads the map to a staging map and merges it into the ground at the plan's box, a part
+   in each tick, as it is done for cities.
+2. Its tiles are pinned, so the biome grows nothing in it and no cavern mouth opens there.
 3. The same for each chapel. Neither the church nor a chapel is turned: they are drawn the right way up.
 4. The Belfry's two floors go over it on the two air layers, onto the same grids as the steeple's hold and mess
    ([Steeple](Steeple.md#the-build)): each layer has one grid, `CanSplit` is off, and islands on it don't mind. The rope
    comes in through the roof of the upper one, and the bell goes down through both when its chains are cut.
 
-Because the merge puts everything on the ground's grid, `WGCathedralGrid` on the ground is enough for every old rite.
-The fused grid is why `WgStampAsync` must be used and not `TryLoadOperationSite`, which leaves a separate grid.
-
-A cavern mouth claims one spot in each 96-tile cell before sites are placed, so a footprint of 61 by 97 always holds
-one. The planner runs before the mouths, so pin the box as the plan is made: a mouth never takes a pinned tile
-(`WGCavernMouthSystem.Claims.cs`, `Block.Pinned`).
+All of it is on the ground's own grid, so `WGCathedralGrid` on the ground is enough for every old rite.
 
 ## What moves in with it
 
@@ -121,7 +114,7 @@ one. The planner runs before the mouths, so pin the box as the plan is made: a m
 | Lectern, ossuary | Scriptorium, crypt stair | The ossuary's skulls become helmets: one on a shelf for each of the round's dead, visor to the wall. Same component, new sprite ([Look](Look.md#never)) |
 | Confessional | West aisle | Skip whispered lines |
 | Reliquary cases | Reliquary | Locked ([Rooms](Rooms.md)) |
-| Altar and Keystone | High altar | [Plan](Plan.md), what must change |
+| Altar and Keystone | High altar | A Keystone carried down to the crypts isn't taken yet (`OnWorld`), and the Lattice is looked for in the sector (`SectorOf`) |
 | Watchers | Columns, crypt stair, the door onto the roof, chapel doors | Walk on the stroke ([People](People.md#the-watchers)). The Vigil still wakes some for good |
 | Great bell | The Belfry chapel | Rung by its ringer, or by hand |
 
@@ -130,9 +123,9 @@ the last pipe is broken, wherever it is.
 
 ## The hymn inside
 
-The old loop is replaced by a `WGSongSource` at the choir: the world's one song with every voice in it, at the same bar
-as outside ([Sound](Sound.md#in-time)). Its `Silent` is set when the Throat and all the pipes are gone. While it plays,
-seated congregants sleep. Each visitor hears that one voice is missing, and it seems to be missing from an empty seat.
+The church has no loop of its own. In it the world's one song is heard with every voice, at the same bar as outside
+([Sound](Sound.md#in-time)). With the Precentor gone, or the Throat and all the pipes, the choir is silent. While it
+sings, seated congregants sleep. Each visitor hears that one voice is missing, and it seems to come from an empty seat.
 For 16 seconds of every breath it is that voice's turn, and every sleeper in the nave turns their head to that visitor
 and waits ([Sound](Sound.md#in-the-nave-they-look-at-you)).
 

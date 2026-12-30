@@ -1,6 +1,6 @@
 # Rising and sinking
 
-How the world comes into the sector and goes back. Step 3 of [Plan](Plan.md), and the hardest one.
+How the world comes into the sector and goes back.
 
 ## What players meet
 
@@ -39,7 +39,7 @@ still choose it ([Choir](Choir.md)).
   next one. Thirty minutes is 25 breaths exactly.
 - **Fallen primary anchors and filled pews** are counted when the phase starts, not live. An anchor that falls while it
   is up doesn't move the time everyone was told.
-- **The time is kept by hand** from step 9 on. Somebody walks down the steeple putting out 48 candles, one at a time,
+- **The time is kept by hand.** Somebody walks down the steeple putting out 48 candles, one at a time,
   and the world sinks at the last ([Steeple](Steeple.md#the-chandler)). They can be made late, by a quarter of an hour
   at most in a rising, and not once the five minutes have been announced. Nothing makes them early but the Keystone.
 - **An early end:** a Keystone that raises an anchor while the world is up starts Sinking at once with 2 minutes on it.
@@ -75,9 +75,8 @@ first that passes wins. Testing costs a grid query, so do at most 16 a tick.
 It is picked at Tolling and **tested again as it rises**. If it no longer passes, pick again. If none passes, skip this
 rise: back to Under for 10 minutes. The rules are never relaxed.
 
-**Stations that arrive mid-shift** must keep clear of it: `WGPoiArrivalSystem` picks its spots through the stations' own
-clearance. Raise the distance check to include every `WGSectorPlanetComponent` on the map, which it should respect
-anyway.
+**Stations that arrive mid-shift** keep clear of it: `WGPoiArrivalSystem` counts every `WGSectorPlanetComponent` on the
+map.
 
 ## The two bodies
 
@@ -86,83 +85,37 @@ type, made at each rise.
 
 ### Rise
 
-```
-1. Ground built?  If not, keep Tolling (the bar shows on the gate's status) for up to 5 more minutes, then skip.
-2. body = Spawn(Planet.PLANET_ENTITY, new MapCoordinates(spot, sector))
-3. PlanetComponent, name, WgPinBody, _pvs.AddGlobalOverride(body)      as StarSystemMapSystem.SpawnEntities does
-4. ApplySurface(body, WGSurfaceCathedral) -> WGSectorPlanetComponent
-5. copy Network and OrbitMap from the pocket body's component; Dirty
-6. orbit.Planet = body; network.Planet = body; Dirty both
-7. extra planet on the sector's StarSystemMapComponent; Dirty
-8. Phase = Up, raise WGCathedralPhaseEvent
-```
+`WGCathedralWorldSystem.Rise`, once the ground is built. If it isn't, the bells go on for up to 5 more minutes, and then
+the rise is left out.
 
-`WgPinBody` is private in `Content.Server/_WG/Planets/StarSystemMapSystem.Wolfgate.cs`. Add there, in the same partial:
-
-```csharp
-/// Puts one more planet on a map mid-round, drawn and pinned as the system's own are.
-public EntityUid WgAddPlanet(Entity<StarSystemMapComponent> map, ProtoId<PlanetTypePrototype> type, Vector2 at);
-/// Takes it off again. The caller must have cleared the body's Network first.
-public void WgRemovePlanet(Entity<StarSystemMapComponent> map, EntityUid body);
-```
-
-**Don't call `RegisterPlanet`** for the sector body. It would build the surface's network again. `ApplySurface` alone
-gives the component and the registry's `GetPlanets()` finds it.
+1. `StarSystemMapSystem.WgAddPlanet` puts one more planet on the sector's map, drawn and pinned as its own are.
+2. `ApplySurface` gives the body its surface. **It isn't registered** (`RegisterPlanet`): that would build the world a
+   second time.
+3. The body gets the pocket body's network and orbit map, and both of those are told that it is their planet now.
+4. The phase is Up, and `WGCathedralPhaseEvent` says so.
 
 ### Sink
 
-```
-1. orbit.Planet = pocketBody; network.Planet = pocketBody; Dirty both
-2. sector body: Network = null; OrbitMap = null         <- BEFORE deleting
-3. extra planet off the list; Dirty
-4. WgRemovePlanet
-5. Phase = Under, raise the event
-```
-
-Step 2 matters most of all. `WGPlanetRegistrySystem.OnSectorPlanetShutdown` deletes the network a body names, and with
-it the whole world and everyone on it. `CathedralRisingTest.SinkingKeepsTheWorld` exists for this line.
+1. The network and the orbit map are given back to the pocket body.
+2. **The sector body lets go of both before it is deleted.** `WGPlanetRegistrySystem.OnSectorPlanetShutdown` deletes the
+   network a body names, and with it the whole world and everyone on it.
+   `CathedralRisingTest.RisesAndSinksWithEveryoneOnIt` holds it to that.
+3. `WgRemovePlanet` takes it off the map, and the phase is Under.
 
 ### Leaving orbit while up
 
-`TryLeaveOrbit` and the lift-off path send a ship to the body's map at the ship's own world position. The world's layers
-are centred on the pocket body's place, so in the sector that is the wrong spot by tens of kilometres. Both files are
-ours, and `WGPlanetNetworkComponent.Centre` already holds where the layers are centred:
+The world's layers are centred on the pocket body's place (`WGPlanetNetworkComponent.Centre`), which in the sector would
+be the wrong spot by tens of kilometres. So a ship that leaves or enters orbit is moved by the difference between that
+and the body it comes out at. For every ordinary world the two are the same and nothing changes.
 
-```csharp
-var at = shipPos - network.Centre + _transform.GetWorldPosition(body);
-```
-
-For every ordinary world `Centre` equals the body's position and nothing changes. Entering works without a change, since
-the hop clamps into the world's circle (`FindSpot`, `InsideCircle`), but the ship arrives on the wrong bearing. Apply
-the inverse offset in `TryEnterOrbit` before `_hop.TryStart`.
-
-A ship halfway through a hop when the body changes: `WGPlanetHopComponent` holds the target map. If the target is the
-sector and the world has just sunk, let it finish. It left in time.
+A ship halfway out to the sector as the world sinks finishes its hop. It left in time.
 
 ### Drawing it on clients
 
-Clients never see the body's planet data as an entity; they build `PlanetarySystem` from the star system's prototype.
-`StarSystemMapComponent` is networked with one field. Add a second (Far Horizons code: Starlight licence, markers
-needed):
-
-```csharp
-// WOLFGATE(Cathedral): planets added to the map mid-round
-[ViewVariables, AutoNetworkedField] public List<WGExtraPlanet> WgExtraPlanets = new();
-```
-
-`WGExtraPlanet` is a `[Serializable, NetSerializable]` record of `ProtoId<PlanetTypePrototype> Type` and `Vector2
-Position`, in `Content.Shared/_WG/Cathedral`. The shared and client build paths append one `new Planet(type, protoMan,
-position)` for each **after** `BuildPlanetarySystem`, in one shared helper. `PlanetOverlay` rebuilds its shaders when
-the list object changes, which a rebuild always gives it. Server-side `StarSystem.Planets` must get it too: radar range
-rings, the contract areas and the scan reader use that list.
-
-What reads the list and so needs nothing more: `ShuttleMapControl` and `ShuttleNavControl` (`.FarHorizons`), the map's
-planet background, `WGPlanetScopeSprites`, planet signals, `WGPlanetScanReader`. Look at each once on a real client:
-radar label, map disc, scope sprite.
-
-**`WGPlanetApproachOverlay` does need a change.** It builds the system afresh from its prototype and takes the nearest
-planet, so on the hop into this world it would show another one. The fix is in [Orbit](Orbit.md), with what the disc
-shows, how it arrives and how it leaves.
+Clients never see a body's planet data as an entity: they build `PlanetarySystem` from the star system's prototype.
+`StarSystemMapComponent.WgExtraPlanets` is sent to them besides, and one helper (`WgBuildWithExtras`) adds those planets
+on both sides. Everything that reads the system's planets then has it: the sky, the radar, the sector map, the scope,
+the contracts' areas and the scan reader. What the disc shows, and how it arrives and leaves, is in [Orbit](Orbit.md).
 
 ## Warnings
 
@@ -220,5 +173,4 @@ Everything on the layers simply stays on them: they never move. Nothing has to b
 
 ## Open
 
-- Should ships in orbit when it sinks be allowed out into the sector for the first minute? Proposed: no. The warning is
-  long.
+- Ships in orbit as it sinks go down with it, with no minute's grace: the warning is long. Nobody has ruled on that.

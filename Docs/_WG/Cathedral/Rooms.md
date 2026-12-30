@@ -1,7 +1,6 @@
 # Rooms
 
-What each part of the church does, and the torn chapel. Steps 5, 11 and 14 of [Plan](Plan.md). Where they are is in
-[Church](Church.md).
+What each part of the church does, and the torn chapel. Where they are is in [Church](Church.md).
 
 A room is here because someone has a reason to go in. All players' text: `rooms.ftl`. What the rooms are made of is in
 [Church](Church.md#what-it-is-made-of); what else can be seen in them with your eyes shut, in [Sight](Sight.md).
@@ -48,14 +47,14 @@ has been wiped. A pilgrim saw it in the road and thought that somebody would be 
   explosive, or anything in a hull. It keeps a list from the drop event (`DroppedEvent` on a visitor) and never looks
   through every item on the ground. It also keeps the roads clear of litter for the server's sake.
 - The names over the holes are the ones that are kept ([Laws](Laws.md#4-there-is-always-a-place-kept)), so a crew has to
-  know who is who. Anyone may open any of them.
+  know who is who. An empty hand takes out what is yours, and a verb what is somebody else's.
 - Things whose owner has gone home stay until the world has been under once. Then they are the Reliquary's.
 
 ## The Penitent's Way
 
 **Decided:** visit every chapel and the doors open.
 
-- `WGPenitentComponent` on the visitor: a set of the six chapels, and `LastRan`.
+- `WGPenitentComponent` on the visitor holds which of the six chapels have marked them.
 - Standing still or kneeling (`Standing` down by choice) for 15 s inside a chapel's rail marks it. The mark is a small
   flame on a status alert, one of six.
 - **Walk.** Sprinting anywhere on the world takes the last mark away, at most one every 10 s. That is law 7, and it is
@@ -91,21 +90,19 @@ second line of prints beside yours stops at the basin.
 | Looking at them | `SeeIdentityAttemptEvent`: cancel with full coverage, then `_identity.QueueIdentityUpdate(mob)` |
 | Suspicion | Set to 0 at every mob that had some, and held under 30 for as long as it lasts |
 | Portraits ([Faces](Faces.md)) | Don't match |
-| Icons over the head | None. All come through `GetStatusIconsEvent`, on the client. Subscribe on `WGNamelessComponent` (networked) `after` `ShowJobIconsSystem` and `WGCompanyRankHudSystem`, and clear `args.StatusIcons`. Crew Setup draws none of its own |
+| Icons over the head | None. All come through `GetStatusIconsEvent`, on the client, and `WGNamelessIconsSystem` clears them after everybody else has put theirs there |
 | Offers of the song | Refused: there is nobody to call |
 | The place kept for you | Gone, with its grave, its seat and whoever walked with you. Pilgrims don't call you anything. When your name comes back the place doesn't: you get another, somebody else's |
 | The Wall, if they die | Their real name. The dead are not fooled |
 
 - Hitting anybody ends it at once.
-- `Subscribe` once: grep for `(ActorComponent, TransformSpeakerNameEvent)` style duplicates; put these handlers on
-  `WGNamelessComponent` itself.
 
 ## The Vestry
 
 **Decided:** steal robes.
 
-- Racks hold 8 `WGClothingOuterPilgrimRobe` with `WGClothingHeadPilgrimHood`. Refilled only while the world is under.
-  One robe drops from each pilgrim, dead or persuaded.
+- Racks hold 8 robes with hoods, refilled only while the world is under. One robe drops from each pilgrim, dead or
+  persuaded.
 - The robe is `outerClothing` with no armour and can't go over a hardsuit. That is the price: nobody walks in robed and
   armoured.
 - **Shoes.** Pilgrims have none. A robe over boots passes from 6 tiles off and not nearer
@@ -122,11 +119,10 @@ second line of prints beside yours stops at the basin.
 
 - A table with the sector on it (`WGCathedralChapterTable`, a UI key of its own). Any Choir member can put a pin on it:
   a spot and a feast. Two members must agree within 60 s, or one if only one is online.
-- The map UI draws the sector's worlds, stations and the pins that pass the rules ([Rising](Rising.md)), greying what
-  doesn't. Reuse the Contracts board's map control (`Content.Client/_WG/Contracts`), which already draws all of that.
+- Its window draws the sector's worlds and stations, and says whether a spot passes the rules ([Rising](Rising.md)).
 - The choice is spent on the next rise, good or not. If the spot no longer passes, it is the nearest one that does.
-- **A visitor** who reaches the table can read it: where it rises next, to within 2 km, or the feast. They can also
-  break it. Then the next rise is unplanned, and masons mend it under.
+- **A visitor** who reaches the table can read it: where it rises next, to within 2 km, or the feast. They can also tear
+  the chart up, in 4 seconds. Then the next rise is unplanned, and somebody puts the chart together again under.
 
 ## The Chapel of Ships
 

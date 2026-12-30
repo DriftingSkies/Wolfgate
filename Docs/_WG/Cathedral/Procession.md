@@ -1,6 +1,6 @@
 # A procession of your own
 
-The Sultan's answer, walked down the road. Step 13 of [Plan](Plan.md).
+The Sultan's answer, walked down the road.
 
 **Decided:** a crew can lead its own procession with the Sultan's hymn.
 
@@ -50,14 +50,14 @@ Every second, for each lit source, mobs of the world within 18 m:
 
 | Time in earshot | Who | What |
 |---|---|---|
-| 10 s | Pilgrims | Stop singing, open their eyes, look. Their suspicion of anyone within 6 m of the icon stops rising |
+| 10 s | Pilgrims | Stop, open their eyes, look. Their suspicion of anyone within 6 m of the icon stops rising |
 | 25 s | Pilgrims, once each | 35% follow. The rest go back to what they were at and won't be moved again for 5 minutes |
-| 40 s | Someone in a pew | Wakes and follows. The seat empties ([Pews](Pews.md)) |
+| 40 s | Those in the pews | Wake one after another, over 24 s, and follow. Each seat empties ([Pews](Pews.md)) |
 | All the time | Beadles | Don't attack the carrier or anyone within 6 m of the icon **who has no weapon in hand**, and carry off nobody who lies there. A squad that has noticed them walks level with the icon, 8 m to one side, and waits |
 | All the time | Remade | Go for nobody within 6 m, armed or not, and don't come in themselves |
 | All the time | Hounds | Go for nobody within 6 m who has no weapon in hand |
 | All the time | Players of the Choir | Walk 15% slower |
-| All the time | A dead member's body | Doesn't rise while it plays (**proposal**) |
+| All the time | A dead member's body | Doesn't rise while it plays, here or anywhere |
 | 45 s at an altar | A chapel | Turns ([Chapels](Chapels.md)) |
 
 **The followers** walk behind the carrier in twos, 30 at most. They walk, they kneel when you stop, they board a ship
@@ -66,11 +66,10 @@ behind you. They have their eyes open and look at everything.
 - They aren't lines of [the timetable](People.md#the-timetable) any more. Where each of them would have walked nobody
   does, for the rest of the rising. A whole file that comes into earshot loses a third of its people and goes on with
   the holes in it.
-- `WGFollowTrailComponent` on whoever leads: a point for each tile they have walked, the last 60. Member *i* goes to the
-  point `1.6 * (i / 2 + 1)` tiles back, 0.7 to one side by turns (`MobCommand.MoveTo`). That ground has just been
-  walked, so the way to it is straight; ask for a path only when more than 6 tiles off. A returned pilgrim who leads a
-  file uses the same ([Returned](Returned.md#something-to-do)).
-
+- A point is kept for each tile that whoever leads has walked, the last 60. Member *i* goes to the point `1.6 * (i / 2 +
+  1)` tiles back, 0.7 to one side by turns. That ground has just been walked, so the way to it is straight, and a path
+  is asked for only when they are more than 6 tiles off. A file that somebody leads without the hymn walks in the same
+  way ([Returned](Returned.md#something-to-do)).
 - Brought off the world alive: each is a seat that stays empty, 1 point of standing with the Sultan's people
   (`GrantStanding`), and 2,000. They settle at whatever station you land at: 5 minutes after, out of sight, they are
   gone.
@@ -102,4 +101,5 @@ lasts all round.
 
 ## Open
 
-- Whether the hymn keeps a dead member down. It gives crews something to do about self-revival without gore.
+- That the hymn keeps a dead member down hasn't been ruled on. It gives crews something to do about self-revival without
+  gore.

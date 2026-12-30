@@ -1,6 +1,6 @@
 # The land
 
-Roads, chapels, villages, graveyards and the passages under them. Step 4 of [Plan](Plan.md).
+Roads, chapels, villages, graveyards and the passages under them.
 
 ## What players meet
 
@@ -15,27 +15,27 @@ another and go. A little later they come back.
 
 ## The planner
 
-`WGCathedralPlanner.Plan(int seed, int radius)` in `Content.Server/_WG/Cathedral/Land`. Pure and static, like
-`WGTrenchPlanner`: no entities, no prototypes, the same plan from the same seed. All positions are tiles from the
-world's centre. It returns:
+`WGCathedralPlanner.Plan(int seed, int radius, WGCathedralMaps maps)` in `Content.Server/_WG/Cathedral/Land`, with the
+buildings that it has to leave room for. Pure and static, like `WGTrenchPlanner`: the same plan from the same seed, and
+no entities. All positions are tiles from the middle of the church. A `WGCathedralPlan` holds:
 
-```csharp
-public sealed class WGCathedralPlan
-{
-    public Dictionary<Vector2i, WGCathedralCell> Cells;      // what tile to lay where, on the ground
-    public Dictionary<Vector2i, WGCathedralCell> Crypts;     // the same for the level below
-    public WGCathedralRoad[] Roads;                          // 6: Bearing, Centreline (tiles, edge to church), Lamps
-    public WGCathedralChapelSite[] Chapels;                  // 6: Kind, Road, Centre, Quarter (0: never turned), Door
-    public List<WGCathedralSite> Sites;                      // Kind (Village, Yard, Marsh, strange ones), Bounds, Seed
-    public List<Box2i> Landings;                             // open fields for ships
-    public List<Vector2i> WaysDown;                          // ground tiles with a stair, same tile on the crypts
-    public Box2i Church;                                     // the church's footprint, door to the south
-}
-```
+| Field | What |
+|---|---|
+| `Cells`, `Crypts` | What lies on each tile of the ground and of the level below |
+| `Roads` | 6: bearing, the middle to the tile, lamps |
+| `Chapels` | 6: which, by which road, where |
+| `Sites`, `CryptSites` | Villages, graveyards, landing fields, the strange places, scenes, the crypts' side rooms: kind, field, box and middle, with the map and its turn if it has one |
+| `Fittings` | Lamps, wells, shoes: whatever is placed and not grown |
+| `WaysDown` | Each stair, with the tile it comes out on |
+| `Convoy`, `LongRoad` | Every stop the Convoy makes, and the road that repeats |
+| `Church`, `RoundRoom` | The church's box, the middle of the room under it |
+| `Bearings` | The chapels' true bearings, where [the hand](Laws.md#the-hand) comes to rest |
 
-`WGCathedralCell`: Road, RoadEdge, Lamp, Grave, OpenGrave, Yard, YardWall, YardGate, Cottage, CottageWall, Hedge, Wood,
-Marsh, Bridge, Field, Close, SungDoor, Passage, PassageCell, OneRoom. Each maps to one marker tile; the biome grows what
-stands on it ([World](World.md)).
+A `WGCathedralCell` is a road, its verge, a path, a bridge, a grave, an open one, a yard, a grave in a yard, a hedge, a
+tree, a sapling, marsh, reeds, the close, the Mirror Dock, the Field of Candles, the Convoy's track and its ruts, a way
+down, a passage, a side cell, the round room, or a wall of those. `tiles`, under `WGCathedralLand` in `world.yml`, says
+which tile each of them lays; the biome grows what stands on it ([World](World.md#ground)). `Built` and `Walk` are the
+inside of a building, which its own map fills.
 
 ### Order of planning
 
@@ -62,8 +62,7 @@ Later steps never overwrite earlier ones unless it says so.
 6. **The six fields between the roads,** in this order, or the large things don't fit:
    - in every second field, three in all, a **village** of 5 to 9 cottages round a well, 44 across, radius 165 to 245.
      There are four maps for them, one of which is the [Wrong Station](Strange.md#the-wrong-station), and a world has
-     three of the four.
-     Opposite each lies a field without one;
+     three of the four. Opposite each lies a field without one;
    - in those, a **lone well** at the very point across from the village's, `-p` to the tile, on 9 by 9 of bare ground.
      It is placed in the same try as its village ([Strange](Strange.md#the-wells));
    - in the same three, one each: the **Mirror Dock** (60 by 60, radius 150 to 285), the **marsh** (a blot 60 across,
@@ -87,9 +86,10 @@ Later steps never overwrite earlier ones unless it says so.
     the other eleven dealt out, one of each, to roadsides, yards and villages, never two within 40 tiles.
 12. **The Convoy's way** ([Strange](Strange.md#the-convoy)): once round the world outside the chapels, wide enough for
     a hull. Nothing grows on it (`Track`), and two furrows run along it (`Rut`).
-12. **Sung doors** ([Sight](Sight.md#sung-doors)), twelve, in walls that have open ground on both sides. **Marks,**
-    about forty, by their own rules ([Sight](Sight.md#marks)).
 13. **The crypts** are planned last, from the finished ground. The One Room is laid there in rock no passage comes near.
+
+Two things aren't the planner's. The [sung doors](Sight.md#sung-doors) are in the buildings' own maps, three in the
+church and one in each chapel. The [marks](Sight.md#marks) are put up by the dissenters once the world stands.
 
 ### The crypts
 
@@ -103,7 +103,7 @@ Later steps never overwrite earlier ones unless it says so.
 - **The six meet in a round room 9 across, under the church's crossing,** and come into it along the rays of a burn on
   its floor. The stair up is off that room, under the east transept.
 - Loose boxes: three standing places to a passage, never two within 20 tiles.
-- Stairs: under each chapel, that one under the church, and the cavern's own mouths in graveyards.
+- Stairs: under each chapel, that one under the church, and one in each graveyard.
 - On the open breath, seen from the ground, light comes up the stairs. Seen from the crypts it comes down them.
 
 ### The close
@@ -189,23 +189,21 @@ relieved.
 
 ## Laying it
 
-`WGCathedralLandSystem`, the same shape as `WGTrenchWorldSystem`:
+`WGCathedralLandSystem` does it in two parts, both of them a little in each tick, within the budget worlds are made
+in:
 
-- `SubscribeLocalEvent<WGPlanetPreloadStartingEvent>(..., before: [WGCavernMouthSystem, WGPlanetPoiSystem])`. If the
-  ground has `WGCathedralLand`: plan, keep the plan on the gate, start `LayAsync`, and add the task to both `args.Holds`
-  and `args.Claims`.
-- `LayAsync` sets tiles 768 at a time with `await _preload.Breathe()` between, skips `_biome.WgIsPinned`, and picks
-  variants with `_tile.PickVariant(def, seed)`. Report progress as `WGWorldFormingStage.Sites`.
-- The crypts are laid on `WGPlanetNetworkBuiltEvent`, on the first map in `Lower`, with the same batches.
-- When the ground has preloaded and the tiles are down, place what a biome can't: the church and chapels
-  ([Church](Church.md)), gates, wells, stairs, strange places. Then raise `WGCathedralBuiltEvent`.
+1. **Before the world forms** (`WGPlanetPreloadStartingEvent`, ahead of the cavern's mouths and the planets' own places)
+   it draws the plan, keeps it on the ground's `WGCathedralLandComponent` and starts `LayAsync`, which the world waits
+   for: the tiles of the ground, then those of the crypts, then each building from its map.
+2. **Once the ground is there** (`WGPlanetPreloadedEvent`) `BuildAsync` stands the crypts' walls, the stairs and the
+   fittings, and raises `WGCathedralBuiltEvent`. Whatever stands about without a state of its own is put away by the
+   Folding module while nobody is near.
 
-Walls, graves and lamps come from the biome on marker tiles, so they stream in and out with the ground and cost nothing
-where nobody is. **What must keep its state can't be grown.** A lamp that is lit or out, a bier, a bell are real
-entities placed on the built event.
+Graves, trees, hedges and reeds come from the biome, on the plan's tiles, so they stream in and out with the ground and
+cost nothing where nobody is. **What has to keep its state can't be grown:** a lamp that is lit or out, a bier, a bell
+are entities.
 
-Lamps: 6 roads by 21, plus the ring's 38: about 165 real entities with a light each. Lights out of sight cost nothing on
-the client. Keep them real.
+Lamps: 6 roads by 21, plus the ring's 38, about 165 in all, each with a light. Out of sight they cost a client nothing.
 
 ## Look
 
@@ -231,21 +229,21 @@ the client. Keep them real.
 | Wells | 6, in pairs 330 to 490 tiles apart |
 | Open graves | 1 in 8 by the roads, 3 to a yard: about 140 |
 | Edge to chapel, chapel to church | about 100 and 135 tiles; 40 s and 54 s at a walk |
-| Real entities placed | under 1,500 |
+| Fittings placed | about 270 |
 
 ## Edge cases
 
-- **A road or the Round runs through `-p`:** move the village, not the well, and try again. After 200 tries the
-  village's well is a dry one and so is its pair.
+- **There has to be room at both ends of a well.** A village is only set down where its lone well has room across the
+  world as well. If it finds no such place in 200 tries, the field goes without.
 - **Things that lift:** the stones by the roads are the client's ([Laws](Laws.md#the-build)). The headstones with this
   round's names are entities and don't lift. People will stand and read them.
-- **A village cottage or yard cuts the Round:** plan the Round first and keep sites off it by 3 tiles.
-- **Ships land on a road.** They may. The road is bare tile under them. Pilgrims path round; see `Block` in
-  [People](People.md).
+- **Nothing stands on the Round.** It is planned before the places in the fields, and they keep off it.
+- **Ships may land on a road.** Once a ship lies still, everybody whose way she lies on goes round her
+  ([People](People.md#the-timetable)). Only right before the great door can she be so that there is no way round.
 - **Tiles destroyed by blasts** leave the ground's natural tile. The plan stays as it was; masons put tiles back only in
   chapels and the church.
 - **Radius other than 320:** every distance above is a share of the radius in code (`0.64f * radius`), so the test world
-  of 96 plans too. Under 200 it plans two roads and two chapels.
+  of 128 plans too. Under 200 it plans two roads and two chapels.
 
 ## Tests
 
@@ -268,5 +266,5 @@ the client. Keep them real.
 
 ## Open
 
-- Should a fallen anchor's road look different, say with its lamps burning violet? It is cheap, and it shows how the
-  Lattice stands. Proposed: yes.
+- A fallen anchor's road looks like any other. Its lamps could burn violet: it is cheap, and it would show how the
+  Lattice stands.

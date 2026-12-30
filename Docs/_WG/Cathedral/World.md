@@ -1,6 +1,6 @@
 # The world
 
-Ground, sky, weather, light, sound and levels. Step 1 of [Plan](Plan.md).
+Ground, sky, weather, light, sound and levels.
 
 ## What it is
 
@@ -14,85 +14,65 @@ same place, for those who shut their eyes ([Sight](Sight.md)). How both are draw
 
 **Decided:** pilgrim world, one great church, graveyards, dead villages, roads and chapels.
 
-It is built like Vallum (`Resources/Prototypes/_WG/TrenchWar/world.yml`). Copy that file and change what this document
-says.
+It is built the way Vallum is (`Resources/Prototypes/_WG/TrenchWar/world.yml`), but for what this page says.
 
 ## Prototypes
 
-In `Resources/Prototypes/_WG/Cathedral/world.yml`:
+In `Resources/Prototypes/_WG/Cathedral/World/world.yml`:
 
 | Type | ID | Values |
 |---|---|---|
 | `planetPalette` | `WGPaletteCathedral` | ash `#3C343C`, wine `#542A32`, bone `#B8AC99`, air `#9987A8` |
 | `planetaryAtmosphereType` | `WGAtmosphereCathedral` | colour `#6E6780`, thickness 0.12, cloudCoverage 0.8, cloudDensity 0.9 |
-| `planetType` | `WGPlanetCathedral` | name by the lore's name for it (see Open), shader `WGCathedralWorld`, `earthMass: 1.9`, `customData` float `reach: 2.4` |
+| `planetType` | `WGPlanetCathedral` | name Monolithian Shard, shader `WGCathedralWorld`, `earthMass: 1.9`, `customData` float `reach: 2.45`: radii from its middle to the end of its steeple |
 | `starSystem` | `WGSystemCathedral` | star `WGStarPale`, one planet at distance 6500, angle 5.6, so the light falls from the upper left |
-| `wgPocket` | `WGPocketCathedral` | **`weight: 0`**, so no Rest ever rolls it; `riftDistance: 3500`; `song: cathedral-far` (one low voice, [Sound](Sound.md)); no `orbit` |
+| `wgPocket` | `WGPocketCathedral` | **`weight: 0`**, so no Rest ever rolls it; no wrecks; `song: cathedral-far` (one low voice, [Sound](Sound.md)). Its gate stands 100 to 118 km out ([Rift](Rift.md)) |
 | `wgPlanetSurface` | `WGSurfaceCathedral` | below |
 | `planet` | `WGCathedralSurface` | biome `WGBiomeCathedral`, mapLight `#7c7288`, breathable air at 281 K |
 | `biomeTemplate` | `WGBiomeCathedral` | below |
-| `wgPlanetWeather` | `WGPlanetWeatherCathedral` | perpetual, ash fall light and medium, `initialHour: 18`, `dayTemperatureSwing: 0` |
-| `wgPlanetAmbience` | `WGPlanetAmbienceCathedral` | no loop: the wind keeps the breath ([Sound](Sound.md#the-build)). One-shots every 60 to 120 s: a cart, a door, a hull's creak |
+| `wgPlanetWeather` | `WGPlanetWeatherCathedral` | perpetual, ash fall light and medium, `initialHour: 18`, `steadyLight: true`, `dayTemperatureSwing: 0` |
+| `wgPlanetAmbience` | `WGPlanetAmbienceCathedral` | no loop: the wind keeps the breath ([Sound](Sound.md#the-build)). One-shots every 60 to 120 s: a cart, a door, sweeping, a hull's creak |
 | `wgCavern` | `WGCavernCathedral` | surface `WGSurfaceCathedral`, level `WGCavernCathedralLevel` |
 | `planet`, `biomeTemplate` | `WGCavernCathedralLevel`, `WGCavernBiomeCathedral` | the crypts |
 
-The surface:
+The surface has a radius of 320, two layers of air, a cloud deck and an orbit, and isn't built at round start.
 
-```yaml
-- type: wgPlanetSurface
-  id: WGSurfaceCathedral
-  planetType: WGPlanetCathedral
-  ground: WGCathedralSurface
-  radius: 320
-  airLayers: 2
-  cloudLayer: true
-  orbitRange: 2000
-  buildAtRoundStart: false
-  sanctioned: false              # the console asks before entering, and says why
-  entryWarning: wg-cathedral-world-entry
-  boundaryTile: null             # no rim: the world has no edge (below)
-  groundComponents:
-  - type: CEZLevelRoof
-  - type: CEZGroundLayer
-  - type: WGCathedralGrid        # the old rites find their fittings by this
-  - type: WGCathedralLand        # the planner (Land)
-  - type: WGChoirHome
-  airComponents:   [ MapLight, Gravity, WGChoirHome ]
-  cloudComponents: [ WGChoirHome ]
-  orbitComponents: [ MapLight, WGChoirHome ]
-```
+- `sanctioned: false` has the console ask before a ship enters its orbit, and say why (`entryWarning`).
+- `boundaryTile: null`: no rim, because the world has no edge (below). `landingMargin: 20` keeps ships from landing
+  past 300.
+- On the ground, `groundComponents` puts `WGCathedralLand` (which tile, wall, fitting or map each thing in the plan is,
+  [Land](Land.md)), `WGTimetable` (who walks, [People](People.md#the-timetable)), `WGRoadLamps` (what comes up where the
+  lamps are out) and `WGCathedralGrid` (by which the old rites find their fittings).
+- `WGChoirHome`, of the Lattice module, is on every level: nobody who answers the song there turns Remade, and a member
+  who dies there rises whole. A surface has no list for the levels under it, so `WGCathedralLandSystem` gives it to the
+  crypts.
 
-`WGChoirHome` exists (Lattice module) and does two things already: nobody who answers the song on such a map turns
-Remade, and a member who dies there rises whole. The crypts get it when they are built, since a surface has no list for
-lower layers: subscribe `WGPlanetNetworkBuiltEvent` and add it to each of `Lower`.
-
-The registry keeps one surface to a planet type, so nothing else may use `WGPlanetCathedral`. The test surface
-(`WGSurfaceCathedralTest`) needs a planet type of its own.
+The registry keeps one surface to a planet type, so nothing else may use `WGPlanetCathedral`. The tests build this same
+surface at a radius of 128 (`CathedralWorldTest.Build`).
 
 ## Ground
 
-The planner ([Land](Land.md)) lays marker tiles first; the biome grows what stands on them, last in the list with
-`threshold: -1`, as Vallum's earthworks do. In order:
+The planner ([Land](Land.md)) lays its tiles first, and the biome grows round them and on them. In order:
 
 1. `WGFloorCathedralAsh` everywhere.
 2. `WGFloorCathedralGrass` in wide blots (OpenSimplex2, frequency 0.03, threshold 0.1).
-3. `WGFloorCathedralMarsh` only where the planner puts it. The marsh is a place, not noise.
-4. Dead trees, thicker near the edge. A biome has no idea where the edge is, so the planner lays `WGFloorCathedralWood`
-   in the outer 60 tiles and the trees grow on that.
-5. Loose stones, thorns, old candles, buttons: `allowedTiles: [Ash, Grass]`, thresholds 0.9 and up.
-6. LostWorlds records on `WGFloorCathedralCottage`, threshold 0.93. New scraps, ID prefix `WGLostWorldsScrapCathedral`.
-7. What each planner tile grows: walls on `WGFloorCathedralWall`, headstones on `WGFloorCathedralGrave`, lamps on
-   `WGFloorCathedralLamp`, hedges, pews, kerbs.
+3. Loose stones, as decals, nearly all of them in the ash.
+4. Weeds in the grass (threshold 0.78), thorns in both (0.955), rocks in the ash (0.965).
+5. Last, with `threshold: -1`, what the plan's own tiles grow: headstones in the graveyards, open graves, hedges, dead
+   trees, saplings, reeds.
 
-Every tile here answers `WGTerrainOpenTilesEvent` (add them all when `Tiles` holds the ash), or indoors the ground would
-count as a room with no air of its own. `WGTrenchWorldSystem.OnTerrainOpenTiles` is the one to copy. Ground cover needs
-nothing from us: it has no list of tiles, and its footprints are in snow only.
+The marsh is a place, not noise, and so are the copses and the woods, which begin about 260 tiles out and thicken toward
+the edge: the planner lays all three. Whatever has a state to keep is placed by itself: lamps, wells, shoes. Walls,
+furniture and the papers that lie about come with the buildings' maps.
+
+Every tile that the plan or a building lays answers `WGTerrainOpenTilesEvent`, or indoors the ground would count as a
+room with no air of its own.
 
 ## Light
 
-- `mapLight` is constant, and the weather's clock must not lift it. The hour is `initialHour * 60 + elapsed * 1440 /
-  daySeconds`, so `initialHour: 18` with `daySeconds: 100000000` holds the dusk for any round. No new field is needed.
-- Road lamps are the light that matters: `WGCathedralLamp`, radius 7, energy 1.2, `#d8a86a`, 11 tiles apart. Each is
+- `mapLight` is constant. `steadyLight: true` keeps the weather's clock off it, and `initialHour: 18` with
+  `daySeconds: 100000000` holds the dusk for any round.
+- Road lamps are the light that matters: `WGCathedralLamp`, radius 7, energy 2.2, `#d8a86a`, 11 tiles apart. Each is
   `Lit` or not ([People](People.md), the lamplighter). Two lamps' light just meets between them. With one out there is a
   dark gap of eight.
 - **Light from below,** `#ffe0b8`, comes and goes with the breath: wells, stairs, open graves
@@ -110,12 +90,12 @@ Every other world stops at a wall of rock. This one hasn't got one. Past the las
 see four tiles, and if you go straight on it thins again, and there are trees, and a lamp, and it is the road on the far
 side. You have been walking toward the church since you turned your back on it.
 
-- **How:** `WGNoEdgeSystem` sweeps `Visitors` every 0.25 s. One further out than 312 is moved to `-p`, scaled to 309,
-  with whoever they pull. Facing and walking are left alone: going out at one side is coming in at the other. The
-  barrier the bounds module puts round every world stands at 320 when `BoundaryTile` is null, so nobody ever reaches it.
-  Set it so.
-- **What hides it:** from 300 out the ash closes in. A client-side dark edge, from 16 tiles down to 4, by distance from
-  the centre. Both ends of the step look the same because at 4 tiles there is nothing to see but ash.
+- **How:** `WGNoEdgeSystem` looks at every player four times a second. One further out than 312 is moved to `-p`, 309
+  from the middle, with what they ride and what they pull, eight things in a line at most. Facing and walking are left
+  alone: going out at one side is coming in at the other. The barrier the bounds module puts round every world stands at
+  320, so nobody ever reaches it.
+- **What hides it:** from 300 out the ash closes in. Each client draws a dark edge round its own player, 15 tiles off
+  where it begins and 4 at 310. Both ends of the step look the same because at 4 tiles there is nothing to see but ash.
 - Ships in the air are turned back as on any world. A ship can't land past 300.
 - **The processions go over it,** once in each round they make ([People](People.md#the-procession)). Their own system
   carries each of them across as they come to it, so a file is for a while half here and half on the other side. So does
@@ -125,18 +105,16 @@ side. You have been walking toward the church since you turned your back on it.
 
 ## The crypts
 
-One lower level, cut like Vallum's Saps: `WGCavernCathedral` with a biome that starts from `WGCavernBiomeAsclepiu`. The
-planner owns its passages and lays them on `WGPlanetNetworkBuiltEvent`, whose `Lower` holds the level's map.
-`WGPlanetPreloadStartingEvent` is raised for the ground only, never for a level under it.
+One lower level, `WGCavernCathedral`: solid rock (`WGCavernBiomeCathedral`) with the planner's passages in it. They are
+laid together with the ground, before the world forms ([Land](Land.md#laying-it)).
 
-- Its own mouths come up only in graveyards: `mouths.groundTiles: [WGFloorCathedralYard]`.
-- Seven more ways down are placed by the planner: one in each chapel and one in the church. They use the cavern's stairs
-  prototype directly.
+It has no mouths of its own. The ways down are the planner's stairs (`WGCathedralCryptStairs`): one in the church, one
+in each chapel and one in each graveyard.
 
 ## Sound
 
 Its own document: [Sound](Sound.md). One song, in time with the breath and at the same bar for everyone, sung by more or
-fewer voices from place to place. The table of places is there. What this step needs is the wind out and in.
+fewer voices from place to place.
 
 **Radio.** There is no transceiver, so headsets are dead here, as on any such world. What works is the crew channel
 (`WGCrew`) and handhelds (`WGPlanetCommsSystem.ExemptChannels`). The Organ Loft spoils both while it plays
@@ -144,7 +122,7 @@ fewer voices from place to place. The table of places is there. What this step n
 
 ## From orbit
 
-Its own document: [Orbit](Orbit.md). Until step 3 the plain rocky planet shader stands in for it.
+Its own document: [Orbit](Orbit.md).
 
 ## Numbers
 
@@ -157,10 +135,11 @@ Its own document: [Orbit](Orbit.md). Until step 3 the plain rocky planet shader 
 
 ## Edge cases
 
-- **Forming takes minutes.** A world of this size is the slowest thing in the module. It must be asked for early: when a
-  Choir ship first enters the pocket, or when the first warning of a rise goes out, whichever comes first
-  ([Rising](Rising.md)). A ship that reaches orbit first sees the usual forming bar.
-- **`wg.planet_networks` off:** no world, no rift, no rise. `World` is null and every system returns early.
+- **Forming takes minutes.** A world of this size is the slowest thing in the module, so it is begun early: when the
+  first ship comes through the rift, or when the bells of a rising begin, whichever is first ([Rising](Rising.md)). A
+  ship that reaches its orbit before it is done sees the usual forming bar.
+- **`wg.planet_networks` off:** no gate is placed, so there is no world, no rift and no rising, and `TryGetWorld` is
+  false.
 - **Ships land anywhere open.** That is wanted. Trees and graves are crushed as on any world.
 - **Setting down over a building is refused already.** `WgHoldsOffObstacles` keeps the hull hovering and tells its pilot
   "landing blocked" while a wall, window or door is under it (`WGLandingSurveySystem.IsBlockingObstacle`).
@@ -185,7 +164,3 @@ Its own document: [Orbit](Orbit.md). Until step 3 the plain rocky planet shader 
 - `PlanetBoundsTest` (`Tests/_WG/Planets`): over the edge and in again on the far side, with whoever is pulled.
 - The per-world checks (surface has a weather, ambience and cavern) pick it up; run the `Planets` and `Caverns`
   fixtures.
-
-## Open
-
-- **Its name on charts.** The church is the Cathedral. The world needs a name a pilot would read off a radar.

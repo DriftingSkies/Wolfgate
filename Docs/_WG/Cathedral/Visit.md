@@ -1,8 +1,8 @@
 # Six visits
 
 What it should be like, minute by minute, for six kinds of player. Nothing is decided here. It is a test: every line has
-to follow from the other documents, and if one can't happen as written, either it or they are wrong. Read it after each
-step of [Plan](Plan.md) and then walk it.
+to follow from the other documents, and if one can't happen as written, either it or they are wrong. Read it after
+any larger change, and then walk it.
 
 A rise of 30 minutes is 25 breaths. Walking is 2.5 tiles a second, 180 in a breath. Landing field to road, 60 to 100
 tiles. Edge to chapel, 100. Chapel to church, 135.
