@@ -65,7 +65,7 @@ public sealed partial class WGLongRoadOverlay : Overlay
             if (!box.Contains(at) || folk.Dressed(Folk, number, WGFolkDress.Work) is not { } who)
                 continue;
 
-            var alpha = WGCathedralSungOverlay.Turned(at.Floored(), amount);
+            var alpha = WGCathedralSungOverlay.Turned(at.Floored(), layer, amount);
             if (alpha <= 0f)
                 continue;
 

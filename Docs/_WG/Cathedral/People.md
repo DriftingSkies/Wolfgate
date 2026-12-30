@@ -112,6 +112,8 @@ player (`WGOwnLineComponent`).
     does a file when she closes the church's door.
   - Beadles with an errand walk round her too. Sent to where she lies, they stand beside her, on the side they come
     from, and one who gets onto her deck steps down again.
+  - With a ship on the footpath by the Long Road they go round behind her, never between her and the road. From there
+    they would be seen, and a runner is put back.
   - The Convoy is no such ship. It keeps off the roads by itself.
 - **When the bell doesn't keep time.** With the Belfry silent nobody stops, and everyone walks a little slower instead,
   so that each breath they are where they would have been: `Where` takes 72 s for what it did in 68, as the hand does.
@@ -182,8 +184,9 @@ either side of the middle of the road.
   ([World](World.md#no-edge)), so they are coming in again where they began, and the hand is lying on that road again,
   because the whole way round is one turn: 293 seconds of walking, 40 kneeling, 24 of strokes and 75 in the pews. They
   have been walking for years, all of it in one direction.
-- **On one of the six they leave the road,** at a gap in the hedge, and walk round by a path of their own
-  ([Strange](Strange.md#the-long-road)). It takes three seconds longer, and they sit three seconds less.
+- **On one of the six they leave the road** and walk round by a path of their own behind a hedge
+  ([Strange](Strange.md#the-long-road)), as everybody does who has a line. It takes eight seconds longer, and they sit
+  eight seconds less.
 - So three roads are for coming and three are for going, all round. A visitor who falls in with one that is leaving is
   carried off the end of the world and out onto the far side of it.
 - **The Toll's doors open for them** (a rule beside the Vigil's in `OnOneWayOpen`: a procession member within 6 tiles).

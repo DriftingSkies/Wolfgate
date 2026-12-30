@@ -29,6 +29,15 @@ public sealed partial class WGCathedralPlanner
     /// <summary>Where the stretch of road that repeats begins.</summary>
     public const int LongRoadFrom = WGLongRoad.From;
 
+    /// <summary>Tiles off the road that repeats at which the footpath round it runs, and half the path's width.</summary>
+    private const float PathOff = 15f, PathHalf = 1.5f;
+
+    /// <summary>Tiles off that road at which the hedge before the footpath stands.</summary>
+    public const float HedgeOff = 11f;
+
+    /// <summary>Tiles before the stretch at which the footpath leaves the road, past it at which it comes back, short of the next lamp, and how much is taken off each of its corners.</summary>
+    private const int PathFrom = 12, PathTo = 10, PathCorner = 3;
+
     /// <summary>The church's crossing, from its middle.</summary>
     public static readonly Vector2i Crossing = new(0, 11);
 
@@ -49,6 +58,9 @@ public sealed partial class WGCathedralPlanner
     private readonly List<Box2> _taken = new();
 
     private float[] _bearings = Array.Empty<float>();
+
+    /// <summary>Which side of the road that repeats has the hedge: 1 for the left of whoever goes out along it, -1 for the right.</summary>
+    private int _hedged;
 
     private WGCathedralPlanner(int seed, int radius, WGCathedralMaps maps)
     {
@@ -317,6 +329,7 @@ public sealed partial class WGCathedralPlanner
                 Lay(Tile(end + outward * s + new Vector2(-outward.Y, outward.X) * side), WGCathedralCell.Verge);
         }
 
+        PlaceLandmarks();
         foreach (var (tile, off) in _beside)
         {
             if (off <= RoadHalf)
@@ -478,26 +491,100 @@ public sealed partial class WGCathedralPlanner
         return new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * _plan.Chapels[0].Centre.Length;
     }
 
-    /// <summary>A way round the road that repeats: a footpath fourteen tiles off, behind a hedge, joined at both ends.</summary>
+    /// <summary>A way round the road that repeats: a footpath behind a hedge, joined to the road at both ends. Everybody who lives here goes by it.</summary>
     private void LayLongPath()
     {
         if (_plan.LongRoad is not { } road)
             return;
 
         var along = Vector2.Normalize(new Vector2(road.Third.X, road.Third.Y));
-        var across = new Vector2(-along.Y, along.X) * (_random.Next(2) == 0 ? 1 : -1);
-        var length = road.Third.Length * 3f;
-        for (var s = -6f; s <= length + 6f; s += 0.5f)
+        _hedged = _random.Next(2) == 0 ? 1 : -1;
+        var across = new Vector2(-along.Y, along.X) * _hedged;
+        var (third, length) = (road.Third.Length, road.Third.Length * 3f);
+
+        // Beside the stretch it is one third three times over, as the road is.
+        for (var s = 0f; s < third; s += 0.25f)
+        for (var n = 0; n < 3; n++)
         {
-            var off = 14f * Math.Min(1f, Math.Min((s + 6f) / 6f, (length + 6f - s) / 6f));
-            var p = along * (LongRoadFrom + s) + across * off;
-            foreach (var wide in new[] { 0f, 1f })
-                Lay(Tile(p + across * wide), WGCathedralCell.Path);
+            Lay(Tile(At(s, HedgeOff)) + road.Third * n, WGCathedralCell.Hedge);
+            LayBeside(At(s, PathOff), road.Third * n);
         }
 
-        for (var s = 1f; s <= length - 1f; s += 0.5f)
-            Lay(Tile(along * (LongRoadFrom + s) + across * 11f), WGCathedralCell.Hedge);
+        var line = _plan.Roads[road.Road].Line;
+        var from = LongRoadFrom - RingRadius;
+        var (leaves, joins) = (from - PathFrom, from + (int) length + PathTo);
+        var round = Rounded(line[leaves], line[leaves + PathCorner], At(-PathCorner, PathOff), At(length + PathCorner, PathOff), line[joins - PathCorner], line[joins]);
+        for (var i = 1; i < round.Count; i++)
+        {
+            if (Vector2.Dot(round[i], along) - LongRoadFrom is var s && s > 0.01f && s < length + 0.01f)
+                continue;
 
+            for (var part = 0f; part < 1f; part += 0.2f)
+                LayBeside(Vector2.Lerp(round[i - 1], round[i], part), Vector2i.Zero);
+        }
+
+        _plan.Roads[road.Road].Walked = line[..leaves].Concat(round).Concat(line[(joins + 1)..]).ToArray();
+        return;
+
+        Vector2 At(float s, float off) => along * (LongRoadFrom + s) + across * off;
+
+        // Every tile that somebody comes onto who walks a little to one side.
+        void LayBeside(Vector2 at, Vector2i by)
+        {
+            for (var x = -2; x <= 2; x++)
+            for (var y = -2; y <= 2; y++)
+            {
+                var tile = Tile(at) + new Vector2i(x, y);
+                if (((Vector2) tile - at).LengthSquared() <= PathHalf * PathHalf)
+                    Lay(tile + by, WGCathedralCell.Path);
+            }
+        }
+    }
+
+    /// <summary>A way from corner to corner, a point to about a tile, with each corner taken off.</summary>
+    private static List<Vector2> Rounded(params Vector2[] corners)
+    {
+        var way = new List<Vector2> { corners[0] };
+        for (var i = 1; i < corners.Length; i++)
+        {
+            var corner = corners[i];
+            var into = i == corners.Length - 1 ? corner : corner + Vector2.Normalize(corners[i - 1] - corner) * PathCorner;
+            var from = way[^1];
+            var parts = (int) MathF.Ceiling((into - from).Length() - 0.05f);
+            for (var n = 1; n <= parts; n++)
+            {
+                way.Add(from + (into - from) * n / parts);
+            }
+
+            if (i == corners.Length - 1)
+                break;
+
+            var away = corner + Vector2.Normalize(corners[i + 1] - corner) * PathCorner;
+            for (var n = 1; n <= 5; n++)
+            {
+                var t = n / 5f;
+                way.Add(into * (1f - t) * (1f - t) + corner * 2f * t * (1f - t) + away * t * t);
+            }
+        }
+
+        return way;
+    }
+
+    /// <summary>What whoever runs on the road that repeats comes past again: a stone by one lamp of each third, and a cart with a wheel off by the other.</summary>
+    private void PlaceLandmarks()
+    {
+        if (_plan.LongRoad is not { } road)
+            return;
+
+        var along = Vector2.Normalize(new Vector2(road.Third.X, road.Third.Y));
+        var across = new Vector2(-along.Y, along.X);
+        var stone = Tile(along * (LongRoadFrom + road.Third.Length * 0.25f + 2f) + across * 4.2f);
+        var cart = Tile(along * (LongRoadFrom + road.Third.Length * 0.75f - 3f) - across * 3.4f);
+        for (var n = 0; n < 3; n++)
+        {
+            _plan.Fittings.Add(new WGCathedralFittingSite(WGCathedralFitting.Stone, stone + road.Third * n));
+            _plan.Fittings.Add(new WGCathedralFittingSite(WGCathedralFitting.Cart, cart + road.Third * n));
+        }
     }
 
     /// <summary>Tiles to the stretch of road that repeats, or a great many if there is none.</summary>
@@ -509,6 +596,23 @@ public sealed partial class WGCathedralPlanner
         var along = Vector2.Normalize(new Vector2(road.Third.X, road.Third.Y));
         var s = Math.Clamp(Vector2.Dot(at, along), LongRoadFrom, LongRoadFrom + road.Third.Length * 3f);
         return (at - along * s).Length();
+    }
+
+    /// <summary>
+    /// Whether something that is only there once would be seen from the stretch that repeats. On its open side that is as far
+    /// as anybody sees who runs along the edge of it, on the other as far as the footpath.
+    /// </summary>
+    private bool ByLongRoad(Vector2 middle, Vector2 half = default)
+    {
+        const float open = WGLongRoad.Sight + 1f, hedged = 18f, ends = 18f;
+        if (_plan.LongRoad is not { } road)
+            return false;
+
+        var along = Vector2.Normalize(new Vector2(road.Third.X, road.Third.Y));
+        var across = new Vector2(-along.Y, along.X) * _hedged;
+        var (s, off) = (Vector2.Dot(middle, along) - LongRoadFrom, Vector2.Dot(middle, across));
+        var (reach, wide) = (Vector2.Dot(half, Vector2.Abs(along)), Vector2.Dot(half, Vector2.Abs(across)));
+        return s + reach > -ends && s - reach < road.Third.Length * 3f + ends && off + wide > -open && off - wide < hedged;
     }
 
     private void LayClose()
@@ -597,7 +701,7 @@ public sealed partial class WGCathedralPlanner
             var thick = r > edge
                 ? 0.3f + 0.55f * Math.Clamp((r - edge) / 25f, 0f, 1f)
                 : Lumps(new Vector2(tile.X, tile.Y) / 26f) > 0.7f ? 0.5f : 0f;
-            if (hash / 9 % 1000 >= thick * 1000f || Off(tile) < 8f || OffLongRoad(new Vector2(tile.X, tile.Y)) < 18f || Crowded(tile, 2))
+            if (hash / 9 % 1000 >= thick * 1000f || Off(tile) < 8f || ByLongRoad(tile) || Crowded(tile, 2))
                 continue;
 
             Lay(tile, hash % 7 < 3 ? WGCathedralCell.Tree : WGCathedralCell.Sapling);

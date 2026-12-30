@@ -8,6 +8,7 @@ using Content.Server._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Sight;
+using Content.Shared._WG.Cathedral.Strange;
 using NUnit.Framework;
 using Robust.Shared.Maths;
 
@@ -86,6 +87,33 @@ public sealed class WGCathedralTimetableTest
             }
 
             Assert.That(wrong, Is.Empty, $"seed {seed}: {wrong.Count}\n{string.Join('\n', wrong.Take(12))}");
+        }
+    }
+
+    /// <summary>Nobody's line goes onto the road that repeats. They walk round it behind its hedge, the files too.</summary>
+    [Test]
+    public void TheyGoRoundTheLongRoad()
+    {
+        const float hedge = 11f, path = 17f;
+        foreach (var (seed, plan, table) in Worlds)
+        {
+            var third = plan.LongRoad!.Value.Third;
+            var wrong = new List<string>();
+            var round = new HashSet<int>();
+            foreach (var line in table.Lines.Concat(table.Gaps).Concat(table.Kept))
+            {
+                for (var t = 0.0; t < WGTimetableLine.Moving; t += 0.5)
+                {
+                    var at = line.WhereWalked(t).At;
+                    if (WGLongRoad.IsBy(at, third, hedge))
+                        wrong.Add($"line {line.Seed} file {line.File} is on it at {t} s: {at}");
+                    else if (WGLongRoad.IsBy(at, third, path))
+                        round.Add(line.File);
+                }
+            }
+
+            Assert.That(wrong, Is.Empty, $"seed {seed}: {wrong.Count}\n{string.Join('\n', wrong.Take(12))}");
+            Assert.That(round, Has.Count.EqualTo(2).And.Contains(-1), $"seed {seed}: of the files, only the one that has that road goes round it.");
         }
     }
 
@@ -260,13 +288,13 @@ public sealed class WGCathedralTimetableTest
             var gaps = new List<int>();
             foreach (var road in plan.Roads)
             {
-                for (var i = 5; i < road.Line.Length; i += 20)
+                for (var i = 5; i < road.Walked.Length; i += 20)
                 {
                     spots++;
                     var run = 0;
                     for (var t = 0; t < steps; t++)
                     {
-                        if (places.Any(line => Math.Abs(line[t].X - road.Line[i].X) < 10f && Math.Abs(line[t].Y - road.Line[i].Y) < 7f))
+                        if (places.Any(line => Math.Abs(line[t].X - road.Walked[i].X) < 10f && Math.Abs(line[t].Y - road.Walked[i].Y) < 7f))
                         {
                             if (run > 0)
                                 gaps.Add(run);
@@ -424,6 +452,41 @@ public sealed class WGCathedralTimetableTest
             Assert.That(wrong, Is.Empty, $"seed {seed}: {wrong.Count}\n{string.Join('\n', wrong.Take(12))}");
             Assert.That(bent.Lines[table.Files], Is.Not.SameAs(table.Lines[table.Files]), $"seed {seed}");
         }
+    }
+
+    /// <summary>Whoever goes round a ship on the footpath by the Long Road stays behind its hedge: from the road they would be seen to be there once.</summary>
+    [Test]
+    public void AShipOnTheFootpath([Values(20f, 40f)] float length, [Values(15f, 22f)] float off)
+    {
+        var worlds = 0;
+        foreach (var (seed, plan, table) in Worlds)
+        {
+            var (index, third) = plan.LongRoad!.Value;
+            var hedged = MathF.Sign(WGLongRoad.Side(plan.Roads[index].Walked.First(at => WGLongRoad.IsBy(at, third, WGLongRoad.Sight)), third));
+            var at = WGLongRoad.At(third, 1.5f, off * hedged);
+            if (Lands(plan, at, new Vector2(length, 20f), -MathF.Atan2(third.Y, third.X)) is not { } ship)
+                continue;
+
+            var bent = WGTimetableBuilder.Round(plan, table, new[] { ship }, Stands);
+            var wrong = new List<string>();
+            var round = 0;
+            foreach (var (was, line) in table.Lines.Concat(table.Gaps).Concat(table.Kept).Zip(bent.Lines.Concat(bent.Gaps).Concat(bent.Kept)).Where(pair => !ReferenceEquals(pair.First, pair.Second)))
+            {
+                round++;
+                wrong.AddRange(Faults(plan, was, line, new[] { (at, ship) }));
+                for (var t = 0.0; t < WGTimetableLine.Moving; t += 0.5)
+                {
+                    var place = line.WhereWalked(t).At;
+                    if (WGLongRoad.IsBy(place, third, WGLongRoad.Sight) && WGLongRoad.Side(place, third) * hedged < WGCathedralPlanner.HedgeOff)
+                        wrong.Add($"line {line.Seed} is {WGLongRoad.Side(place, third) * hedged:0.0} off the road at {place}, {t} s");
+                }
+            }
+
+            Assert.That(wrong, Is.Empty, $"seed {seed}: {wrong.Count}\n{string.Join('\n', wrong.Take(12))}");
+            worlds += round > 0 ? 1 : 0;
+        }
+
+        Assert.That(worlds, Is.GreaterThan(Worlds.Length / 2), "there is hardly ever a way round her");
     }
 
     /// <summary>A ship so large, if there is nothing under her but the road and the ash.</summary>

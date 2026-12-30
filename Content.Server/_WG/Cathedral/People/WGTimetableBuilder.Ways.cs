@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Strange;
 
 namespace Content.Server._WG.Cathedral.People;
 
@@ -19,6 +20,9 @@ public sealed partial class WGTimetableBuilder
 
     /// <summary>Half of what somebody takes up in width, and the most room there is ever reckoned to be to either side of a way.</summary>
     private const float Shoulders = 0.6f, MostRoom = 1.8f;
+
+    /// <summary>Tiles from the middle of the road that repeats to the outside of its verge.</summary>
+    private const float LongRoadVerge = 4.5f;
 
     /// <summary>A chapel's door, from its middle, before it is turned; the tile before it.</summary>
     private static readonly Vector2i ChapelDoor = new(0, -WGCathedralPlanner.ChapelSize / 2 - 2);
@@ -50,7 +54,7 @@ public sealed partial class WGTimetableBuilder
         _room = new byte[_size * _size];
         foreach (var (tile, cell) in _plan.Cells)
         {
-            this[tile] = Cost(cell);
+            this[tile] = Repeats(tile) ? (byte) 0 : Cost(cell);
         }
 
         foreach (var fitting in _plan.Fittings)
@@ -58,6 +62,9 @@ public sealed partial class WGTimetableBuilder
             this[fitting.Tile] = 0;
         }
     }
+
+    /// <summary>Whether a tile is on the road that repeats or its verges. Nobody who lives here sets foot there.</summary>
+    private bool Repeats(Vector2i tile) => _plan.LongRoad is { } road && WGLongRoad.IsBy(Point(tile), road.Third, LongRoadVerge);
 
     /// <summary>What it costs to cross a tile of the plan, 0 where nobody can or should.</summary>
     public static byte Cost(WGCathedralCell cell)
@@ -99,11 +106,11 @@ public sealed partial class WGTimetableBuilder
             var last = ring[road.Bearing];
             for (var i = RoadStep; ; i += RoadStep)
             {
-                var at = Math.Min(i, road.Line.Length - 1);
-                var node = Node(road.Line[at]);
-                Join(last, node, road.Line[Math.Max(0, i - RoadStep)..(at + 1)]);
+                var at = Math.Min(i, road.Walked.Length - 1);
+                var node = Node(road.Walked[at]);
+                Join(last, node, road.Walked[Math.Max(0, i - RoadStep)..(at + 1)]);
                 last = node;
-                if (at == road.Line.Length - 1)
+                if (at == road.Walked.Length - 1)
                     break;
             }
         }

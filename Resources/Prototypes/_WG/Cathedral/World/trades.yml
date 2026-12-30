@@ -120,6 +120,18 @@
     sprite: _WG/Cathedral/Trades/cart.rsi
     state: cart
 
+# One to each third of the road that repeats. Its wheel lies where it came off.
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralCartBroken
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/cart.rsi
+    layers:
+    - state: cart_broken
+    - state: wheel
+      offset: -0.62,-0.3
+
 # Leant on a wall to the north.
 - type: entity
   parent: WGCathedralSmallBase

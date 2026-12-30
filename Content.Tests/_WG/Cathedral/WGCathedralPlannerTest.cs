@@ -9,6 +9,7 @@ using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Strange;
 using NUnit.Framework;
 using Robust.Shared.Maths;
 
@@ -352,7 +353,10 @@ public sealed class WGCathedralPlannerTest
         Assert.That(missing, Is.LessThanOrEqualTo(Seeds.Length * scenes.Length / 25), "Too many scenes find no room.");
     }
 
-    /// <summary>The middle of one road is the same three times over: ground, stones and lamps.</summary>
+    /// <summary>
+    /// The middle of one road is the same three times over, with all that stands by it: as far off as the corner of the widest
+    /// screen, on its open side from the edge of the road's own ground.
+    /// </summary>
     [Test]
     public void TheLongRoadRepeats()
     {
@@ -360,20 +364,97 @@ public sealed class WGCathedralPlannerTest
         {
             var plan = WGCathedralPlanner.Plan(seed, Radius, WGCathedralTestMaps.Maps);
             var (index, third) = plan.LongRoad!.Value;
-            var along = Vector2.Normalize(new Vector2(third.X, third.Y));
             Assert.That(plan.Chapels[index].Kind, Is.Not.EqualTo(WGCathedralChapelKind.Cells).And.Not.EqualTo(WGCathedralChapelKind.Belfry));
-            var lamps = plan.Roads[index].Lamps.ToHashSet();
-            foreach (var (tile, cell) in plan.Cells)
+            var stands = plan.Fittings.ToLookup(fitting => fitting.Tile, fitting => fitting.Kind);
+            var hedged = MathF.Sign(WGLongRoad.Side(plan.Roads[index].Walked.First(at => WGLongRoad.IsBy(at, third, WGLongRoad.Sight)), third));
+            var wrong = new List<string>();
+            // The first two of the three against the last two, so the places where one ends and the next begins are among them.
+            foreach (var tile in Beside(third, WGLongRoad.Sight).Where(tile => WGLongRoad.Where(tile, third, WGLongRoad.From).Along is var s && s >= 1f && s <= third.Length * 2f - 1f))
             {
-                var at = new Vector2(tile.X, tile.Y);
-                var s = Vector2.Dot(at, along);
-                if (s < 85 || s > 83 + third.Length || MathF.Abs(tile.X * along.Y - tile.Y * along.X) > 9.4f)
-                    continue;
-
-                Assert.That(plan.Cells.GetValueOrDefault(tile + third), Is.EqualTo(cell), $"Seed {seed}: the second third differs at {tile}.");
-                Assert.That(plan.Cells.GetValueOrDefault(tile + third * 2), Is.EqualTo(cell), $"Seed {seed}: the last third differs at {tile}.");
-                Assert.That(lamps.Contains(tile + third), Is.EqualTo(lamps.Contains(tile)));
+                var copy = tile + third;
+                if (WGLongRoad.Side(tile, third) * hedged < 17.2f && (Cell(copy) != Cell(tile) || !stands[copy].SequenceEqual(stands[tile])))
+                    wrong.Add($"{copy} is {Cell(copy)} with {string.Join(", ", stands[copy])}, and {tile} is {Cell(tile)} with {string.Join(", ", stands[tile])}");
             }
+
+            Assert.That(wrong, Is.Empty, $"Seed {seed}: {wrong.Count}\n{string.Join('\n', wrong.Take(12))}");
+            foreach (var kind in new[] { WGCathedralFitting.Cart, WGCathedralFitting.Stone })
+            {
+                var tiles = plan.Fittings.Where(fitting => fitting.Kind == kind).Select(fitting => fitting.Tile).ToArray();
+                Assert.That(tiles, Has.Length.EqualTo(3), $"Seed {seed}: {kind}");
+                Assert.That(tiles, Is.EqualTo(new[] { tiles[0], tiles[0] + third, tiles[0] + third * 2 }), $"Seed {seed}: {kind}");
+                Assert.That(Cell(tiles[0]), Is.EqualTo(WGCathedralCell.Verge), $"Seed {seed}: the {kind} stands in the way.");
+            }
+
+            continue;
+
+            WGCathedralCell? Cell(Vector2i tile) => plan.Cells.TryGetValue(tile, out var cell) ? cell : null;
+        }
+    }
+
+    /// <summary>There is a way round it on foot, behind a hedge without a gap, and it leads from the road back to the road.</summary>
+    [Test]
+    public void ThereIsAWayRoundTheLongRoad()
+    {
+        foreach (var seed in Seeds)
+        {
+            var plan = WGCathedralPlanner.Plan(seed, Radius, WGCathedralTestMaps.Maps);
+            var (index, third) = plan.LongRoad!.Value;
+            foreach (var road in plan.Roads)
+            {
+                Assert.That((road.Walked[0], road.Walked[^1]), Is.EqualTo((road.Line[0], road.Line[^1])), $"Seed {seed}, road {road.Index}");
+                Assert.That(road.Walked.Zip(road.Walked.Skip(1), (from, to) => (to - from).Length()).Max(), Is.LessThan(1.3f), $"Seed {seed}, road {road.Index}");
+                if (road.Index != index)
+                    Assert.That(road.Walked, Is.SameAs(road.Line));
+            }
+
+            var way = plan.Roads[index].Walked;
+            Assert.That(way.Where(at => WGLongRoad.IsBy(at, third, 13f)), Is.Empty, $"Seed {seed}: it goes in.");
+            Assert.That(Length(way) - Length(plan.Roads[index].Line), Is.InRange(12f, 22f), $"Seed {seed}");
+            var barred = new HashSet<string>();
+            for (var i = 1; i < way.Length; i++)
+            {
+                // Two walk beside each other.
+                var on = Vector2.Normalize(way[i] - way[i - 1]);
+                for (var side = -0.8f; side <= 0.81f; side += 0.4f)
+                {
+                    var tile = Tile(way[i] + new Vector2(-on.Y, on.X) * side);
+                    if (!plan.Cells.TryGetValue(tile, out var cell))
+                        barred.Add($"there is no path at {tile}");
+                    else if (Solid.Contains(cell) || plan.Fittings.Any(fitting => fitting.Tile == tile))
+                        barred.Add($"{cell} at {tile}: {string.Join(", ", plan.Fittings.Where(fitting => fitting.Tile == tile).Select(fitting => fitting.Kind))}");
+                }
+            }
+
+            Assert.That(barred, Is.Empty, $"Seed {seed}, a third of {third}");
+
+            // Between the hedge's ends nobody comes through to it from the road.
+            var (from, step) = (WGLongRoad.At(third, 1.5f, 0f), new Vector2(third.X, third.Y));
+            var walked = new Walked(0);
+            foreach (var tile in Beside(third, 13f).Where(tile => WGLongRoad.Where(tile, step, WGLongRoad.From).Along is var s && s > 2f && s < third.Length * 3f - 2f))
+                walked.Bar(tile, plan.Cells.TryGetValue(tile, out var cell) && cell == WGCathedralCell.Hedge);
+            walked.From(Tile(from));
+            var beside = way.First(at => WGLongRoad.Where(at, step, WGLongRoad.From).Along is > 20f and < 22f);
+            var off = Vector2.Normalize(beside - step * Vector2.Dot(beside, step) / step.LengthSquared());
+            Assert.That(walked.Reached(Tile(from + off * 9f)), Is.True, $"Seed {seed}");
+            Assert.That(walked.Reached(Tile(from + off * 12.5f)), Is.False, $"Seed {seed}: there is a gap in the hedge.");
+        }
+
+        return;
+
+        static float Length(Vector2[] line) => line.Zip(line.Skip(1), (from, to) => (to - from).Length()).Sum();
+    }
+
+    private static Vector2i Tile(Vector2 at) => new((int) MathF.Round(at.X), (int) MathF.Round(at.Y));
+
+    /// <summary>Every tile by the road that repeats, so far to either side of its middle.</summary>
+    private static IEnumerable<Vector2i> Beside(Vector2i third, float within)
+    {
+        const int far = 180;
+        for (var x = -far; x <= far; x++)
+        for (var y = -far; y <= far; y++)
+        {
+            if (WGLongRoad.IsBy(new Vector2(x, y), third, within))
+                yield return new Vector2i(x, y);
         }
     }
 

@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Strange;
 
 namespace Content.Server._WG.Cathedral.People;
 
@@ -111,8 +112,10 @@ public sealed partial class WGTimetableBuilder
         foreach (var (tile, cell) in _plan.Cells)
         {
             if (cell is not (WGCathedralCell.Grave or WGCathedralCell.Track or WGCathedralCell.Rut))
-                this[tile] = Cost(cell) > 0 ? Trodden : (byte) 0;
+                this[tile] = Cost(cell) > 0 && !Repeats(tile) ? Trodden : (byte) 0;
         }
+
+        BarLongRoad();
 
         // The plan says nothing of what is under these.
         Fill(_plan.Church, _ => 0);
@@ -152,6 +155,25 @@ public sealed partial class WGTimetableBuilder
                 under = Math.Max(under, this[tile] > 0 ? Berth : Shut);
                 this[tile] = 0;
             }
+        }
+    }
+
+    /// <summary>Closes the ash in sight of the road that repeats. Whoever goes round a ship on the footpath stays behind the hedge.</summary>
+    private void BarLongRoad()
+    {
+        if (_plan.LongRoad is not { } road)
+            return;
+
+        const float sight = WGLongRoad.Sight + 1f;
+        var hedged = MathF.Sign(WGLongRoad.Side(_plan.Roads[road.Road].Walked.First(at => WGLongRoad.IsBy(at, road.Third, sight)), road.Third));
+        var corners = new[] { WGLongRoad.At(road.Third, 0f, sight), WGLongRoad.At(road.Third, 0f, -sight), WGLongRoad.At(road.Third, 3f, sight), WGLongRoad.At(road.Third, 3f, -sight) };
+        var (least, most) = (Tile(corners.Aggregate(Vector2.Min)), Tile(corners.Aggregate(Vector2.Max)));
+        for (var x = least.X; x <= most.X; x++)
+        for (var y = least.Y; y <= most.Y; y++)
+        {
+            var at = new Vector2(x, y);
+            if (WGLongRoad.IsBy(at, road.Third, sight) && WGLongRoad.Side(at, road.Third) * hedged < WGCathedralPlanner.HedgeOff)
+                this[new Vector2i(x, y)] = 0;
         }
     }
 

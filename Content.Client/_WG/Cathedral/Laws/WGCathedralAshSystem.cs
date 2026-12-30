@@ -66,6 +66,15 @@ public sealed partial class WGCathedralAshSystem : EntitySystem
         if (Puffs.Count < Most)
             Puffs.Add(new Puff(at, size, low, now));
     }
+
+    /// <summary>Takes the ash that is up along with somebody who is put down elsewhere.</summary>
+    public void Carry(Vector2 by)
+    {
+        for (var i = 0; i < Puffs.Count; i++)
+        {
+            Puffs[i] = Puffs[i] with { At = Puffs[i].At.Offset(by) };
+        }
+    }
 }
 
 /// <summary>Draws the ash as it comes up and settles.</summary>

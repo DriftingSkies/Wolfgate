@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Client._WG.Cathedral.Procession;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Sight;
+using Content.Shared._WG.Cathedral.Strange;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
@@ -63,10 +64,10 @@ public sealed partial class WGCathedralSungOverlay : Overlay
             _grounds.Clear();
     }
 
-    /// <summary>How far a tile of the ground has turned, 0 to 1.</summary>
-    public static float Turned(Vector2i tile, float amount)
+    /// <summary>How far a tile of the ground has turned, 0 to 1. Along the Long Road its copies turn with it.</summary>
+    public static float Turned(Vector2i tile, WGCathedralLayerComponent layer, float amount)
     {
-        return Math.Clamp((amount - WGCathedralSight.Ground(tile)) / Edge, 0f, 1f);
+        return Math.Clamp((amount - WGCathedralSight.Ground(WGLongRoad.Source(tile, layer.Centre, layer.LongRoad))) / Edge, 0f, 1f);
     }
 
     /// <inheritdoc/>
@@ -78,8 +79,11 @@ public sealed partial class WGCathedralSungOverlay : Overlay
     /// <inheritdoc/>
     protected override void Draw(in OverlayDrawArgs args)
     {
-        if (!_entities.TryGetComponent<MapGridComponent>(args.MapUid, out var grid))
+        if (!_entities.TryGetComponent<MapGridComponent>(args.MapUid, out var grid) || !_entities.TryGetComponent<WGCathedralLayerComponent>(args.MapUid, out var layer))
             return;
+
+        // What is picked by the number of a tile is the same by each third of the road that repeats.
+        Vector2i Own(Vector2i tile) => WGLongRoad.Source(tile, layer.Centre, layer.LongRoad);
 
         if (_grounds.Count == 0)
             Load();
@@ -94,15 +98,16 @@ public sealed partial class WGCathedralSungOverlay : Overlay
             if (!_grounds.TryGetValue(tile.Tile.TypeId, out var ground))
                 continue;
 
-            var alpha = Turned(tile.GridIndices, amount);
+            var alpha = Turned(tile.GridIndices, layer, amount);
             if (alpha <= 0f)
                 continue;
 
-            var variant = (int) (WGCathedralSight.Share(tile.X, tile.Y) * ground.Variants);
+            var own = Own(tile.GridIndices);
+            var variant = (int) (WGCathedralSight.Share(own.X, own.Y) * ground.Variants);
             handle.DrawTextureRectRegion(ground.Texture, Box2.FromDimensions(tile.X, tile.Y, 1f, 1f), ground.Color.WithAlpha(alpha),
                 UIBox2.FromDimensions(variant * Pixels, 0, Pixels, Pixels));
             _laid[tile.GridIndices] = (ground, alpha);
-            if (ground.Grows.Length > 0 && WGCathedralSight.Share(tile.Y, tile.X + 31) < ground.Thick)
+            if (ground.Grows.Length > 0 && WGCathedralSight.Share(own.Y, own.X + 31) < ground.Thick)
                 _grown.Add((tile.GridIndices, ground, alpha));
         }
 
@@ -111,6 +116,7 @@ public sealed partial class WGCathedralSungOverlay : Overlay
             if (ground.Fringe.Length == 0)
                 continue;
 
+            var own = Own(tile);
             for (var i = 0; i < Sides.Length; i++)
             {
                 var (way, side) = Sides[i];
@@ -118,7 +124,7 @@ public sealed partial class WGCathedralSungOverlay : Overlay
                 if (!_laid.TryGetValue(next, out var other) || other.Ground.Texture == ground.Texture)
                     continue;
 
-                var fringe = ground.Fringe[(int) (WGCathedralSight.Share(tile.X * 4 + i, tile.Y) * ground.Fringe.Length)];
+                var fringe = ground.Fringe[(int) (WGCathedralSight.Share(own.X * 4 + i, own.Y) * ground.Fringe.Length)];
                 handle.SetTransform(Matrix3x2.Multiply(Matrix3Helpers.CreateRotation(side), Matrix3Helpers.CreateTranslation(new Vector2(next.X + 0.5f, next.Y + 0.5f))));
                 handle.DrawTextureRect(fringe, Box2.CenteredAround(Vector2.Zero, Vector2.One), ground.Color.WithAlpha(Math.Min(alpha, other.Alpha)));
             }
@@ -131,10 +137,11 @@ public sealed partial class WGCathedralSungOverlay : Overlay
         var upright = Matrix3Helpers.CreateRotation(-turn);
         foreach (var (tile, ground, alpha) in _grown)
         {
-            var pick = WGCathedralSight.Share(tile.X + 7, tile.Y);
+            var own = Own(tile);
+            var pick = WGCathedralSight.Share(own.X + 7, own.Y);
             var plant = ground.Grows[Math.Min(ground.Grows.Length - 1, (int) (pick * ground.Grows.Length))];
             var size = plant.Size / (float) Pixels;
-            var off = new Vector2(WGCathedralSight.Share(tile.X, tile.Y + 3) - 0.5f, WGCathedralSight.Share(tile.X + 5, tile.Y) - 0.5f) * 0.4f;
+            var off = new Vector2(WGCathedralSight.Share(own.X, own.Y + 3) - 0.5f, WGCathedralSight.Share(own.X + 5, own.Y) - 0.5f) * 0.4f;
             handle.SetTransform(Matrix3x2.Multiply(upright, Matrix3Helpers.CreateTranslation(new Vector2(tile.X + 0.5f, tile.Y + 0.5f) + off)));
             handle.DrawTextureRect(plant, Box2.FromDimensions(new Vector2(-size.X / 2f, -0.5f), size), Color.White.WithAlpha(alpha));
         }

@@ -108,14 +108,7 @@ public sealed partial class WGCathedralPlanner
             if (offFields && _plan.Sites.Any(site => site.Kind == WGCathedralSiteKind.Landing && site.Bounds.Intersects(room)))
                 return false;
 
-            // The Long Road has the same three times over within sight of it.
-            foreach (var corner in new[] { at, room.BottomLeft, room.TopLeft, room.TopRight, room.BottomRight })
-            {
-                if (OffLongRoad(corner) < 18f)
-                    return false;
-            }
-
-            return true;
+            return !ByLongRoad(room.Center, (Vector2) room.Size / 2f);
         }
 
         // The rings on which there is a way round from a place and back to it, as bits. One pass finds them all.

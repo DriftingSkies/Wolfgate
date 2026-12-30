@@ -25,8 +25,9 @@ public sealed partial class WGUndergrowthVisualsSystem : EntitySystem
     /// <summary>Tiles beyond the view that are grown, and how many more before they go again.</summary>
     private const float Beyond = 3f, Leave = 6f;
 
-    /// <summary>Squares grown in one frame at the most.</summary>
+    /// <summary>Squares grown in one frame at the most, and tiles the view goes in one if whoever has it was put down elsewhere.</summary>
     private const int MostAtOnce = 3;
+    private const float Moved = 8f;
 
     /// <summary>How many storeys down can be seen.</summary>
     private const int Storeys = 3;
@@ -55,10 +56,14 @@ public sealed partial class WGUndergrowthVisualsSystem : EntitySystem
     private List<Entity<MapGridComponent>> _hulls = new();
     private float _nextHulls;
 
+    /// <summary>The middle of the view at the last look.</summary>
+    private Vector2 _looked;
+
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
+        UpdatesAfter.Add(typeof(EyeSystem));
         SubscribeLocalEvent<TileChangedEvent>(OnTileChanged);
         SubscribeLocalEvent<AnchorStateChangedEvent>(OnAnchored);
         SubscribeLocalEvent<WGUndergrowthBareComponent, AfterAutoHandleStateEvent>(OnBare);
@@ -132,9 +137,12 @@ public sealed partial class WGUndergrowthVisualsSystem : EntitySystem
         if (_down.Count == 0 && _grown.Count == 0 || !TryGetViewBox(out var view))
             return;
 
+        // Round somebody who has been put down elsewhere it all has to be there at once.
+        var most = (view.Center - _looked).LengthSquared() > Moved * Moved ? int.MaxValue : MostAtOnce;
+        _looked = view.Center;
         foreach (var level in _down)
         {
-            Look(level, view);
+            Look(level, view, most);
         }
 
         if (_grown.Count == 0)
@@ -226,7 +234,7 @@ public sealed partial class WGUndergrowthVisualsSystem : EntitySystem
     }
 
     /// <summary>Grows some of what a map has in view and hasn't been grown yet.</summary>
-    public void Look(EntityUid map, Box2 view)
+    public void Look(EntityUid map, Box2 view, int most = MostAtOnce)
     {
         if (!_biomes.TryComp(map, out var biome) || !_grids.TryComp(map, out var grid))
             return;
@@ -234,7 +242,7 @@ public sealed partial class WGUndergrowthVisualsSystem : EntitySystem
         _seen.Add(map);
         var made = 0;
         var squares = new ChunkIndicesEnumerator(view.Enlarged(Beyond), Side);
-        while (made < MostAtOnce && squares.MoveNext(out var square))
+        while (made < most && squares.MoveNext(out var square))
         {
             if (_grown.ContainsKey((map, square.Value)))
                 continue;

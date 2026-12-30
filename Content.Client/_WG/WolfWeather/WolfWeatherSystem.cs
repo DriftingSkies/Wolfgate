@@ -190,6 +190,22 @@ public sealed partial class WolfWeatherSystem : SharedWolfWeatherSystem
             (state.Toward, state.Share) = (toward, share);
     }
 
+    /// <summary>Takes what is in the air over a map along, so that somebody who is put down elsewhere sees none of it move.</summary>
+    public void Carry(EntityUid map, Vector2 by)
+    {
+        if (!_states.TryGetValue(map, out var state))
+            return;
+
+        foreach (var offsets in state.Offsets.Values)
+        {
+            for (var i = 0; i < offsets.X.Length; i++)
+            {
+                offsets.X[i] += by.X;
+                offsets.Y[i] += by.Y;
+            }
+        }
+    }
+
     /// <summary>Scrolls each weather's layers with the wind, and drops offsets of weathers that are gone.</summary>
     private void Advance(WolfWeatherMapState state, WolfWeatherMapComponent comp, float frameTime)
     {

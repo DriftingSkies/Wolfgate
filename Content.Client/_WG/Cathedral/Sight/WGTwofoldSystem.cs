@@ -1,12 +1,14 @@
 using Content.Client._WG.Cathedral.Feasts;
 using Content.Client._WG.Cathedral.Laws;
 using Content.Client._WG.Cathedral.People;
+using Content.Client._WG.Cathedral.Strange;
 using Content.Client.IconSmoothing;
 using Content.Client.Inventory;
 using Content.Shared._WG.BitmaskWalls;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Sight;
+using Content.Shared._WG.Cathedral.Strange;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -34,6 +36,9 @@ public sealed partial class WGTwofoldSystem : EntitySystem
     /// <summary>Seconds a thing takes to turn, and between two looks at what has come into view.</summary>
     private const float Turns = 0.6f, Every = 0.25f;
 
+    /// <summary>Seconds after somebody was put back within which all that they see there has come to them.</summary>
+    public const float Comes = 0.3f;
+
     private static readonly ProtoId<TagPrototype> RobeTag = "WGCathedralRobe", HoodTag = "WGCathedralHood";
     private static readonly string[] Covered = { "outerClothing", "head" };
 
@@ -56,7 +61,7 @@ public sealed partial class WGTwofoldSystem : EntitySystem
 
     /// <summary>Lights that somebody has with them who can't be seen.</summary>
     private readonly HashSet<EntityUid> _dark = new();
-    private TimeSpan _next;
+    private TimeSpan _next, _carried;
     private bool _here;
 
     private enum How : byte
@@ -100,6 +105,19 @@ public sealed partial class WGTwofoldSystem : EntitySystem
     }
 
     /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        UpdatesAfter.Add(typeof(WGLongRoadSightSystem));
+    }
+
+    /// <summary>The Long Road has put somebody back: what they see there has turned already.</summary>
+    public void Carry()
+    {
+        _carried = _timing.RealTime + TimeSpan.FromSeconds(Comes);
+    }
+
+    /// <inheritdoc/>
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
@@ -112,13 +130,14 @@ public sealed partial class WGTwofoldSystem : EntitySystem
 
         _here = true;
         var now = _timing.RealTime;
-        if (now >= _next && (_sight.Amount > 0f || _turned.Count > 0 || _dark.Count > 0))
+        var carried = now < _carried;
+        if ((now >= _next || carried) && (_sight.Amount > 0f || _turned.Count > 0 || _dark.Count > 0))
         {
             _next = now + TimeSpan.FromSeconds(Every);
             LookAround(map.Value);
         }
 
-        var step = frameTime / (_sight.Shut is > 0f and < 1f ? 0.15f : Turns);
+        var step = carried ? 1f : frameTime / (_sight.Shut is > 0f and < 1f ? 0.15f : Turns);
         foreach (var (uid, turned) in _turned)
         {
             if (turned.At == turned.Goal)
@@ -259,7 +278,15 @@ public sealed partial class WGTwofoldSystem : EntitySystem
         return false;
     }
 
-    private bool Sees(EntityUid uid, float amount) => amount > 0f && amount >= WGCathedralSight.Point(GetNetEntity(uid).Id);
+    private bool Sees(EntityUid uid, float amount) => amount >= 1f || amount > 0f && amount >= WGCathedralSight.Point(Number(uid));
+
+    /// <summary>What decides when a thing turns: its number on the network, or by the Long Road the place, which has copies.</summary>
+    private int Number(EntityUid uid)
+    {
+        var xform = Transform(uid);
+        return xform.Anchored && TryComp<WGCathedralLayerComponent>(xform.ParentUid, out var layer)
+               && WGLongRoad.Number(xform.LocalPosition.Floored(), layer.Centre, layer.LongRoad) is { } number ? number : GetNetEntity(uid).Id;
+    }
 
     private bool IsRobed(EntityUid uid)
     {

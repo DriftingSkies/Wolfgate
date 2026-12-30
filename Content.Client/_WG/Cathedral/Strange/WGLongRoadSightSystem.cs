@@ -1,15 +1,21 @@
 using System.Numerics;
+using Content.Client._WG.Cathedral.Laws;
 using Content.Client._WG.Cathedral.Sight;
+using Content.Client._WG.WolfWeather;
 using Content.Client.Popups;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Strange;
+using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Shared.Map;
 
 namespace Content.Client._WG.Cathedral.Strange;
 
-/// <summary>Who runs on the Long Road as it is sung. None of them gets any further, and one looks across at you.</summary>
+/// <summary>
+/// Who runs on the Long Road as it is sung: none of them gets any further, and one looks across at you. Whoever is put back
+/// takes along what is in the air, and how far everything has turned.
+/// </summary>
 public sealed partial class WGLongRoadSightSystem : EntitySystem
 {
     /// <summary>Those on each of its thirds: their number among the folk, how far along it they are, tiles off its middle, and whether it is back that they run.</summary>
@@ -28,15 +34,23 @@ public sealed partial class WGLongRoadSightSystem : EntitySystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private WGCathedralAshSystem _ash = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
+    [Dependency] private WGKeptWaySystem _way = default!;
+    [Dependency] private WGTwofoldSystem _twofold = default!;
+    [Dependency] private WolfWeatherSystem _weather = default!;
 
     /// <summary>The ground on which they have smiled at you.</summary>
     private EntityUid? _smiled;
+
+    /// <summary>Where the view was in the last frame.</summary>
+    private MapCoordinates _was;
 
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
+        UpdatesAfter.Add(typeof(EyeSystem));
         _overlays.AddOverlay(new WGLongRoadOverlay());
     }
 
@@ -57,10 +71,20 @@ public sealed partial class WGLongRoadSightSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
-        if (!_maps.TryGetMap(_eyes.CurrentEye.Position.MapId, out var map) || !TryComp<WGCathedralLayerComponent>(map, out var layer))
+        var (was, eye) = (_was, _eyes.CurrentEye.Position);
+        _was = eye;
+        if (!_maps.TryGetMap(eye.MapId, out var map) || !TryComp<WGCathedralLayerComponent>(map, out var layer))
         {
             _smiled = null;
             return;
+        }
+
+        if (was.MapId == eye.MapId && WGLongRoad.Turned(eye.Position - was.Position, layer.LongRoad) is { } back)
+        {
+            _weather.Carry(map.Value, back);
+            _ash.Carry(back);
+            _twofold.Carry();
+            _way.Carry();
         }
 
         if (_player.LocalEntity == null || _smiled == map || _sight.Shut < 1f || !Run(layer))
@@ -70,7 +94,7 @@ public sealed partial class WGLongRoadSightSystem : EntitySystem
         for (var third = 0; third < 3; third++)
         {
             var at = layer.Centre + WGLongRoad.At(layer.LongRoad, third + along, off);
-            if ((_eyes.CurrentEye.Position.Position - at).Length() > Near)
+            if ((eye.Position - at).Length() > Near)
                 continue;
 
             _smiled = map;

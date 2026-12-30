@@ -10,6 +10,7 @@ using Content.Server._WG.Planets.Atmosphere;
 using Content.Server._WG.Planets.Bounds;
 using Content.Server.Parallax;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Strange;
 using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Planets;
 using Content.Shared.Light.Components;
@@ -41,6 +42,7 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private TileSystem _tile = default!;
     [Dependency] private WGFoldSystem _fold = default!;
+    [Dependency] private WGPlanetNetworkSystem _networks = default!;
     [Dependency] private WGPlanetPreloadSystem _preload = default!;
 
     /// <inheritdoc/>
@@ -103,6 +105,11 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
         land.Seed ??= _random.Next();
         land.Origin = Middle(args.Centre);
         land.Plan = WGCathedralPlanner.Plan(land.Seed.Value, (int) args.Radius, Maps(land));
+        if (land.Plan.LongRoad is { } road && TryComp<BiomeComponent>(args.Ground, out var biome))
+        {
+            _biome.WgRepeat((args.Ground, biome), WGLongRoad.Ground(land.Origin, road.Third));
+            _networks.CopyRadar((args.Ground, biome));
+        }
 
         var layers = EntityQueryEnumerator<WGCathedralLayerComponent, WGPlanetLayerComponent>();
         var network = CompOrNull<WGPlanetLayerComponent>(args.Ground)?.Network;
@@ -141,6 +148,7 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
             floors[stair.Tile] = Tile.Empty;
         }
 
+        var third = plan.LongRoad?.Third ?? Vector2i.Zero;
         foreach (var (cell, kind) in plan.Cells)
         {
             // The buildings bring their own.
@@ -148,7 +156,7 @@ public sealed partial class WGCathedralLandSystem : EntitySystem
                 continue;
 
             if (ground.Comp.Tiles.TryGetValue(kind, out var id))
-                floors.TryAdd(cell, Pick(id, cell, ground.Comp.Seed!.Value));
+                floors.TryAdd(cell, Pick(id, WGLongRoad.Source(cell, third), ground.Comp.Seed!.Value));
             else
                 Log.Error($"{ToPrettyString(ground)} has no tile for {kind}.");
         }

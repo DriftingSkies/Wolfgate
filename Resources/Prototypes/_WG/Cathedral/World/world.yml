@@ -143,6 +143,8 @@
       Lamp: WGCathedralLamp
       Well: WGCathedralWell
       Shoes: WGCathedralShoes
+      Cart: WGCathedralCartBroken
+      Stone: WGCathedralHeadstoneTamm
     church: WGCathedralChurch
     chapels:
       Belfry: WGCathedralBelfry

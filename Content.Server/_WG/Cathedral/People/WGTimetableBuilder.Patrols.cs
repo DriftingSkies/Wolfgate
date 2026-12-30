@@ -101,15 +101,15 @@ public sealed partial class WGTimetableBuilder
         var second = _plan.Roads[(number + 1 + number / count) % count];
         var way = new List<WGWayPoint>();
         var ends = new List<int>();
-        Out(way, first, first.Line.Length - 1);
-        ends.Add((first.Line.Length - 1) / 3);
+        Out(way, first, first.Walked.Length - 1);
+        ends.Add(way.Count / 2);
         Arc(way, first.Bearing, second.Bearing);
 
         // There and back on the second road, and round to where the first began.
         var left = (float) (WGTimetableLine.Moving - PatrolRests) * WGTimetableLine.Pace - WGTimetableLine.Measure(way)[^1]
                    - MathF.Abs((float) Math.IEEERemainder(second.Bearing - first.Bearing, MathF.Tau)) * WGCathedralPlanner.RingRadius;
         var from = way.Count;
-        Out(way, second, Math.Clamp((int) (left / 2f) - 4, 3, second.Line.Length - 1));
+        Out(way, second, Math.Clamp((int) (left / 2f) - 4, 3, second.Walked.Length - 1));
         ends.Add(from + (way.Count - from) / 2);
         Arc(way, second.Bearing, first.Bearing);
         way.Add(way[0]);
@@ -120,7 +120,7 @@ public sealed partial class WGTimetableBuilder
     /// <summary>Out along a road as far as a point of it, and back.</summary>
     private static void Out(List<WGWayPoint> way, WGCathedralRoad road, int far)
     {
-        var there = Enumerable.Range(0, far / 3 + 1).Select(i => new WGWayPoint(road.Line[i * 3], FileSide)).ToArray();
+        var there = Enumerable.Range(0, far / 3 * 3 + 1).Where(i => i % 3 == 0 || Turns(road.Walked, i)).Select(i => new WGWayPoint(road.Walked[i], FileSide)).ToArray();
         way.AddRange(there);
         way.AddRange(there.Reverse().Skip(1));
     }

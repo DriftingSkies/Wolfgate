@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Client._WG.Cathedral.Laws;
+using Content.Client._WG.Cathedral.Strange;
 using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Nave;
@@ -26,7 +27,7 @@ public sealed partial class WGKeptWaySystem : EntitySystem
 
     private readonly Dictionary<EntityUid, Way> _white = new();
     private readonly List<EntityUid> _done = new();
-    private TimeSpan _next;
+    private TimeSpan _next, _carried;
 
     /// <summary>A light that is white, or turning.</summary>
     private sealed class Way
@@ -39,10 +40,24 @@ public sealed partial class WGKeptWaySystem : EntitySystem
     public int Showing => _white.Count;
 
     /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        UpdatesAfter.Add(typeof(WGLongRoadSightSystem));
+    }
+
+    /// <summary>The Long Road has put somebody back: the lights that they see there are white already.</summary>
+    public void Carry()
+    {
+        _carried = _timing.RealTime + TimeSpan.FromSeconds(WGTwofoldSystem.Comes);
+    }
+
+    /// <inheritdoc/>
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
-        if (_timing.RealTime >= _next)
+        var carried = _timing.RealTime < _carried;
+        if (_timing.RealTime >= _next || carried)
         {
             _next = _timing.RealTime + TimeSpan.FromSeconds(Every);
             LookAround();
@@ -57,7 +72,8 @@ public sealed partial class WGKeptWaySystem : EntitySystem
             }
 
             var goal = way.On ? _sight.Amount : 0f;
-            way.At += Math.Clamp(goal - way.At, -frameTime / Turns, frameTime / Turns);
+            var step = carried ? 1f : frameTime / Turns;
+            way.At += Math.Clamp(goal - way.At, -step, step);
             _lights.SetWhite((uid, light), way.At);
             if (way is { On: false, At: <= 0f })
                 _done.Add(uid);

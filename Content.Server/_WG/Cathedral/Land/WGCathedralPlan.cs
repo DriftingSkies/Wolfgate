@@ -94,6 +94,10 @@ public enum WGCathedralFitting : byte
     Lamp,
     Well,
     Shoes,
+
+    /// <summary>Two things that come again on the road that repeats: a cart with a wheel off, and a stone with a name on it.</summary>
+    Cart,
+    Stone,
 }
 
 /// <summary>A place of the plan's that isn't a chapel.</summary>
@@ -169,6 +173,15 @@ public sealed class WGCathedralRoad
 
     /// <summary>The tiles its lamps stand on, from the church outward.</summary>
     public required Vector2i[] Lamps;
+
+    private Vector2[]? _walked;
+
+    /// <summary>The way people take along it, a point to about each tile: its middle, or round the stretch that repeats.</summary>
+    public Vector2[] Walked
+    {
+        get => _walked ?? Line;
+        set => _walked = value;
+    }
 }
 
 /// <summary>Where everything on the Shard lies, in tiles from the middle of the church. The same seed gives the same plan.</summary>

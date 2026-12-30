@@ -9,6 +9,7 @@ using Content.Server.Chat.Systems;
 using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Strange;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Chat.Prototypes;
 using Content.Shared.Clothing.Components;
@@ -205,6 +206,10 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
         {
             for (var i = road.Index % GiftEvery; i < road.Lamps.Length; i += GiftEvery)
             {
+                // It would lie by one lamp of the road that repeats, and not by its copies.
+                if (WGLongRoad.IsBy(road.Lamps[i], plan.LongRoad?.Third ?? Vector2i.Zero, WGLongRoad.Half))
+                    continue;
+
                 var at = ground.Comp.Origin + road.Lamps[i] + new Vector2(0.5f, 0.2f) + _random.NextVector2(0.2f);
                 if (table != null)
                     _gifts.Add(SpawnAttachedTo(table, new EntityCoordinates(ground, ground.Comp.Origin + road.Lamps[i] + new Vector2(0.5f, 0.2f))));

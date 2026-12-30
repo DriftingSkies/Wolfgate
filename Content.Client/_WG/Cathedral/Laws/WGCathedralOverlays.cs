@@ -4,6 +4,7 @@ using Content.Client._WG.Cathedral.Procession;
 using Content.Client._WG.Cathedral.Sight;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Strange;
 using Content.Shared.CCVar;
 using Content.Shared.Maps;
 using Robust.Client.GameObjects;
@@ -125,11 +126,11 @@ public sealed partial class WGCathedralStoneOverlay : Overlay
                 continue;
 
             var at = new Vector2(tile.X + 0.5f, tile.Y + 0.5f);
-            var hash = Hash(tile.GridIndices);
+            var hash = Hash(WGLongRoad.Source(tile.GridIndices, layer.Centre, layer.LongRoad));
             if (inYard)
             {
                 // A yard's stones are walls to whoever hides behind one, so they stand, and the grave opens at the foot.
-                var here = 1f - WGCathedralSungOverlay.Turned(tile.GridIndices, amount);
+                var here = 1f - WGCathedralSungOverlay.Turned(tile.GridIndices, layer, amount);
                 _open ??= _entities.System<SpriteSystem>().Frame0(OpenGrave);
                 handle.SetTransform(Matrix3x2.Multiply(upright, Matrix3Helpers.CreateTranslation(at)));
                 handle.DrawTextureRectRegion(_open, AtFoot, Color.White.WithAlpha(here), Pit);
@@ -141,7 +142,7 @@ public sealed partial class WGCathedralStoneOverlay : Overlay
             var gone = feast?.StonesUp == true ? 1f : lies ? 0f : Out(tile.GridIndices, layer, t);
             if (feast?.StonesUp == true)
             {
-                var turned = WGCathedralSungOverlay.Turned(tile.GridIndices, amount);
+                var turned = WGCathedralSungOverlay.Turned(tile.GridIndices, layer, amount);
                 Light(handle, upright, at, hash, still, 1f - turned);
                 Bed(handle, upright, at, turned);
             }
@@ -155,7 +156,7 @@ public sealed partial class WGCathedralStoneOverlay : Overlay
             var kind = (hash >> 10) % Kinds;
             var size = new Vector2(1f + (Shrunk - 1f) * gone);
             var middle = stands + new Vector2(0f, still ? 0f : Rise * gone);
-            var sung = WGCathedralSungOverlay.Turned(tile.GridIndices, amount);
+            var sung = WGCathedralSungOverlay.Turned(tile.GridIndices, layer, amount);
             handle.SetTransform(Matrix3x2.Multiply(upright, Matrix3Helpers.CreateTranslation(at)));
             if (sung < 1f)
             {
@@ -256,8 +257,10 @@ public sealed partial class WGCathedralStoneOverlay : Overlay
     /// <summary>How far the stone of a grave has gone from it at some moment of the breath, 0 to 1.</summary>
     public static float Out(Vector2i tile, WGCathedralLayerComponent layer, double t)
     {
-        var distance = (new Vector2(tile.X + 0.5f, tile.Y + 0.5f) - layer.Centre).Length();
-        return WGCathedralBreath.Out(t, WGCathedralBreath.Rank(distance, layer.Radius), (Hash(tile) & 1023) / 1023f);
+        var middle = layer.Centre.Floored();
+        var at = WGLongRoad.Clock(tile - middle, layer.LongRoad) + middle;
+        var distance = (new Vector2(at.X + 0.5f, at.Y + 0.5f) - layer.Centre).Length();
+        return WGCathedralBreath.Out(t, WGCathedralBreath.Rank(distance, layer.Radius), (Hash(WGLongRoad.Source(tile, layer.Centre, layer.LongRoad)) & 1023) / 1023f);
     }
 
     /// <summary>The same number for the same tile, every time.</summary>

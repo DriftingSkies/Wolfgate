@@ -148,16 +148,8 @@ public sealed partial class WGCathedralPlanner
         if (_middles.Any(p => wide.Contains(p)))
             return false;
 
-        if (_plan.LongRoad is { } road)
-        {
-            for (var n = 0; n <= 12; n++)
-            {
-                var p = new Vector2(road.Third.X, road.Third.Y) * n / 4f;
-                p += Vector2.Normalize(p + new Vector2(road.Third.X, road.Third.Y)) * LongRoadFrom;
-                if (box.Enlarged(18f).Contains(p))
-                    return false;
-            }
-        }
+        if (ByLongRoad(middle, half))
+            return false;
 
         if (!round)
             return true;
@@ -311,7 +303,8 @@ public sealed partial class WGCathedralPlanner
                     return false;
             }
 
-            if (OffLongRoad(at) < 16f || tile.Length < CloseRadius + 3)
+            // It is two tiles wide and has a hedge.
+            if (ByLongRoad(at, new Vector2(2f, 2f)) || tile.Length < CloseRadius + 3)
                 return false;
         }
 

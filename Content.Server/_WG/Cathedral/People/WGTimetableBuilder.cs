@@ -156,9 +156,10 @@ public sealed partial class WGTimetableBuilder
         var away = _plan.Roads[(road + count / 2) % count];
         var way = new List<WGWayPoint> { new(Vector2.Normalize(into.Line[^1]) * _edge, FileSide) };
 
-        for (var i = into.Line.Length - 1; i > 0; i -= 3)
+        for (var i = into.Walked.Length - 1; i > 0; i--)
         {
-            way.Add(new WGWayPoint(into.Line[i], FileSide));
+            if ((into.Walked.Length - 1 - i) % 3 == 0 || Turns(into.Walked, i))
+                way.Add(new WGWayPoint(into.Walked[i], FileSide));
         }
 
         var door = Turned(ChapelDoor, _plan.Chapels[road]);
@@ -175,9 +176,10 @@ public sealed partial class WGTimetableBuilder
         }
 
         Arc(way, -MathF.PI / 2f, away.Bearing);
-        for (var i = 1; i < away.Line.Length; i += 3)
+        for (var i = 1; i < away.Walked.Length; i++)
         {
-            way.Add(new WGWayPoint(away.Line[i], FileSide));
+            if (i % 3 == 1 || Turns(away.Walked, i))
+                way.Add(new WGWayPoint(away.Walked[i], FileSide));
         }
 
         way.Add(new WGWayPoint(away.Line[^1], FileSide));
@@ -204,6 +206,12 @@ public sealed partial class WGTimetableBuilder
         new(1f, -0.4f), new(6.4f, -0.4f), NaveHead, new(8f, -1.5f), new(8f, -20f), new(8f, -31f), new(5f, -32.3f), new(4.5f, -34f), new(4.5f, -36.5f),
         new(1.8f, -39.5f), new(0f, -41.5f), new(0f, -52f),
     };
+
+    /// <summary>Whether a way turns so much at a point that whoever leaves the point out cuts a corner. Of the rest every third is enough.</summary>
+    private static bool Turns(Vector2[] way, int i)
+    {
+        return i > 0 && i < way.Length - 1 && Vector2.Dot(Vector2.Normalize(way[i] - way[i - 1]), Vector2.Normalize(way[i + 1] - way[i])) < 0.998f;
+    }
 
     /// <summary>Along the ring from one bearing to another, the shorter way.</summary>
     private static void Arc(List<WGWayPoint> way, float from, float to)
@@ -313,9 +321,9 @@ public sealed partial class WGTimetableBuilder
         var spots = new List<Vector2>();
         foreach (var road in _plan.Roads)
         {
-            for (var i = 5; i < road.Line.Length; i += 10)
+            for (var i = 5; i < road.Walked.Length; i += 10)
             {
-                spots.Add(road.Line[i]);
+                spots.Add(road.Walked[i]);
             }
         }
 
@@ -381,7 +389,7 @@ public sealed partial class WGTimetableBuilder
     private WGTimetableLine[] Keep(List<WGTimetableLine> lines)
     {
         var fields = _plan.Sites.Where(site => site.Kind == WGCathedralSiteKind.Landing)
-            .Select(site => _plan.Roads.SelectMany(road => road.Line).MinBy(p => (p - new Vector2(site.Heart.X, site.Heart.Y)).LengthSquared()))
+            .Select(site => _plan.Roads.SelectMany(road => road.Walked).MinBy(p => (p - new Vector2(site.Heart.X, site.Heart.Y)).LengthSquared()))
             .ToArray();
         var stroke = (int) WGCathedralBreath.Stroke;
         var passes = lines.Select(line =>

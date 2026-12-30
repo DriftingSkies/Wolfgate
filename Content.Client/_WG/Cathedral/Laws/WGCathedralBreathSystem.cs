@@ -206,7 +206,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
             if (xform.MapUid != map)
                 continue;
 
-            var gone = !sung && (lamp.Out || !layer.Keeps(WGCathedralChapelKind.Slipway) && WGHandLampComponent.OnACell(xform.LocalPosition.Floored()));
+            var gone = !sung && (lamp.Out || !layer.Keeps(WGCathedralChapelKind.Slipway) && WGHandLampComponent.OnACell(xform.LocalPosition.Floored(), layer));
             _shardLights.SetRed((uid, light), dark || gone ? 0f : layer.Alarm ? 0.5f : null);
             _shardLights.SetDip((uid, light), dip);
             _ambient.SetAmbience(uid, !dark && !gone && dip >= 1f);

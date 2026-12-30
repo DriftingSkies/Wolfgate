@@ -131,7 +131,8 @@ public sealed partial class WGRoadLampSystem : EntitySystem
     /// <summary>Whether a lamp has something to burn: those that run off a ship's cell go out with the Slipway.</summary>
     private bool Runs(EntityUid lamp)
     {
-        return !WGHandLampComponent.OnACell(Transform(lamp).LocalPosition.Floored()) || _chapels.Kept(WGCathedralChapelKind.Slipway);
+        return _chapels.Kept(WGCathedralChapelKind.Slipway) || !TryComp<WGCathedralLayerComponent>(Transform(lamp).MapUid, out var layer)
+            || !WGHandLampComponent.OnACell(Transform(lamp).LocalPosition.Floored(), layer);
     }
 
     private bool IsOut(EntityUid lamp) => !TryComp<WGHandLampComponent>(lamp, out var comp) || comp.Out || !Runs(lamp);

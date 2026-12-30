@@ -1,3 +1,4 @@
+using Content.Shared._WG.Cathedral.Strange;
 using Content.Shared.DoAfter;
 using Robust.Shared.GameStates;
 using Robust.Shared.Serialization;
@@ -29,8 +30,12 @@ public sealed partial class WGHandLampComponent : Component
     [ViewVariables]
     public bool Dark;
 
-    /// <summary>Whether the lamp on a tile is one of every three that run off the cell of some lost ship.</summary>
-    public static bool OnACell(Vector2i at) => ((at.X * 5 + at.Y * 11) % 3 + 3) % 3 == 0;
+    /// <summary>Whether the lamp on a tile is one of every three that run off the cell of some lost ship. By the road that repeats it is as its copies are.</summary>
+    public static bool OnACell(Vector2i at, WGCathedralLayerComponent layer)
+    {
+        at = WGLongRoad.Source(at, layer.Centre, layer.LongRoad);
+        return ((at.X * 5 + at.Y * 11) % 3 + 3) % 3 == 0;
+    }
 }
 
 /// <summary>Raised on a road lamp once somebody has turned it down, or held a flame to it.</summary>

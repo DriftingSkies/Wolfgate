@@ -49,8 +49,9 @@ Later steps never overwrite earlier ones unless it says so.
    road is a polyline from radius 70 to 300, bent by one slow sine of up to 14 tiles. Five tiles wide, one of edge on
    each side. Where two columns differ, fill the cells between (the trench planner's lesson, or the road breaks). One
    road, never the Cells' own, is straight from radius 84 to 150: [the Long Road](Strange.md#the-long-road), in three
-   thirds that are the same to the tile, with a footpath round it 14 tiles out on one side and hedges between. Nothing
-   else is planned within 18 tiles of that stretch.
+   thirds that are the same to the tile, with a footpath round it 15 tiles out on one side and a hedge between. Nothing
+   else is planned within 18 tiles of that stretch, or within 27 on the side without the hedge, which is as far as
+   anybody sees who runs along that edge of it.
 3. **The close ring.** A road of the same width at radius 66 joins all six and the church's south door.
 4. **Chapels.** One to a road at radius 195 to 215, each exactly opposite another, its middle about 19 tiles to one
    side. Its door is always to the south, with a forecourt before it, and a path goes from there round the walls to the
@@ -256,7 +257,9 @@ Lamps: 6 roads by 21, plus the ring's 38, about 165 in all, each with a light. O
   - Every passage leads from its chapel's stair to the round room, between shelves.
   - The hut stands in the marsh with water on every side, and whoever walks from their field to the nearest lamp comes
     by the shoes.
-  - The Long Road's middle is the same three times over: ground, stones and lamps.
+  - The Long Road is the same three times over with all that stands by it, the places where one third meets the next
+    among them, as far off as the widest screen shows from either edge of it. There is a way round it, and no gap in
+    the hedge.
   - The Convoy has its way round and stands on none of it, and there are crossroads for the Cartographer.
   - `Draw` (explicit) makes a picture of the plan, ground and crypts. Look at one after each change to the planner.
 - `WGCathedralAgreementTest.OnePlaceEach` (unit): every place in the close is somebody's own, none is in the church,

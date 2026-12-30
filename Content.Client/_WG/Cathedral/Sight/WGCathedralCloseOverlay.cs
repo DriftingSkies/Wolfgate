@@ -91,7 +91,7 @@ public sealed partial class WGCathedralCloseOverlay : Overlay
             var yours = own == spot;
             Hollow(handle, at, toChurch.ToWorldAngle(), 1f - 0.75f * place / layer.Standing, yours ? amount : 0f);
 
-            var sung = WGCathedralSungOverlay.Turned(tile.GridIndices, amount);
+            var sung = WGCathedralSungOverlay.Turned(tile.GridIndices, layer, amount);
             if (sung <= 0f || layer.Empty.BinarySearch(place) >= 0 || folk.Standing(Folk, tile.GridIndices) is not { } who)
                 continue;
 

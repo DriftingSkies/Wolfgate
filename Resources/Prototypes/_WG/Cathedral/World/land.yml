@@ -385,8 +385,9 @@
 
 # Headstones. These stay where they are; the ones beside the roads are each client's own.
 - type: entity
+  abstract: true
   parent: BaseStructure
-  id: WGCathedralHeadstone1
+  id: WGCathedralHeadstoneBase
   components:
   - type: Sprite
     sprite: _WG/Cathedral/Land/headstone.rsi
@@ -406,7 +407,20 @@
         - TableLayer
   - type: SunShadowCast
     points: [ "-0.24,0", "0.24,0", "0.24,0.12", "-0.24,0.12" ]
+
+- type: entity
+  parent: WGCathedralHeadstoneBase
+  id: WGCathedralHeadstone1
+  components:
   - type: WGHeadstone
+
+# One to each third of the road that repeats. It is always the same name.
+- type: entity
+  parent: WGCathedralHeadstoneBase
+  id: WGCathedralHeadstoneTamm
+  components:
+  - type: Sprite
+    state: stone4
 
 - type: entity
   parent: WGCathedralHeadstone1

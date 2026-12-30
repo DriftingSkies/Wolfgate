@@ -13,6 +13,7 @@ using Content.Server._WG.Cathedral.Hounds;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Slipway;
 using Content.Server._WG.Cathedral.Strange;
@@ -25,7 +26,9 @@ using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Strange;
 using Content.Shared._WG.Cathedral.World;
+using Content.Shared._WG.Planets;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Buckle;
 using Content.Shared.Buckle.Components;
@@ -41,9 +44,11 @@ using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Parallax.Biomes;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
@@ -63,6 +68,7 @@ public sealed class CathedralFullWorldTest
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var watch = await CathedralNewsTest.Build(pair, 3, Radius);
+        await TheLongRoadIsTheSame(watch);
         await ShipsAreBuilt(watch);
         await RaidersBringThemIn(watch);
         await HoundsAreFed(watch);
@@ -72,6 +78,73 @@ public sealed class CathedralFullWorldTest
         await TheDeadAreKept(watch);
         await PutToBed(watch);
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The Long Road has the same ground by each third, with the same growing on it, and people take the same to stand there. The chart and the client know of it.</summary>
+    private static async Task TheLongRoadIsTheSame(CathedralNewsTest.Watch watch)
+    {
+        var ent = watch.Ent;
+        var middle = Vector2i.Zero;
+        var third = Vector2i.Zero;
+        await watch.Pair.Server.WaitAssertion(() =>
+        {
+            var land = ent.GetComponent<WGCathedralLandComponent>(watch.Ground);
+            (middle, third) = (land.Origin, land.Plan!.LongRoad!.Value.Third);
+            var step = new Vector2(third.X, third.Y);
+            var biome = ent.GetComponent<BiomeComponent>(watch.Ground);
+            var ground = new Entity<MapGridComponent>(watch.Ground, ent.GetComponent<MapGridComponent>(watch.Ground));
+            var biomes = ent.System<SharedBiomeSystem>();
+            var stands = ent.System<WGTimetableSystem>().Rocks(watch.Ground, middle)!;
+            var wrong = new List<string>();
+            var (seen, grown) = (0, 0);
+            for (var x = -Radius; x <= Radius; x++)
+            for (var y = -Radius; y <= Radius; y++)
+            {
+                var cell = new Vector2i(x, y);
+                var (along, off) = WGLongRoad.Where(new Vector2(x + 0.5f, y + 0.5f), step, WGLongRoad.From);
+                if (off > 17f || along < 6f || along > step.Length() * 2f - 1f)
+                    continue;
+
+                // On a world this small a chapel and its yard come up to it, and are there once.
+                var (planned, copied) = (land.Plan.Cells.TryGetValue(cell, out var here), land.Plan.Cells.TryGetValue(cell + third, out var there));
+                if ((planned, here) != (copied, there) || InChapel(cell) || InChapel(cell + third))
+                    continue;
+
+                seen++;
+                biomes.TryGetBiomeTile(cell + middle, biome.Layers, biome.Seed, ground, out var tile);
+                biomes.TryGetBiomeTile(cell + middle + third, biome.Layers, biome.Seed, ground, out var copy);
+                if (tile != copy)
+                    wrong.Add($"{cell} is {tile}, and its copy {copy}");
+                if (planned)
+                    continue;
+
+                biomes.TryGetEntity(cell + middle, biome, ground, out var grows);
+                biomes.TryGetEntity(cell + middle + third, biome, ground, out var grew);
+                grown += grows == null ? 0 : 1;
+                if (grows != grew || stands(cell) != stands(cell + third))
+                    wrong.Add($"{cell} has {grows}, and its copy {grew}");
+            }
+
+            Assert.That(wrong, Is.Empty, $"{wrong.Count} of {seen}");
+            Assert.That(seen, Is.GreaterThan(600));
+            Assert.That(grown, Is.GreaterThan(5), "Nothing grows by the Long Road.");
+            var net = ent.GetNetEntity(watch.Ground);
+            Assert.That(ent.AllEntities<WGOrbitLayerComponent>().Single(orbit => orbit.Comp.RadarGround == net).Comp.RadarLayers, Is.EqualTo(biome.Layers), "The chart shows other ground.");
+            return;
+
+            bool InChapel(Vector2i tile) => land.Plan.Chapels.Any(chapel => Math.Abs(tile.X - chapel.Centre.X) <= 13 && Math.Abs(tile.Y - chapel.Centre.Y) <= 13);
+        });
+        await watch.Pair.RunTicksSync(5);
+        var client = watch.Pair.Client;
+        await client.WaitAssertion(() =>
+        {
+            var biome = client.EntMan.GetComponent<BiomeComponent>(watch.Pair.ToClientUid(watch.Ground));
+            Assert.That(biome.Layers[^1], Is.TypeOf<WGBiomeRepeatLayer>(), "The client's ground doesn't repeat.");
+            var repeat = (WGBiomeRepeatLayer) biome.Layers[^1];
+            var tile = middle + WGLongRoad.At(third, 1.5f, 3f).Floored();
+            Assert.That(repeat.Source(tile), Is.EqualTo(tile - third));
+            Assert.That(repeat.Source(tile + third), Is.EqualTo(tile - third));
+        });
     }
 
     /// <summary>Somebody asleep outdoors wakes in a bed in the nearest shut house, with their boots at its door.</summary>

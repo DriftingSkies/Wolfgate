@@ -426,6 +426,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/_WG/Planets/SharedWeatherSystem.Planets.cs`](../../../Content.Shared/_WG/Planets/SharedWeatherSystem.Planets.cs)
 - [`Content.Shared/_WG/Planets/WGBiomeKeepComponent.cs`](../../../Content.Shared/_WG/Planets/WGBiomeKeepComponent.cs)
 - [`Content.Shared/_WG/Planets/WGBiomeNoiseCacheSystem.cs`](../../../Content.Shared/_WG/Planets/WGBiomeNoiseCacheSystem.cs)
+- [`Content.Shared/_WG/Planets/WGBiomeRepeatLayer.cs`](../../../Content.Shared/_WG/Planets/WGBiomeRepeatLayer.cs)
 - [`Content.Shared/_WG/Planets/WGCarcinomaTendrilVisuals.cs`](../../../Content.Shared/_WG/Planets/WGCarcinomaTendrilVisuals.cs)
 - [`Content.Shared/_WG/Planets/WGConsoleLiftComponent.cs`](../../../Content.Shared/_WG/Planets/WGConsoleLiftComponent.cs)
 - [`Content.Shared/_WG/Planets/WGConsoleOrbitTargetComponent.cs`](../../../Content.Shared/_WG/Planets/WGConsoleOrbitTargetComponent.cs)
@@ -445,6 +446,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/_WG/Planets/WGPlanetTimepieceComponent.cs`](../../../Content.Shared/_WG/Planets/WGPlanetTimepieceComponent.cs)
 - [`Content.Shared/_WG/Planets/WGPlanetView.cs`](../../../Content.Shared/_WG/Planets/WGPlanetView.cs)
 - [`Content.Shared/_WG/Planets/WGPlanetWeatherPrototype.cs`](../../../Content.Shared/_WG/Planets/WGPlanetWeatherPrototype.cs)
+- [`Content.Shared/_WG/Planets/WGRepeat.cs`](../../../Content.Shared/_WG/Planets/WGRepeat.cs)
 - [`Content.Shared/_WG/Planets/WGSectorPlanetComponent.cs`](../../../Content.Shared/_WG/Planets/WGSectorPlanetComponent.cs)
 - [`Content.Shared/_WG/Planets/WGWorldFormingEvents.cs`](../../../Content.Shared/_WG/Planets/WGWorldFormingEvents.cs)
 
@@ -484,6 +486,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/AtmosphericJetpackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/AtmosphericJetpackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/AudioExhaustionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/AudioExhaustionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/BiomeNoiseCacheTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/BiomeNoiseCacheTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/BiomeRepeatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/BiomeRepeatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/Biomes/AerumnaBiomeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/Biomes/AerumnaBiomeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/Biomes/AerumnaLifeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/Biomes/AerumnaLifeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/Biomes/CarcinomaBiomeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/Biomes/CarcinomaBiomeTest.cs)
@@ -577,6 +580,10 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/WGPathfindingEvictTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/WGPathfindingEvictTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/WorldFormingProgressTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/WorldFormingProgressTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/ZLevelJumpTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/ZLevelJumpTest.cs)
+
+### Unit tests
+
+- [`Content.Tests/_WG/Planets/WGRepeatTest.cs`](../../../Content.Tests/_WG/Planets/WGRepeatTest.cs)
 
 ### Prototypes
 
@@ -958,6 +965,9 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/Movement/Systems/SharedMoverController.cs`](../../../Content.Shared/Movement/Systems/SharedMoverController.cs): every species can move in air for z-levels, so a thrown mob (a jump) must not, or ground friction stops it.
 - [`Content.Shared/Movement/Systems/SharedMoverController.Input.cs`](../../../Content.Shared/Movement/Systems/SharedMoverController.Input.cs): a planet surface is a map that is also a grid, and its tiles are ground, not space.
 - [`Content.Shared/Parallax/Biomes/SharedBiomeSystem.cs`](../../../Content.Shared/Parallax/Biomes/SharedBiomeSystem.cs)
+  - ground can be the same several times over
+  - so can what grows on it
+  - and the marks on it, which are moved to where they are wanted
   - reuse one copy per source noise and seed, since callers only read it
   - keep the copy for later calls
 - [`Content.Shared/Shuttles/Systems/SharedShuttleSystem.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleSystem.cs): you only FTL out of a planet network from orbit, and never FTL into an orbit layer.

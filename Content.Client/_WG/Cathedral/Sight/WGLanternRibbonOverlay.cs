@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Strange;
 using Content.Shared.CCVar;
 using Robust.Client.Graphics;
 using Robust.Shared.Configuration;
@@ -66,6 +67,7 @@ public sealed partial class WGLanternRibbonOverlay : Overlay
             if (xform.MapUid != args.MapUid || alpha <= 0f || !view.Contains(at))
                 continue;
 
+            var own = WGLongRoad.Source(at.Floored(), layer.Centre, layer.LongRoad).X;
             handle.SetTransform(Matrix3x2.Multiply(upright, Matrix3Helpers.CreateTranslation(at)));
             foreach (var (colour, fold, length, tied, aside, phase) in Ribbons)
             {
@@ -74,7 +76,7 @@ public sealed partial class WGLanternRibbonOverlay : Overlay
                 for (var i = 0; i < length; i += 2)
                 {
                     var along = i / (float) length;
-                    var wave = phase + at.X + along * 5f - time;
+                    var wave = phase + own + along * 5f - time;
                     var spot = way * i + side * (MathF.Sin(wave) * Waves * along) + new Vector2(0f, tied - Hangs * along * along);
                     var corner = new Vector2(MathF.Round(spot.X) - 1f, MathF.Round(spot.Y) - 1f) * Pixel;
                     handle.DrawRect(Box2.FromDimensions(corner, new Vector2(3f, 3f) * Pixel), (MathF.Cos(wave) > -0.2f ? colour : fold).WithAlpha(alpha));

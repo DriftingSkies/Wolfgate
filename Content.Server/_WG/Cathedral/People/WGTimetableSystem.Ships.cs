@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Planets;
 using Content.Shared._WG.Undergrowth;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Parallax.Biomes.Layers;
@@ -100,6 +101,7 @@ public sealed partial class WGTimetableSystem
             return null;
 
         var (layers, seed) = (biome.Layers, biome.Seed);
+        var repeats = layers.OfType<WGBiomeRepeatLayer>().FirstOrDefault();
         var rocks = new List<(FastNoiseLite Noise, float From)>();
         foreach (var layer in layers)
         {
@@ -116,9 +118,10 @@ public sealed partial class WGTimetableSystem
 
         return tile =>
         {
+            var at = repeats?.Source(tile + origin) ?? tile + origin;
             foreach (var (noise, from) in rocks)
             {
-                if (noise.GetNoise(tile.X + origin.X, tile.Y + origin.Y) >= from)
+                if (noise.GetNoise(at.X, at.Y) >= from)
                     return true;
             }
 

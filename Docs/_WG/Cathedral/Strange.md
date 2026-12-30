@@ -28,10 +28,11 @@ none is explained by anyone.
 A stretch that repeats for anyone who runs, whichever way they run. Walk, and it ends. The Cells keep it: with the
 turnkey stopped it is a road ([Laws](Laws.md#8-nothing-happens-by-itself)).
 
-- **You don't see it, you notice it.** A cart with a wheel off. A stone that says R. Tamm. A lamp, and a lamp on the
-  other side. A cart with a wheel off. The part that comes again is 22 tiles long and a screen is 21 across, so no two
-  carts are ever in sight together. Somebody who walks through goes past the cart three times and may think there were
-  three. Somebody who runs goes past it every five seconds until they stop.
+- **You don't see it, you notice it.** A lamp, and a stone that says R. Tamm. A cart with a wheel off, and a lamp on the
+  other side. A stone that says R. Tamm. The part that comes again is 22 tiles long. A screen is 21 to 30 across, so
+  only on a wide one, where the road runs east and west, are two carts ever in sight together. Somebody who walks
+  through goes past the cart three times and may think there were three. Somebody who runs goes past it every five
+  seconds until they stop.
 - **Run from someone here and you are running at them.** Beadles walk, and nothing puts them back. Each time round takes
   you five seconds, and in five seconds they come on by 12 tiles. So a runner who is 20 tiles clear of them is 8 clear
   after one turn, and after the next the staves are in front, in a pool of white light, walking the way you were going.
@@ -39,41 +40,50 @@ turnkey stopped it is a road ([Laws](Laws.md#8-nothing-happens-by-itself)).
 - **Then stop.** They are looking for you the way you went, and you are at their backs. Stand still and they walk on up
   the road after somebody who isn't there. It is the surest way on this world to lose a squad, and whoever finds it will
   tell people.
-- **The pilgrims go round.** At the first lamp the files turn off through a gap in the hedge, follow a path their feet
-  have worn across the field, and come back to the road at the last. It is seven tiles longer. Nobody says why. A crew
-  that keeps behind them never finds out there was anything there.
+- **The pilgrims go round.** Before it begins they turn off the road, follow a path their feet have worn across the
+  field behind a hedge, and come back to the road where it is over. So do the files, the beadles on their rounds and the
+  hounds. It is 19 tiles longer. Nobody says why. A crew that keeps behind them never finds out there was anything
+  there.
 - **The stroke counts as walking.** Whoever stands still on it in there is let through, whatever they did before.
 - **With your eyes shut** there are people on it, running, in the clothes they landed in, and none of them gets any
   further. You walk past them. One looks across and smiles at you, out of breath.
 - Prints, blood and dropped things don't repeat. Someone who drops a coin works it out.
-- After 6 turns, one line in small text: "The same name on the same stone." After 20, "Walk."
+- After 6 turns, one line in small text: "You've passed this stone before. It's the same name." After 20, "Walk."
 
 **The build.**
 
 - **Where:** 66 tiles of one of the six roads, radius 84 to 150, between the chapel and the church. The planner draws it
   straight, along a whole number of tiles each way: `V`, the pair of whole numbers nearest to 22 tiles on that road's
   bearing, (11, 19) for 60 degrees. The stretch is three times `V`. The first third is planned and the other two are
-  copied from it, tiles, variants, kerbs, stones, names and all: `cell(p + V) = cell(p)`. Two lamps to a third, at the
-  distance they stand everywhere.
+  copied from it, road, graves, hedge and path: `cell(p + V) = cell(p)`. Two lamps to a third, at the distance they
+  stand everywhere, the stone by one and the cart by the other. On an evening of gifts nothing is put by these lamps.
+- **What isn't planned has to agree too.** The ash, the grass and the stones on it are picked by noise from the number
+  of each tile. `WGBiomeRepeatLayer`, the last of the ground's layers, gives every tile out to 26 from the middle of the
+  road what the first third has there: its ground, what grows on it and the marks on it. The chart from orbit has the
+  same layers. Whatever a client picks by the number of a tile (graves, the ground as it is sung, the lamps that go out
+  with the Slipway) goes by the number of the copy: `WGLongRoad.Source`.
 - **How:** `WGLongRoadSystem`, on the site. A sweep of the visitors inside it every 0.1 s, not a `MoveEvent` for each
   step. One who is sprinting and goes over the far end of the middle third, by either end, is put back by exactly `V`:
-  `_transform.SetLocalPosition(mob, pos - V)`. Everything within 12 tiles of them, which is the corner of a screen, is
-  then the same as it was. That is why there are three thirds.
+  `_transform.SetWorldPosition(mob, pos - V)`. Everything within 17 tiles of them, which is the corner of the widest
+  screen, is then the same as it was. That is why there are three thirds.
 - **What a squad does about it** is what any squad does that has lost somebody ([News](News.md)): it goes on to where it
   saw them last, which is ahead of it, says "It went on. So do we," and walks for 60 s. Running is heard at 10 tiles,
   and walking at none.
 - **Nobody is put down on top of anybody.** If someone is within 3 tiles of where they would come out, they run on and
   are put back as soon as there is room. There are 9 tiles to spare for that. After those it lets them go.
-- **The third's two ends have to meet.** The blotches of ash and grass and the plates of the kerb all run over from the
-  last tile into the first. A straight edge across the ground is seen at once.
+- **The ends of a third wander** by up to 5 tiles (`WGRepeat`). A straight edge across the ground is seen at once.
 - **It can't be seen:** the client smooths moves of under 2 tiles only (`MaxInterpolationDistance`), so this one takes
   the camera with it. What comes into view arrives in the same state as the move. Few things in there are entities,
-  since only so many can be new to a client in one tick; the stones are the client's own.
-- **Whatever is drawn by its place in the world has to agree too.** The ash and the wind take their place less a whole
-  number of `V` while you are in there. The stones go up by the clock of the middle third.
-- **People in sight give it away,** which is the other reason why pilgrims go round. The way round lies 14 tiles out,
-  past the corner of a screen, with a hedge between. No line of [the timetable](People.md#the-timetable) goes in, and
-  the files take the three seconds off their time in the pews.
+  since only so many can be new to a client in one tick; all the graves but that one are the client's own.
+- **What is in the air comes along.** In the frame in which the view goes back by `V`, `WGLongRoadSightSystem` moves the
+  falling ash and every puff of it as far. The weeds, of which a client otherwise grows a few squares in a frame, are
+  all grown in that one. The stones of the graves go up by the clock of the middle third.
+- **With your eyes shut** a lamp and its copy are two things, and each takes 0.6 s to turn into what it is there. For
+  the 0.3 s after a put-back whatever comes into view turns at once. What somebody sees of it who has only Drift, and
+  which things turn first for them, goes by the place too (`WGLongRoad.Number`).
+- **People in sight give it away,** which is the other reason why everybody goes round. The way round lies 15 tiles out
+  with a hedge between that nobody sees through. No line of [the timetable](People.md#the-timetable) goes in
+  (`WGCathedralRoad.Walked`), and the files take the eight seconds off their time in the pews.
 - Whoever they pull goes along. Another visitor beside them sees them go. That is fine.
 - The world's people, the Choir and the returned never loop. Vehicles do. A player who runs after you begins again as
   well.
@@ -350,4 +360,6 @@ in Drift, taken at once.
   salutes. The One Room's doors lead out to it and its own don't lead in.
 - `CathedralConvoyTest`: they go on unseen, stand while somebody is near, and take along whoever is aboard.
 - `CathedralCartographerTest`: each paper for its price, and nothing once they are hurt.
-- On a real client, run the Long Road and look for the seam.
+- `WGRepeatTest` (unit) and `BiomeRepeatTest`: ground that repeats is the same each time over, with what grows on it.
+  `CathedralFullWorldTest`: so is the Long Road's, and the chart's and the client's.
+- On a real client, run the Long Road and look for the seam: two pictures a third apart have to be one picture.
