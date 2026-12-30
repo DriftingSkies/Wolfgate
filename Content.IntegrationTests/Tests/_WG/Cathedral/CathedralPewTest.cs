@@ -8,6 +8,7 @@ using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
 using Content.Server.Chat.Systems;
+using Content.Server.GameTicking;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
@@ -19,7 +20,9 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
+using Robust.Shared.Network;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
@@ -102,6 +105,38 @@ public sealed class CathedralPewTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The round's summary is silent about a church that never rose, until a player sits in it.</summary>
+    [Test]
+    public async Task WhatTheSummarySays()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await CathedralTestGround.NewRound(pair);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var pews = entMan.System<WGCathedralPewSystem>();
+        await CathedralWorldTest.Build(pair, 3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(pews.TryGet(out var found), Is.True, "It has no nave.");
+            var nave = found!.Value;
+            Assert.That(Summary(), Does.Not.Contain(Line()));
+            Assert.That(pews.Seat(nave, WGPewKind.Convert, "Ada Lovelace", new NetUserId(Guid.NewGuid())), Is.Not.Null);
+            Assert.That(Summary(), Does.Contain(Line()).And.Contain("Ada Lovelace"));
+
+            string Line() => Loc.GetString("wg-cathedral-pews-round-end", ("count", nave.Comp.Count), ("seats", nave.Comp.Seats.Count));
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        string Summary()
+        {
+            var summary = new RoundEndTextAppendEvent();
+            entMan.EventBus.RaiseEvent(EventSource.Local, summary);
+            return summary.Text;
+        }
     }
 
     /// <summary>A prisoner who gave in is shaken awake, gets up by the name on their plate and goes along.</summary>

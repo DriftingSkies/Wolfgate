@@ -59,7 +59,6 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     private static readonly Color Notice = Color.FromHex("#C9A15A");
 
     [Dependency] private ChatSystem _chat = default!;
-    [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -503,9 +502,13 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
         if (!TryGet(out var nave))
             return;
 
-        args.AddLine(Loc.GetString("wg-cathedral-pews-round-end", ("count", nave.Value.Comp.Count), ("seats", nave.Value.Comp.Seats.Count)));
         var players = nave.Value.Comp.Seats.Select(seat => CompOrNull<WGCathedralPewComponent>(seat)?.Sitter)
             .Where(sitter => sitter is { User: not null }).Select(sitter => sitter!.Name).Distinct().ToList();
+        // A round it never rose in doesn't hear of it, unless one of the players sits there.
+        if (players.Count == 0 && (!_world.TryGetWorld(out var world) || world.Value.Comp.Rises == 0))
+            return;
+
+        args.AddLine(Loc.GetString("wg-cathedral-pews-round-end", ("count", nave.Value.Comp.Count), ("seats", nave.Value.Comp.Seats.Count)));
         if (players.Count > 0)
             args.AddLine(Loc.GetString("wg-cathedral-pews-round-end-names", ("names", string.Join(", ", players))));
     }

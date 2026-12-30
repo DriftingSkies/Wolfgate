@@ -124,7 +124,7 @@ hardest: 30 at the start, and with 17 converts and a good night of raids, 70 to 
 - A slate in the porch with the count in chalk.
 - To Choir members at the pulpit and in the round-end summary.
 - `wgcathedral status`.
-- At round end, one line: how many, and the names of players' seats.
+- At round end, one line: how many, and the names of players' seats. Left out if it never rose and no player sits there.
 
 ## Edge cases
 

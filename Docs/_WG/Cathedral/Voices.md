@@ -114,7 +114,7 @@ said it before, whenever nothing else has been spent on that visitor in the brea
 | Any other name | There's nobody called that. |
 | No answer | You have a name. Say it. |
 | Wrong a second time | This one isn't kept. |
-| They attack | Out of step. / Hold still, it's nearly over. / Put it down and sit with us. |
+| They attack | Out of step. / Hold still, it's nearly over. / Come and sit with us. |
 | They lose somebody | Gone on ahead. Keep walking. |
 | They have them again | There. |
 | One of them falls | There's a place. / Close up. |
