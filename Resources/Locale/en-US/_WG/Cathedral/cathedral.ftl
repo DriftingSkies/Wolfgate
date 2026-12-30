@@ -56,7 +56,7 @@ wg-cathedral-wall-fate-remade = {", "}rose Remade
 wg-cathedral-wall-fate-choir = {", "}joined the Choir
 
 cmd-wgcathedral-desc = Says how the Monolithian Shard stands, or makes it, goes to it, raises it, sinks it, has it keep a feast, rings its alarm or says what it remembers.
-cmd-wgcathedral-help = Usage: wgcathedral <status | gate | build | goto [place [number] | x y] | rise [x y] | sink [minutes] | feast [which] | alarm [off] | memory [clear] | box clear <name> | book [clear] | wall remove <name> | walk | fold [on | off]>
+cmd-wgcathedral-help = Usage: wgcathedral <status | gate | build | goto [place [number] | x y] | rise [x y] | sink [minutes] | feast [which | none] | alarm [off] | memory [clear] | box clear <name> | book [clear] | wall remove <name> | walk | fold [on | off]>
 cmd-wgcathedral-action = What to do
 cmd-wgcathedral-place = Where to, or tiles east and north of the church's middle
 cmd-wgcathedral-nowhere = It has no such place.
@@ -65,12 +65,18 @@ cmd-wgcathedral-cannot = It can't do that now.
 cmd-wgcathedral-unbuilt = Its ground has not been made. Use "wgcathedral build" first.
 cmd-wgcathedral-gate = Its gate stands at { $position }.
 cmd-wgcathedral-building = Its ground is forming, or has formed.
-cmd-wgcathedral-tolling = It tolls from the next stroke.
-cmd-wgcathedral-sinking = It is sinking.
+cmd-wgcathedral-unread = Can't make out "{ $text }". Nothing has changed.
+cmd-wgcathedral-tolling = It tolls from the next stroke, and comes up in { $left }.
+cmd-wgcathedral-sinking = It sinks in { $left }.
 cmd-wgcathedral-alarm-rung = The alarm is ringing. It lasts 5 minutes.
 cmd-wgcathedral-alarm-off = The alarm is over.
 cmd-wgcathedral-alarm-help = off, or nothing to ring it
-cmd-wgcathedral-status = { $phase }, for { $next } seconds more. It has risen { $rises } times. Gate at { $gate }. Ground: { $ground }.
+cmd-wgcathedral-status = { $phase ->
+        [Under] Under. It comes up in { $left }.
+        [Tolling] On its way. It comes up in { $left }.
+        [Up] Up. It sinks in { $left }.
+       *[Sinking] Up, and everyone has been told. It sinks in { $left }.
+    } Risings: { $rises }. Gate at { $gate }. Ground: { $ground }.
 cmd-wgcathedral-spot = In the sector it is at { $position }.
 cmd-wgcathedral-breath = Second { $at } of its breath. Players on it: { $visitors }.
 cmd-wgcathedral-pews = Pews filled: { $count } of { $seats }.

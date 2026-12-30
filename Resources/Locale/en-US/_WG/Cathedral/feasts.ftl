@@ -54,7 +54,7 @@ wg-cathedral-feast-puts-down = They put { THE($item) } down beside them, careful
 wg-cathedral-emote-hush = Cover Your Mouth
 wg-cathedral-emote-hushes = holds a hand over { POSS-ADJ($entity) } mouth.
 
-cmd-wgcathedral-feast = The feast is now { $feast }.
+cmd-wgcathedral-feast = It keeps { $feast }.
+cmd-wgcathedral-feast-next = It will keep { $feast } when it comes up.
 cmd-wgcathedral-feast-none = It keeps no feast.
-cmd-wgcathedral-feast-help = a feast, or none
-cmd-wgcathedral-feast-status = Feast: { $feast }.
+cmd-wgcathedral-feast-help = a feast, none, or nothing to see it

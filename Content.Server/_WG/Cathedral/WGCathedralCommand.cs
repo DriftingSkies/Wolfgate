@@ -15,6 +15,7 @@ using Content.Server.Administration;
 using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Administration;
 using Robust.Shared.Console;
 using Robust.Shared.Map;
@@ -39,6 +40,11 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
 
     /// <summary>What `goto` knows by name besides the chapels and the plan's own places.</summary>
     private const string Crypts = "Crypts", Steeple = "Steeple", Road = "Road", Convoy = "Convoy";
+
+    private const string NoFeast = "none";
+
+    /// <summary>The longest that `sink` can put it off for, in minutes.</summary>
+    private const float Longest = 600f;
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -82,7 +88,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
         return args.Length switch
         {
             1 => CompletionResult.FromHintOptions(Actions, Loc.GetString("cmd-wgcathedral-action")),
-            2 when args[0] == "feast" => CompletionResult.FromHintOptions(_proto.EnumeratePrototypes<WGCathedralFeastPrototype>().Select(feast => feast.ID),
+            2 when args[0] == "feast" => CompletionResult.FromHintOptions(_proto.EnumeratePrototypes<WGCathedralFeastPrototype>().Select(feast => feast.ID).Append(NoFeast),
                 Loc.GetString("cmd-wgcathedral-feast-help")),
             2 when args[0] == "alarm" => CompletionResult.FromHintOptions(new[] { "off" }, Loc.GetString("cmd-wgcathedral-alarm-help")),
             2 when args[0] == "memory" => CompletionResult.FromHint(Loc.GetString("cmd-wgcathedral-memory-help")),
@@ -124,7 +130,13 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
 
         if (args[0] == "fold")
         {
-            if (args.Length > 1 && args[1] is "on" or "off")
+            if (args.Length > 1 && args[1] is not ("on" or "off"))
+            {
+                Unread(shell, args);
+                return;
+            }
+
+            if (args.Length > 1)
                 _fold.SetEnabled(args[1] == "on");
 
             Folded(shell);
@@ -185,10 +197,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
                 Go(shell, args);
                 break;
             case "rise":
-                Vector2? at = null;
-                if (args.Length == 3 && float.TryParse(args[1], out var x) && float.TryParse(args[2], out var y))
-                    at = new Vector2(x, y);
-                shell.WriteLine(Loc.GetString(_worlds.TollNow(at) ? "cmd-wgcathedral-tolling" : "cmd-wgcathedral-cannot"));
+                Rise(shell, world, args);
                 break;
             case "feast":
                 Feast(shell, world, args);
@@ -197,10 +206,67 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
                 Alarm(shell, args);
                 break;
             case "sink":
-                var minutes = args.Length > 1 && float.TryParse(args[1], out var asked) ? Math.Max(0f, asked) : 1f;
-                shell.WriteLine(Loc.GetString(_worlds.Hurry(TimeSpan.FromMinutes(minutes)) ? "cmd-wgcathedral-sinking" : "cmd-wgcathedral-cannot"));
+                Sink(shell, world, args);
                 break;
         }
+    }
+
+    /// <summary>What was asked for can't be made out, so nothing is done.</summary>
+    private void Unread(IConsoleShell shell, string[] args)
+    {
+        shell.WriteError(Loc.GetString("cmd-wgcathedral-unread", ("text", string.Join(' ', args[1..]))));
+    }
+
+    /// <summary>Two numbers after the action.</summary>
+    private static bool TryPlace(string[] args, out Vector2 at)
+    {
+        at = default;
+        if (args.Length != 3 || !Parse.TryFloat(args[1], out var x) || !Parse.TryFloat(args[2], out var y) || !float.IsFinite(x) || !float.IsFinite(y))
+            return false;
+
+        at = new Vector2(x, y);
+        return true;
+    }
+
+    /// <summary>Has it toll from the next stroke, and rise at a place in the sector if one is given.</summary>
+    private void Rise(IConsoleShell shell, Entity<WGCathedralWorldComponent> world, string[] args)
+    {
+        Vector2? at = null;
+        if (args.Length > 1)
+        {
+            if (!TryPlace(args, out var place))
+            {
+                Unread(shell, args);
+                return;
+            }
+
+            at = place;
+        }
+
+        shell.WriteLine(_worlds.TollNow(at) ? Loc.GetString("cmd-wgcathedral-tolling", ("left", Left(world))) : Loc.GetString("cmd-wgcathedral-cannot"));
+    }
+
+    /// <summary>Has it sink in so many minutes, be that sooner or later than it was to.</summary>
+    private void Sink(IConsoleShell shell, Entity<WGCathedralWorldComponent> world, string[] args)
+    {
+        var minutes = 1f;
+        if (args.Length > 1 && (args.Length > 2 || !Parse.TryFloat(args[1], out minutes) || minutes is not (>= 0f and <= Longest)))
+        {
+            Unread(shell, args);
+            return;
+        }
+
+        var left = TimeSpan.FromMinutes(minutes);
+        shell.WriteLine(_worlds.Hurry(left) || _worlds.Stretch(world, _timing.CurTime + left)
+            ? Loc.GetString("cmd-wgcathedral-sinking", ("left", Left(world)))
+            : Loc.GetString("cmd-wgcathedral-cannot"));
+    }
+
+    /// <summary>How long it is until it comes up or sinks.</summary>
+    private string Left(Entity<WGCathedralWorldComponent> world)
+    {
+        var left = _worlds.Due(world.Comp) - _timing.CurTime;
+        return (left > TimeSpan.Zero ? left : TimeSpan.Zero).ToString("h\\:mm\\:ss");
     }
 
     /// <summary>Says how much of it is put away because nobody is near.</summary>
@@ -222,7 +288,13 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
     /// <summary>Rings the alarm for where whoever asks for it stands, or has it over with.</summary>
     private void Alarm(IConsoleShell shell, string[] args)
     {
-        if (args.Length > 1 && args[1] == "off")
+        if (args.Length > 1 && args[1] != "off")
+        {
+            Unread(shell, args);
+            return;
+        }
+
+        if (args.Length > 1)
         {
             _alarm.Still();
             shell.WriteLine(Loc.GetString("cmd-wgcathedral-alarm-off"));
@@ -241,19 +313,40 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
         shell.WriteLine(Loc.GetString(_alarm.Ring(saw, anyway: true) ? "cmd-wgcathedral-alarm-rung" : "cmd-wgcathedral-cannot"));
     }
 
-    /// <summary>Has it keep a feast now, or none, and the next rising the same.</summary>
+    /// <summary>Has it keep a feast now, and at its next rising if it is under, or ends the one it keeps. Then says which it is.</summary>
     private void Feast(IConsoleShell shell, Entity<WGCathedralWorldComponent> world, string[] args)
     {
-        ProtoId<WGCathedralFeastPrototype>? feast = args.Length > 1 && _proto.HasIndex<WGCathedralFeastPrototype>(args[1]) ? args[1] : null;
-        _worlds.AskFor(world, feast);
-        _feasts.Keep(feast);
-        shell.WriteLine(_feasts.On is { } on ? Loc.GetString("cmd-wgcathedral-feast", ("feast", Loc.GetString(on.Name))) : Loc.GetString("cmd-wgcathedral-feast-none"));
+        if (args.Length > 1)
+        {
+            ProtoId<WGCathedralFeastPrototype>? feast = args[1] == NoFeast ? null : args[1];
+            if (args.Length > 2 || feast is { } asked && !_proto.HasIndex(asked))
+            {
+                Unread(shell, args);
+                return;
+            }
+
+            _worlds.AskFor(world, feast);
+            _feasts.Keep(feast);
+        }
+
+        if (_feasts.On is { } on)
+            shell.WriteLine(Loc.GetString("cmd-wgcathedral-feast", ("feast", Loc.GetString(on.Name))));
+        else if (_proto.TryIndex(world.Comp.Phase == WGCathedralPhase.Under ? world.Comp.AskedFor : world.Comp.Feast, out var next))
+            shell.WriteLine(Loc.GetString("cmd-wgcathedral-feast-next", ("feast", Loc.GetString(next.Name))));
+        else
+            shell.WriteLine(Loc.GetString("cmd-wgcathedral-feast-none"));
     }
 
     /// <summary>Says what it has of the last round, or has it forget every one.</summary>
     private void Memory(IConsoleShell shell, string[] args)
     {
-        if (args.Length > 1 && args[1] == "clear")
+        if (args.Length > 1 && args[1] != "clear")
+        {
+            Unread(shell, args);
+            return;
+        }
+
+        if (args.Length > 1)
         {
             _memory.Clear();
             shell.WriteLine(Loc.GetString("cmd-wgcathedral-memory-cleared"));
@@ -290,8 +383,8 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
         var land = ground.Value.Comp;
         EntityUid? level = ground.Value;
         var to = Doors;
-        if (args.Length == 3 && float.TryParse(args[1], out var east) && float.TryParse(args[2], out var north))
-            to = new Vector2(east, north);
+        if (TryPlace(args, out var tiles))
+            to = tiles;
         else if (args.Length is 2 or 3)
         {
             var middle = new Vector2(0.5f, 0.5f);
@@ -342,7 +435,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
         var now = _timing.CurTime;
         shell.WriteLine(Loc.GetString("cmd-wgcathedral-status",
             ("phase", world.Comp.Phase.ToString()),
-            ("next", ((int) (world.Comp.Next - now).TotalSeconds).ToString()),
+            ("left", Left(world)),
             ("rises", world.Comp.Rises),
             ("gate", _transform.GetWorldPosition(world).ToString()),
             ("ground", Loc.GetString(world.Comp.Network == null ? "cmd-wgcathedral-ground-none"
@@ -351,8 +444,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
             shell.WriteLine(Loc.GetString("cmd-wgcathedral-spot", ("position", spot.ToString())));
         shell.WriteLine(Loc.GetString("cmd-wgcathedral-breath", ("at", ((int) WGCathedralBreath.At(now)).ToString()),
             ("visitors", _worlds.Present().Count())));
-        if (_feasts.On is { } feast)
-            shell.WriteLine(Loc.GetString("cmd-wgcathedral-feast-status", ("feast", Loc.GetString(feast.Name))));
+        Feast(shell, world, new[] { "feast" });
         if (_pews.TryGet(out var nave))
             shell.WriteLine(Loc.GetString("cmd-wgcathedral-pews", ("count", nave.Value.Comp.Count), ("seats", nave.Value.Comp.Seats.Count)));
         Folded(shell);

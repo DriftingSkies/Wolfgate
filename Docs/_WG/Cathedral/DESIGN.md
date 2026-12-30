@@ -208,8 +208,8 @@ Nothing on the world runs by itself. The bell rings because someone climbs the t
 | Precentor | Conducts the congregation from the choir, a hand to each side. A boss that gives one hand at a stroke and can be ended by a hum | The congregation fights as a crowd, not as one |
 | Dissenters | A few pilgrims who want to leave. They hide people in the crypts and know the way | Nobody helps you |
 
-A dissenter brought home alive pays, and tells the crew one true thing about the world: where a prisoner is held, or
-when it will next rise.
+A dissenter brought home alive pays, and tells the crew one true thing about the world: when it comes up or sinks, where
+it rises next, or which feast it keeps then.
 
 The dead lie where they fell. If the Charnel House stands they rise there.
 

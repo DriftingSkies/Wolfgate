@@ -328,7 +328,8 @@ public sealed partial class WGDissenterSystem : EntitySystem
             return Loc.GetString("wg-cathedral-dissenter-tells-nothing");
 
         var world = found.Value.Comp;
-        var minutes = (int) (Math.Max(1, Math.Ceiling((world.Next - now) / Told)) * Told.TotalMinutes);
+        // Rather too soon than too late.
+        var minutes = (int) (Math.Max(1, Math.Floor((_world.Due(world) - now) / Told)) * Told.TotalMinutes);
         if (world.Phase is WGCathedralPhase.Up or WGCathedralPhase.Sinking)
             return Loc.GetString("wg-cathedral-dissenter-tells-sinks", ("minutes", minutes));
         if (world.Phase == WGCathedralPhase.Tolling)

@@ -60,6 +60,17 @@ public sealed partial class WGCathedralWorldSystem
         }
     }
 
+    /// <summary>When it next comes up or, while it is up, when it sinks.</summary>
+    public TimeSpan Due(WGCathedralWorldComponent world)
+    {
+        if (world.Phase is WGCathedralPhase.Up or WGCathedralPhase.Sinking)
+            return world.Sinks;
+
+        // Its bells are a breath apart, and it is there at the last.
+        var bells = _proto.Index(world.Cathedral).Bells;
+        return world.Next + Breath * Math.Max(0, world.Phase == WGCathedralPhase.Tolling ? bells - world.Bells - 1 : bells);
+    }
+
     /// <summary>Starts the bells if there is a place for it to rise; otherwise it waits a while.</summary>
     public bool TryToll(Entity<WGCathedralWorldComponent> world, TimeSpan stroke)
     {

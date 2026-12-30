@@ -100,12 +100,11 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
         Remember(now);
     }
 
-    /// <summary>Every clock on the Shard shows the minute it sinks, or, while it is under, the minute its bells begin.</summary>
+    /// <summary>Every clock on the Shard shows the minute it sinks, or, while it is under, the minute it next comes up.</summary>
     private void Stop(TimeSpan now)
     {
         TimeSpan? at = null;
-        var left = !_world.TryGetWorld(out var world) ? TimeSpan.Zero
-            : (world.Value.Comp.Phase == WGCathedralPhase.Up ? world.Value.Comp.Sinks : world.Value.Comp.Next) - now;
+        var left = _world.TryGetWorld(out var world) ? _world.Due(world.Value.Comp) - now : TimeSpan.Zero;
         var clocks = EntityQueryEnumerator<ClockComponent, TransformComponent>();
         while (clocks.MoveNext(out var uid, out var clock, out var xform))
         {
