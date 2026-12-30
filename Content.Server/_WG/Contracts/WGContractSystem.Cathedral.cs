@@ -492,10 +492,10 @@ public sealed partial class WGContractSystem
             Void(contract, "wg-contract-reason-shard-gone");
     }
 
-    /// <summary>Whether a relic is still anywhere.</summary>
+    /// <summary>Whether a relic is still anywhere, be it on a ship or a station in stasis.</summary>
     private bool IsAbout(EntProtoId? relic)
     {
-        var relics = EntityQueryEnumerator<WGRelicComponent, MetaDataComponent>();
+        var relics = AllEntityQuery<WGRelicComponent, MetaDataComponent>();
         while (relics.MoveNext(out _, out _, out var meta))
         {
             if (meta.EntityPrototype?.ID == relic?.Id)

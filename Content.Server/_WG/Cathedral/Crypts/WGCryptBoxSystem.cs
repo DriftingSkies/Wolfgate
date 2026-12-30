@@ -163,7 +163,7 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
         var standing = new List<Vector2i>(_taken);
         var walks = new HashSet<int>();
         var pilgrims = 0;
-        var boxes = EntityQueryEnumerator<WGRecorderComponent>();
+        var boxes = AllEntityQuery<WGRecorderComponent>();
         while (boxes.MoveNext(out _, out var box))
         {
             if (box.Walks >= 0)
@@ -323,7 +323,8 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
         _recorder.Forget(name);
         _ships.Forget(name);
         var count = 0;
-        var boxes = EntityQueryEnumerator<WGRecorderComponent>();
+        // Also those that were carried off to a ship or a station in stasis.
+        var boxes = AllEntityQuery<WGRecorderComponent>();
         while (boxes.MoveNext(out _, out var box))
         {
             var said = box.Lines.RemoveAll(line => string.Equals(line.Who, name, StringComparison.OrdinalIgnoreCase));

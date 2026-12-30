@@ -129,7 +129,7 @@ public sealed partial class WGOpenBookSystem : EntitySystem
     {
         var count = _due.Count;
         _due.Clear();
-        var books = EntityQueryEnumerator<WGOpenBookComponent, PaperComponent>();
+        var books = AllEntityQuery<WGOpenBookComponent, PaperComponent>();
         while (books.MoveNext(out var uid, out var book, out var paper))
         {
             count += book.Lines.Count;

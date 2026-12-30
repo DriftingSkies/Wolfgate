@@ -241,10 +241,11 @@ public sealed partial class WGRelicSystem : EntitySystem
     /// <summary>Those that nobody has taken from where they belong.</summary>
     public List<Entity<WGRelicComponent>> Lying() => All().Where(relic => !relic.Comp.Taken && relic.Comp.Home != null).ToList();
 
+    /// <summary>Every one there is, also on a ship or a station in stasis.</summary>
     private List<Entity<WGRelicComponent>> All()
     {
         var all = new List<Entity<WGRelicComponent>>();
-        var relics = EntityQueryEnumerator<WGRelicComponent>();
+        var relics = AllEntityQuery<WGRelicComponent>();
         while (relics.MoveNext(out var uid, out var relic))
         {
             all.Add((uid, relic));

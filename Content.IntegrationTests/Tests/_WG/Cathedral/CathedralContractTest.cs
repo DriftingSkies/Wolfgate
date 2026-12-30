@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Contracts;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Relics;
 using Content.Server.Atmos.Components;
 using Content.Server.Body.Components;
 using Content.Server._WG.Cathedral.Chapels;
@@ -199,8 +200,13 @@ public sealed class CathedralContractTest
                 chapel.State = was;
             }
 
-            // A relic, at the lab and in somebody's hands.
-            job = Take("WGContractShardRelic");
+            // A relic, at the lab and in somebody's hands. One in stasis is still there to be brought.
+            var relics = entMan.AllEntities<WGRelicComponent>().Select(one => one.Owner).ToList();
+            var wanted = contracts.PostOffer("WGContractShardRelic");
+            relics.ForEach(relic => entMan.System<MetaDataSystem>().SetEntityPaused(relic, true));
+            Assert.That(contracts.ForceAccept(mob, wanted!.Id, board), Is.True, "A relic in stasis is taken for one that is gone.");
+            relics.ForEach(relic => entMan.System<MetaDataSystem>().SetEntityPaused(relic, false));
+            job = wanted;
             Go(mob, lab);
             entMan.SpawnAttachedTo(job.Shard!.Relic!.Value, new EntityCoordinates(ContractFlowTest.Largest(server, sevastopol), 2.5f, 2.5f));
         });

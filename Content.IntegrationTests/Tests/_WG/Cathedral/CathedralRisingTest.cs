@@ -5,6 +5,7 @@ using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._FarHorizons.StarSystem;
 using Content.Server._WG.Cathedral.Feasts;
+using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.PlanetComms;
@@ -15,6 +16,7 @@ using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Planets;
+using Content.Shared.Paper;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -76,6 +78,20 @@ public sealed class CathedralRisingTest
             digger = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(network.LowerLayers[0], network.Centre + new Vector2(0.5f, 0.5f)));
             Assert.That(orbit.Planet, Is.EqualTo(em.GetNetEntity(pocketBody)));
             Assert.That(worlds.SectorPosition(walker), Is.Null, "Under, it is nowhere in the sector.");
+
+            // What was carried off draws it, also from a ship in stasis.
+            var relics = server.System<WGRelicSystem>();
+            Assert.That(relics.Pulls(), Is.Empty);
+            var page = em.SpawnAttachedTo("WGRelicPage", new EntityCoordinates(map.MapUid, new Vector2(700f, -300f)));
+            server.System<PaperSystem>().SetContent((page, em.GetComponent<PaperComponent>(page)), "Mara Holt");
+            foreach (var asleep in new[] { false, true })
+            {
+                server.System<MetaDataSystem>().SetEntityPaused(page, asleep);
+                Assert.That(relics.Pulls().Single().At, Is.EqualTo(new Vector2(700f, -300f)), $"asleep: {asleep}");
+                Assert.That(relics.TornOut("Mara Holt"), Is.True, $"asleep: {asleep}");
+            }
+
+            em.DeleteEntity(page);
 
             // Four bells, a breath apart, and it is there at the last.
             Assert.That(worlds.TollNow(), Is.True);

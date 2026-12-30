@@ -57,11 +57,11 @@ public sealed partial class WGRelicSystem
     /// <summary>Whether the page that was torn out has somebody's name on it.</summary>
     public bool TornOut(string name) => Pages().Exists(line => string.Equals(line, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The names on the pages that were torn out: the first line of each, and only that.</summary>
+    /// <summary>The names on the pages that were torn out, wherever they are: the first line of each, and only that.</summary>
     public List<string> Pages()
     {
         var names = new List<string>();
-        var pages = EntityQueryEnumerator<WGRelicComponent, PaperComponent>();
+        var pages = AllEntityQuery<WGRelicComponent, PaperComponent>();
         while (pages.MoveNext(out _, out var relic, out var paper))
         {
             if (relic.Kind == WGRelicKind.Page && paper.Content.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0) is { } line)

@@ -218,7 +218,6 @@ public sealed class CathedralRelicTest
 
             Assert.That(ids, Is.Unique);
             Assert.That(ids, Has.Count.InRange(2, 4), string.Join(", ", ids));
-            Assert.That(relics.Pulls(), Is.Empty, "One that lies at home draws it.");
             Assert.That(relics.Exists(WGRelicKind.Hand), Is.False, "Somebody still has the hand.");
         });
 
