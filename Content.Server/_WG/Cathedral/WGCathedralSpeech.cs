@@ -11,4 +11,10 @@ public static class WGCathedralSpeech
     {
         return args.Language.ID == SharedLanguageSystem.FallbackLanguagePrototype || args.Language.ID == SharedLanguageSystem.UniversalPrototype;
     }
+
+    /// <summary>Whether it was made with the voice. What is signed is only seen.</summary>
+    public static bool IsVoiced(this EntitySpokeEvent args)
+    {
+        return args.Language.SpeechOverride.RequireSpeech;
+    }
 }

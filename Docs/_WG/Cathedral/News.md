@@ -50,10 +50,12 @@ By everyone, eyes shut or open.
 | Run in shoes | 10 tiles | 12 a second |
 | Run barefoot | 5 | 12 a second |
 | Walk in a hardsuit, magboots or armour that clanks | 8 | 4 a second |
-| Speak | 8 | 15 a line, one line in 3 s at most: a word is let pass, the third line isn't. A right answer counts the other way ([below](#what-helps)) |
+| Speak | 8, or 20 through the megaphone in a suit | 15 a line, one line in 3 s at most: a word is let pass, the third line isn't. A right answer counts the other way ([below](#what-helps)) |
+| Say a line back as a Harpy can, read a gauge out as an IPC can, knock on your shell as a Chitinid can | 8 | As much as a line |
 | Whisper, or talk on the crew channel | 2 | 5 a line |
+| Sign | Not at all | It answers a question as well as a word does |
 | Honk a horn, in the hand or on what you ride, or squeeze a toy that squeaks | 8 | As much as a line. On the stroke, as a scream |
-| Scream, howl, raise a warcry or blow a whistle | 14 | 35, one in 3 s |
+| Scream, howl, raise a warcry, blow a whistle, or give the alarm as a Rodentia or a Resomi can | 14 | 35, one in 3 s |
 | Howl for your pack, as a Canine can | 60, as a gun | 35 |
 | Sound the horn of a ship on the ground | 60, through walls too | 35 |
 | Move or speak on the stroke | 14 | 35, at once: every eye near opens. Once a stroke, and the first half second is free |
@@ -312,7 +314,8 @@ Players must be able to read why. No bars, no icons.
 - `CathedralCloakTest`: with a gun in their hand and a cloak round them somebody stands before a squad, and nobody
   minds, asks or greets them. A hound knows that they are there.
 - `CathedralHornTest`: a warcry, and the horns of what somebody rides, of a ship on the ground and of a vehicle with a
-  crew, are heard as far and count as much as the table says, and come back from across the world.
+  crew, are heard as far and count as much as the table says, and come back from across the world. So do two races'
+  alarms and a knock on a shell. A megaphone carries a word further, and what is signed isn't heard.
 - `CathedralStrokeTest`: they take one thing from each visitor, a runner can be bought off or stood in front of, and a
   body is found once, whoever is nearest being taken for whoever did it.
 - `CathedralHidingTest`: in a bag somebody isn't seen, and no statue strikes them. A body down a well is found once it is

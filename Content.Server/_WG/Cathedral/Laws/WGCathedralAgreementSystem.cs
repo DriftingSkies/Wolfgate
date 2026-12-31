@@ -185,7 +185,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
     private void OnSpoke(EntitySpokeEvent args)
     {
         var map = Transform(args.Source).MapUid;
-        if (args.IsWhisper || args.Channel != null || _world.Belongs(args.Source) || !Word.IsMatch(args.Message) || !Whole(args.Source)
+        if (args.IsWhisper || args.Channel != null || !args.IsVoiced() || _world.Belongs(args.Source) || !Word.IsMatch(args.Message) || !Whole(args.Source)
             || _feasts.On?.Mute == true || _quiet.IsQuiet(args.Source))
             return;
 

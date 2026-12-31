@@ -2,6 +2,7 @@ using Content.Shared._NF.Vehicle.Components;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Lattice;
+using Content.Shared._WG.Modsuits.Modules;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Chat.Prototypes;
 using Content.Shared.Interaction.Events;
@@ -12,6 +13,7 @@ using Content.Shared.Vehicle.Components;
 using Content.Shared.Whistle;
 using Content.Server._WG.FarCall;
 using Content.Server._WG.ShipPa;
+using Content.Server._WG.Speech;
 using Content.Server._WG.Warcry;
 using Content.Server.Chat.Systems;
 using Robust.Shared.Audio;
@@ -49,9 +51,21 @@ public sealed partial class WGCathedralNewsSystem
         Heard(ent, WGSuspicion.Scream, reach, walls);
     }
 
+    /// <summary>A howl is heard as far as a gun, an alarm as a scream is, and a knock on a shell is a word.</summary>
     private void OnFarCalled(ref WGFarCalledEvent args)
     {
-        Sounds(args.Caller, args.Sound, WGSuspicion.ShotReach);
+        float? carries = args.Range switch
+        {
+            > WGSuspicion.EngineReach => WGSuspicion.ShotReach,
+            >= WGSuspicion.ScreamReach => WGSuspicion.ScreamReach,
+            _ => null,
+        };
+        Sounds(args.Caller, args.Sound, carries);
+    }
+
+    private void OnSaidAloud(ref WGSaidAloudEvent args)
+    {
+        Sounds(args.Source, null);
     }
 
     private void OnCried(ref WGWarcryRaisedEvent args)
@@ -112,7 +126,13 @@ public sealed partial class WGCathedralNewsSystem
             return;
 
         ent.Comp.Spoke = now;
-        Heard(ent, _feasts.On?.Word ?? WGSuspicion.Word, reach ?? _feasts.On?.WordReach ?? WGSuspicion.WordReach);
+        Heard(ent, _feasts.On?.Word ?? WGSuspicion.Word, reach ?? WordCarries(ent));
+    }
+
+    /// <summary>Tiles from which a word of somebody's is heard tonight. The megaphone in a suit carries it further.</summary>
+    private float WordCarries(EntityUid who)
+    {
+        return Math.Max(_feasts.On?.WordReach ?? WGSuspicion.WordReach, CompOrNull<ModLoudspeakerActiveComponent>(who)?.Range ?? 0f);
     }
 
     /// <summary>Has a visitor come in with their part, by voice or on an instrument. False if it isn't theirs now; once in a breath it counts.</summary>

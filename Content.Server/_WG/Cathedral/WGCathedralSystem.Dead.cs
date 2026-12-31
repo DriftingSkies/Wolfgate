@@ -337,7 +337,7 @@ public sealed partial class WGCathedralSystem
 
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (HasComp<WGCathedralConfessionalComponent>(args.Source))
+        if (HasComp<WGCathedralConfessionalComponent>(args.Source) || !args.IsVoiced())
             return;
 
         // What was whispered was meant for one person, and what is very long is never said again.

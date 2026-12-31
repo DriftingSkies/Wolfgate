@@ -149,7 +149,8 @@ public sealed partial class WGCathedralNewsSystem
             return;
         }
 
-        if (_garrison.Answers(args.Source, words, now))
+        // A sign can be an answer like any other, and makes no sound.
+        if (_garrison.Answers(args.Source, words, now) || !args.IsVoiced())
             return;
 
         var quiet = args.IsWhisper || args.Channel != null;
@@ -161,7 +162,7 @@ public sealed partial class WGCathedralNewsSystem
                 return;
 
             (visitor.Stroke, visitor.Spoke) = (breath, now);
-            var (word, reach) = (Math.Max(WGSuspicion.OnTheStroke, _feasts.On?.Word ?? 0f), Math.Max(WGSuspicion.StrokeReach, _feasts.On?.WordReach ?? 0f));
+            var (word, reach) = (Math.Max(WGSuspicion.OnTheStroke, _feasts.On?.Word ?? 0f), Math.Max(WGSuspicion.StrokeReach, WordCarries(args.Source)));
             if (Heard(args.Source, word, reach, walls: false) && _hints.Tell(args.Source, WGCathedralHint.Spoke))
                 _hints.Learn(args.Source, WGCathedralHint.Stroke);
             return;
@@ -175,7 +176,7 @@ public sealed partial class WGCathedralNewsSystem
         if (quiet)
             Heard(args.Source, WGSuspicion.Whisper, WGSuspicion.WhisperReach);
         else
-            Heard(args.Source, _feasts.On?.Word ?? WGSuspicion.Word, _feasts.On?.WordReach ?? WGSuspicion.WordReach);
+            Heard(args.Source, _feasts.On?.Word ?? WGSuspicion.Word, WordCarries(args.Source));
     }
 
     /// <summary>Whether somebody said these words, give or take what is between them and how they are spelt out.</summary>

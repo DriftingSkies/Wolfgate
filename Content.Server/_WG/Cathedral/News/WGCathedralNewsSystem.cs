@@ -18,6 +18,7 @@ using Content.Server._WG.FarCall;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Numob;
 using Content.Server._WG.ShipPa;
+using Content.Server._WG.Speech;
 using Content.Server._WG.Warcry;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.Cathedral.Land;
@@ -109,6 +110,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         SubscribeLocalEvent<MobStateChangedEvent>(OnFell);
         SubscribeLocalEvent<UseInHandEvent>(OnUsed);
         SubscribeLocalEvent<WGFarCalledEvent>(OnFarCalled);
+        SubscribeLocalEvent<WGSaidAloudEvent>(OnSaidAloud);
         SubscribeLocalEvent<WGWarcryRaisedEvent>(OnCried);
         SubscribeLocalEvent<WGShipHornEvent>(OnShipHorn);
         SubscribeLocalEvent<WGVehicleHornEvent>(OnVehicleHorn);

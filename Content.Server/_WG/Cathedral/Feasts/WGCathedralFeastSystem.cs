@@ -192,7 +192,7 @@ public sealed partial class WGCathedralFeastSystem : EntitySystem
 
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (!args.IsWhisper && HasComp<WGHushedComponent>(args.Source))
+        if (!args.IsWhisper && args.IsVoiced() && HasComp<WGHushedComponent>(args.Source))
             RemCompDeferred<WGHushedComponent>(args.Source);
     }
 

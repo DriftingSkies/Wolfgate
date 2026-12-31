@@ -161,7 +161,7 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
     private void OnSpoke(EntitySpokeEvent args)
     {
         var speaker = args.Source;
-        if (!HasComp<ActorComponent>(speaker) || !_world.OnWorld(Transform(speaker).MapUid))
+        if (!HasComp<ActorComponent>(speaker) || !args.IsVoiced() || !_world.OnWorld(Transform(speaker).MapUid))
             return;
 
         var quiet = args.IsWhisper || args.Channel != null;

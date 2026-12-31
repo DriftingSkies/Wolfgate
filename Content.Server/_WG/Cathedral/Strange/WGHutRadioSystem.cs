@@ -69,7 +69,7 @@ public sealed partial class WGHutRadioSystem : EntitySystem
 
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (!HasComp<ActorComponent>(args.Source))
+        if (!HasComp<ActorComponent>(args.Source) || !args.IsVoiced())
             return;
 
         var soon = _timing.CurTime + Soon;

@@ -132,7 +132,7 @@ public sealed partial class WGDissenterSystem : EntitySystem
     /// <summary>They can't hear the word any more without looking behind them.</summary>
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (args.IsWhisper || args.Channel != null || IsAwake(args.Source) || !_world.OnWorld(Transform(args.Source).MapUid) || !WGCathedralAgreementSystem.HasWord(args.Message))
+        if (args.IsWhisper || args.Channel != null || !args.IsVoiced() || IsAwake(args.Source) || !_world.OnWorld(Transform(args.Source).MapUid) || !WGCathedralAgreementSystem.HasWord(args.Message))
             return;
 
         var at = _transform.GetMapCoordinates(args.Source);
