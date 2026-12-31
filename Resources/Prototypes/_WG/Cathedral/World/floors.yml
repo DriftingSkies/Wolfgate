@@ -60,6 +60,8 @@
   placementVariants: [1, 1, 1, 1, 1, 1, 1]
   footstepSounds:
     collection: FootstepWood
+  barestepSounds:
+    collection: BarestepWood
 
 - type: tile
   id: WGFloorCathedralBoards
@@ -70,6 +72,8 @@
   placementVariants: [1]
   footstepSounds:
     collection: FootstepWood
+  barestepSounds:
+    collection: BarestepWood
 
 - type: tile
   id: WGFloorCathedralBoardsAlong
@@ -80,6 +84,8 @@
   placementVariants: [1]
   footstepSounds:
     collection: FootstepWood
+  barestepSounds:
+    collection: BarestepWood
 
 # Ribbed plating: what a length of hull has for a floor, and what walls stand on.
 - type: tile
@@ -183,6 +189,8 @@
   placementVariants: [1, 1, 1, 1]
   footstepSounds:
     collection: FootstepCarpet
+  barestepSounds:
+    collection: BarestepCarpet
 
 # One step up. The first two pictures run across, the last two along.
 - type: tile

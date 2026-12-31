@@ -75,6 +75,8 @@
   placementVariants: [1]
   footstepSounds:
     collection: FootstepWood
+  barestepSounds:
+    collection: BarestepWood
 
 # A grave beside a road: the hole. Its stone is drawn by each client, since it leaves and comes back with the breath.
 - type: tile
