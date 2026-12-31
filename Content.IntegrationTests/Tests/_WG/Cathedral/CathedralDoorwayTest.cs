@@ -6,11 +6,14 @@ using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Carrying;
+using Content.Server.Nyanotrasen.Item.PseudoItem;
 using Content.Server.Station.Components;
 using Content.Shared.Atmos;
 using Content.Shared.Buckle;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Nyanotrasen.Item.PseudoItem;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -30,10 +33,11 @@ public sealed class CathedralDoorwayTest
         var transform = em.System<SharedTransformSystem>();
         var buckle = em.System<SharedBuckleSystem>();
         var carrying = em.System<CarryingSystem>();
+        var hands = em.System<SharedHandsSystem>();
         var pulling = em.System<PullingSystem>();
         var here = await pair.CreateTestMap();
         var station = await pair.CreateTestMap();
-        EntityUid ground = default, with = default, stone = default, chair = default, pilgrim = default;
+        EntityUid ground = default, with = default, stone = default, chair = default, pilgrim = default, bag = default;
         await server.WaitPost(() =>
         {
             // Whoever passes out lets go of what and whom they hold.
@@ -49,7 +53,7 @@ public sealed class CathedralDoorwayTest
         await server.WaitAssertion(() =>
         {
             stone = CathedralTestGround.Put(em, ground, "WGCathedralKeystone", 5, 0);
-            Assert.That(em.System<SharedHandsSystem>().TryPickupAnyHand(viewer, stone, checkActionBlocker: false), Is.True, "Test setup: they can't take the stone.");
+            Assert.That(hands.TryPickupAnyHand(viewer, stone, checkActionBlocker: false), Is.True, "Test setup: they can't take the stone.");
         });
         await Opens(false);
         await server.WaitAssertion(() =>
@@ -132,12 +136,42 @@ public sealed class CathedralDoorwayTest
             Assert.That(Out(viewer), Is.True, "Nobody gets out who carries a pilgrim.");
             Assert.That(Out(pilgrim), Is.False, "A pilgrim is carried off by the back.");
             Assert.That(em.HasComponent<CarryingComponent>(viewer), Is.False, "Their arms are full of nobody.");
+
+            // In a bag it is the same as in somebody's arms.
+            Back(viewer, 5);
+            Back(with, 5);
+            bag = CathedralTestGround.Put(em, ground, "ClothingBackpackHolding", 5, 0);
+            Assert.That(hands.TryPickupAnyHand(with, bag, checkActionBlocker: false) && Bagged(viewer), Is.True, "Test setup: they aren't in the other's bag.");
+        });
+        await Opens(false);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Out(viewer), Is.False, "Somebody is taken out of the bag of whoever carries them.");
+            em.System<SharedContainerSystem>().TryRemoveFromContainer(viewer, true);
+            Assert.That(hands.TryDrop(with, bag, checkActionBlocker: false) && hands.TryPickupAnyHand(viewer, bag, checkActionBlocker: false) && Bagged(with), Is.True,
+                "Test setup: the other isn't in their bag.");
+        });
+        await Opens();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Out(viewer), Is.True, "Nobody gets out who has somebody in a bag.");
+            Assert.That(Holds(bag, with), Is.True, "They lose whoever is in their bag.");
+            em.System<SharedContainerSystem>().TryRemoveFromContainer(with, true);
+            Back(viewer, 5);
+            Assert.That(Bagged(pilgrim), Is.True, "Test setup: the pilgrim isn't in their bag.");
+        });
+        await Opens();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Out(bag), Is.True, "They leave without their bag.");
+            Assert.That(Out(pilgrim), Is.False, "A pilgrim is carried off in a bag.");
         });
         await pair.CleanReturnAsync();
         return;
 
         bool Out(EntityUid one) => em.GetComponent<TransformComponent>(one).MapUid == station.MapUid;
         bool Holds(EntityUid what, EntityUid one) => em.GetComponent<TransformComponent>(one).ParentUid == what;
+        bool Bagged(EntityUid one) => em.System<PseudoItemSystem>().TryInsert(bag, one, em.GetComponent<PseudoItemComponent>(one));
         void Back(EntityUid one, int x) => transform.SetCoordinates(one, new EntityCoordinates(ground, new Vector2(x + 0.5f, 0.5f)));
 
         // Has the doorway stand where they are, until they are gone or have been in it for long enough.

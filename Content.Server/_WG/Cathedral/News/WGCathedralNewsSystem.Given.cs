@@ -95,7 +95,7 @@ public sealed partial class WGCathedralNewsSystem
             var off = _transform.GetWorldPosition(other) - at;
             var distance = off.Length();
             if (distance <= Ahead && Vector2.Dot(off, faces.ToWorldVec()) > distance * 0.5f && !HasComp<GhostComponent>(visitor)
-                && _mobs.IsAlive(visitor) && !_standing.IsDown(visitor) && !_world.Belongs(visitor))
+                && _mobs.IsAlive(visitor) && !_standing.IsDown(visitor) && !_world.Belongs(visitor) && !IsInHiding(visitor))
                 return visitor;
         }
 

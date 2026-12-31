@@ -1,23 +1,28 @@
 using System.Numerics;
 using Content.Server._WG.Cathedral.Hounds;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Numob;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared.Mech.Components;
 using Content.Shared.Popups;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
+using Robust.Shared.Containers;
 
 namespace Content.Server._WG.Cathedral.News;
 
-/// <summary>Who is out of sight, in a grave or behind a door that shuts, and what becomes of one who was seen getting in.</summary>
+/// <summary>Who is out of sight, in a grave, a locker, a well or a bag, and what becomes of one who was seen getting in.</summary>
 public sealed partial class WGCathedralNewsSystem
 {
     /// <summary>Tiles from which somebody in a lit grave is seen, from which one who is after them sees where they go, and from which it pulls them out.</summary>
     private const float IntoLight = 3f, SeesThemGo = 10f, PullsFrom = 1.8f;
 
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedEntityStorageSystem _storage = default!;
     [Dependency] private WGOpenGraveSystem _graves = default!;
+    [Dependency] private WGWellSystem _wells = default!;
 
     private void InitializeHiding()
     {
@@ -30,13 +35,17 @@ public sealed partial class WGCathedralNewsSystem
         return CompOrNull<WGCathedralVisitorComponent>(mob) is { Hides: not null, Found: false };
     }
 
-    /// <summary>From how many tiles somebody can be seen where they hide. Null for one who doesn't.</summary>
+    /// <summary>Whether somebody is in anything that hides them, found there or not.</summary>
+    public bool IsInHiding(EntityUid mob) => OutOfSight(mob) != null;
+
+    /// <summary>From how many tiles somebody can be seen where they hide, alive or dead. Null for one who doesn't.</summary>
     private float? OutOfSight(EntityUid mob)
     {
         if (TryComp<WGLiesInGraveComponent>(mob, out var lies))
             return !_graves.IsTheirs(mob, lies.Grave) && (_graves.Lit || _light.ShowsOwn(mob)) ? IntoLight : 0f;
 
-        return HasComp<InsideEntityStorageComponent>(mob) ? 0f : null;
+        // Whoever sits in a mech is as plain to see as it is.
+        return _containers.IsEntityInContainer(mob) && !HasComp<MechPilotComponent>(mob) ? 0f : null;
     }
 
     /// <summary>Notes whether somebody is out of sight now, and whether anybody who is after them saw where they went.</summary>
@@ -80,7 +89,7 @@ public sealed partial class WGCathedralNewsSystem
                     || (_transform.GetWorldPosition(xform) - at).Length() > PullsFrom || _stroke.HeldAt(uid))
                     continue;
 
-                if (TryComp<InsideEntityStorageComponent>(mob, out var inside) ? _storage.TryOpenStorage(uid, inside.Storage, true) : _graves.GetOut(mob))
+                if (PullOut(mob, uid))
                 {
                     // Where they go next is another place, and has to be found as well.
                     (visitor.Hides, visitor.Found) = (null, false);
@@ -90,6 +99,15 @@ public sealed partial class WGCathedralNewsSystem
                 break;
             }
         }
+    }
+
+    /// <summary>Gets somebody out of whatever they are in. Whether they are out.</summary>
+    private bool PullOut(EntityUid mob, EntityUid by)
+    {
+        if (TryComp<InsideEntityStorageComponent>(mob, out var inside))
+            return _storage.TryOpenStorage(by, inside.Storage, true);
+
+        return _graves.GetOut(mob) || _wells.Haul(mob, by) || _containers.TryRemoveFromContainer(mob, true);
     }
 
     /// <summary>Whoever hides isn't seen by anything but a hound. The others go and look where they last saw them, and find nobody.</summary>

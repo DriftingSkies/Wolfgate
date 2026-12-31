@@ -98,7 +98,8 @@ public sealed partial class WGCathedralNewsSystem
     private EntityUid? Finder(Entity<WGCathedralLandComponent> ground, EntityUid body, Vector2 at)
     {
         EntityUid? nearest = null;
-        var least = SeesThem;
+        // Nobody comes upon one who has been put out of sight.
+        var least = Math.Min(SeesThem, OutOfSight(body) ?? SeesThem);
         var watchers = EntityQueryEnumerator<WGWatcherComponent, TransformComponent>();
         while (watchers.MoveNext(out var uid, out var watcher, out var xform))
         {

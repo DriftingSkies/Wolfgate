@@ -170,7 +170,9 @@ The road is bare of stones for half of every breath, so what cover there is has 
   to a grave. Eyes on the road don't see you, ears hear you, hounds find you. While the world is open and the Charnel
   House is kept you are lit from beneath, and anyone within 3 tiles sees you. Whoever is after you and saw you get in
   comes and pulls you out. Those who didn't look where they last saw you, and find nobody. Lie in one through a whole
-  breath and it is 10 Drift, and there is a blanket over you. A locker does as well, where there is one.
+  breath and it is 10 Drift, and there is a blanket over you.
+- **A locker, a [well](Strange.md#the-wells), or a bag you fit into,** on the ground or on a friend's back. The same, and
+  no light shows you. Nobody comes upon a body that has been put in one of these, or in a grave with no light in it.
 - **The grave with your name on it** ([Laws](Laws.md#4-there-is-always-a-place-kept)): the same, and nobody looks into
   it, lit or not. It is 12 to 60 tiles from where you were when the place was given you. Its earth is fresh.
 - **The gap in a procession** ([People](People.md#the-procession)).

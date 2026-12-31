@@ -118,13 +118,25 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
         foreach (var (mob, _) in _lookup.GetEntitiesInRange<ActorComponent>(door.Coordinates, InIt))
         {
             // Whoever is carried goes with whoever carries them.
-            if (HasComp<GhostComponent>(mob) || HasComp<BeingCarriedComponent>(mob) || !HasComp<MobStateComponent>(mob) || TryComp<PhysicsComponent>(mob, out var physics) && physics.LinearVelocity.Length() > Still)
+            if (HasComp<GhostComponent>(mob) || IsCarried(mob) || !HasComp<MobStateComponent>(mob) || TryComp<PhysicsComponent>(mob, out var physics) && physics.LinearVelocity.Length() > Still)
                 continue;
 
             return mob;
         }
 
         return null;
+    }
+
+    /// <summary>Whether somebody is in another's arms, or in a bag of theirs.</summary>
+    private bool IsCarried(EntityUid mob)
+    {
+        for (var by = Transform(Seat(mob) ?? mob).ParentUid; by.IsValid(); by = Transform(by).ParentUid)
+        {
+            if (HasComp<MobStateComponent>(by))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Whether somebody has the Keystone with them, in whatever it is. To them the doorway is a wall.</summary>
@@ -150,15 +162,12 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
 
         var led = Led(mob);
         var company = _along.Company(mob, WithThem);
-        if (CompOrNull<CarryingComponent>(mob)?.Carried is { } carried && StaysHere(carried))
-            _carrying.DropCarried(mob, carried);
-
         Through(mob, to);
         if (led is { } other)
             Through(other, to);
         foreach (var one in company)
         {
-            if (one != led && !HasComp<BeingCarriedComponent>(one))
+            if (one != led && !IsCarried(one))
                 Through(one, to);
         }
 
@@ -215,6 +224,7 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
         }
 
         var whole = seat ?? mob;
+        SetDown(whole);
         _transform.SetCoordinates(whole, to);
         SpawnAttachedTo(Opens, to);
         // The bell behind them, once, however long it is to the next. Whoever they carry hears it too.
@@ -225,6 +235,22 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
 
             _audio.PlayGlobal(BellSound, session, AudioParams.Default.WithVolume(-6f));
             _popup.PopupEntity(Loc.GetString("wg-cathedral-torn-through"), one, session, PopupType.Large);
+        }
+    }
+
+    /// <summary>Takes the Shard's own out of somebody's arms and bags.</summary>
+    private void SetDown(EntityUid whole)
+    {
+        var all = EntityQueryEnumerator<MobStateComponent>();
+        while (all.MoveNext(out var one, out _))
+        {
+            if (!StaysHere(one) || !_transform.ContainsEntity(whole, one))
+                continue;
+
+            if (CompOrNull<BeingCarriedComponent>(one)?.Carrier is { } carrier)
+                _carrying.DropCarried(carrier, one);
+            else
+                _containers.TryRemoveFromContainer(one, true);
         }
     }
 

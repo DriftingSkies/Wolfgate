@@ -351,11 +351,27 @@ public sealed partial class WGWellSystem : EntitySystem
             return;
 
         args.Handled = true;
-        var to = Transform(args.User).Coordinates;
-        _audio.PlayPvs(ent.Comp.ComesUp, ent);
-        foreach (var one in ent.Comp.Down.ContainedEntities.ToArray())
+        Lift(ent, ent.Comp.Down.ContainedEntities.ToArray(), args.User);
+    }
+
+    /// <summary>Whoever is after somebody has them up out of a well, lid or no lid. False if they aren't down one.</summary>
+    public bool Haul(EntityUid mob, EntityUid by)
+    {
+        if (!_containers.TryGetContainingContainer((mob, null, null), out var shaft) || !TryComp<WGWellComponent>(shaft.Owner, out var well))
+            return false;
+
+        SetLid((shaft.Owner, well), false);
+        Lift((shaft.Owner, well), new[] { mob }, by);
+        return true;
+    }
+
+    private void Lift(Entity<WGWellComponent> well, EntityUid[] what, EntityUid by)
+    {
+        var to = Transform(by).Coordinates;
+        _audio.PlayPvs(well.Comp.ComesUp, well);
+        foreach (var one in what)
         {
-            if (_containers.Remove(one, ent.Comp.Down))
+            if (_containers.Remove(one, well.Comp.Down))
                 _transform.SetCoordinates(one, to);
         }
     }

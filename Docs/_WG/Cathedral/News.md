@@ -98,7 +98,8 @@ Only by those whose eyes are open.
 | Known face | Never below 40 | [Faces](Faces.md) |
 
 Out of sight and hearing it falls 2 a second, 4 in Alms ([Feasts](Feasts.md)). Whoever comes upon one of theirs who is
-down or dead stops there and puts 40 on the nearest visitor within 14 tiles. Each is found once.
+down or dead stops there and puts 40 on the nearest visitor within 14 tiles. Each is found once, and not while they are
+[out of sight](Land.md#somewhere-to-hide).
 
 ### What helps
 
@@ -302,4 +303,6 @@ Players must be able to read why. No bars, no icons.
     it up, also once it is gone.
 - `CathedralStrokeTest`: they take one thing from each visitor, a runner can be bought off or stood in front of, and a
   body is found once, whoever is nearest being taken for whoever did it.
+- `CathedralHidingTest`: in a bag somebody isn't seen, and no statue strikes them. A body down a well is found once it is
+  out of it. A beadle who saw somebody get into either has them out again, from under a lid too.
 - `CathedralEdgeTest.StavesAndNames`: clients are told of staves they can't see, before they come down.

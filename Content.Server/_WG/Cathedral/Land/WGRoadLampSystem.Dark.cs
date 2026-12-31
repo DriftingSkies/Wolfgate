@@ -69,8 +69,8 @@ public sealed partial class WGRoadLampSystem
     /// <summary>Whether something may still come up in a place.</summary>
     private bool IsStirred(WGStirredGround? place) => place is WGLitRoad road ? AllOut || road.Dark.Count > 0 : DeadWalk;
 
-    /// <summary>Whether somebody is left alone wherever they are: they are down, or lie in a grave as the dead do.</summary>
-    private bool IsLetBe(EntityUid mob) => _cells.IsDown(mob) || HasComp<WGLiesInGraveComponent>(mob);
+    /// <summary>Whether somebody is left alone wherever they are: they are down, or lie in a grave as the dead do, or hide in something else.</summary>
+    private bool IsLetBe(EntityUid mob) => _cells.IsDown(mob) || _news.IsInHiding(mob);
 
     /// <summary>Looks after those that are up, and has another come where it is time.</summary>
     private void Stir(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, WGRoadLampsComponent lamps, TimeSpan now)
@@ -204,7 +204,7 @@ public sealed partial class WGRoadLampSystem
         return true;
     }
 
-    /// <summary>It goes for nobody who is down, lies in a grave or stands in the light, unless they have hurt it from there.</summary>
+    /// <summary>It goes for nobody who is down, hides or stands in the light, unless they have hurt it from there.</summary>
     private void OnJudge(ref MobJudgeHostileEvent args)
     {
         if (!TryComp<WGOutOfTheDarkComponent>(args.Mob, out var dark) || !TryGet(out var ground, out var lamps) || !TryComp<WGCathedralLayerComponent>(ground, out var layer))

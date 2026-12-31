@@ -435,8 +435,8 @@ wherever that is, in whatever pose.
   see, and six in the nave's aisles. Those walk only while the Precentor fights, at every stroke there is in the nave.
   A chapel whose keeper is stopped keeps its watchers; the Belfry's keeper stops all of them, since there is no stroke
   to move on.
-- Choir, returned and natives aren't looked at, and nobody who is locked in a cell. A penitent isn't either, unless
-  there is a weapon in their hand.
+- Choir, returned and natives aren't looked at, and nobody who is locked in a cell or [hides](Land.md#somewhere-to-hide).
+  A penitent isn't either, unless there is a weapon in their hand.
 - **Build.** `WGStrokeWatcherSystem`: four times a second while the stroke is held, each goes straight at whoever it
   picked as the bell was struck, or back to where it belongs. No Numob: it has one thing to do. They are
   `WGCathedralWatcher` as well, so a fallen anchor's Vigil still wakes some of them for good.

@@ -317,9 +317,9 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
         var best = ent.Comp.Sees;
         foreach (var (_, mob) in _world.Visitors())
         {
-            // Nobody who is locked in could get away from it.
+            // Nobody who is locked in could get away from it, and it doesn't see who hides.
             if (Transform(mob).MapUid != xform.MapUid || HasComp<GhostComponent>(mob) || !_mobs.IsAlive(mob) || _world.Belongs(mob)
-                || _penitents.OnTheWay(mob) && !_news.IsArmed(mob) || _quiet.IsQuiet(mob) || _cells.IsBehind(mob))
+                || _penitents.OnTheWay(mob) && !_news.IsArmed(mob) || _quiet.IsQuiet(mob) || _cells.IsBehind(mob) || _news.IsInHiding(mob))
                 continue;
 
             var distance = (_transform.GetWorldPosition(mob) - here).Length();

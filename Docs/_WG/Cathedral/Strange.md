@@ -154,15 +154,16 @@ villages, and each of those has a lone one at the opposite point (`-p`).
 
 **On the stroke, whatever is down a well is down the other one instead.**
 
-- Drop something down: it is in the well (`EntityStorage`, no lid). At the next bell it is in the far one, and anything
-  that was there is in yours. Look in: "It's a long way down. There's a light at the bottom." While the world is shut
-  there is no light.
+- Drop something down: it is in the well. At the next bell it is in the far one, and anything that was there is in
+  yours. Look in: "It's a long way down. There's a light at the bottom." While the world is shut there is no light.
 - Climb in: 3 s, by the verb. You can climb out again until the bell. After the bell you climb out somewhere else. 20
   Drift.
 - While you're in there you see it as it is sung whether you like it or not, at arm's length: a round of gold sky, and
   someone leaning over the edge with a hand out.
 - **What it is for:** across the world in half a breath, past everything. A body or a relic sent on ahead. A way out of
   a chase, if you reach it just before the bell. The Choir know them all, and wait at the other end.
+- Nobody sees who is down one ([Land](Land.md#somewhere-to-hide)). Whoever is after you and saw you climb in has you up
+  again, lid or no lid.
 - What was dropped by somebody else long ago comes up now and then: one of twelve small things, once a rise.
 - `WGWellSystem`: at 68 s swap the contents of each pair. Where the song doesn't carry at either end, nothing changes
   over. The lid shut (3 s, a verb, needs nothing): nothing goes in or out at that end, and whoever is inside knocks. At

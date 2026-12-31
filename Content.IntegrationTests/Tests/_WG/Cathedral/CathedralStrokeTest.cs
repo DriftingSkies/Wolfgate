@@ -40,10 +40,12 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 public sealed class CathedralStrokeTest
 {
     /// <summary>One of the Shard's people who has lost their place, stands where they are put and thinks nothing.</summary>
-    private static EntityUid Stand(CathedralNewsTest.Watch watch, Vector2 at)
+    internal static EntityUid Stand(CathedralNewsTest.Watch watch, Vector2 at, bool beadle = false)
     {
         var people = watch.Ent.System<WGTimetableSystem>();
-        var line = Enumerable.Range(0, watch.Table.Table!.Beadles).First(one => !watch.Table.Gone[one] && watch.Table.Bodies[one] == null);
+        var pilgrims = watch.Table.Table!.Beadles;
+        var lines = beadle ? Enumerable.Range(pilgrims, WGCathedralTimetable.SquadSize * watch.Table.Mustered) : Enumerable.Range(0, pilgrims);
+        var line = lines.First(one => !watch.Table.Gone[one] && watch.Table.Bodies[one] == null);
         var uid = people.Bring((watch.Ground, watch.Table), line, new EntityCoordinates(watch.Ground, watch.Centre + at))!.Value;
         var walker = watch.Ent.GetComponent<WGTimetableWalkerComponent>(uid);
         people.Lose((uid, walker));
@@ -53,7 +55,7 @@ public sealed class CathedralStrokeTest
     }
 
     /// <summary>Runs until so many seconds into the breath.</summary>
-    private static async Task Until(CathedralNewsTest.Watch watch, double into)
+    internal static async Task Until(CathedralNewsTest.Watch watch, double into)
     {
         var wait = 0.0;
         await watch.Pair.Server.WaitPost(() => wait = (into - WGCathedralBreath.At(watch.Now) + WGCathedralBreath.Length) % WGCathedralBreath.Length);
