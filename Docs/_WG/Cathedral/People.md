@@ -141,7 +141,8 @@ player (`WGOwnLineComponent`).
   does: idle movers are taken off the update list (`WGParkedMoverComponent`), and without that event they would be found
   again up to ten ticks late, where all of them have to start on the same tick after the stroke.
 - **What wakes the brain:** their eyes opening, a hurt, a thing handed to them, a hand on them, a dead friend in the
-  road, being 4 tiles from their place for 5 s. The line has nobody on it until they step back in.
+  road, being 4 tiles from their place for 5 s. The line has nobody on it until they step back in. Awake they flee from
+  violence and do what job they have. Otherwise they stand where they are and look.
 - They step round a visitor in their way without any steering: 0.9 to the free side while somebody is within 1.6 tiles
   ahead of them.
 

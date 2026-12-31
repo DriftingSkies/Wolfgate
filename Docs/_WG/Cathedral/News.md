@@ -138,7 +138,7 @@ it takes seconds to learn.
 | Value | A pilgrim | A beadle |
 |---|---|---|
 | Under 30, unnoticed | Eyes shut, singing | Walks on |
-| 30 to 70, a stranger | **Eyes open.** Stops singing, turns, looks. Shut again under 15 | Comes over and [challenges](#the-challenge) |
+| 30 to 70, a stranger | **Eyes open.** Stops singing, stands still, turns, looks. Shut again under 15 | Comes over and [challenges](#the-challenge) |
 | 70 and over, hunted | Points, and the news starts | Attacks |
 
 ### The challenge
@@ -307,6 +307,8 @@ Players must be able to read why. No bars, no icons.
     knows whose it was. A lamp in the hand is somebody's flash and one on the floor nobody's.
   - `AGunThatStandsByItself`: a sentry gun is known by its first shot and hunted, and what it does falls to whoever set
     it up, also once it is gone.
+- `CathedralNoticedTest`: pilgrims who have noticed somebody stand where they were and look at them. Of those who hunt
+  somebody only the one who runs to tell leaves.
 - `CathedralCloakTest`: with a gun in their hand and a cloak round them somebody stands before a squad, and nobody
   minds, asks or greets them. A hound knows that they are there.
 - `CathedralHornTest`: a warcry, and the horns of what somebody rides, of a ship on the ground and of a vehicle with a

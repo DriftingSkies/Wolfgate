@@ -266,9 +266,20 @@
   - tasks:
     - !type:HTNCompoundTask
       task: WGNumobJobCompound
-  - tasks:
+  - preconditions:
+    - !type:MobHasComponentPrecondition
+      components:
+      - type: WGTimetableWalker
+      invert: true
+    tasks:
     - !type:HTNCompoundTask
       task: WGNumobQuietCompound
+  # Who has a line to go back to stands where they are until then, and looks.
+  - tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:MobWaitOperator
+        min: 1
+        max: 2
 
 # Somebody who has died and came back as one of them (WGCathedralReturnedSystem). To look at there is no difference.
 - type: entity
