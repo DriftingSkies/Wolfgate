@@ -55,12 +55,16 @@ wg-cathedral-wall-minutes = minute { $minutes }
 wg-cathedral-wall-fate-remade = {", "}rose Remade
 wg-cathedral-wall-fate-choir = {", "}joined the Choir
 
-cmd-wgcathedral-desc = Says how the Monolithian Shard stands, or makes it, goes to it, raises it, sinks it, has it keep a feast, rings its alarm or says what it remembers.
-cmd-wgcathedral-help = Usage: wgcathedral <status | gate | build | goto [place [number] | x y] | rise [x y] | sink [minutes] | feast [which | none] | alarm [off] | memory [clear] | box clear <name> | book [clear] | wall remove <name> | walk | fold [on | off]>
+cmd-wgcathedral-desc = Says how the Monolithian Shard stands, or makes it, goes to it, raises it, sinks it, turns it on or off, has it keep a feast, rings its alarm or says what it remembers.
+cmd-wgcathedral-help = Usage: wgcathedral <status | gate | build | goto [place [number] | x y] | rise [x y] | sink [minutes] | on | off | feast [which | none] | alarm [off] | memory [clear] | box clear <name> | book [clear] | wall remove <name> | walk | fold [on | off]>
 cmd-wgcathedral-action = What to do
 cmd-wgcathedral-place = Where to, or tiles east and north of the church's middle
 cmd-wgcathedral-nowhere = It has no such place.
 cmd-wgcathedral-none = The Shard has no gate yet. "wgcathedral gate" places it in the sector you are in.
+cmd-wgcathedral-none-off = The Shard is off, so it has no gate this round. "wgcathedral gate" places it in the sector you are in, and "wgcathedral on" turns it on.
+cmd-wgcathedral-on = The Shard is on. It gets its rift and rises by itself.
+cmd-wgcathedral-off = The Shard is off until the server restarts. It doesn't rise by itself, and next round it gets no rift. "wgcathedral rise" still works.
+cmd-wgcathedral-off-up = It is up now. "wgcathedral sink" sends it down.
 cmd-wgcathedral-cannot = It can't do that now.
 cmd-wgcathedral-unbuilt = Its ground has not been made. Use "wgcathedral build" first.
 cmd-wgcathedral-gate = Its gate stands at { $position }.
@@ -73,6 +77,7 @@ cmd-wgcathedral-alarm-off = The alarm is over.
 cmd-wgcathedral-alarm-help = off, or nothing to ring it
 cmd-wgcathedral-status = { $phase ->
         [Under] Under. It comes up in { $left }.
+        [Off] Under, and turned off. It only comes up if an admin has it rise.
         [Tolling] On its way. It comes up in { $left }.
         [Up] Up. It sinks in { $left }.
        *[Sinking] Up, and everyone has been told. It sinks in { $left }.

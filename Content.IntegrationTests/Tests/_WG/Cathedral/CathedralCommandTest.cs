@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
@@ -11,8 +12,10 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Folding;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Planets;
+using Content.Server.GameTicking;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._WG.Cathedral.World;
+using Content.Shared._WG.Rests;
 using Content.Shared.Clock;
 using Robust.Shared.Console;
 using Robust.Shared.GameObjects;
@@ -88,7 +91,7 @@ public sealed class CathedralCommandTest
             Assert.That(shell.Type("status"), Does.Contain(Left()));
             Assert.That(shell.Type("feast"), Is.EqualTo(Loc.GetString("cmd-wgcathedral-feast-none")));
             Assert.That(shell.Type("feast WGFeastAlms"), Is.EqualTo(Loc.GetString("cmd-wgcathedral-feast", ("feast", Loc.GetString("wg-cathedral-feast-alms")))));
-            Refuses("feast WGFeastAlm", "feast WGFeastAlms now", "rise here", "rise 100", "rise 100 1o0", "alarm of", "fold of", "memory cler");
+            Refuses("feast WGFeastAlm", "feast WGFeastAlms now", "rise here", "rise 100", "rise 100 1o0", "alarm of", "fold of", "memory cler", "off now");
             Assert.That(shell.Type("feast"), Is.EqualTo(Loc.GetString("cmd-wgcathedral-feast", ("feast", Loc.GetString("wg-cathedral-feast-alms")))), "To ask is to end it.");
             Assert.That(shell.Type("feast none"), Is.EqualTo(Loc.GetString("cmd-wgcathedral-feast-none")));
         });
@@ -144,7 +147,10 @@ public sealed class CathedralCommandTest
             }
         }
 
-        (WGCathedralPhase, string?, TimeSpan, TimeSpan, bool) State() => (world.Phase, feasts.On?.ID, world.Next, world.Sinks, server.System<WGFoldSystem>().Enabled);
+        (WGCathedralPhase, string?, TimeSpan, TimeSpan, bool, bool) State()
+        {
+            return (world.Phase, feasts.On?.ID, world.Next, world.Sinks, server.System<WGFoldSystem>().Enabled, worlds.Enabled);
+        }
 
         // A clock there has stopped at the minute, and one at home goes on.
         async Task ClocksAgree()
@@ -159,5 +165,86 @@ public sealed class CathedralCommandTest
                 Assert.That((shown!.Value - due).TotalSeconds, Is.InRange(-35, 35), $"{world.Phase}: it shows another time.");
             });
         }
+    }
+
+    /// <summary>Turned off it gets no gate and doesn't rise unless an admin has it do so, and bells that ring stop. Turned on it comes as before.</summary>
+    [Test]
+    public async Task TurnedOffItComesOnlyWhenCalled()
+    {
+        // A real round: outside of one nothing comes by itself.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = false, Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        await PlanetFixture.EnableFeature(pair);
+        var map = await pair.CreateTestMap();
+        var worlds = server.System<WGCathedralWorldSystem>();
+        var shell = new Shell(server.ResolveDependency<IConsoleHost>());
+        // As long with the switch on as with it off, so that the one shows what the other keeps back.
+        const float look = 12f;
+        try
+        {
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(server.System<GameTicker>().RunLevel, Is.EqualTo(GameRunLevel.InRound), "Test setup: no round is running.");
+                Assert.That(shell.Type("off"), Is.EqualTo(Loc.GetString("cmd-wgcathedral-off")));
+                // A sector that has its Rests is given a gate at the next look.
+                server.CfgMan.SetCVar(WGRestCVars.Count, 0);
+                server.System<StarSystemMapSystem>().SetSystem((map.MapUid, em.EnsureComponent<StarSystemMapComponent>(map.MapUid)), "WGSystemPallor");
+                server.System<WGLatticeSystem>().Setup(map.MapUid);
+            });
+            await PlanetFixture.RunWorldSeconds(pair, look);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(worlds.TryGetWorld(out _), Is.False, "It gets a gate.");
+                shell.Type("status");
+                Assert.That(shell.Refused.Single(), Is.EqualTo(Loc.GetString("cmd-wgcathedral-none-off")));
+                Assert.That(shell.Type("on"), Is.EqualTo(Loc.GetString("cmd-wgcathedral-on")));
+            });
+            await PlanetFixture.RunWorldSeconds(pair, look);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(worlds.TryGetWorld(out var found), Is.True, "Turned on, it gets none.");
+                var gate = found!.Value;
+                var world = gate.Comp;
+                Assert.That(worlds.EnsureGround(gate), Is.True);
+                Assert.That(worlds.GroundReady(gate), Is.True);
+
+                shell.Type("off");
+                var next = world.Next;
+                worlds.Step(gate, next);
+                Assert.That(world.Phase, Is.EqualTo(WGCathedralPhase.Under), "It rises by itself.");
+                Assert.That(world.Next, Is.GreaterThan(next));
+
+                // By hand it can still be had, and the bells can be stopped.
+                shell.Type("rise 0 -24000");
+                Assert.That(world.Phase, Is.EqualTo(WGCathedralPhase.Tolling), "Nobody can have it rise.");
+                Assert.That(shell.Type("off"), Is.EqualTo(Loc.GetString("cmd-wgcathedral-off")));
+                Assert.That(world.Phase, Is.EqualTo(WGCathedralPhase.Under), "Its bells go on.");
+
+                shell.Type("rise 0 -24000");
+                for (var bell = 1; bell <= 4; bell++)
+                    worlds.Step(gate, world.Next);
+                Assert.That(world.Phase, Is.EqualTo(WGCathedralPhase.Up));
+                Assert.That(shell.Type("off"), Does.Contain(Loc.GetString("cmd-wgcathedral-off-up")));
+                Assert.That(world.Phase, Is.EqualTo(WGCathedralPhase.Up), "It takes everybody along without a word.");
+
+                shell.Type("sink 1");
+                worlds.Step(gate, world.Next);
+                Assert.That(world.Phase, Is.EqualTo(WGCathedralPhase.Under));
+                shell.Type("on");
+                worlds.Step(gate, world.Next);
+                Assert.That(world.Phase, Is.EqualTo(WGCathedralPhase.Tolling), "Turned on again, it doesn't rise.");
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGCathedralCVars.Enabled, WGCathedralCVars.Enabled.DefaultValue);
+                server.CfgMan.SetCVar(WGRestCVars.Count, WGRestCVars.Count.DefaultValue);
+            });
+        }
+
+        await pair.CleanReturnAsync();
     }
 }

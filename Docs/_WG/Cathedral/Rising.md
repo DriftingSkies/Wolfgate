@@ -44,6 +44,8 @@ still choose it ([Choir](Choir.md)).
   at most in a rising, and not once the five minutes have been announced. Nothing makes them early but the Keystone.
 - **An early end:** a Keystone that raises an anchor while the world is up starts Sinking at once with 2 minutes on it.
 - **Round end:** nothing rises once the round is over or its end has been called.
+- **Turned off** (`wg.cathedral.enabled`, or `wgcathedral off`) it rises only when an admin has it rise. If its bells are
+  ringing they stop. If it is up it stays until it sinks.
 - **After Tacet** it goes on as before. All six are down, so it is up an hour and gone 27 minutes.
 
 ## Where it rises

@@ -8,9 +8,11 @@ sector for half an hour, and takes whoever is still on it along as it sinks. The
 still, and so should you. Running, light, noise and blood open people's eyes. Shut your own and you see the world as it
 is sung. Only a ship with one of the Choir at the helm gets in by the rift; any ship gets out.
 
-**For admins.** It needs `wg.planet_networks`: with that off there is no rift, and nothing rises. `wgcathedral status`,
-`gate`, `build`, `rise`, `sink [minutes]`, `feast [id|none]`, `alarm [off]`, `memory [clear]`, `box clear <name>`, `book
-[clear]`, `wall remove <name>`, `walk`, `fold [on|off]` and `goto [place [number]|x y]` (`WGCathedralCommand.cs`).
+**For admins.** It needs `wg.planet_networks`. `wg.cathedral.enabled` turns the Shard alone off, and `wgcathedral off`
+does the same until the server restarts: nothing rises by itself, and from the next round on there is no rift. `gate`
+and `rise` still work then. The rest of the command is `status`, `build`, `sink [minutes]`, `feast [id|none]`, `alarm
+[off]`, `memory [clear]`, `box clear <name>`, `book [clear]`, `wall remove <name>`, `walk`, `fold [on|off]` and `goto
+[place [number]|x y]` (`WGCathedralCommand.cs`).
 
 | Folder | What is in it |
 |---|---|
@@ -253,6 +255,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/Strange/WGWrongStationSystem.cs`](Strange/WGWrongStationSystem.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralCommand.cs`](WGCathedralCommand.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralComponents.cs`](WGCathedralComponents.cs)
+- [`Content.Server/_WG/Cathedral/WGCathedralCVars.cs`](WGCathedralCVars.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralSpeech.cs`](WGCathedralSpeech.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.cs`](WGCathedralSystem.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.Dead.cs`](WGCathedralSystem.Dead.cs)

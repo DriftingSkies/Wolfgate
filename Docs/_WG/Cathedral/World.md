@@ -139,8 +139,8 @@ Its own document: [Orbit](Orbit.md).
 - **Forming takes minutes.** A world of this size is the slowest thing in the module, so it is begun early: when the
   first ship comes through the rift, or when the bells of a rising begin, whichever is first ([Rising](Rising.md)). A
   ship that reaches its orbit before it is done sees the usual forming bar.
-- **`wg.planet_networks` off:** no gate is placed, so there is no world, no rift and no rising, and `TryGetWorld` is
-  false.
+- **`wg.planet_networks` or `wg.cathedral.enabled` off:** no gate is placed, so there is no world, no rift and no
+  rising, and `TryGetWorld` is false.
 - **Ships land anywhere open.** That is wanted. Trees and graves are crushed as on any world.
 - **Setting down over a building is refused already.** `WgHoldsOffObstacles` keeps the hull hovering and tells its pilot
   "landing blocked" while a wall, window or door is under it (`WGLandingSurveySystem.IsBlockingObstacle`).

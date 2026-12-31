@@ -30,7 +30,7 @@ namespace Content.Server._WG.Cathedral;
 [AdminCommand(AdminFlags.Fun)]
 public sealed partial class WGCathedralCommand : LocalizedEntityCommands
 {
-    private static readonly string[] Actions = { "status", "build", "goto", "gate", "rise", "sink", "feast", "alarm", "memory", "box", "book", "walk", "wall", "fold" };
+    private static readonly string[] Actions = { "status", "build", "goto", "gate", "rise", "sink", "feast", "alarm", "memory", "box", "book", "walk", "wall", "fold", "on", "off" };
 
     /// <summary>Outside the great doors, from the middle of the church.</summary>
     private static readonly Vector2 Doors = new(0.5f, -51.5f);
@@ -143,6 +143,15 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
             return;
         }
 
+        if (args[0] is "on" or "off")
+        {
+            if (args.Length > 1)
+                Unread(shell, args);
+            else
+                Turn(shell, args[0] == "on");
+            return;
+        }
+
         if (args[0] == "book")
         {
             if (args.Length > 1 && args[1] == "clear")
@@ -180,7 +189,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
 
         if (!_worlds.TryGetWorld(out var found))
         {
-            shell.WriteError(Loc.GetString("cmd-wgcathedral-none"));
+            shell.WriteError(Loc.GetString(_worlds.Enabled ? "cmd-wgcathedral-none" : "cmd-wgcathedral-none-off"));
             return;
         }
 
@@ -215,6 +224,15 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
     private void Unread(IConsoleShell shell, string[] args)
     {
         shell.WriteError(Loc.GetString("cmd-wgcathedral-unread", ("text", string.Join(' ', args[1..]))));
+    }
+
+    /// <summary>Has it come by itself from now on, or no longer. If it is up it stays up.</summary>
+    private void Turn(IConsoleShell shell, bool on)
+    {
+        _worlds.SetEnabled(on);
+        shell.WriteLine(Loc.GetString(on ? "cmd-wgcathedral-on" : "cmd-wgcathedral-off"));
+        if (!on && _worlds.TryGetWorld(out var world) && world.Value.Comp.Phase != WGCathedralPhase.Under)
+            shell.WriteLine(Loc.GetString("cmd-wgcathedral-off-up"));
     }
 
     /// <summary>Two numbers after the action.</summary>
@@ -434,7 +452,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
     {
         var now = _timing.CurTime;
         shell.WriteLine(Loc.GetString("cmd-wgcathedral-status",
-            ("phase", world.Comp.Phase.ToString()),
+            ("phase", world.Comp.Phase == WGCathedralPhase.Under && !_worlds.Enabled ? "Off" : world.Comp.Phase.ToString()),
             ("left", Left(world)),
             ("rises", world.Comp.Rises),
             ("gate", _transform.GetWorldPosition(world).ToString()),

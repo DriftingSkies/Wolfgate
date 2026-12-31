@@ -66,6 +66,9 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
 
     private TimeSpan _nextLook;
 
+    /// <summary>Whether it gets its gate and rises by itself, or only by an admin's hand.</summary>
+    public bool Enabled => _config.GetCVar(WGCathedralCVars.Enabled);
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -204,7 +207,7 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
     /// <summary>Places the round's one gate, in the first sector with a Lattice whose Rests have found their places.</summary>
     private void PlaceMissing()
     {
-        if (_ticker.RunLevel != GameRunLevel.InRound || !_config.GetCVar(PlanetCVars.PlanetNetworks) || TryGetWorld(out _))
+        if (_ticker.RunLevel != GameRunLevel.InRound || !Enabled || !_config.GetCVar(PlanetCVars.PlanetNetworks) || TryGetWorld(out _))
             return;
 
         var fields = EntityQueryEnumerator<WGLatticeFieldComponent>();

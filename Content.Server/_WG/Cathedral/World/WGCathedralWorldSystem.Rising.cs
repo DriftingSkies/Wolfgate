@@ -38,8 +38,8 @@ public sealed partial class WGCathedralWorldSystem
         switch (world.Comp.Phase)
         {
             case WGCathedralPhase.Under:
-                // Nobody would be left to see it.
-                if (_ticker.RunLevel != GameRunLevel.InRound || _roundEnd.IsRoundEndRequested())
+                // Nobody would be left to see it, or it isn't wanted.
+                if (!Enabled || _ticker.RunLevel != GameRunLevel.InRound || _roundEnd.IsRoundEndRequested())
                 {
                     world.Comp.Next = WGCathedralClock.OnStroke(now + TimeSpan.FromMinutes(1));
                     Moved(world);
@@ -327,6 +327,14 @@ public sealed partial class WGCathedralWorldSystem
         world.Value.Comp.Next = sinks;
         SetPhase(world.Value, WGCathedralPhase.Sinking);
         return true;
+    }
+
+    /// <summary>Turns it on, or off until the server restarts. If its bells are ringing they stop; if it is up it stays until it sinks.</summary>
+    public void SetEnabled(bool enabled)
+    {
+        _config.SetCVar(WGCathedralCVars.Enabled, enabled);
+        if (!enabled && TryGetWorld(out var world) && world.Value.Comp.Phase == WGCathedralPhase.Tolling)
+            StayUnder(world.Value, _timing.CurTime);
     }
 
     /// <summary>Has it toll now, for admins: at a place, or wherever it would have been. False unless it is under.</summary>
