@@ -74,10 +74,9 @@ public sealed partial class WGCathedralUncannySystem
         if (!CanSpend(args.Who))
             return;
 
-        var words = args.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         for (var kind = 1; kind <= Greetings; kind++)
         {
-            if (words.Length == 0 || Array.IndexOf(Loc.GetString($"wg-cathedral-manners-{kind}-words").Split(' '), words[0]) < 0)
+            if (!WGPlainWordsSystem.BeginsWith(args.Text, Loc.GetString($"wg-cathedral-manners-{kind}-words")))
                 continue;
 
             Answer(args.Who, null, Loc.GetString($"wg-cathedral-manners-{kind}"));

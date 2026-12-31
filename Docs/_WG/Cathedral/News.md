@@ -53,7 +53,8 @@ By everyone, eyes shut or open.
 | Speak | 8 | 15 a line, one line in 3 s at most: a word is let pass, the third line isn't. A right answer counts the other way ([below](#what-helps)) |
 | Whisper, or talk on the crew channel | 2 | 5 a line |
 | Honk a horn, squeeze a toy that squeaks | 8 | As much as a line. On the stroke, as a scream |
-| Scream, or blow a whistle | 14 | 35, one in 3 s |
+| Scream, howl, or blow a whistle | 14 | 35, one in 3 s |
+| Howl for your pack, as a Canine can | 60, as a gun | 35 |
 | Move or speak on the stroke | 14 | 35, at once: every eye near opens. Once a stroke, and the first half second is free |
 | Drive | 30 | 15 a second |
 | Shove somebody of the world | 3 | 40, at once |
@@ -296,7 +297,8 @@ Players must be able to read why. No bars, no icons.
     A shove is minded, and so is each kind of thing that is broken by hand. Both cost a penitent the marks and give
     somebody without a name theirs back.
   - `AHornAWhistleAndAFlash`: a horn is a word and a whistle a scream, both come back from across the world, and a pen
-    does neither. Beadles who are flashed know by whom, and see nobody until it wears off.
+    does neither. Beadles who are flashed know by whom, and see nobody until it wears off. A Canine's howl is a scream,
+    and the one for its pack is heard far beyond that and comes back as well.
   - `WhatFliesOff`: a grenade that throws pieces is heard, one that only opens isn't, and whoever is hurt by either
     knows whose it was. A lamp in the hand is somebody's flash and one on the floor nobody's.
   - `AGunThatStandsByItself`: a sentry gun is known by its first shot and hunted, and what it does falls to whoever set

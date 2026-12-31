@@ -19,4 +19,15 @@ public sealed class WGPlainWordsTest
     {
         Assert.That(WGPlainWordsSystem.CanBeMadeOut(meant, heard), Is.EqualTo(can));
     }
+
+    [TestCase("waves", true)]
+    [TestCase(" waves, then smiles", true)]
+    [TestCase("wave. \"good day", true)]
+    [TestCase("wavers", false)]
+    [TestCase("smiles and waves", false)]
+    [TestCase("", false)]
+    public void AGreetingComesFirst(string typed, bool does)
+    {
+        Assert.That(WGPlainWordsSystem.BeginsWith(typed, "wave waves waved"), Is.EqualTo(does));
+    }
 }

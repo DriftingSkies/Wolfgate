@@ -14,6 +14,7 @@ using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.FarCall;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Numob;
 using Content.Server.Chat.Systems;
@@ -104,6 +105,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         InitializeViolence();
         SubscribeLocalEvent<MobStateChangedEvent>(OnFell);
         SubscribeLocalEvent<UseInHandEvent>(OnUsed);
+        SubscribeLocalEvent<WGFarCalledEvent>(OnFarCalled);
     }
 
     /// <inheritdoc/>

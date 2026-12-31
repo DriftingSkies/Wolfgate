@@ -163,8 +163,8 @@ end. Now and then one says the first half to you and stops, with their face turn
 ### 6. What is done here is done again
 
 A shot fired on this world is heard twice. The second time is one breath later, from the point straight across on the
-far side of the church. So is a blast, a breaking window, a horn, a whistle and a falling bell. Say something aloud and
-one breath later a pilgrim over there says it, word for word, to nobody.
+far side of the church. So is a blast, a breaking window, a horn, a whistle, a howl for the pack and a falling bell. Say
+something aloud and one breath later a pilgrim over there says it, word for word, to nobody.
 
 The Echo Station gets your words a little wrong. This world gets them exactly right.
 
@@ -474,8 +474,8 @@ of them, and it is there.
 - `CathedralStrokeTest`: on the stroke a word counts as a step does, once. Whoever stands through it is thought the
   better of, and one who is hurt ends it for those near. Rung by hand it is one stroke as well: a statue strikes once.
 - `CathedralCallTest`: a pilgrim who is asked stops and gives the other half, and a visitor who gives it is told to
-  walk on, whatever their accent does to it. Asked about the steeple or what is under the church, they have a short
-  answer. Told about it, they have none.
+  walk on, whatever their accent does to it, and in an emote too, among other things in quotes. Asked about the steeple
+  or what is under the church, they have a short answer. Told about it, they have none.
 - `CathedralMannersTest`: none of the small oddities for two breaths, then at most one a breath. A visitor's own words
   coming back to them are one.
 - `CathedralQuietTest`: none of it round a relay that works, in the marsh, in a hiding place under the ground or aboard

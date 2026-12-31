@@ -121,6 +121,8 @@ public sealed partial class WGFarCallSystem : EntitySystem
     public void Call(Entity<WGFarCallerComponent> ent, WGFarCallPrototype call)
     {
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} made the call {call.ID}");
+        var called = new WGFarCalledEvent(ent, call, VoiceOf(ent, call)?.Sound);
+        RaiseLocalEvent(ref called);
 
         var players = EntityQueryEnumerator<ActorComponent>();
         while (players.MoveNext(out var uid, out var actor))
@@ -250,3 +252,7 @@ public sealed partial class WGFarCallSystem : EntitySystem
         return call.Sound is { } sound ? (sound, sound.Params) : null;
     }
 }
+
+/// <summary>Raised broadcast as a call goes out, with its sound if the caller has a voice for it.</summary>
+[ByRefEvent]
+public readonly record struct WGFarCalledEvent(EntityUid Caller, WGFarCallPrototype Call, SoundSpecifier? Sound);

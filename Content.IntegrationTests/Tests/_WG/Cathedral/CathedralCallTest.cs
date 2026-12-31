@@ -8,9 +8,11 @@ using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
+using Content.Server.Chat.Systems;
 using Content.Server.Speech.Components;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared.Chat;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 
@@ -22,8 +24,8 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 public sealed class CathedralCallTest
 {
     /// <summary>
-    /// A pilgrim who is asked stops and gives the other half. A visitor who gives it is told to walk on, whatever their accent does to it. Of the
-    /// steeple and the crypts nobody says more than they have to.
+    /// A pilgrim who is asked stops and gives the other half. A visitor who gives it is told to walk on, whatever their accent does to it, and
+    /// also if it is the first of two things in quotes in an emote. Of the steeple and the crypts nobody says more than they have to.
     /// </summary>
     [Test]
     public async Task BothWays()
@@ -89,7 +91,18 @@ public sealed class CathedralCallTest
             Assert.That(said.Where(one => one.Who == viewer).Select(one => one.Words), Has.Some.Not.EqualTo("Not since."), "They have no lisp.");
             Assert.That(said.Where(one => pilgrims.Contains(one.Who)).Select(one => one.Words), Does.Contain(loc.GetString("wg-cathedral-call-right")), "It isn't right with a lisp.");
             ent.RemoveComponent<LizardAccentComponent>(viewer);
+
+            // And once more, with something else to say as well.
+            var who = said.Last(one => pilgrims.Contains(one.Who)).Who;
+            said.Clear();
+            watch.Put(who, place + new Vector2(2f, 0f));
+            watch.News.Put(viewer, 8, who);
+            ent.System<ChatSystem>().TrySendInGameICMessage(viewer, "looks up. \"Not since.\" Then, to nobody: \"It is a long way to walk.\"", InGameICChatType.Emote,
+                ChatTransmitRange.Normal, ignoreActionBlocker: true);
         });
+        await PlanetFixture.RunWorldSeconds(pair, 2.5f);
+        await server.WaitAssertion(() => Assert.That(said.Where(one => pilgrims.Contains(one.Who)).Select(one => one.Words),
+            Does.Contain(loc.GetString("wg-cathedral-call-right")), "Of two things in quotes they hear only the last."));
 
         foreach (var (beadle, words, answer) in new (bool Beadle, string Words, string? Answer)[]
                  {

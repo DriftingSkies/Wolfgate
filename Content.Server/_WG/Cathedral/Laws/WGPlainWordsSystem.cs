@@ -1,7 +1,9 @@
+using System.Linq;
 using Content.Server.Chat.Systems;
 using Content.Server.Speech;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Laws;
 
@@ -16,8 +18,8 @@ public sealed partial class WGPlainWordsSystem : EntitySystem
 
     [Dependency] private IGameTiming _timing = default!;
 
-    /// <summary>What each player wanted to say in this tick.</summary>
-    private readonly Dictionary<EntityUid, string> _meant = new();
+    /// <summary>What each player wanted to say in this tick. The things in quotes in an emote come one by one, and are heard as one.</summary>
+    private readonly Dictionary<EntityUid, List<string>> _meant = new();
     private GameTick _tick;
 
     /// <inheritdoc/>
@@ -36,13 +38,33 @@ public sealed partial class WGPlainWordsSystem : EntitySystem
             _meant.Clear();
 
         _tick = _timing.CurTick;
-        _meant[args.Sender] = args.Message;
+        _meant.GetOrNew(args.Sender).Add(args.Message);
     }
 
     /// <summary>What somebody wanted to say, if that can be made out of what came out, and otherwise only that.</summary>
     public string Meant(EntitySpokeEvent args)
     {
-        return _tick == _timing.CurTick && _meant.TryGetValue(args.Source, out var meant) && meant != args.Message && CanBeMadeOut(meant, args.Message) ? meant : args.Message;
+        if (_tick != _timing.CurTick || !_meant.TryGetValue(args.Source, out var parts))
+            return args.Message;
+
+        var meant = string.Join(' ', parts);
+        if (meant == args.Message || CanBeMadeOut(meant, args.Message))
+            return meant;
+
+        return CanBeMadeOut(parts[^1], args.Message) ? parts[^1] : args.Message;
+    }
+
+    /// <summary>Whether what somebody typed begins with one of these words, whatever comes after it.</summary>
+    public static bool BeginsWith(string typed, string words)
+    {
+        typed = typed.TrimStart();
+        var end = 0;
+        while (end < typed.Length && char.IsLetter(typed[end]))
+        {
+            end++;
+        }
+
+        return end > 0 && words.Split(' ').Contains(typed[..end]);
     }
 
     /// <summary>Whether enough of the letters somebody meant are in what was heard, in the order they belong in.</summary>

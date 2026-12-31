@@ -63,12 +63,14 @@ singing, in time with everyone, and so does every speaker that was carried in. I
 
 ## Your voice
 
-- **They speak your language,** whatever it is, and a right answer is right in any.
+- **They speak your language,** whatever it is, and a right answer is right in any. What stands in quotes in an emote is
+  said as well.
 - **Laugh, and those near you laugh.** The same laugh, about a second later, from up to four of them.
 - **Weep, and everyone in earshot stands still until it is done.** Then the nearest puts a hand on your shoulder and
   goes on. No suspicion for either.
 - **Wave, nod, bow, salute:** they do it back, a second later.
-- **Scream,** as people do who are hurt, and it is 14 tiles and 35. Eyes open.
+- **Scream,** as people do who are hurt, or howl, and it is 14 tiles and 35. Eyes open. A Canine's howl for its pack is
+  heard from 60, and again a breath later from straight across the world.
 - **Someone who can't speak** has every way in that others have. Kneeling is a whole answer from them, and not half of
   one. To a beadle, the name on a piece of paper held up is the name said. In the nave any gesture in their turn is a
   hum.

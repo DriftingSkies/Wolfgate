@@ -13,12 +13,15 @@ using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Rooms;
+using Content.Server._WG.FarCall;
+using Content.Server.Chat.Systems;
 using Content.Server.Explosion.EntitySystems;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Rooms;
 using Content.Shared._WG.Cathedral.World;
+using Content.Shared._WG.FarCall;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.CombatMode;
 using Content.Shared.Containers.ItemSlots;
@@ -219,7 +222,7 @@ public sealed class CathedralViolenceTest
 
     /// <summary>
     /// A horn is a word said aloud and a whistle a scream, and both are heard again across the world. Whoever is flashed knows by whom, and
-    /// sees nobody until it has worn off.
+    /// sees nobody until it has worn off. A Canine's howl is a scream, and the one for its pack is heard from far beyond that, here and over there.
     /// </summary>
     [Test]
     public async Task AHornAWhistleAndAFlash()
@@ -270,6 +273,30 @@ public sealed class CathedralViolenceTest
         await server.WaitAssertion(() => Assert.That(men.Select(man => watch.News.Suspicion(man, viewer)), Is.All.LessThan(WGSuspicion.Hunted), "They see who is there, flashed as they are."));
         await StayBeside(8);
         await server.WaitAssertion(() => Assert.That(men.Select(man => watch.News.Suspicion(man, viewer)), Has.Some.EqualTo(WGSuspicion.Most), "It never wears off."));
+
+        var canine = await PlanetFixture.AttachViewer(pair, watch.Ground, watch.Centre + watch.At(viewer), "WGMobCanine");
+        Assert.That(await watch.Until(() => em.HasComponent<WGCathedralVisitorComponent>(canine) && WGCathedralBreath.At(watch.Now) is > 1 and < 60, 20), Is.True);
+        await server.WaitAssertion(() =>
+        {
+            var (alive, waits) = (men.First(man => em.System<MobStateSystem>().IsAlive(man)), canon.Waiting);
+            watch.Put(canine, watch.At(alive) + new Vector2(WGSuspicion.ScreamReach + 6f, 0f));
+            watch.News.Forgive(canine);
+            em.System<WGFarCallSystem>().Call((canine, em.GetComponent<WGFarCallerComponent>(canine)), server.ProtoMan.Index<WGFarCallPrototype>("WGFarHowl"));
+            Assert.Multiple(() =>
+            {
+                Assert.That(watch.News.Suspicion(alive, canine), Is.InRange(WGSuspicion.Scream, WGSuspicion.Scream + 1f), "It calls its pack and nobody hears it.");
+                Assert.That(canon.Waiting - waits, Is.EqualTo(1), "Its call isn't heard again.");
+            });
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 3.2f);
+        await server.WaitAssertion(() =>
+        {
+            var alive = men.First(man => em.System<MobStateSystem>().IsAlive(man));
+            watch.Put(canine, watch.At(alive) + new Vector2(3f, 0f));
+            watch.News.Forgive(canine);
+            em.System<ChatSystem>().TryEmoteWithChat(canine, "Howl", ignoreActionBlocker: true);
+            Assert.That(watch.News.Suspicion(alive, canine), Is.InRange(WGSuspicion.Scream, WGSuspicion.Scream + 1f), "It howls beside them and nobody minds.");
+        });
         await pair.CleanReturnAsync();
 
         async Task StayBeside(int seconds)
