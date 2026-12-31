@@ -168,6 +168,12 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
         base.Update(frameTime);
         var now = _timing.CurTime;
         Mind(now);
+        if (_coming is { } unmoored && _berth is { } gone && TerminatingOrDeleted(gone.At.EntityId))
+        {
+            Drop(unmoored.Wreck);
+            _coming = null;
+        }
+
         Make();
         if (now < _next)
             return;
