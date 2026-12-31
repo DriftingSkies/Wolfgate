@@ -43,7 +43,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
     /// <summary>Tiles from it within which nobody is struck who has nothing in their hands to strike with.</summary>
     public const float Truce = 6f;
 
-    /// <summary>Tiles from it at which a shot ends that, and what follows it.</summary>
+    /// <summary>Tiles from it at which a shot or a blast ends that, and what follows it.</summary>
     private const float ShotReach = 30f;
 
     /// <summary>Seconds of the hymn before somebody opens their eyes, decides, and wakes in the pews with and without the Precentor.</summary>
@@ -65,7 +65,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
 
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(1), DoubtEvery = TimeSpan.FromSeconds(10);
 
-    /// <summary>How long those who stay won't be moved again, how long a shot is remembered, and how soon somebody forgets what they heard.</summary>
+    /// <summary>How long those who stay won't be moved again, how long violence is remembered, and how soon somebody forgets what they heard.</summary>
     private static readonly TimeSpan Settles = TimeSpan.FromMinutes(5), ShotFor = TimeSpan.FromSeconds(60), Forgets = TimeSpan.FromSeconds(20);
 
     [Dependency] private BankSystem _bank = default!;
@@ -186,10 +186,13 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
     /// <summary>Whether her hymn is sung near enough to something that the Shard's laws don't hold there.</summary>
     public bool Covers(EntityUid uid)
     {
-        return _hymns.Count > 0 && At(_transform.GetMapCoordinates(uid)) != null;
+        return _hymns.Count > 0 && Covers(_transform.GetMapCoordinates(uid));
     }
 
-    /// <summary>Whether somebody is close enough to the hymn to be safe from beadles, with empty hands and no shots fired.</summary>
+    /// <summary>Whether her hymn is sung near enough to a place for that.</summary>
+    public bool Covers(MapCoordinates at) => At(at) != null;
+
+    /// <summary>Whether somebody is close enough to the hymn to be safe from beadles, with empty hands and no violence near it.</summary>
     public bool Spares(EntityUid uid) => SparedBy(uid) != null;
 
     /// <summary>Whoever carries the hymn that keeps somebody safe, or the lamp itself where it stands. Null if none does.</summary>
@@ -335,16 +338,18 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
         }
     }
 
-    /// <summary>A shot: whoever followed it goes back where they came from, and nobody holds back any more.</summary>
     private void OnShot(ref MobGunHeardEvent args)
     {
-        if (_hymns.Count == 0 || TerminatingOrDeleted(args.User))
-            return;
+        if (_hymns.Count > 0 && !TerminatingOrDeleted(args.User))
+            Disturb(_transform.GetMapCoordinates(_world.Outside(args.User)));
+    }
 
-        var at = _transform.GetMapCoordinates(_world.Outside(args.User));
+    /// <summary>Violence near the hymn: whoever followed it goes back where they came from, and for a while nobody holds back any more.</summary>
+    public void Disturb(MapCoordinates at, float reach = ShotReach)
+    {
         foreach (var hymn in _hymns)
         {
-            if (TerminatingOrDeleted(hymn.Leads) || TerminatingOrDeleted(hymn.Source) || hymn.At.MapId != at.MapId || (hymn.At.Position - at.Position).Length() > ShotReach || !_world.OnWorld(Transform(hymn.Leads).MapUid))
+            if (TerminatingOrDeleted(hymn.Leads) || TerminatingOrDeleted(hymn.Source) || hymn.At.MapId != at.MapId || (hymn.At.Position - at.Position).Length() > reach || !_world.OnWorld(Transform(hymn.Leads).MapUid))
                 continue;
 
             hymn.Source.Comp.Broken = _timing.CurTime + ShotFor;

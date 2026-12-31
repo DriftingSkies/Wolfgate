@@ -13,10 +13,13 @@ using Content.Shared.Clothing.Components;
 using Content.Shared.Dataset;
 using Content.Shared.Foldable;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Mech.Components;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Tag;
 using Content.Shared.Vehicle.Components;
 using Content.Shared.Weapons.Melee;
@@ -51,6 +54,9 @@ public sealed partial class WGCathedralNewsSystem
     /// <summary>What somebody is doing now. The place is from the middle of the church.</summary>
     private WGConduct Look(EntityUid mob, Vector2 at, WGCathedralLayerComponent layer, TimeSpan now)
     {
+        if (IsAnimal(mob))
+            return WGConduct.Animal;
+
         var conduct = WGConduct.None;
         if (_inventory.TryGetSlotEntity(mob, "outerClothing", out var outer))
         {
@@ -101,9 +107,15 @@ public sealed partial class WGCathedralNewsSystem
         return hurries && (conduct & WGConduct.Runs) != 0 ? conduct & ~WGConduct.Runs | WGConduct.Walks : conduct;
     }
 
-    /// <summary>Whether whoever ought to be where a visitor is, on the road or in a file, has to hurry there. Null if nobody ought to.</summary>
+    /// <summary>Whether something is an animal, and not one of the crew or a machine of theirs.</summary>
+    public bool IsAnimal(EntityUid uid) => HasComp<MobStateComponent>(uid) && !HasComp<HumanoidAppearanceComponent>(uid) && !HasComp<BorgChassisComponent>(uid);
+
+    /// <summary>Whether whoever ought to be where a visitor is, on the road or in a file, has to hurry there. Null if nobody ought to, or the song doesn't carry there.</summary>
     private bool? InLine(EntityUid mob, Vector2 at, bool robed, TimeSpan now)
     {
+        if (_quiet.IsQuiet(mob))
+            return null;
+
         if (_chapels.Kept(WGCathedralChapelKind.Kennel) && _table.PlaceOf(mob, now) is { } place && WGTimetableSystem.IsAt(place, at, WGTimetableSystem.OwnPlace))
             return place.Hurries;
 
@@ -240,7 +252,7 @@ public sealed partial class WGCathedralNewsSystem
         var visitors = EntityQueryEnumerator<WGCathedralVisitorComponent>();
         while (visitors.MoveNext(out var uid, out var visitor))
         {
-            if (!visitor.Nameless && !visitor.Vehicle)
+            if (!visitor.Nameless && !visitor.Mute)
                 (visitor.Kept, visitor.Own) = KeepPlace(uid);
         }
     }

@@ -1,9 +1,13 @@
 using System.Linq;
+using Content.IntegrationTests.Tests._WG.Cathedral;
 using Content.IntegrationTests.Tests._WG.Wolfmed.Scenarios;
+using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Remade.Conversion;
 using Content.Server._WG.Wolfmed.Life;
+using Content.Server.Ghost;
 using Content.Shared._WG.Lattice;
+using Content.Shared._WG.Wolfmed.Life;
 using Content.Shared.Cuffs;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
@@ -252,6 +256,66 @@ public sealed class WGChoirTest
         {
             Assert.That(mobState.IsDead(headless), Is.True, "a body with no brain got up.");
             Assert.That(mobState.IsDead(empty), Is.True, "a body with nobody to come back to it got up.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A member who went out as a ghost is asked back. If something keeps the body down as they say yes, they are asked again once it doesn't.</summary>
+    [Test]
+    public async Task AskedAgainOnceNothingKeepsThem()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.ResolveDependency<IEntityManager>();
+        var session = server.ResolveDependency<IPlayerManager>().Sessions.Single();
+        var timing = server.ResolveDependency<IGameTiming>();
+        var choir = entities.System<WGChoirSystem>();
+        var minds = entities.System<Content.Shared.Mind.SharedMindSystem>();
+        var mobState = entities.System<MobStateSystem>();
+
+        EntityUid mob = default, mind = default;
+        await server.WaitPost(() =>
+        {
+            entities.EnsureComponent<WGChoirHomeComponent>(map.MapUid);
+            mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            mind = minds.CreateMind(session.UserId);
+            minds.TransferTo(mind, mob);
+            choir.Join(mob);
+        });
+        await pair.RunSeconds(1f);
+        await server.WaitAssertion(() =>
+        {
+            entities.System<WolfmedLifeSystem>().Kill(mob);
+            Assert.That(entities.System<GhostSystem>().OnGhostAttempt(mind, canReturnGlobal: true, forced: true), Is.True);
+            Assert.That(session.AttachedEntity, Is.Not.EqualTo(mob));
+        });
+        await pair.RunSeconds(1f);
+        await server.WaitPost(() => entities.GetComponent<WGChoirMemberComponent>(mob).NextRise = timing.CurTime);
+        await pair.RunSeconds(1f);
+        await server.WaitAssertion(() =>
+        {
+            var asked = CathedralReturnedTest.Questions(server, session);
+            Assert.That(asked, Has.Count.EqualTo(1), "nobody asked the ghost.");
+            entities.EnsureComponent<WGShroudedComponent>(mob);
+            asked[0].HandleMessage(new WolfmedChoiceMessage(true));
+            Assert.That(mobState.IsDead(mob), Is.True, "they got up from under the Shroud.");
+        });
+        await pair.RunSeconds(6f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(CathedralReturnedTest.Questions(server, session), Is.Empty, "they are asked while the Shroud lies on their body.");
+            entities.RemoveComponent<WGShroudedComponent>(mob);
+        });
+        await pair.RunSeconds(6f);
+        await server.WaitAssertion(() =>
+        {
+            var asked = CathedralReturnedTest.Questions(server, session);
+            Assert.That(asked, Has.Count.EqualTo(1), "nobody asks them again once it is off.");
+            asked[0].HandleMessage(new WolfmedChoiceMessage(true));
+            Assert.That(mobState.IsAlive(mob), Is.True, "they said yes and stayed dead.");
+            Assert.That(session.AttachedEntity, Is.EqualTo(mob), "the player isn't in the body that rose.");
         });
 
         await pair.CleanReturnAsync();

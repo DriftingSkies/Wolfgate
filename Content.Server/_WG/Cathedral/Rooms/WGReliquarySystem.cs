@@ -44,6 +44,7 @@ public sealed partial class WGReliquarySystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
+    [Dependency] private WGLastBlowSystem _blows = default!;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -139,7 +140,7 @@ public sealed partial class WGReliquarySystem : EntitySystem
         _audio.PlayPvs(Breaks, ent);
         _popup.PopupEntity(Loc.GetString("wg-cathedral-case-broken"), ent, PopupType.MediumCaution);
         _garrison.Noise(_transform.GetWorldPosition(ent), Loud);
-        if (args.Origin is { } by)
+        if (_blows.TryWho(ent, args.Origin, out var by))
             _news.Heard(by, WGSuspicion.Most, Heard);
     }
 

@@ -46,6 +46,7 @@ public sealed class WGSuspicionTest
         Assert.Multiple(() =>
         {
             Assert.That(Sum(WGConduct.Shod, 10f, false, from: 34f), Is.LessThan(WGSuspicion.Settled));
+            Assert.That(Sum(WGConduct.Shod | WGConduct.Robed, 10f, false, from: 34f), Is.LessThan(WGSuspicion.Settled), "Not in a robe over shoes.");
             Assert.That(Sum(WGConduct.Shod, 10f, true, from: 20f), Is.EqualTo(30f).Within(0.01f), "A beadle still wonders.");
             Assert.That(Sum(WGConduct.Shod | WGConduct.Armed, 5f, true), Is.GreaterThan(WGSuspicion.Hunted));
         });
@@ -76,6 +77,7 @@ public sealed class WGSuspicionTest
             Assert.That(WGSuspicion.Seen(Plain, 8f, true), Is.GreaterThan(0f));
             Assert.That(WGSuspicion.Seen(Plain & ~WGConduct.Walks, 8f, true), Is.GreaterThan(0f), "A beadle doesn't come to ask.");
             Assert.That(WGSuspicion.Seen(Plain & ~WGConduct.Walks, 8f, false), Is.LessThan(0f), "Standing still doesn't help with those who never ask.");
+            Assert.That(WGSuspicion.Seen(WGConduct.Animal, 2f, true), Is.Zero, "They mind an animal.");
         });
     }
 
@@ -86,6 +88,7 @@ public sealed class WGSuspicionTest
         Assert.Multiple(() =>
         {
             Assert.That(WGSuspicion.Heard(Plain).Rate, Is.Zero);
+            Assert.That(WGSuspicion.Heard(WGConduct.Animal).Rate, Is.Zero);
             Assert.That(WGSuspicion.Heard(WGConduct.Runs | WGConduct.Shod).Reach, Is.GreaterThan(WGSuspicion.Heard(WGConduct.Runs).Reach));
             Assert.That(WGSuspicion.Heard(Plain | WGConduct.Armoured).Rate, Is.GreaterThan(0f));
             Assert.That(WGSuspicion.After(0f, WGSuspicion.Heard(WGConduct.Runs).Rate, 3f), Is.GreaterThan(WGSuspicion.Stranger), "Eyes open within three seconds.");

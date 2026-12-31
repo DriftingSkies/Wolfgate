@@ -32,6 +32,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChoirSystem _choir = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
+    [Dependency] private WGShutEyesSystem _eyes = default!;
 
     private readonly HashSet<EntityUid> _here = new();
     private TimeSpan _next;
@@ -42,7 +43,17 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<WGShutEyesComponent, WGCathedralShutEyesActionEvent>(OnAction);
         SubscribeLocalEvent<WGShutEyesComponent, ExaminedEvent>(OnExamined);
-        SubscribeLocalEvent<WGShutEyesComponent, ComponentShutdown>((_, comp, _) => _actions.RemoveAction(comp.Action));
+        SubscribeLocalEvent<WGShutEyesComponent, ComponentShutdown>(OnShutdown);
+    }
+
+    private void OnShutdown(Entity<WGShutEyesComponent> ent, ref ComponentShutdown args)
+    {
+        _actions.RemoveAction(ent.Comp.Action);
+        if (!ent.Comp.Shut || TerminatingOrDeleted(ent))
+            return;
+
+        ent.Comp.Shut = false;
+        _eyes.Refresh(ent);
     }
 
     /// <summary>How much somebody sees of the world as it is sung, 0 to 1.</summary>
@@ -79,6 +90,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
             {
                 eyes.Quiet = quiet;
                 Dirty(mob, eyes);
+                _eyes.Refresh(mob);
             }
 
             if (eyes.Theirs || _mobs.IsDead(mob) || quiet)
@@ -140,6 +152,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
 
         _actions.SetToggled(ent.Comp.Action, shut);
         Dirty(ent);
+        _eyes.Refresh(ent);
         if (!TryComp<WGPilgrimComponent>(ent, out var pilgrim))
             return;
 

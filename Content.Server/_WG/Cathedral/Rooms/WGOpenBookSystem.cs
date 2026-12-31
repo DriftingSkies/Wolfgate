@@ -74,7 +74,7 @@ public sealed partial class WGOpenBookSystem : EntitySystem
     private void OnWritten(ref WGWrittenTextEvent args)
     {
         if (args.On is not { } sheet || HasComp<WGOpenBookComponent>(sheet) || !TryComp<PaperComponent>(sheet, out var paper) || paper.StampedBy.Count > 0
-            || !TryComp<WGCathedralVisitorComponent>(args.Writer, out var visitor) || !_chapels.Kept(WGCathedralChapelKind.OrganLoft))
+            || !TryComp<WGCathedralVisitorComponent>(args.Writer, out var visitor) || visitor.Quiet || !_chapels.Kept(WGCathedralChapelKind.OrganLoft))
             return;
 
         // Nothing that is written aboard a ship. In the crypts nobody is a visitor.

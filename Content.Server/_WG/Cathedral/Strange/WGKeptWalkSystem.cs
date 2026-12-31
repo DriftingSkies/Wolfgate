@@ -7,6 +7,7 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Cathedral.World;
+using Content.Server.Administration.Logs;
 using Content.Server.Chat.Systems;
 using Content.Server.GameTicking;
 using Content.Server.NPC.HTN;
@@ -18,6 +19,7 @@ using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared.Damage;
+using Content.Shared.Database;
 using Content.Shared.Doors.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
@@ -118,11 +120,9 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
     private readonly Dictionary<Vector2i, Vector2i> _came = new();
     private readonly Queue<Vector2i> _open = new();
 
-    /// <summary>Longest thing that is said again.</summary>
-    private const int MostSaid = 160;
-
     private static readonly TimeSpan NoteEvery = TimeSpan.FromSeconds(0.25), LookEvery = TimeSpan.FromSeconds(0.5), AstrayFor = TimeSpan.FromSeconds(12), StuckFor = TimeSpan.FromSeconds(0.6);
 
+    [Dependency] private IAdminLogManager _log = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobs = default!;
@@ -132,8 +132,10 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private TurfSystem _turf = default!;
-    [Dependency] private WGCathedralStrokeSystem _stroke = default!;
+    [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
+    [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDissenterSystem _dissenters = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -224,12 +226,32 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
         ground.Comp.Open.Remove(args.Target);
     }
 
+    /// <summary>Notes what they say where they are, if it is anything that would be said after them.</summary>
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (args.IsWhisper || args.Channel != null || args.Message.Length is 0 or > MostSaid || !HasComp<WGCathedralVisitorComponent>(args.Source) || Of(args.Source) is not { } walk)
+        if (args.IsWhisper || args.Channel != null || !args.InCommon() || string.IsNullOrWhiteSpace(args.Message)
+            || !TryComp<WGCathedralVisitorComponent>(args.Source, out var visitor) || visitor.Quiet || Of(args.Source) is not { } walk)
             return;
 
-        walk.Steps[^1].Said ??= args.Message;
+        walk.Steps[^1].Said ??= WGCathedralCanonSystem.Cut(args.Message);
+    }
+
+    /// <summary>Has nobody say again what a character said on any walk of theirs.</summary>
+    public void ForgetWords(string name)
+    {
+        if (Walks() is not { } ground)
+            return;
+
+        foreach (var walk in ground.Comp.Now.Concat(ground.Comp.Before).Concat(ground.Comp.Open.Values).Append(ground.Comp.Walk))
+        {
+            if (walk == null || !string.Equals(walk.Name, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            foreach (var step in walk.Steps)
+            {
+                step.Said = null;
+            }
+        }
     }
 
     private void OnHurt(Entity<WGKeptWalkerComponent> ent, ref DamageChangedEvent args)
@@ -397,14 +419,18 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
             }
         }
 
-        // Whoever is in front says what was said there.
         if (step <= comp.Said)
             return;
 
+        // Whoever is in front says what was said there, for as long as anybody blows the bellows.
+        var again = _feasts.On?.Mute != true && _chapels.Kept(WGCathedralChapelKind.OrganLoft);
         for (var i = comp.Said + 1; i <= step; i++)
         {
-            if (_feasts.On?.Mute != true && walk.Steps[i].Said is { } said && comp.Bodies.FirstOrDefault(one => one != null) is { } first)
-                _table.Say(first, said);
+            if (!again || walk.Steps[i].Said is not { } said || comp.Bodies.FirstOrDefault(one => one != null) is not { } first || _quiet.IsQuiet(first))
+                continue;
+
+            _log.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(first):entity} said again what {walk.Name} said on that spot before: {said}");
+            _table.Say(first, said);
         }
 
         comp.Said = step;

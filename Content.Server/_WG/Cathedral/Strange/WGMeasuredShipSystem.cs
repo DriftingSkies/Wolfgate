@@ -19,6 +19,7 @@ using Content.Server._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
+using Content.Shared.Damage;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
@@ -398,6 +399,13 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
             return;
         }
 
+        // Whoever is left goes home, and nobody comes to her again.
+        if (comp.Masons.Any(IsHurt))
+        {
+            End((ship, comp), true);
+            return;
+        }
+
         var tile = comp.Left.Peek();
         var tiles = _maps.GetAllTiles(ship, ship.Comp2).Select(one => one.GridIndices).ToHashSet();
         if (!tiles.Contains(tile) || Outward(tiles, tile) is not { } side)
@@ -433,6 +441,11 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
             _face.TryFaceCoordinates(who, plate);
         if (comp.Left.Count == 0)
             End((ship, comp), true);
+    }
+
+    private bool IsHurt(EntityUid? mason)
+    {
+        return mason is { } one && (TerminatingOrDeleted(one) || !_mobs.IsAlive(one) || CompOrNull<DamageableComponent>(one)?.TotalDamage > 0);
     }
 
     private EntityUid? Mason(WGMeasuredShipComponent ship, int number)

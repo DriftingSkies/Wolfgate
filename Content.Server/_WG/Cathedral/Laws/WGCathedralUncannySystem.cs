@@ -46,6 +46,7 @@ public sealed partial class WGCathedralUncannySystem : EntitySystem
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGDissenterSystem _dissenters = default!;
+    [Dependency] private WGPlainWordsSystem _words = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 
     /// <inheritdoc/>
@@ -101,7 +102,7 @@ public sealed partial class WGCathedralUncannySystem : EntitySystem
     {
         // To a call they have something else to say.
         if (args.IsWhisper || args.Channel != null || !args.InCommon() || Mind(args.Source) < Expected || _stroke.Held || _feasts.On?.Mute == true || !CanSpend(args.Source)
-            || _calls.Number(args.Message) != null)
+            || _calls.Number(_words.Meant(args)) != null)
             return;
 
         var near = Near(args.Source, Earshot, Voices);
@@ -109,12 +110,13 @@ public sealed partial class WGCathedralUncannySystem : EntitySystem
             return;
 
         Spend(args.Source);
+        var words = WGCathedralCanonSystem.Cut(args.Message);
         foreach (var who in near)
         {
-            _table.Say(who, args.Message);
+            _table.Say(who, words);
         }
 
-        _log.Add(LogType.Chat, LogImpact.Low, $"{near.Count} of the Shard's people said it along with {ToPrettyString(args.Source):player}: {args.Message}");
+        _log.Add(LogType.Chat, LogImpact.Low, $"{near.Count} of the Shard's people said it along with {ToPrettyString(args.Source):player}: {words}");
     }
 
     private float Mind(EntityUid mob) => CompOrNull<WGDriftComponent>(mob)?.Mind ?? 0f;

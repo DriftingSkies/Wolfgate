@@ -6,27 +6,38 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
+using Content.Server._WG.Cathedral.Music;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.Sight;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Cathedral.World;
 using Content.Server.Body.Components;
 using Content.Server.Chat.Systems;
+using Content.Server.Instruments;
 using Content.Server.Power.Components;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Music;
 using Content.Shared._WG.Cathedral.Sight;
+using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Chat;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Clock;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Paper;
 using Content.Shared.Projectiles;
 using Robust.Client.GameObjects;
+using Robust.Shared.Audio.Midi;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -136,9 +147,15 @@ public sealed class CathedralQuietTest
         var viewer = await PlanetFixture.AttachViewer(pair, ground, ent.GetComponent<WGCathedralLayerComponent>(ground).Centre + new Vector2(0.5f, -66f));
         await PlanetFixture.RunWorldSeconds(pair, 2f);
 
-        EntityUid relay = default;
+        EntityUid relay = default, clock = default, guitar = default, pilgrim = default;
         await server.WaitAssertion(() =>
         {
+            var beside = new EntityCoordinates(ground, transform.GetWorldPosition(viewer) + new Vector2(-1.5f, 0f));
+            (clock, guitar) = (ent.SpawnAttachedTo("Wristwatch", beside), ent.SpawnAttachedTo("AcousticGuitarInstrument", beside));
+            var now = server.ResolveDependency<IGameTiming>().CurTime;
+            pilgrim = CathedralTestGround.Bring(ent, ground, beside.Position, now);
+            ent.System<WGTimetableSystem>().Stand(pilgrim, now, 10);
+
             ent.EventBus.RaiseLocalEvent(viewer, new WGCathedralShutEyesActionEvent { Performer = viewer });
             Assert.That(quiet.IsQuiet(viewer), Is.False);
             Assert.That(sight.Of(viewer), Is.EqualTo(1f));
@@ -167,15 +184,21 @@ public sealed class CathedralQuietTest
             Assert.That(quiet.IsQuiet(ground, at + new Vector2(0f, -WGCathedralQuietSystem.Relay + 0.5f)), Is.True);
             Assert.That(quiet.IsQuiet(ground, at + new Vector2(0f, -WGCathedralQuietSystem.Relay - 0.5f)), Is.False);
             Assert.That(quiet.IsQuiet(land.Below!.Value, at), Is.False, "It is heard through the ground.");
-            ent.DeleteEntity(relay);
+            Assert.That(Laws(), Is.Empty, "Some of its laws hold where the song doesn't carry.");
         });
-        await PlanetFixture.RunWorldSeconds(pair, 2.5f);
+        Assert.That(await MarksAfterARun(), Is.EqualTo(1), "A chapel knows that somebody runs where the song doesn't carry.");
+        await server.WaitPost(() => ent.DeleteEntity(relay));
+        await PlanetFixture.RunWorldSeconds(pair, 3.5f);
         await server.WaitAssertion(() =>
         {
             Assert.That(quiet.IsQuiet(viewer), Is.False, "The relay is gone and it is quiet still.");
             Assert.That(ent.GetComponent<WGShutEyesComponent>(viewer).Quiet, Is.False);
             Assert.That(sight.Of(viewer), Is.EqualTo(1f));
-
+            Assert.That(Laws(), Is.EquivalentTo(new[] { "canon", "clock", "book", "chance", "pulse", "tune", "call" }), "The relay is gone, and not all of them hold again.");
+        });
+        Assert.That(await MarksAfterARun(), Is.Zero, "They run, and it costs them nothing.");
+        await server.WaitAssertion(() =>
+        {
             // The marsh is wherever its water is.
             var tile = transform.GetWorldPosition(viewer).Floored() - land.Origin;
             var was = plan.Cells.TryGetValue(tile, out var cell) ? cell : (WGCathedralCell?) null;
@@ -221,6 +244,67 @@ public sealed class CathedralQuietTest
             var ev = new WGLeftToChanceEvent(thing);
             ent.EventBus.RaiseEvent(EventSource.Local, ref ev);
             return ev.Free;
+        }
+
+        // Which of these happen as they do wherever the song carries.
+        List<string> Laws()
+        {
+            var laws = new List<string>();
+            var canon = ent.System<WGCathedralCanonSystem>();
+            var waits = canon.Waiting;
+            canon.Bang(transform.GetMapCoordinates(viewer));
+            Holds("canon", canon.Waiting > waits);
+            Holds("clock", ent.GetComponent<ClockComponent>(clock).StuckTime != null);
+
+            var books = ent.System<WGOpenBookSystem>();
+            books.Clear();
+            var sheet = ent.SpawnAttachedTo("Paper", ent.GetComponent<TransformComponent>(viewer).Coordinates);
+            ent.EventBus.RaiseLocalEvent(sheet, new PaperComponent.PaperInputTextMessage("Go at the stroke") { Actor = viewer });
+            Holds("book", books.Clear() > 0);
+
+            var thrown = new WGThrownAtRandomEvent(viewer);
+            ent.EventBus.RaiseEvent(EventSource.Local, ref thrown);
+            Holds("chance", thrown.To != null);
+
+            var listened = new WGListenedEvent(pilgrim);
+            ent.EventBus.RaiseEvent(EventSource.Local, ref listened);
+            Holds("pulse", listened.Heard != null);
+
+            var played = new WGNotesPlayedEvent(guitar, viewer, new[] { RobustMidiEvent.NoteOn(0, 60, 90, 0) });
+            ent.EventBus.RaiseEvent(EventSource.Local, ref played);
+            Holds("tune", ent.GetComponentOrNull<WGCathedralMusicComponent>(ground)?.Echoes.Count > 0);
+
+            ent.System<WGCathedralNewsSystem>().Forgive(viewer);
+            ent.System<ChatSystem>().TrySendInGameICMessage(viewer, Loc.GetString($"wg-cathedral-call-{WGTimetableSystem.Missing}"), InGameICChatType.Speak, false, ignoreActionBlocker: true);
+            Holds("call", ent.System<WGTimetableSystem>().AsksWhoIsMissing(viewer, 1f));
+            return laws;
+
+            void Holds(string law, bool holds)
+            {
+                if (holds)
+                    laws.Add(law);
+            }
+        }
+
+        // How many of its marks somebody has left who has one and runs up and down.
+        async Task<int> MarksAfterARun()
+        {
+            WGPenitentComponent way = default!;
+            await server.WaitPost(() =>
+            {
+                way = ent.EnsureComponent<WGPenitentComponent>(viewer);
+                ent.System<WGPenitentSystem>().Mark((viewer, way), WGCathedralChapelKind.Belfry);
+                // One they have only just been given isn't lost at once.
+                typeof(WGPenitentComponent).GetField(nameof(WGPenitentComponent.NextLoss))!.SetValue(way, System.TimeSpan.Zero);
+            });
+            for (var i = 0; i < 5; i++)
+            {
+                await server.WaitPost(() => CathedralTestGround.Hold(ent, viewer, i % 2 == 0 ? Vector2.UnitY : -Vector2.UnitY));
+                await PlanetFixture.RunWorldSeconds(pair, 0.4f);
+            }
+
+            await server.WaitPost(() => CathedralTestGround.Hold(ent, viewer));
+            return way.Marks.Count;
         }
     }
 }

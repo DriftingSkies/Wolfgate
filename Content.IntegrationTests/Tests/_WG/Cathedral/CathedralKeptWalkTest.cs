@@ -1,9 +1,14 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Content.IntegrationTests.Tests._WG.ChatFormatting;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Crypts;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Strange;
+using Content.Server.Chat.Systems;
+using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Mobs;
@@ -46,7 +51,12 @@ public sealed class CathedralKeptWalkTest
 
             if (i == 2)
             {
-                await server.WaitPost(() => watch.Speak(viewer, "We wait here."));
+                // What only some of them would understand isn't noted.
+                await server.WaitPost(() =>
+                {
+                    ent.EventBus.RaiseLocalEvent(viewer, new EntitySpokeEvent(viewer, "Not for them.", null, false, server.ProtoMan.Index<LanguagePrototype>("SolCommon")), true);
+                    watch.Speak(viewer, "We wait here.");
+                });
                 await PlanetFixture.RunWorldSeconds(pair, 12f);
             }
         }
@@ -73,6 +83,12 @@ public sealed class CathedralKeptWalkTest
         await PlanetFixture.AttachViewer(pair, watch.Ground, watch.Centre + from + new Vector2(0f, 20f));
         await PlanetFixture.RunWorldSeconds(pair, 1f);
         await server.WaitAssertion(() => Assert.That(walks.Begin(walk), Is.True));
+        var said = new List<EntityUid>();
+        await server.WaitPost(() => ent.System<WGChatStyleObserver>().Spoke = line =>
+        {
+            if (line.Message == "We wait here.")
+                said.Add(line.Source);
+        });
         var comp = ent.GetComponent<WGKeptWalksComponent>(watch.Ground);
         EntityUid[] Bodies() => comp.Bodies.Where(body => body != null).Select(body => body!.Value).ToArray();
         Assert.That(await watch.Until(() => Bodies().Length == WGKeptWalkSystem.Walkers, 40), Is.True, $"{Bodies().Length} of them have come, {comp.Walked:0} s in.");
@@ -81,6 +97,7 @@ public sealed class CathedralKeptWalkTest
         {
             Assert.That(Bodies().All(body => ent.GetComponent<WGPilgrimComponent>(body).Candle), Is.True, "They carry no candles.");
             Assert.That(comp.Gone, Has.None.True, "Some of them lost their way.");
+            Assert.That(said, Is.EqualTo(new[] { Bodies()[0] }), "The first of them says it, once.");
             foreach (var body in Bodies())
             {
                 Assert.That((watch.At(body) - died).Length(), Is.LessThan(WGKeptWalkSystem.Walkers * WGKeptWalk.Behind + 3f));
@@ -99,6 +116,10 @@ public sealed class CathedralKeptWalkTest
         {
             Assert.That(ent.System<StandingStateSystem>().IsDown(first), Is.False);
             Assert.That(ent.HasComponent<WGKeptWalkerComponent>(first), Is.False);
+            // Staff can take it back.
+            ent.System<WGCryptBoxSystem>().Clear(walk.Name);
+            Assert.That(walk.Steps.Select(step => step.Said), Has.All.Null);
+            ent.System<WGChatStyleObserver>().Spoke = null;
         });
         await pair.CleanReturnAsync();
     }

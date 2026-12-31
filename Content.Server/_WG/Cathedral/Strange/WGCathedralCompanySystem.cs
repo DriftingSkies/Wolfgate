@@ -1,4 +1,3 @@
-using System.Linq;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.RoundSetup;
@@ -14,11 +13,8 @@ namespace Content.Server._WG.Cathedral.Strange;
 /// <summary>The extra member of a crew, from a visitor's third breath. They leave prints and sometimes answer with the others.</summary>
 public sealed partial class WGCathedralCompanySystem : EntitySystem
 {
-    private static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
-
-    /// <summary>How many of a crew must speak, and how soon, before an extra answers, and the shortest and longest wait between answers.</summary>
-    private const int Voices = 3;
-    private static readonly TimeSpan Together = TimeSpan.FromSeconds(30), Pause = TimeSpan.FromSeconds(2.5), Again = TimeSpan.FromMinutes(10);
+    /// <summary>How often it looks, and how long it is from the last of a crew who speaks to the one more who answers.</summary>
+    private static readonly TimeSpan Every = TimeSpan.FromSeconds(1), Pause = TimeSpan.FromSeconds(2.5);
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MetaDataSystem _meta = default!;
@@ -26,15 +22,16 @@ public sealed partial class WGCathedralCompanySystem : EntitySystem
     [Dependency] private WGCathedralUncannySystem _uncanny = default!;
     [Dependency] private WGRoundSetupSystem _crews = default!;
 
-    private readonly List<(EntityUid Mob, TimeSpan At)> _spoke = new();
-    private (EntityUid Radio, string Name, TimeSpan At)? _answer;
-    private TimeSpan _next, _quiet;
+    private readonly WGCrewVoices _voices = new();
+    private readonly List<(EntityUid Radio, string Name, TimeSpan At)> _answers = new();
+    private TimeSpan _next;
 
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        // A radio takes the channel off what was said once it has sent it.
+        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke, before: new[] { typeof(HeadsetSystem), typeof(RadioSystem) });
         InitializeSigns();
         SubscribeLocalEvent<WGCathedralVisitorComponent, ComponentShutdown>((uid, _, _) => RemComp<WGCathedralCompanyComponent>(uid));
     }
@@ -44,10 +41,14 @@ public sealed partial class WGCathedralCompanySystem : EntitySystem
     {
         base.Update(frameTime);
         var now = _timing.CurTime;
-        if (_answer is { } answer && now >= answer.At)
+        for (var i = _answers.Count - 1; i >= 0; i--)
         {
-            _answer = null;
-            Answer(answer.Radio, answer.Name);
+            var (radio, name, at) = _answers[i];
+            if (now < at)
+                continue;
+
+            _answers.RemoveAt(i);
+            Answer(radio, name);
         }
 
         if (now < _next)
@@ -57,10 +58,10 @@ public sealed partial class WGCathedralCompanySystem : EntitySystem
         var visitors = EntityQueryEnumerator<WGCathedralVisitorComponent>();
         while (visitors.MoveNext(out var uid, out var visitor))
         {
-            if (visitor.Vehicle)
+            if (visitor.Mute)
                 continue;
 
-            if (TryComp<WGCathedralCompanyComponent>(uid, out var with))
+            if (TryComp<WGCathedralCompanyComponent>(uid, out var with) && !visitor.Quiet)
                 HoldDoor(uid, now);
 
             // Whoever has washed is nobody to be walked with.
@@ -88,20 +89,17 @@ public sealed partial class WGCathedralCompanySystem : EntitySystem
             return;
 
         var now = _timing.CurTime;
-        _spoke.RemoveAll(one => now - one.At > Together || one.Mob == args.Source);
-        _spoke.Add((args.Source, now));
-        if (_spoke.Count < Voices || now < _quiet || !_spoke.All(one => _crews.CrewRadioName(one.Mob) == _crews.CrewRadioName(args.Source))
-            || !TryComp<WGCathedralVisitorComponent>(args.Source, out var visitor) || !_uncanny.CanSpend(args.Source))
+        var crew = _crews.CrewRadioName(args.Source);
+        if (!_voices.Speak(crew, args.Source, now) || !TryComp<WGCathedralVisitorComponent>(args.Source, out var visitor) || !_uncanny.CanSpend(args.Source))
             return;
 
-        _quiet = now + Again;
-        foreach (var one in _spoke)
+        foreach (var one in _voices.Answer(crew, now))
         {
-            _uncanny.Spend(one.Mob);
+            if (!TerminatingOrDeleted(one))
+                _uncanny.Spend(one);
         }
 
-        _spoke.Clear();
-        _answer = (args.Source, visitor.Kept, now + Pause);
+        _answers.Add((args.Source, visitor.Kept, now + Pause));
     }
 
     /// <summary>One more of them says they are here.</summary>

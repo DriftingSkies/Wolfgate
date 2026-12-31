@@ -91,6 +91,7 @@
           collection: MetalBreak
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+  - type: WGHeardBreaking
 
 - type: entity
   abstract: true

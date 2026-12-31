@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
@@ -16,8 +17,11 @@ using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Procession;
+using Content.Shared._WG.Explosion;
 using Content.Shared._WG.Hope;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -35,7 +39,7 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCathedralProcessionSystem))]
 public sealed class CathedralProcessionTest
 {
-    /// <summary>Thirty people by a lit icon: some follow, kneel when it stops, aren't touched by beadles, and leave at a shot.</summary>
+    /// <summary>Thirty people by a lit icon: some follow, kneel when it stops, aren't touched by beadles, and leave at a shot. A blast and a blow end it as well. Nothing beside it is heard again across the world.</summary>
     [Test]
     public async Task TheyFollow()
     {
@@ -223,6 +227,43 @@ public sealed class CathedralProcessionTest
 
             Assert.That(hands.TryDrop(viewer, gun, checkActionBlocker: false), Is.True);
         });
+
+        // By a lamp to which nothing has been done yet.
+        async Task Ends(string what, Action deed)
+        {
+            await server.WaitPost(() =>
+            {
+                entMan.DeleteEntity(icon);
+                icon = entMan.SpawnAttachedTo("WGSultanIcon", new EntityCoordinates(ground, transform.GetWorldPosition(viewer)));
+                entMan.System<WGSultanIconSystem>().SetLit((icon, entMan.GetComponent<WGSultanIconComponent>(icon)), true);
+            });
+            await PlanetFixture.RunWorldSeconds(pair, 0.2f);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(procession.Spares(viewer), Is.True, "A lamp that has just been lit keeps nobody safe.");
+                deed();
+                Assert.That(procession.Spares(viewer), Is.False, $"The truce holds through {what}.");
+            });
+        }
+
+        await Ends("a blast", () =>
+        {
+            var at = transform.GetMapCoordinates(viewer);
+            var blast = new ExplosionShockwaveEvent(at.Offset(new Vector2(20f, 0f)), 3, null);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref blast);
+        });
+        await Ends("a blow", () => entMan.System<DamageableSystem>().TryChangeDamage(followers.First(entMan.EntityExists),
+            new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 5), ignoreResistances: true, origin: viewer));
+
+        // And truce or no truce, nothing that is said or fired beside it is heard again across the world.
+        var canon = entMan.System<WGCathedralCanonSystem>();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(canon.TryAcross(transform.GetMapCoordinates(viewer), out _), Is.False, "It is heard again across the world, though the song doesn't carry there.");
+            entMan.DeleteEntity(icon);
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() => Assert.That(canon.TryAcross(transform.GetMapCoordinates(viewer), out _), Is.True, "The hymn is over, and nothing is heard again."));
         await pair.CleanReturnAsync();
     }
 

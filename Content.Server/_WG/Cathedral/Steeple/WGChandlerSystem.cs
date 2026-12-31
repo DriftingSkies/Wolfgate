@@ -8,7 +8,6 @@ using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.NpcSquads;
 using Content.Server._WG.Numob;
-using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
@@ -45,7 +44,6 @@ public sealed partial class WGChandlerSystem : EntitySystem
     private static readonly TimeSpan Without = TimeSpan.FromSeconds(WGCathedralBreath.Length * WGCathedralBreath.Round);
 
     private static readonly EntProtoId Pole = "WGChandlerPole";
-    private static readonly ProtoId<WGCathedralFeastPrototype> Silence = "WGFeastSilence";
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -222,7 +220,7 @@ public sealed partial class WGChandlerSystem : EntitySystem
         steeple.Burning += steeple.Burns ? -1 : 1;
         SetRight(steeple, number);
         if (there)
-            Count(steeple, world.Comp, number, now);
+            Count(steeple, now);
 
         // Nobody sees the rest go.
         if (Working(steeple) == null && !steeple.Places.Any(place => _table.Seen(_transform.ToMapCoordinates(place.At), OnDeck)))
@@ -256,7 +254,7 @@ public sealed partial class WGChandlerSystem : EntitySystem
     }
 
     /// <summary>They say how many are left, and something more to whoever has come with them from the last.</summary>
-    private void Count(WGSteepleComponent steeple, WGCathedralWorldComponent world, int number, TimeSpan now)
+    private void Count(WGSteepleComponent steeple, TimeSpan now)
     {
         if (Working(steeple) is not { } chandler || Left(steeple) == 0)
             return;
@@ -266,9 +264,6 @@ public sealed partial class WGChandlerSystem : EntitySystem
             _popup.PopupEntity(Number(Left(steeple)), chandler, chandler);
             return;
         }
-
-        if (world.Feast == Silence)
-            return;
 
         _table.Say(chandler, Number(Left(steeple)));
         var here = _world.Visitors().Where(visitor => !_world.Belongs(visitor.Mob) && !HasComp<GhostComponent>(visitor.Mob)

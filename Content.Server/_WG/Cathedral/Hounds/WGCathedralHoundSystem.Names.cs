@@ -6,10 +6,8 @@ using Content.Server.NPC.HTN;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared.Examine;
 using Content.Shared.Ghost;
-using Content.Shared.Humanoid;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
-using Content.Shared.Silicons.Borgs.Components;
 using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Hounds;
@@ -170,11 +168,7 @@ public sealed partial class WGCathedralHoundSystem
     }
 
     /// <summary>Whether something is an animal that somebody has named.</summary>
-    private bool HasOwnName(EntityUid uid)
-    {
-        var name = Name(uid);
-        return HasComp<MobStateComponent>(uid) && !HasComp<HumanoidAppearanceComponent>(uid) && !HasComp<BorgChassisComponent>(uid) && name.Length > 0 && char.IsUpper(name[0]);
-    }
+    private bool HasOwnName(EntityUid uid) => _news.IsAnimal(uid) && Name(uid) is { Length: > 0 } name && char.IsUpper(name[0]);
 
     private void OnExamined(Entity<WGHoundComponent> ent, ref ExaminedEvent args)
     {

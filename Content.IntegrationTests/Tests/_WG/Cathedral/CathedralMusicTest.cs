@@ -171,7 +171,7 @@ public sealed class CathedralMusicTest
         }
     }
 
-    /// <summary>A boombox is a noise until the bell, and after it sings with everyone until it is off the world.</summary>
+    /// <summary>A boombox is a noise until the bell, and after it sings with everyone until it is off the world, or beside the Sultan's hymn.</summary>
     [Test]
     public async Task ItSingsAlong()
     {
@@ -181,14 +181,13 @@ public sealed class CathedralMusicTest
         var ent = server.EntMan;
         var land = ent.GetComponent<WGCathedralLandComponent>(watch.Ground);
         var map = await pair.CreateTestMap();
-        EntityUid box = default;
+        EntityUid box = default, icon = default;
         await server.WaitAssertion(() =>
         {
             box = ent.SpawnAttachedTo("WGBoombox", new EntityCoordinates(watch.Ground, land.Origin + (Vector2) CathedralDissenterTest.Field(land.Plan!)));
             var comp = ent.GetComponent<WGBoomboxComponent>(box);
             comp.Links.Add(new WGBoomboxLink { Id = 1, Url = "https://example.org/a.ogg", Label = "a" });
-            ent.System<Content.Server._WG.Boombox.WGBoomboxSystem>().Hold((box, comp));
-            ent.EnsureComponent<WGAgreedSpeakerComponent>(box);
+            Hold();
         });
         await PlanetFixture.RunWorldSeconds(pair, 3f);
         await server.WaitAssertion(() =>
@@ -198,14 +197,31 @@ public sealed class CathedralMusicTest
             Assert.That(comp.Links, Has.Count.EqualTo(1), "The queue went on.");
             Assert.That(ent.HasComponent<WGAgreedSpeakerComponent>(box), Is.True);
             comp.Links.Clear();
-            watch.Transform.SetCoordinates(box, map.GridCoords);
+            icon = CathedralTestGround.Icon(ent, ent.GetComponent<TransformComponent>(box).Coordinates);
         });
         await PlanetFixture.RunWorldSeconds(pair, 2f);
         await server.WaitAssertion(() =>
         {
-            Assert.That(ent.GetComponent<WGBoomboxComponent>(box).Held, Is.False);
-            Assert.That(ent.HasComponent<WGAgreedSpeakerComponent>(box), Is.False);
+            IsLetGo("It sings with them where the song doesn't carry.");
+            ent.DeleteEntity(icon);
+            Hold();
+            watch.Transform.SetCoordinates(box, map.GridCoords);
         });
+        await PlanetFixture.RunWorldSeconds(pair, 2f);
+        await server.WaitAssertion(() => IsLetGo("It sings with them off the world."));
         await pair.CleanReturnAsync();
+        return;
+
+        void Hold()
+        {
+            ent.System<Content.Server._WG.Boombox.WGBoomboxSystem>().Hold((box, ent.GetComponent<WGBoomboxComponent>(box)));
+            ent.EnsureComponent<WGAgreedSpeakerComponent>(box);
+        }
+
+        void IsLetGo(string or)
+        {
+            Assert.That(ent.GetComponent<WGBoomboxComponent>(box).Held, Is.False, or);
+            Assert.That(ent.HasComponent<WGAgreedSpeakerComponent>(box), Is.False, or);
+        }
     }
 }

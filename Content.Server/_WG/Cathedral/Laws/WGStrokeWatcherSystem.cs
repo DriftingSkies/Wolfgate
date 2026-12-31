@@ -240,7 +240,7 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
         if (ground.Comp.Below is not { } crypts)
             return;
 
-        // One to a passage, against its wall.
+        // Along the passages, against a wall.
         var stood = new List<Vector2i>();
         foreach (var (tile, cell) in plan.Crypts.OrderBy(pair => (pair.Key.X * 73 + pair.Key.Y * 151) & 1023).ThenBy(pair => pair.Key.X).ThenBy(pair => pair.Key.Y))
         {

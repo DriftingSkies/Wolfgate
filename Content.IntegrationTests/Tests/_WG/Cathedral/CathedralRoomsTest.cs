@@ -117,9 +117,11 @@ public sealed class CathedralRoomsTest
             feasts.Keep(null);
         });
 
-        // Lost property: it lies through two breaths with nobody by, and then it is in the porch.
-        var lost = EntityUid.Invalid;
+        // Lost property: it lies through two breaths with nobody by, and then it is in the porch. None of them goes where the Sultan's hymn is sung.
+        EntityUid lost = default, icon = default;
+        var breath = 0L;
         var hands = em.System<SharedHandsSystem>();
+        var lostProperty = em.System<WGLostPropertySystem>();
         var elsewhere = await pair.CreateTestMap();
         await server.WaitAssertion(() =>
         {
@@ -127,11 +129,21 @@ public sealed class CathedralRoomsTest
             em.EnsureComponent<ForensicsComponent>(lost).Fingerprints.Add("somebody's");
             Assert.That(hands.TryPickupAnyHand(viewer, lost, checkActionBlocker: false), Is.True);
             Assert.That(hands.TryDrop(viewer, lost, checkActionBlocker: false), Is.True);
-            var lostProperty = em.System<WGLostPropertySystem>();
-            var breath = WGCathedralBreath.Count(server.ResolveDependency<IGameTiming>().CurTime);
+            breath = WGCathedralBreath.Count(server.ResolveDependency<IGameTiming>().CurTime);
             Assert.That(lostProperty.Gather(breath + 3), Is.Zero, "It is taken from under their nose.");
             transform.SetCoordinates(viewer, chapel.Centre);
             Assert.That(lostProperty.Gather(breath + 1), Is.Zero, "It is taken too soon.");
+            icon = CathedralTestGround.Icon(em, At(new Vector2(0.5f, -56.5f)));
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(lostProperty.Gather(breath + 3), Is.Zero, "Somebody has gone where the song doesn't carry for it.");
+            em.DeleteEntity(icon);
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
             Assert.That(lostProperty.Gather(breath + 3), Is.EqualTo(1));
             Assert.That(em.GetComponent<TransformComponent>(lost).ParentUid, Is.EqualTo(em.AllEntities<WGPigeonholesComponent>().First().Owner).Or.Not.EqualTo(ground));
             Assert.That(em.HasComponent<ForensicsComponent>(lost), Is.False, "It has been handled and not wiped.");

@@ -32,7 +32,7 @@ public sealed partial class WGWatcherComponent : Component
     public bool Found;
 }
 
-/// <summary>On a player who has set foot on the Shard and isn't of the Choir, or on the vehicle they are in: what its people see and hear of them.</summary>
+/// <summary>On a player who has set foot on the Shard and isn't of the Choir, on the vehicle they are in, and on a gun that has shot there by itself: what its people see and hear of them.</summary>
 [RegisterComponent, Access(typeof(WGCathedralNewsSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGCathedralVisitorComponent : Component
 {
@@ -47,9 +47,12 @@ public sealed partial class WGCathedralVisitorComponent : Component
     [ViewVariables]
     public WGConduct Conduct;
 
-    /// <summary>It is a vehicle, and nobody can ask it for a name.</summary>
+    /// <summary>It is a vehicle or a gun and nobody can ask it for a name.</summary>
     [ViewVariables]
-    public bool Vehicle;
+    public bool Mute;
+
+    /// <summary>Nobody asks it anything: it is a vehicle, a gun or an animal.</summary>
+    public bool Unasked => Mute || (Conduct & WGConduct.Animal) != 0;
 
     /// <summary>When they set foot on it.</summary>
     [ViewVariables]
@@ -136,6 +139,18 @@ public sealed partial class WGPlaceKeptComponent : Component
     /// <summary>When this visit of theirs began, and when they were last on any level of the world.</summary>
     [ViewVariables]
     public TimeSpan Came, Last;
+}
+
+/// <summary>Something of the Shard's that can be broken: everybody near hears it, and whoever struck it is blamed.</summary>
+[RegisterComponent, Access(typeof(WGCathedralNewsSystem))]
+public sealed partial class WGHeardBreakingComponent : Component
+{
+    /// <summary>Who struck it last, and when.</summary>
+    [ViewVariables]
+    public EntityUid? By;
+
+    [ViewVariables]
+    public TimeSpan At;
 }
 
 /// <summary>Raised broadcast when a visitor makes themselves heard: what it is worth to whoever hears it, and how many tiles off that is.</summary>

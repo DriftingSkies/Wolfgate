@@ -53,6 +53,7 @@ public sealed partial class WGCathedralChapelSystem
     [Dependency] private WGCathedralAshSystem _ash = default!;
     [Dependency] private WGCathedralCanonSystem _canon = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
+    [Dependency] private WGLastBlowSystem _blows = default!;
     [Dependency] private WGPenitentSystem _penitents = default!;
 
     private readonly HashSet<WGCathedralChapel> _gave = new();
@@ -111,7 +112,7 @@ public sealed partial class WGCathedralChapelSystem
 
         part.Damage += delta.GetTotal().Float();
         if (part.Damage >= strength)
-            Cut(ent, part, args.Origin);
+            Cut(ent, part, _blows.TryWho(ent, args.Origin, out var by) ? by : null);
     }
 
     private void OnPartUsing(Entity<WGChapelPartComponent> ent, ref InteractUsingEvent args)

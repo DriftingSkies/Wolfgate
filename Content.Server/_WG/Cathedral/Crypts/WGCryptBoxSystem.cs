@@ -5,6 +5,7 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.Sight;
+using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Cathedral.World;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Systems;
@@ -65,6 +66,7 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
     [Dependency] private WGCathedralShipLogSystem _ships = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
     [Dependency] private WGCathedralSystem _cathedral = default!;
+    [Dependency] private WGKeptWalkSystem _walks = default!;
     [Dependency] private WGLastRecorderSystem _recorder = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 
@@ -321,6 +323,7 @@ public sealed partial class WGCryptBoxSystem : EntitySystem
         _cathedral.ForgetWords(name);
         _recorder.Forget(name);
         _ships.Forget(name);
+        _walks.ForgetWords(name);
         var count = 0;
         // Also those that were carried off to a ship or a station in stasis.
         var boxes = AllEntityQuery<WGRecorderComponent>();

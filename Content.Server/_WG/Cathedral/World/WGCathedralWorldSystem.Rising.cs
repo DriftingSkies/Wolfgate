@@ -166,13 +166,18 @@ public sealed partial class WGCathedralWorldSystem
             world.Comp.Feast = feast;
     }
 
-    /// <summary>Settles where its next rising is to be, or as near to that as it can, and what it keeps. Only while it is under.</summary>
+    /// <summary>
+    /// Settles where its next rising is to be, or as near to that as it can, and what it keeps. Only while it is under. Without a place it only
+    /// takes back the one that was settled before, and whoever has been told where it rises was told right.
+    /// </summary>
     public bool Plan(Entity<WGCathedralWorldComponent> world, Vector2? near, ProtoId<WGCathedralFeastPrototype>? feast)
     {
         if (world.Comp.Phase != WGCathedralPhase.Under)
             return false;
 
-        world.Comp.Chosen = near;
+        if (near != null || world.Comp.Planned)
+            world.Comp.Chosen = near;
+        world.Comp.Planned = near != null;
         world.Comp.AskedFor = feast;
         return true;
     }
@@ -266,7 +271,7 @@ public sealed partial class WGCathedralWorldSystem
 
         world.Comp.SectorBody = body;
         world.Comp.Spot = at;
-        world.Comp.Chosen = null;
+        (world.Comp.Chosen, world.Comp.Planned) = (null, false);
         world.Comp.Rises++;
         world.Comp.AskedFor = null;
         if (world.Comp.Feast is { } feast)
@@ -324,13 +329,14 @@ public sealed partial class WGCathedralWorldSystem
         return true;
     }
 
-    /// <summary>Sets when it next tolls, for admins; false unless it is under.</summary>
+    /// <summary>Has it toll now, for admins: at a place, or wherever it would have been. False unless it is under.</summary>
     public bool TollNow(Vector2? at = null)
     {
         if (!TryGetWorld(out var world) || world.Value.Comp.Phase != WGCathedralPhase.Under)
             return false;
 
-        world.Value.Comp.Chosen = at;
+        if (at != null)
+            (world.Value.Comp.Chosen, world.Value.Comp.Planned) = (at, false);
         return TryToll(world.Value, WGCathedralClock.OnStroke(_timing.CurTime) - Breath);
     }
 

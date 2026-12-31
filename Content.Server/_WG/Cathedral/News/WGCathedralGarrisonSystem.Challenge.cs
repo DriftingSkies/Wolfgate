@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Cathedral.Faces;
+using Content.Server._WG.Cathedral.Music;
 using Content.Server._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
@@ -77,7 +78,12 @@ public sealed partial class WGCathedralGarrisonSystem
             if (squad.Order == null || squad.Asked.TryGetValue(visitor, out var asked) && now < asked + AskAgainAfter)
                 continue;
 
-            var asker = Men(ground, squad)
+            // Those who have come to hear them play wait for the end.
+            var men = Men(ground, squad);
+            if (men.Exists(man => CompOrNull<WGListeningComponent>(man)?.To == visitor.Owner))
+                continue;
+
+            var asker = men
                 .Where(man => _news.Suspicion(man, visitor) is >= WGSuspicion.Stranger and < WGSuspicion.Hunted && _senses.CanSeeEntity(man, visitor, range))
                 .OrderBy(man => (At(man) - At(visitor)).LengthSquared())
                 .Select(man => (EntityUid?) man)

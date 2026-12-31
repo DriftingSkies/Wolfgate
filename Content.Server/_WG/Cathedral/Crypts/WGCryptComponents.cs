@@ -44,6 +44,10 @@ public sealed partial class WGRecorderComponent : Component
     [ViewVariables]
     public int Played, Heard;
 
+    /// <summary>The breath in which it last had the player who is on it open their eyes.</summary>
+    [ViewVariables]
+    public long Opened = -1;
+
     /// <summary>When the line that is playing is over.</summary>
     [ViewVariables]
     public TimeSpan Next;

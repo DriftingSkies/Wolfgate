@@ -5,7 +5,6 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server.Popups;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
-using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Alert;
 using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
@@ -58,6 +57,7 @@ public sealed partial class WGPenitentSystem : EntitySystem
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
+    [Dependency] private WGLastBlowSystem _blows = default!;
 
     private TimeSpan _next;
 
@@ -80,21 +80,15 @@ public sealed partial class WGPenitentSystem : EntitySystem
         SubscribeLocalEvent<WGCathedralHeardEvent>(OnHeard);
     }
 
-    /// <summary>A shot, a theft or something broken.</summary>
+    /// <summary>Violence, a theft or something broken.</summary>
     private void OnHeard(ref WGCathedralHeardEvent args)
     {
         if (args.Amount < WGSuspicion.Broke)
             return;
 
-        if (!TryComp<VehicleInteriorComponent>(args.Mob, out var vehicle))
+        foreach (var one in _blows.Blamed(args.Mob))
         {
-            Shun(args.Mob);
-            return;
-        }
-
-        foreach (var inside in vehicle.Passengers)
-        {
-            Shun(inside);
+            Shun(one);
         }
     }
 
@@ -144,17 +138,21 @@ public sealed partial class WGPenitentSystem : EntitySystem
         var visitors = EntityQueryEnumerator<WGCathedralVisitorComponent>();
         while (visitors.MoveNext(out var uid, out var visitor))
         {
-            if (visitor.Vehicle)
+            if (visitor.Mute)
                 continue;
 
             var way = CompOrNull<WGPenitentComponent>(uid);
             if ((visitor.Conduct & WGConduct.Runs) != 0)
             {
-                if (way is not { Marks.Count: > 0 } || now < way.NextLoss)
+                if (way == null)
+                    continue;
+
+                way.In = null;
+                // Where the song doesn't carry no chapel knows of it.
+                if (way.Marks.Count == 0 || visitor.Quiet || now < way.NextLoss)
                     continue;
 
                 way.NextLoss = now + Loses;
-                way.In = null;
                 way.Marks.RemoveAt(way.Marks.Count - 1);
                 _popup.PopupEntity(Loc.GetString("wg-cathedral-penitent-ran"), uid, uid, PopupType.MediumCaution);
                 Show((uid, way));

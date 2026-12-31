@@ -6,13 +6,16 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.ChatFormatting;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Chat;
 using Content.Shared.Examine;
@@ -55,23 +58,35 @@ public sealed class CathedralFeastTest
         public Task Wait(float seconds) => PlanetFixture.RunWorldSeconds(pair, seconds);
         public Task Keep(string? feast) => Do(() => Feasts.Keep(feast));
 
-        /// <summary>Whether what the pilgrim makes of the viewer goes up from here over two seconds, or goes down.</summary>
+        /// <summary>Whether what the pilgrim makes of the viewer goes up from here over two seconds, or goes down. The viewer walks: nobody minds who stands still.</summary>
         public async Task<bool> Doubts()
         {
+            var here = EntityCoordinates.Invalid;
+            await Do(() =>
+            {
+                here = Ent.GetComponent<TransformComponent>(Viewer).Coordinates;
+                CathedralTestGround.Hold(Ent, Viewer, Vector2.UnitX, walks: true);
+            });
+            await Wait(0.5f);
             await Do(() => News.Put(Pilgrim, Viewer, 20f));
             for (var i = 0; i < 8; i++)
             {
                 await Do(() =>
                 {
                     // Eyes shut again once there is little left to mind, and nobody stands where they were put.
-                    Ent.System<SharedTransformSystem>().SetCoordinates(Pilgrim, Ent.GetComponent<TransformComponent>(Viewer).Coordinates.Offset(new Vector2(0f, 3f)));
+                    Ent.System<SharedTransformSystem>().SetCoordinates(Viewer, here);
+                    Ent.System<SharedTransformSystem>().SetCoordinates(Pilgrim, here.Offset(new Vector2(0f, 3f)));
                     Ent.GetComponent<WGPilgrimComponent>(Pilgrim).EyesOpen = true;
                 });
                 await Wait(0.25f);
             }
 
             var after = 0f;
-            await Do(() => after = Suspicion);
+            await Do(() =>
+            {
+                after = Suspicion;
+                CathedralTestGround.Hold(Ent, Viewer);
+            });
             Assert.That(after, Is.Not.EqualTo(20f), "The pilgrim makes nothing of them at all.");
             return after > 20f;
         }
@@ -87,6 +102,17 @@ public sealed class CathedralFeastTest
         {
             var item = Ent.SpawnAttachedTo(proto, Ent.GetComponent<TransformComponent>(Viewer).Coordinates);
             Assert.That(Ent.System<InventorySystem>().TryEquip(Viewer, item, slot, silent: true, force: true), Is.True, proto);
+        }
+
+        /// <summary>Whether the pilgrim, or somebody else of theirs, is heard to say something when something has them do it.</summary>
+        public bool Says(EntityUid? who = null)
+        {
+            var heard = false;
+            var ears = Ent.System<WGChatStyleObserver>();
+            ears.Spoke = said => heard |= said.Source == (who ?? Pilgrim);
+            Ent.System<WGTimetableSystem>().Say(who ?? Pilgrim, "Good evening.");
+            ears.Spoke = null;
+            return heard;
         }
 
         public void Speak(string text) => Ent.System<ChatSystem>().TrySendInGameICMessage(Viewer, text, InGameICChatType.Speak, ChatTransmitRange.Normal, ignoreActionBlocker: true);
@@ -174,12 +200,22 @@ public sealed class CathedralFeastTest
             xform.SetCoordinates(scene.Pilgrim, scene.Ent.GetComponent<TransformComponent>(scene.Viewer).Coordinates.Offset(new Vector2(0f, 11f)));
             scene.Speak("Hello?");
             Assert.That(scene.Suspicion, Is.GreaterThanOrEqualTo(40f), "A word is nothing.");
+            Assert.That(scene.Says(), Is.False, "One of them says something themselves.");
+            Assert.That(scene.Says(scene.Ent.AllEntities<WGPrecentorComponent>().Single()), Is.False, "The Precentor says something.");
+            scene.Ent.AddComponent<WGDissenterComponent>(scene.Pilgrim);
+            Assert.That(scene.Says(), Is.True, "Whoever has left them keeps the feast.");
+            scene.Ent.RemoveComponent<WGDissenterComponent>(scene.Pilgrim);
             xform.SetCoordinates(scene.Pilgrim, scene.Ent.GetComponent<TransformComponent>(scene.Viewer).Coordinates.Offset(new Vector2(0f, 3f)));
         });
 
         await scene.Keep("WGFeastLampsOut");
         await scene.Wait(1f);
         await client.WaitAssertion(() => Assert.That(client.EntMan.System<ClientFeastSystem>().Dark, Is.True, "The lamps are lit."));
+        await scene.Do(() =>
+        {
+            Assert.That(scene.Says(), Is.True, "Nobody says anything on the next evening either.");
+            Assert.That(scene.Says(scene.Ent.AllEntities<WGPrecentorComponent>().Single()), Is.True, "The Precentor has nothing to say on the next evening either.");
+        });
 
         // A mask counts as a robe, and whoever looks at one of theirs learns who is ashore.
         await scene.Keep("WGFeastMasks");

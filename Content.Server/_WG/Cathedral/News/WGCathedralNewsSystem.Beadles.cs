@@ -71,13 +71,14 @@ public sealed partial class WGCathedralNewsSystem
         }
     }
 
-    /// <summary>Somebody who walks the roads, or came back and plays at it. Not one who has cause to be awake.</summary>
+    /// <summary>Somebody who walks the roads, or came back and plays at it. Not one who has cause to be awake, nor so soon after a blast.</summary>
     private bool MayBeSoothed(EntityUid uid)
     {
         if (HasComp<WGCathedralReturnedComponent>(uid))
             return !_world.IsChoir(uid);
 
-        return TryComp<WGTimetableWalkerComponent>(uid, out var walker) && walker.Squad < 0 && !walker.Led && !HasComp<WGRunnerComponent>(uid) && !_procession.Woken(uid)
+        return TryComp<WGTimetableWalkerComponent>(uid, out var walker) && walker.Squad < 0 && !walker.Led && walker.Troubled <= _timing.CurTime
+               && !HasComp<WGRunnerComponent>(uid) && !_procession.Woken(uid)
                && CompOrNull<WGWatcherComponent>(uid)?.Known.Values.Any(value => value >= WGSuspicion.Hunted) != true;
     }
 

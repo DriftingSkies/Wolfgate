@@ -41,7 +41,10 @@ public sealed class CathedralStrangeTest
 {
     private static float Mind(IEntityManager em, EntityUid mob) => em.TryGetComponent<WGDriftComponent>(mob, out var drift) ? drift.Mind : 0f;
 
-    /// <summary>What is down a well is down the other one after the bell. A lid stops it, and holds nobody for longer than a breath.</summary>
+    /// <summary>
+    /// What is down a well is down the other one after the bell. A lid stops it, and holds nobody for longer than a breath. So does the Sultan's
+    /// hymn beside one of the two.
+    /// </summary>
     [Test]
     public async Task WellsChangeOver()
     {
@@ -51,26 +54,41 @@ public sealed class CathedralStrangeTest
         var em = server.EntMan;
         var wells = em.System<WGWellSystem>();
         var map = await pair.CreateTestMap();
+        EntityUid mob = default, coin = default, icon = default;
+        Entity<WGWellComponent> here = default, there = default;
         await server.WaitAssertion(() =>
         {
+            em.AddComponent<WGCathedralLayerComponent>(map.MapUid);
             Entity<WGWellComponent> Well(Vector2 at)
             {
                 var uid = em.Spawn("WGCathedralWell", new MapCoordinates(at, map.MapId));
                 return (uid, em.GetComponent<WGWellComponent>(uid));
             }
 
-            var here = Well(new Vector2(20.5f, 40.5f));
-            var there = Well(new Vector2(-19.5f, -39.5f));
+            here = Well(new Vector2(20.5f, 40.5f));
+            there = Well(new Vector2(-19.5f, -39.5f));
             var lone = Well(new Vector2(60.5f, 0.5f));
             wells.Pair(em.GetComponent<TransformComponent>(here).MapUid!.Value, Vector2.Zero);
             Assert.That(here.Comp.Other, Is.EqualTo(there.Owner));
             Assert.That(there.Comp.Other, Is.EqualTo(here.Owner));
             Assert.That(lone.Comp.Other, Is.Null);
 
-            var mob = em.Spawn("MobHuman", new MapCoordinates(20.5f, 39.5f, map.MapId));
-            var coin = em.Spawn("SheetSteel1", new MapCoordinates(-19.5f, -40.5f, map.MapId));
+            mob = em.Spawn("MobHuman", new MapCoordinates(20.5f, 39.5f, map.MapId));
+            coin = em.Spawn("SheetSteel1", new MapCoordinates(-19.5f, -40.5f, map.MapId));
             Assert.That(em.System<SharedContainerSystem>().Insert(coin, there.Comp.Down), Is.True);
             Assert.That(wells.ClimbIn(here, mob), Is.True);
+            icon = CathedralTestGround.Icon(em, em.GetComponent<TransformComponent>(there).Coordinates.Offset(new Vector2(2f, 0f)));
+        });
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            wells.ChangeOver();
+            Assert.That(here.Comp.Down.ContainedEntities, Is.EqualTo(new[] { mob }), "They change places where the song doesn't carry.");
+            em.DeleteEntity(icon);
+        });
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
             var before = Mind(em, mob);
             wells.ChangeOver();
             Assert.That(there.Comp.Down.ContainedEntities, Is.EqualTo(new[] { mob }), "They are where they were.");
@@ -393,6 +411,48 @@ public sealed class CathedralStrangeTest
         finally
         {
             await server.WaitPost(() => server.CfgMan.SetCVar(PerformanceCVars.GridDeleteBudgetMs, budget));
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>One that is still being made as her world goes is given up, and no dinghy is begun in her place.</summary>
+    [Test]
+    public async Task NoneIsMadeForAWorldThatIsGone()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await CathedralTestGround.NewRound(pair);
+        var server = pair.Server;
+        var em = server.EntMan;
+        var (dock, loads) = (em.System<WGMirrorDockSystem>(), em.System<WGGridLoadSystem>());
+        var map = await pair.CreateTestMap();
+        var viewer = await PlanetFixture.AttachViewer(pair, map.MapUid, new Vector2(-20f, 0f));
+        try
+        {
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(PerformanceCVars.GridLoadBudgetMs, 0.1f);
+                em.EnsureComponent<VesselComponent>(map.Grid).VesselId = "Mudskipper";
+                em.System<SharedTransformSystem>().SetCoordinates(viewer, map.GridCoords);
+                dock.SetBerth(new EntityCoordinates(map.MapUid, new Vector2(200f, 200f)), new Vector2(0f, -30f));
+                dock.Remember(map.Grid);
+            });
+            await CathedralTestGround.Done(pair, () => loads.Pending > 0);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(loads.Pending, Is.EqualTo(1), "Test setup: none is being made.");
+                em.FlushEntities();
+            });
+            await pair.RunTicksSync(5);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(loads.Pending, Is.Zero, "Another is being made.");
+                Assert.That(em.AllEntities<MapGridComponent>().Count(), Is.Zero);
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(PerformanceCVars.GridLoadBudgetMs, PerformanceCVars.GridLoadBudgetMs.DefaultValue));
         }
 
         await pair.CleanReturnAsync();

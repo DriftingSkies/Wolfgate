@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Augments;
+using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Wolfmed.Life;
@@ -64,10 +65,11 @@ public sealed partial class WGChoirSystem
         return HasComp<WGChoirHomeComponent>(Transform(uid).MapUid);
     }
 
-    /// <summary>Whether a dead member can't get up: no head or brain left on the body, or locked in a turned cell.</summary>
+    /// <summary>Whether a dead member can't get up: no head or brain left on the body, or it is kept, under the Shroud, in a turned cell or on a turned bier.</summary>
     public bool StaysDead(EntityUid uid)
     {
-        return HasComp<WGShroudedComponent>(uid) || HasComp<WGCathedralPrisonerComponent>(uid) || _life.OwnsDeath(uid) && (!_life.HasBrain(uid) || LostHead(uid));
+        return HasComp<WGShroudedComponent>(uid) || HasComp<WGCathedralPrisonerComponent>(uid) || HasComp<WGKeptDeadComponent>(uid)
+               || _life.OwnsDeath(uid) && (!_life.HasBrain(uid) || LostHead(uid));
     }
 
     /// <summary>Whether a dead member's player is online, and could still be raised in their own body or be asked back to it.</summary>
@@ -176,12 +178,11 @@ public sealed partial class WGChoirSystem
             if (!accepted
                 || TerminatingOrDeleted(body)
                 || !TryComp<WGChoirMemberComponent>(body, out var member)
-                || !_mobState.IsDead(body)
-                || StaysDead(body))
+                || !_mobState.IsDead(body))
                 return;
 
             // They said yes while something keeps them down. They are asked again once it doesn't.
-            if (member.NextRise > _timing.CurTime + RiseRetry)
+            if (StaysDead(body) || member.NextRise > _timing.CurTime + RiseRetry)
             {
                 member.Asked = false;
                 return;

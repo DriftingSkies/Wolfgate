@@ -28,6 +28,10 @@ wg-cathedral-answer-12 = It goes round.
 wg-cathedral-call-13 = Who is missing?
 # To a visitor who had the answer.
 wg-cathedral-call-right = Walk on.
+# To a visitor who asks about the steeple or about the crypts. Nobody there speaks of either.
+wg-cathedral-asked-steeple = It's the steeple.
+wg-cathedral-asked-crypts = There's a cellar.
+wg-cathedral-asked-crypts-beadle = Mind the step.
 # Who asks one of the twelve on the common channel before a rising, and what an answer is worth to whoever meets them first.
 wg-cathedral-caller = Unknown
 wg-cathedral-caller-thanks = Thank you for answering. Hardly anybody does.

@@ -280,11 +280,11 @@ public sealed partial class WGDissenterSystem : EntitySystem
             _table.Say(beadle, Loc.GetString("wg-cathedral-beadle-found"));
         }
 
-        _table.Say(ent, Loc.GetString("wg-cathedral-answer-3"));
         if (ent.Comp.By is { } led && TryComp<ActorComponent>(led, out var actor))
             _chats.DispatchServerMessage(actor.PlayerSession, Loc.GetString("wg-cathedral-dissenter-taken", ("name", Name(ent))));
 
         RemComp<WGDissenterComponent>(ent);
+        _table.Say(ent, Loc.GetString("wg-cathedral-answer-3"));
         _along.Leave(ent);
         _table.SetEyes(ent, false);
         _commands.Clear(ent, MobOrdersSystem.OrderIssuer);

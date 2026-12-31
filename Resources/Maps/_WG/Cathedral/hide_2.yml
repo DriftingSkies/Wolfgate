@@ -239,7 +239,7 @@ entities:
     - type: Transform
       pos: 3.6,1.6
       parent: 1
-- proto: WGCathedralSarcophagus
+- proto: WGCathedralSarcophagusPlain
   entities:
   - uid: 15
     components:

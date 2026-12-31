@@ -31,6 +31,17 @@ public sealed partial class WGCathedralSystem
 
     private TimeSpan _nextVigil;
 
+    private void InitializeVigil()
+    {
+        SubscribeLocalEvent<WGCathedralSleeperComponent, MapInitEvent>(OnSleeperInit);
+    }
+
+    private void OnSleeperInit(Entity<WGCathedralSleeperComponent> ent, ref MapInitEvent args)
+    {
+        if (!_random.Prob(ent.Comp.Share))
+            ent.Comp.Rises = new();
+    }
+
     /// <summary>Takes the Cathedral's Vigil up to match its map's Lattice, and opens any sarcophagus someone is near.</summary>
     private void UpdateVigil(TimeSpan now)
     {

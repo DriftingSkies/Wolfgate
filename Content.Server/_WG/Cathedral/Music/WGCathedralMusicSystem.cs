@@ -14,6 +14,7 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.NpcSquads;
 using Content.Server._WG.Numob;
+using Content.Server.Administration.Logs;
 using Content.Server.Chat.Systems;
 using Content.Server.Instruments;
 using Content.Shared._WG.Cathedral.Land;
@@ -23,6 +24,7 @@ using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Chat.Prototypes;
+using Content.Shared.Database;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.Audio.Midi;
@@ -65,6 +67,7 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
     private static readonly ProtoId<EmotePrototype> Hum = "WGHum";
 
     [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private IAdminLogManager _log = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private InstrumentSystem _instruments = default!;
     [Dependency] private MobCommandSystem _commands = default!;
@@ -72,6 +75,7 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private RotateToFaceSystem _face = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralCanonSystem _canon = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
@@ -169,8 +173,14 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
     /// <summary>Keeps what is played, for a breath from now and the other side of the world.</summary>
     private void Keep(EntityUid ground, Entity<WGMusicianComponent> musician, WGNotesPlayedEvent played, TimeSpan now)
     {
-        if (!_chapels.Kept(WGCathedralChapelKind.OrganLoft) || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
+        if (!TryComp<WGCathedralLayerComponent>(ground, out var layer))
             return;
+
+        if (!_canon.TryAcross(_transform.GetMapCoordinates(musician), out var across))
+        {
+            Close(musician);
+            return;
+        }
 
         var music = EnsureComp<WGCathedralMusicComponent>(ground);
         if (musician.Comp.Kept == null)
@@ -178,11 +188,11 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
             if (music.Echoes.Count >= MostEchoes || !TryComp<InstrumentComponent>(played.Instrument, out var like))
                 return;
 
-            var across = layer.Centre - _transform.GetWorldPosition(musician);
-            var instrument = SpawnAttachedTo(Echo, new EntityCoordinates(ground, layer.Centre + across));
+            var instrument = SpawnAttachedTo(Echo, new EntityCoordinates(ground, across));
             _instruments.WgTune(instrument, like);
-            musician.Comp.Kept = new WGEcho { At = across, Instrument = instrument };
+            musician.Comp.Kept = new WGEcho { At = across - layer.Centre, Instrument = instrument };
             music.Echoes.Add(musician.Comp.Kept);
+            _log.Add(LogType.Instrument, LogImpact.Low, $"{ToPrettyString(musician):player} plays {ToPrettyString(played.Instrument):instrument} on the Shard, and {ToPrettyString(instrument):echo} plays it again a breath later");
         }
 
         musician.Comp.Kept.Notes.Enqueue((now + After, played.Notes));

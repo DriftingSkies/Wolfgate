@@ -9,6 +9,8 @@ using Content.Server._WG.Lattice;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Eye.Blinding.Components;
+using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Interaction;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -22,7 +24,7 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCathedralSightSystem))]
 public sealed class CathedralSightTest
 {
-    /// <summary>Everybody who comes can shut their eyes, and pays for it. The Choir don't. Where there is no song they can't.</summary>
+    /// <summary>Everybody who comes can shut their eyes, and pays for it. The blind see as much then as anybody. The Choir don't pay, and where there is no song there is nothing to see.</summary>
     [Test]
     public async Task ShutEyes()
     {
@@ -42,6 +44,8 @@ public sealed class CathedralSightTest
             Assert.That(eyes!.Shut, Is.False);
             Assert.That(eyes.Action, Is.Not.Null);
             Assert.That(sight.Of(viewer), Is.Zero);
+            entMan.System<BlindableSystem>().AdjustEyeDamage(viewer, (int) BlurryVisionComponent.MaxMagnitude);
+            Assert.That(entMan.HasComponent<BlurryVisionComponent>(viewer), Is.True);
         });
 
         // The first time by the button, as a player does it.
@@ -60,6 +64,16 @@ public sealed class CathedralSightTest
             Assert.That(entMan.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Shut), Is.True, "They shut their eyes and think nothing of it.");
             Assert.That(entMan.System<WGCathedralEyesSystem>().CanLook(viewer), Is.False, "What they see through shut eyes settles things.");
             started = entMan.GetComponentOrNull<WGDriftComponent>(viewer)?.Mind ?? 0f;
+
+            // With no eyes left at all as well, but not from behind a blindfold.
+            var blind = entMan.GetComponent<BlindableComponent>(viewer);
+            Assert.That(entMan.HasComponent<BlurryVisionComponent>(viewer), Is.False, "To the blind it is a blur.");
+            entMan.System<BlindableSystem>().AdjustEyeDamage(viewer, blind.MaxDamage);
+            Assert.That(blind.IsBlind, Is.False, "To those who have no eyes it is dark.");
+            entMan.AddComponent<TemporaryBlindnessComponent>(viewer);
+            Assert.That(blind.IsBlind, Is.True, "Nothing blinds whoever has their eyes shut.");
+            entMan.RemoveComponent<TemporaryBlindnessComponent>(viewer);
+            Assert.That(blind.IsBlind, Is.False);
         });
         await PlanetFixture.RunWorldSeconds(pair, 10f);
         await server.WaitAssertion(() =>
@@ -80,6 +94,8 @@ public sealed class CathedralSightTest
             Act(entMan, viewer);
             Assert.That(sight.IsShut(viewer), Is.False);
             Assert.That(sight.Of(viewer), Is.EqualTo(1f));
+            Assert.That(entMan.GetComponent<BlindableComponent>(viewer).IsBlind, Is.True, "It has given them their eyes back.");
+            Assert.That(entMan.HasComponent<BlurryVisionComponent>(viewer), Is.True);
             drift.Calm(viewer, 100f);
             Assert.That(sight.Of(viewer), Is.Zero);
             entMan.EnsureComponent<WGChoirMemberComponent>(viewer);
@@ -96,7 +112,11 @@ public sealed class CathedralSightTest
             entMan.System<SharedTransformSystem>().SetCoordinates(viewer, new EntityCoordinates(entMan.System<SharedMapSystem>().CreateMap(), Vector2.Zero));
         });
         await PlanetFixture.RunWorldSeconds(pair, 2f);
-        await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGShutEyesComponent>(viewer), Is.False, "They take it with them."));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGShutEyesComponent>(viewer), Is.False, "They take it with them.");
+            Assert.That(entMan.GetComponent<BlindableComponent>(viewer).IsBlind, Is.True, "Whoever leaves with shut eyes sees without any.");
+        });
         await pair.CleanReturnAsync();
     }
 

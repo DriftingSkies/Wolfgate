@@ -609,6 +609,7 @@
   - type: SunShadowCast
     points: [ "-0.08,-0.3", "0.08,-0.3", "0.08,-0.15", "-0.08,-0.15" ]
   - type: WGHandLamp
+  - type: WGHeardBreaking
   - type: WGTwofold
     sung:
     - sprite: _WG/DecorImport/Structures/Lighting/lamppost_sidewalk.rsi
@@ -838,6 +839,7 @@
   id: WGCathedralMonolithWall
   components:
   - type: FTLSmashImmune
+  - type: WGHeardBreaking
 
 # All round but for a narrow wedge to the east, which each client turns to where the steeple's shadow lies.
 - type: lightMask

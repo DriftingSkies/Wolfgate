@@ -52,6 +52,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralChoreSystem _chores = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
     [Dependency] private WGNoEdgeSystem _edge = default!;
@@ -188,7 +189,8 @@ public sealed partial class WGOneRoomSystem : EntitySystem
             if (xform.MapUid == ground.Value.Owner)
             {
                 RemComp<WGInOneRoomComponent>(mob);
-                if (kept && Through(room, at, false) is { } way)
+                // To whoever doesn't hear the song it is the door of a cottage.
+                if (kept && Through(room, at, false) is { } way && !_quiet.IsQuiet(mob))
                     GoIn((ground.Value, room), mob, way, now);
                 continue;
             }
@@ -201,7 +203,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
 
             var inside = EnsureComp<WGInOneRoomComponent>(mob);
             if (Through(room, at, true) is { } leaves)
-                GoOut(ground.Value, room, (mob, inside), leaves, kept, now);
+                GoOut(ground.Value, room, (mob, inside), leaves, kept && !_quiet.IsQuiet(mob), now);
             else
                 _inside.Add((mob, inside));
         }
@@ -261,7 +263,7 @@ public sealed partial class WGOneRoomSystem : EntitySystem
 
     private void GoOut(EntityUid ground, WGOneRoomComponent room, Entity<WGInOneRoomComponent> ent, int index, bool kept, TimeSpan now)
     {
-        // Whoever runs begins again, and with the Cells broken every door is only the one they came by.
+        // Whoever runs begins again. With the Cells broken, or where the song doesn't carry, every door is only the one they came by.
         var again = !kept || _news.Gait(ent) == WGConduct.Runs;
         var way = room.Ways[again ? Math.Min(ent.Comp.Way, room.Ways.Count - 1) : index];
         if (again && kept && index != ent.Comp.Way)

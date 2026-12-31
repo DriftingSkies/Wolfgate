@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
@@ -57,6 +58,7 @@ public sealed partial class WGSteepleSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralShipLogSystem _ships = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChandlerSystem _chandler = default!;
@@ -141,6 +143,10 @@ public sealed partial class WGSteepleSystem : EntitySystem
             {
                 var floor = from == 0 ? ground.Value.Owner : ground.Value.Comp.Decks.GetValueOrDefault(from);
                 if (TerminatingOrDeleted(who) || TerminatingOrDeleted(floor))
+                    continue;
+
+                // It is only a stair if the song doesn't carry to one end of it.
+                if (_quiet.IsQuiet(who) || Transform(floor).MapUid is { } level && _quiet.IsQuiet(level, stair))
                     continue;
 
                 _transform.SetCoordinates(who, _chandler.Across(steeple, floor, stair));
@@ -257,7 +263,7 @@ public sealed partial class WGSteepleSystem : EntitySystem
         var seats = EntityQueryEnumerator<WGNinthSeatComponent>();
         while (seats.MoveNext(out _, out var seat))
         {
-            if (seat.Sits is not { } mob || TerminatingOrDeleted(mob) || now < seat.Asks || !_mobs.IsAlive(mob) || _world.IsChoir(mob)
+            if (seat.Sits is not { } mob || TerminatingOrDeleted(mob) || now < seat.Asks || !_mobs.IsAlive(mob) || _world.IsChoir(mob) || _quiet.IsQuiet(mob)
                 || HasComp<WGChoirOfferComponent>(mob) || TryComp<CuffableComponent>(mob, out var cuffs) && !cuffs.CanStillInteract
                 || !TryComp<ActorComponent>(mob, out var actor))
                 continue;

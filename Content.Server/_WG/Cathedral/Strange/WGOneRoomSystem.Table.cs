@@ -12,6 +12,7 @@ using Content.Shared._WG.Lattice;
 using Content.Shared.Buckle;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Damage;
+using Content.Shared.Flash.Components;
 using Content.Shared.Nutrition;
 using Content.Shared.Popups;
 using Robust.Shared.Map;
@@ -147,7 +148,8 @@ public sealed partial class WGOneRoomSystem
             return;
         }
 
-        if (room.Comp.Guests.Any(guest => TerminatingOrDeleted(guest) || !_mobs.IsAlive(guest)))
+        if (room.Comp.Guests.Any(guest => TerminatingOrDeleted(guest) || !_mobs.IsAlive(guest) || HasComp<FlashedComponent>(guest)
+            || CompOrNull<DamageableComponent>(guest)?.TotalDamage > 0))
         {
             Break(room, people.FirstOrDefault(), now);
             return;

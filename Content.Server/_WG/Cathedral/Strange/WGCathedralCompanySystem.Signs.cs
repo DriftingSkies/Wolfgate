@@ -49,9 +49,8 @@ public sealed partial class WGCathedralCompanySystem
         {
             _held.Clear();
             _nobodies.Clear();
-            _spoke.Clear();
-            _answer = null;
-            _quiet = TimeSpan.Zero;
+            _voices.Clear();
+            _answers.Clear();
         });
     }
 

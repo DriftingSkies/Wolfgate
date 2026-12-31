@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Crypts;
+using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Memory;
 using Content.Server._WG.Cathedral.People;
@@ -42,6 +43,7 @@ public sealed partial class WGDissenterSystem
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedStationSpawningSystem _gear = default!;
     [Dependency] private WGCathedralChoreSystem _chores = default!;
+    [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
     [Dependency] private WGSquadSystem _squads = default!;
 
@@ -208,7 +210,8 @@ public sealed partial class WGDissenterSystem
                 continue;
 
             hidden.NextHum = now + TimeSpan.FromSeconds(_random.NextFloat(HumSoonest, HumLatest));
-            if (_table.IsNear(uid, Hears))
+            // It is so that nobody notices them, and on an evening when nobody sings everybody would.
+            if (_feasts.On?.Mute != true && _table.IsNear(uid, Hears))
                 _chat.TrySendInGameICMessage(uid, Loc.GetString("wg-cathedral-dissenter-hums"), InGameICChatType.Emote, ChatTransmitRange.GhostRangeLimit,
                     hideLog: true, checkRadioPrefix: false, ignoreActionBlocker: true);
         }

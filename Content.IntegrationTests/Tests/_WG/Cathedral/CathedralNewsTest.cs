@@ -670,10 +670,8 @@ public sealed class CathedralNewsTest
             physics.SetLinearVelocity(viewer, Vector2.Zero);
             var at = watch.At(men[0]);
             watch.Put(viewer, at + Vector2.Normalize(beside) * 15f);
-            var people = watch.Ent.System<WGTimetableSystem>();
-            var line = Enumerable.Range(0, watch.Table.Table!.Beadles).First(one => !watch.Table.Gone[one] && watch.Table.Bodies[one] == null);
-            pilgrim = people.Bring((watch.Ground, watch.Table), line, new EntityCoordinates(watch.Ground, watch.Centre + at + Vector2.Normalize(beside) * 2f))!.Value;
-            people.Stand(pilgrim, watch.Now);
+            pilgrim = CathedralTestGround.Bring(watch.Ent, watch.Ground, watch.Centre + at + Vector2.Normalize(beside) * 2f, watch.Now);
+            watch.Ent.System<WGTimetableSystem>().Stand(pilgrim, watch.Now);
             watch.News.Raise(pilgrim, (viewer, watch.Ent.GetComponent<WGCathedralVisitorComponent>(viewer)), 35f);
             Assert.That(watch.Ent.GetComponent<WGPilgrimComponent>(pilgrim).EyesOpen, Is.True);
         });

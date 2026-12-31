@@ -8,6 +8,7 @@ using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Lattice;
 using Robust.Server.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.Laws;
@@ -75,11 +76,13 @@ public sealed partial class WGCathedralQuietSystem : EntitySystem
         if (xform.GridUid is { } grid && grid != xform.MapUid && CompOrNull<WGLatticeShelterComponent>(grid)?.StopsTaking == true)
             return true;
 
-        return xform.MapUid is { } map && IsQuiet(map, _transform.GetWorldPosition(xform));
+        return xform.MapUid is { } map && IsPlain(map, _transform.GetWorldPosition(xform));
     }
 
     /// <summary>Whether the song doesn't carry to a place on one of the Shard's levels, whoever is there.</summary>
-    public bool IsQuiet(EntityUid map, Vector2 at)
+    public bool IsQuiet(EntityUid map, Vector2 at) => _procession.Covers(new MapCoordinates(at, Transform(map).MapID)) || IsPlain(map, at);
+
+    private bool IsPlain(EntityUid map, Vector2 at)
     {
         if (!TryComp<WGCathedralLayerComponent>(map, out var layer) || layer.Still)
             return true;

@@ -36,9 +36,13 @@ public sealed partial class WGChapterTableComponent : Component
     [ViewVariables]
     public TimeSpan Until;
 
-    /// <summary>A visitor has torn it up. It stays so until the world has been up and is under again.</summary>
+    /// <summary>A visitor has torn it up. Nobody plans the next rising, and it stays so until that has come and gone.</summary>
     [ViewVariables]
     public bool Torn;
+
+    /// <summary>How often the world goes under until then.</summary>
+    [ViewVariables]
+    public int Mends;
 }
 
 /// <summary>Where the Choir choose the next rising's place and feast. It takes two of them, or one if there is only one.</summary>
@@ -106,7 +110,7 @@ public sealed partial class WGChapterTableSystem : EntitySystem
                 table.Plan = default;
             if (phase != WGCathedralPhase.Under)
                 (table.Proposed, table.By) = (null, null);
-            else if (args.From == WGCathedralPhase.Sinking)
+            else if (args.From == WGCathedralPhase.Sinking && table.Torn && --table.Mends <= 0)
                 table.Torn = false;
 
             Look((uid, table));
@@ -238,11 +242,13 @@ public sealed partial class WGChapterTableSystem : EntitySystem
             return;
 
         ent.Comp.Torn = true;
+        ent.Comp.Mends = 1;
         ent.Comp.Plan = default;
         ent.Comp.Proposed = null;
         ent.Comp.By = null;
-        if (_world.TryGetWorld(out var world))
-            _world.Plan(world.Value, null, null);
+        // While it is up, the one that can still be planned is the one after.
+        if (_world.TryGetWorld(out var world) && !_world.Plan(world.Value, null, null))
+            ent.Comp.Mends = 2;
 
         var xform = Transform(ent);
         if (HasComp<WGCathedralLayerComponent>(xform.MapUid))

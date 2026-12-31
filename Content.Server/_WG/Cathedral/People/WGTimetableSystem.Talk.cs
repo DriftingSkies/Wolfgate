@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server.Chat.Systems;
+using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
@@ -298,6 +299,10 @@ public sealed partial class WGTimetableSystem
     /// <summary>Has one of the Shard's own say something aloud, in a voice that isn't theirs if one is given.</summary>
     public void Say(EntityUid who, string text, string? voice = null)
     {
+        // On the evening when nobody speaks they don't either, whatever for. Those who have left them do, and those the song doesn't reach.
+        if (_feasts.On?.Mute == true && !HasComp<WGDissenterComponent>(who) && _world.OnWorld(Transform(who).MapUid) && !_quiet.IsQuiet(who))
+            return;
+
         _chat.TrySendInGameICMessage(who, text, InGameICChatType.Speak, ChatTransmitRange.GhostRangeLimit, hideLog: true, nameOverride: voice, checkRadioPrefix: false, ignoreActionBlocker: true);
     }
 

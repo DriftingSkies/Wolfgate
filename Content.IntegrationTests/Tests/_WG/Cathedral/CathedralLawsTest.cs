@@ -114,8 +114,14 @@ public sealed class CathedralLawsTest
             watch.Put(viewer, watch.At(again[0]) + new Vector2(2f, 0f));
             watch.Speak(viewer, "This is the Coda.");
             Assert.That(heard, Has.Some.Matches<(EntityUid Who, string Words)>(said => said.Who == viewer && said.Words.Contains("Coda")));
-            Assert.That(heard, Has.Some.Matches<(EntityUid Who, string Words)>(said => entMan.HasComponent<WGPilgrimComponent>(said.Who) && said.Words == Loc.GetString("wg-cathedral-word-here")));
             Assert.That(entMan.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Word), Is.True, "They don't notice that it came out whole.");
+        });
+        await pair.RunTicksSync(1);
+        await server.WaitAssertion(() =>
+        {
+            var answered = heard.Where(said => entMan.HasComponent<WGPilgrimComponent>(said.Who) && said.Words == Loc.GetString("wg-cathedral-word-here")).Select(said => said.Who).ToList();
+            Assert.That(answered, Does.Contain(again[0]), "Nobody answers to it.");
+            Assert.That(entMan.GetComponent<WGTimetableWalkerComponent>(again[0]).StandsUntil, Is.GreaterThan(watch.Now), "They say it as they walk on.");
             entMan.System<WGChatStyleObserver>().Spoke = null;
         });
 
@@ -190,7 +196,7 @@ public sealed class CathedralLawsTest
             Assert.That((watch.At(watched) - looked).Length(), Is.LessThan(0.1f), $"It walks while it is looked at. {why}");
             Assert.That(entMan.GetComponent<DamageableComponent>(viewer).TotalDamage.Float(), Is.InRange(15f, 40f), "One blow, from the one beside them.");
 
-            // A blow can break the hand that holds it, and on the ground it is its own colour again.
+            // A blow can break the hand that holds it.
             entMan.System<RejuvenateSystem>().PerformRejuvenate(viewer);
             foreach (var statue in new[] { walks, strikes, watched })
             {
@@ -233,7 +239,7 @@ public sealed class CathedralLawsTest
         await PlanetFixture.RunWorldSeconds(pair, 1.5f);
         await server.WaitAssertion(() =>
         {
-            Assert.That(entMan.HasComponent<WGAgreedLightComponent>(lamp), Is.False);
+            Assert.That(entMan.GetComponent<PointLightComponent>(lamp).Color, Is.Not.EqualTo(WGAgreedLightComponent.Amber), "It goes over as soon as they put it down.");
             entMan.DeleteEntity(clock);
         });
         await pair.CleanReturnAsync();

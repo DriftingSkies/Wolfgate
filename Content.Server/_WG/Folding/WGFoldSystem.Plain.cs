@@ -22,6 +22,7 @@ public sealed partial class WGFoldSystem
         // What breaks, mends or builds it.
         "Damageable", "Destructible", "ExaminableDamage", "Corrodible", "Repairable", "XenoSlashable", "ReceiverXenoClaws",
         "ShipRepairable", "RangedDamageSound", "MeleeSound", "Construction", "NoDeconstruct", "Anchorable", "Rotatable", "RCDDeconstructable",
+        "WGHeardBreaking",
         "PlacementReplacement", "RequiresGrid", "XenoConstructionSupport", "FTLSmashImmune", "SprayPaintable", "Animateable",
         // What it is for.
         "Tag", "StaticPrice", "InteractionPopup", "Strap", "WGCockpitSeat", "WGCloseSeat", "WGCryptShelf", "HealOnBuckle",

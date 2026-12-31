@@ -1,5 +1,6 @@
 using Content.Server._WG.Boombox;
 using Content.Server._WG.Cathedral.Chapels;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
 using Content.Shared._WG.Boombox;
@@ -22,6 +23,7 @@ public sealed partial class WGAgreedSpeakerSystem : EntitySystem
     [Dependency] private WGBoomboxSystem _boxes = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralGarrisonSystem _garrison = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
 
     private readonly List<Entity<WGBoomboxComponent>> _all = new();
@@ -50,20 +52,19 @@ public sealed partial class WGAgreedSpeakerSystem : EntitySystem
 
         foreach (var box in _all)
         {
-            if (!_world.OnWorld(Transform(box).MapUid))
-            {
-                RemComp<WGAgreedSpeakerComponent>(box);
+            // Off the Shard, and where the song doesn't carry, it plays what was put on.
+            var here = _world.OnWorld(Transform(box).MapUid);
+            var free = !here || _quiet.IsQuiet(box);
+            if (free)
                 _boxes.LetGo(box);
-                continue;
-            }
 
-            // Somebody has put something else on.
+            // Or somebody has put something else on.
             if (!box.Comp.Held)
                 RemComp<WGAgreedSpeakerComponent>(box);
-            if (!_boxes.IsPlaying(box))
+            if (!here || !_boxes.IsPlaying(box))
                 continue;
 
-            if (rang)
+            if (rang && !free)
             {
                 _boxes.Hold(box);
                 EnsureComp<WGAgreedSpeakerComponent>(box);

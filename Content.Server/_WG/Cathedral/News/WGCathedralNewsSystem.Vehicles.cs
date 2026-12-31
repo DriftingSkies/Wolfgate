@@ -22,12 +22,7 @@ public sealed partial class WGCathedralNewsSystem
         if (CompOrNull<WGCathedralLayerComponent>(xform.MapUid)?.Ground != true)
             return;
 
-        if (!TryComp<WGCathedralVisitorComponent>(vehicle, out var visitor))
-        {
-            visitor = AddComp<WGCathedralVisitorComponent>(vehicle);
-            (visitor.Vehicle, visitor.Came, visitor.Called) = (true, now, now);
-        }
-
+        var visitor = Mute(vehicle, now);
         // Whoever has got in since the last look brings along what is made of them.
         foreach (var inside in Comp<VehicleInteriorComponent>(vehicle).Passengers)
         {
@@ -38,7 +33,19 @@ public sealed partial class WGCathedralNewsSystem
         var speed = MathF.Abs(CompOrNull<GridVehicleMoverComponent>(vehicle)?.CurrentSpeed ?? 0f);
         visitor.Conduct = WGConduct.Rides | (speed >= Speeds ? WGConduct.Runs : speed > Rolls ? WGConduct.Walks : WGConduct.None);
         visitor.Worst = 0f;
+        visitor.Quiet = _quiet.IsQuiet(vehicle);
         _visitors.Add((vehicle, visitor, _transform.GetWorldPosition(xform)));
+    }
+
+    /// <summary>What the Shard's people see and hear of something that isn't a person.</summary>
+    private WGCathedralVisitorComponent Mute(EntityUid uid, TimeSpan now)
+    {
+        if (TryComp<WGCathedralVisitorComponent>(uid, out var visitor))
+            return visitor;
+
+        visitor = AddComp<WGCathedralVisitorComponent>(uid);
+        (visitor.Mute, visitor.Came, visitor.Called) = (true, now, now);
+        return visitor;
     }
 
     /// <summary>Has everybody make at least as much of one as they do of another.</summary>

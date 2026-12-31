@@ -1,15 +1,17 @@
-using Content.Server._WG.Cathedral.Land;
+using System.Linq;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.World;
-using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Procession;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Examine;
 using Content.Shared.Ghost;
 using Content.Shared.Inventory;
 using Content.Shared.Light.Components;
+using Content.Shared.Mech.Components;
 using Content.Shared.Storage;
 using Content.Shared.Toggleable;
+using Content.Shared.Vehicle.Components;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
@@ -33,10 +35,11 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralHintSystem _hints = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
 
-    /// <summary>What is known of one visitor's lights: whether they agree, whether one is lit, and the small light at the hand.</summary>
+    /// <summary>What is known of the lights of one visitor, or of the vehicle they are in: whether they agree, whether one is lit, and the small light at the hand.</summary>
     private sealed class Carrier
     {
         public bool Agrees, Lit;
@@ -77,16 +80,13 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
         _next = WGCathedralTurns.Next(now, Every);
         _here.Clear();
         _seen.Clear();
-        if (_world.TryGetGround(out var ground))
+        EntityUid? ground = _world.TryGetGround(out var land) ? land.Value.Owner : null;
+        foreach (var (_, mob, outside) in _world.Present())
         {
-            foreach (var (_, mob) in _world.Visitors())
-            {
-                if (Transform(mob).MapUid == ground.Value.Owner && !HasComp<GhostComponent>(mob))
-                    Carry(mob, ground.Value, now);
-            }
+            if (ground != null && Transform(outside).MapUid == ground && !HasComp<GhostComponent>(mob))
+                Carry(outside, now);
         }
 
-        _struck = false;
         foreach (var (mob, carrier) in _carriers)
         {
             if (!_here.Contains(mob))
@@ -102,26 +102,40 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
 
         _drop.Clear();
 
-        // Whatever nobody there has on them any more is only itself.
-        var lamps = EntityQueryEnumerator<WGAgreedLightComponent>();
-        while (lamps.MoveNext(out var uid, out var lamp))
+        // What was left lying there goes over at the next bell. Anywhere else it is only itself.
+        var lamps = EntityQueryEnumerator<WGAgreedLightComponent, TransformComponent>();
+        while (lamps.MoveNext(out var uid, out var lamp, out var xform))
         {
             if (_seen.Contains(uid))
                 continue;
 
+            if (ground != null && xform.ParentUid == ground)
+            {
+                var quiet = _quiet.IsQuiet(uid);
+                if (quiet || _struck)
+                    Turn(uid, lamp, !quiet);
+                continue;
+            }
+
             Paint(uid, lamp, lamp.Own);
             RemCompDeferred<WGAgreedLightComponent>(uid);
         }
+
+        _struck = false;
     }
 
-    /// <summary>Works out what colour somebody's lights are, and gives it to all they hold and wear.</summary>
-    private void Carry(EntityUid mob, Entity<WGCathedralLandComponent> ground, TimeSpan now)
+    /// <summary>Works out what colour somebody's lights are, or those of a vehicle with people in it, and gives it to all they hold, wear and ride.</summary>
+    private void Carry(EntityUid mob, TimeSpan now)
     {
-        _here.Add(mob);
+        // There may be several of them in one vehicle.
+        if (!_here.Add(mob))
+            return;
+
         if (!_carriers.TryGetValue(mob, out var carrier))
             _carriers[mob] = carrier = new Carrier();
 
-        if (_world.Belongs(mob))
+        var inside = CompOrNull<VehicleInteriorComponent>(mob);
+        if (_world.Belongs(mob) || inside?.Passengers.Any(_world.Belongs) == true)
             carrier.Agrees = true;
         else if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor) || visitor.Worst >= WGSuspicion.Stranger || visitor.Quiet)
             carrier.Agrees = false;
@@ -129,6 +143,11 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
             carrier.Agrees = true;
 
         carrier.Lit = false;
+        if (inside != null)
+            Give(mob, carrier);
+        else if ((CompOrNull<MechPilotComponent>(mob)?.Mech ?? CompOrNull<RiderComponent>(mob)?.Vehicle) is { } ridden)
+            Give(ridden, carrier);
+
         foreach (var item in _inventory.GetHandOrInventoryEntities(mob))
         {
             Give(item, carrier);
@@ -146,7 +165,7 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
         }
 
         // A beam is only its far end: the others are told by a small light on whoever holds it.
-        if (!carrier.Lit)
+        if (!carrier.Lit || inside != null)
         {
             if (carrier.Glow is { } old)
                 QueueDel(old);
@@ -185,10 +204,16 @@ public sealed partial class WGCathedralLightSystem : EntitySystem
             Dirty(item, lamp);
         }
 
-        if (lamp.Agrees == carrier.Agrees)
+        Turn(item, lamp, carrier.Agrees);
+    }
+
+    /// <summary>Has a light be the colour of the lamps, or its own.</summary>
+    private void Turn(EntityUid item, WGAgreedLightComponent lamp, bool agrees)
+    {
+        if (lamp.Agrees == agrees)
             return;
 
-        lamp.Agrees = carrier.Agrees;
+        lamp.Agrees = agrees;
         Dirty(item, lamp);
         Paint(item, lamp, lamp.Shown);
     }

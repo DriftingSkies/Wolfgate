@@ -19,6 +19,7 @@
     key: WGCathedralWall
     base: wall-
     mode: Bitmask
+  - type: WGHeardBreaking
 
 # What is the church's own, and what the steeple stands on. Nothing brings these down.
 - type: entity
@@ -244,6 +245,7 @@
     light: "#c8a070"
     sung:
     - { sprite: _WG/Cathedral/Windows/panes.rsi, state: "warm*", shader: unshaded }
+  - type: WGHeardBreaking
 
 - type: entity
   parent: WGCathedralWindow

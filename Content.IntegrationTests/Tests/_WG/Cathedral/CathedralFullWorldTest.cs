@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._NF.Radio;
 using Content.Server._WG.Cathedral.Beds;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Feasts;
@@ -18,6 +19,7 @@ using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Slipway;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Encounters;
+using Content.Server._WG.Lattice;
 using Content.Server._WG.Numob;
 using Content.Server._WG.Remade.Conversion;
 using Content.Server.Atmos.Rotting;
@@ -39,12 +41,14 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
+using Content.Shared.Flash;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Parallax.Biomes;
+using Content.Shared.Radio;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -194,7 +198,10 @@ public sealed class CathedralFullWorldTest
         });
     }
 
-    /// <summary>Each village's five doors share one room. Walking out changes village, running doesn't, and a weapon empties the table.</summary>
+    /// <summary>
+    /// Each village's five doors share one room. Walking out changes village, running doesn't, and a weapon or a flash empties the table. With
+    /// the Sultan's hymn there every door is only itself.
+    /// </summary>
     private static async Task TheOneRoom(CathedralNewsTest.Watch watch)
     {
         var server = watch.Pair.Server;
@@ -262,16 +269,50 @@ public sealed class CathedralFullWorldTest
 
         await server.WaitPost(() => ent.System<SharedPhysicsSystem>().SetLinearVelocity(viewer, Vector2.Zero));
         await Go(room.Ways[4], false);
+        EntityUid icon = default, knife = default;
         await server.WaitAssertion(() =>
         {
-            var knife = ent.SpawnAttachedTo("CombatKnife", ent.GetComponent<TransformComponent>(viewer).Coordinates);
+            Stand(room.Ways[2].InsideAt + room.Ways[2].RoomWard * 2f, room.Level);
+            icon = CathedralTestGround.Icon(ent, ent.GetComponent<TransformComponent>(viewer).Coordinates);
+            Assert.That(ent.System<SharedHandsSystem>().TryPickupAnyHand(viewer, icon, checkActionBlocker: false), Is.True);
+        });
+        await watch.Pair.RunTicksSync(3);
+        await Go(room.Ways[2], true);
+        await server.WaitAssertion(() => Assert.That((watch.At(viewer) + watch.Centre - room.Ways[4].OutsideAt).Length(), Is.LessThan(2.5f), "They come out somewhere else, though the song doesn't carry there."));
+        await Go(room.Ways[4], false);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(watch.Ground), "They are in the One Room, though the song doesn't carry there.");
+            ent.DeleteEntity(icon);
+            Stand(room.Ways[4].OutsideAt - room.Ways[4].HouseWard * 2f, watch.Ground);
+        });
+        await watch.Pair.RunTicksSync(3);
+        await Go(room.Ways[4], false);
+        await server.WaitAssertion(() =>
+        {
+            knife = ent.SpawnAttachedTo("CombatKnife", ent.GetComponent<TransformComponent>(viewer).Coordinates);
             Assert.That(ent.System<SharedHandsSystem>().TryPickupAnyHand(viewer, knife), Is.True);
         });
         Assert.That(await watch.Until(() => room.Broken != null, 5), Is.True, "Nobody minds a knife.");
         Assert.That(await watch.Until(() => room.Guests.Count == 0, 15), Is.True, "They stay where they are.");
         Assert.That(await watch.Until(() => room.Beadles.Count == 3, 15), Is.True, "Nobody comes.");
-        await server.WaitPost(() => Stand(Vector2.Zero, watch.Ground));
+        await server.WaitPost(() =>
+        {
+            ent.DeleteEntity(knife);
+            Stand(Vector2.Zero, watch.Ground);
+        });
         Assert.That(await watch.Until(() => room.Broken == null && room.Beadles.Count == 0, 30), Is.True, "It is never as it was.");
+
+        await Go(room.Ways[4], false);
+        await watch.Pair.RunTicksSync(30);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(room.Guests, Is.Not.Empty);
+            Assert.That(room.Broken, Is.Null, "They get up for somebody with nothing in their hands.");
+            ent.System<SharedFlashSystem>().Flash(room.Guests[0], viewer, null, TimeSpan.FromSeconds(4), 0.8f);
+        });
+        Assert.That(await watch.Until(() => room.Broken != null, 5), Is.True, "One of them is flashed, and they sit there.");
+        await server.WaitPost(() => Stand(Vector2.Zero, watch.Ground));
         return;
 
         void Stand(Vector2 at, EntityUid map) => transform.SetCoordinates(viewer, new EntityCoordinates(map, at));
@@ -435,7 +476,7 @@ public sealed class CathedralFullWorldTest
 
     /// <summary>
     /// Whoever dies here gets up as something else a breath later, except a player who may come back to their body, those who were made dead, and those who
-    /// have been in a pew meanwhile.
+    /// have been in a pew meanwhile. Beside the Sultan's hymn nobody does, and the organ isn't heard on a radio there.
     /// </summary>
     private static async Task TheDeadGetUp(CathedralNewsTest.Watch watch)
     {
@@ -444,26 +485,41 @@ public sealed class CathedralFullWorldTest
         var chapels = ent.System<WGCathedralChapelSystem>();
         var minds = ent.System<MindSystem>();
         var mobs = ent.System<MobStateSystem>();
+        const string words = "There are four of us left and the light is going out on the road behind the church.";
         Assert.That(await watch.Until(() => chapels.Has(WGCathedralChapelKind.CharnelHouse), 150), Is.True, "Nobody washes them.");
-        EntityUid nobodys = default, somebodys = default, seated = default;
+        Assert.That(await watch.Until(() => chapels.Has(WGCathedralChapelKind.OrganLoft), 150), Is.True, "Nobody is at the bellows.");
+        EntityUid nobodys = default, somebodys = default, seated = default, made = default, mind = default, icon = default;
         await server.WaitPost(() => (nobodys, somebodys, seated) = (Body("MobHuman"), Body("MobHuman"), Body("MobHuman")));
         await watch.Pair.RunTicksSync(2);
         await server.WaitAssertion(() =>
         {
             foreach (var body in new[] { nobodys, somebodys, seated })
                 mobs.ChangeMobState(body, MobState.Dead);
-            var made = Body("WGCathedralMirrorPilot");
+            made = Body("WGCathedralMirrorPilot");
             Assert.That(mobs.IsDead(made), Is.True, "The one from the wreck is alive.");
-            var mind = minds.CreateMind(watch.Pair.Player!.UserId);
+            mind = minds.CreateMind(watch.Pair.Player!.UserId);
             minds.TransferTo(mind, somebodys, ghostCheckOverride: true);
             ent.EnsureComponent<WGCathedralVisitorComponent>(seated);
             Assert.That(ent.System<WGCathedralPewSystem>().TakeIn(seated), Is.True, "There is no seat for them.");
-
-            bool GetsUp(EntityUid body) => ent.HasComponent<WGRemadeConvertingComponent>(body);
-            void Stroke(double later) => typeof(WGCathedralChapelSystem).GetMethod("Raise", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(chapels, new object[] { watch.Now + TimeSpan.FromSeconds(later) });
             Stroke(30);
             Assert.That(GetsUp(nobodys), Is.False, "They haven't lain there for a breath.");
+            Assert.That(OnTheRadio(), Is.Not.EqualTo(words), "Nobody hears the organ on the radio.");
+            icon = CathedralTestGround.Icon(ent, At());
+        });
+        await watch.Pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            Stroke(70);
+            Assert.Multiple(() =>
+            {
+                Assert.That(GetsUp(nobodys), Is.False, "They get up beside the hymn.");
+                Assert.That(OnTheRadio(), Is.EqualTo(words), "The organ is on the radio beside the hymn as well.");
+            });
+            ent.DeleteEntity(icon);
+        });
+        await watch.Pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
             Stroke(70);
             Assert.That(GetsUp(nobodys), Is.True, "They stay where they are.");
             Assert.That(GetsUp(somebodys), Is.False, "A player could have come back to that one.");
@@ -479,7 +535,19 @@ public sealed class CathedralFullWorldTest
         });
         return;
 
-        EntityUid Body(string proto) => ent.SpawnAttachedTo(proto, new EntityCoordinates(watch.Ground, watch.Centre + new Vector2(0.5f, -48.5f)));
+        EntityCoordinates At() => new(watch.Ground, watch.Centre + new Vector2(0.5f, -48.5f));
+        EntityUid Body(string proto) => ent.SpawnAttachedTo(proto, At());
+        bool GetsUp(EntityUid body) => ent.HasComponent<WGRemadeConvertingComponent>(body);
+
+        void Stroke(double later) => typeof(WGCathedralChapelSystem).GetMethod("Raise", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(chapels, new object[] { watch.Now + TimeSpan.FromSeconds(later) });
+
+        string OnTheRadio()
+        {
+            var said = new RadioTransformMessageEvent(server.ProtoMan.Index<RadioChannelPrototype>("Handheld"), nobodys, "Somebody", words, nobodys);
+            ent.EventBus.RaiseEvent(EventSource.Local, ref said);
+            return said.Message;
+        }
     }
 
     /// <summary>On one evening something gets up in a graveyard for whoever is in it, and leaves them alone in a grave or outside. Every sarcophagus opens.</summary>
@@ -546,15 +614,19 @@ public sealed class CathedralFullWorldTest
         });
     }
 
-    /// <summary>Whoever is laid on a bier of the turned Charnel House doesn't rot, and is left at Lantern Post as the world sinks.</summary>
+    /// <summary>
+    /// Whoever is laid on a bier of the turned Charnel House doesn't rot, and is left at Lantern Post as the world sinks. One of the Choir doesn't get up
+    /// from it, and stays with their world.
+    /// </summary>
     private static async Task TheDeadAreKept(CathedralNewsTest.Watch watch)
     {
         var server = watch.Pair.Server;
         var ent = watch.Ent;
         var chapels = ent.System<WGCathedralChapelSystem>();
+        var choir = ent.System<WGChoirSystem>();
         var rotting = ent.System<RottingSystem>();
         var station = await watch.Pair.CreateTestMap();
-        EntityUid laid = default, left = default;
+        EntityUid laid = default, left = default, theirs = default;
         await server.WaitAssertion(() =>
         {
             ent.EnsureComponent<BecomesStationComponent>(station.Grid);
@@ -564,10 +636,15 @@ public sealed class CathedralFullWorldTest
             var bier = chapel!.Parts[0].Pieces[0];
             laid = ent.SpawnAttachedTo("MobHuman", bier.At);
             left = ent.SpawnAttachedTo("MobHuman", chapel.Centre);
-            foreach (var body in new[] { laid, left })
+            var next = chapel.Parts[1].Pieces[0];
+            theirs = ent.SpawnAttachedTo("MobHuman", next.At);
+            choir.Join(theirs);
+            foreach (var body in new[] { laid, left, theirs })
                 ent.System<MobStateSystem>().ChangeMobState(body, MobState.Dead);
             ent.System<ClimbSystem>().ForciblySetClimbing(laid, bier.Uid!.Value);
+            ent.System<ClimbSystem>().ForciblySetClimbing(theirs, next.Uid!.Value);
             Assert.That(rotting.IsRotProgressing(laid, null), Is.True);
+            Assert.That(choir.StaysDead(theirs), Is.False, "Something else keeps them down.");
             chapels.TurnFor(WGCathedralChapelKind.CharnelHouse, laid);
         });
         await PlanetFixture.RunWorldSeconds(watch.Pair, 3f);
@@ -575,10 +652,19 @@ public sealed class CathedralFullWorldTest
         {
             Assert.That(rotting.IsRotProgressing(laid, null), Is.False, "They rot on the bier.");
             Assert.That(rotting.IsRotProgressing(left, null), Is.True);
+            Assert.That(choir.StaysDead(theirs), Is.True, "One of the Choir gets up from it.");
             typeof(WGCathedralChapelSystem).GetMethod("SendKept", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(chapels, null);
             Assert.That(ent.GetComponent<TransformComponent>(laid).GridUid, Is.EqualTo((EntityUid?) station.Grid), "They sink with it.");
             Assert.That(ent.GetComponent<TransformComponent>(left).MapUid, Is.EqualTo((EntityUid?) watch.Ground));
-            ent.DeleteEntity(left);
+            Assert.That(ent.GetComponent<TransformComponent>(theirs).MapUid, Is.EqualTo((EntityUid?) watch.Ground), "One of the Choir is left at Lantern Post.");
+            ent.System<SharedTransformSystem>().SetCoordinates(theirs, ent.GetComponent<TransformComponent>(left).Coordinates);
+        });
+        await PlanetFixture.RunWorldSeconds(watch.Pair, 3f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(choir.StaysDead(theirs), Is.False, "They stay down once they are lifted off it.");
+            foreach (var body in new[] { left, theirs })
+                ent.DeleteEntity(body);
         });
     }
 

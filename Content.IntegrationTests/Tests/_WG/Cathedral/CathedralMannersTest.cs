@@ -14,6 +14,7 @@ using Content.Server._WG.Lattice;
 using Content.Server.Access.Systems;
 using Content.Server.Chat.Systems;
 using Content.Server.Power.EntitySystems;
+using Content.Server.Speech.Components;
 using Content.Shared._EstacaoPirata.Cards.Stack;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Strange;
@@ -77,6 +78,11 @@ public sealed class CathedralMannersTest
             watch.Speak(viewer, "Is anybody there?");
             Assert.That(uncanny.CanSpend(viewer), Is.True, "Their words are said with them already.");
             drift.Add(viewer, 10f, WGDriftFlavour.Unmooring);
+            // To a call they have something else to say, and they know one with a lisp.
+            ent.AddComponent<LizardAccentComponent>(viewer);
+            watch.Speak(viewer, "Who keeps the lamp?");
+            ent.RemoveComponent<LizardAccentComponent>(viewer);
+            Assert.That(uncanny.CanSpend(viewer), Is.True, "A call is said with them.");
             watch.Speak(viewer, "Is anybody there?");
             Assert.That(uncanny.CanSpend(viewer), Is.False, "Nobody says it with them.");
             Assert.That(uncanny.TrySpend(viewer), Is.False);
@@ -101,6 +107,25 @@ public sealed class CathedralMannersTest
             uncanny.GiveBack(viewer, "Laugh");
             Assert.That(uncanny.CanSpend(viewer), Is.False, "Nobody laughs with them.");
         });
+
+        // Nothing stops what they said from coming back to them, and it is one of those as well.
+        await PlanetFixture.RunWorldSeconds(pair, (float) WGCathedralBreath.Length + 1f);
+        Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) is > 3 and < 60, 20), Is.True);
+        await server.WaitAssertion(() =>
+        {
+            var waits = ent.System<WGCathedralCanonSystem>().Waiting;
+            watch.Speak(viewer, "Is anybody there?");
+            Assert.That(ent.System<WGCathedralCanonSystem>().Waiting, Is.EqualTo(waits + 1));
+            watch.Put(viewer, -watch.At(viewer));
+        });
+        await PlanetFixture.RunWorldSeconds(pair, (float) WGCathedralBreath.Length - 1.5f);
+        await server.WaitPost(() =>
+        {
+            var one = CathedralTestGround.Bring(ent, watch.Ground, watch.Transform.GetWorldPosition(viewer) + new Vector2(3f, 0f), watch.Now);
+            ent.System<WGTimetableSystem>().Stand(one, watch.Now, 3);
+        });
+        Assert.That(await watch.Until(() => ent.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Again), 6), Is.True, "They don't notice whose words those are.");
+        await server.WaitAssertion(() => Assert.That(uncanny.CanSpend(viewer), Is.False, "Their own words come back to them, and that isn't enough."));
         await pair.CleanReturnAsync();
     }
 

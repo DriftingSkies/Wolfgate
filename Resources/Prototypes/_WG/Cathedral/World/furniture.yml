@@ -9,6 +9,7 @@
   - type: Sprite
     sprite: _WG/Cathedral/Furniture/bench.rsi
     state: bench
+  - type: WGHeardBreaking
 
 - type: entity
   parent: BenchPewMiddle
@@ -17,6 +18,7 @@
   - type: Sprite
     sprite: _WG/Cathedral/Furniture/bench_wood.rsi
     state: middle
+  - type: WGHeardBreaking
 
 - type: entity
   parent: WGCathedralBenchWood
@@ -40,6 +42,7 @@
   - type: Sprite
     sprite: _WG/Cathedral/Furniture/form.rsi
     state: form
+  - type: WGHeardBreaking
 
 # Somebody sits on it asleep.
 - type: entity
@@ -55,6 +58,7 @@
   - type: Sprite
     sprite: _WG/Cathedral/Furniture/chair.rsi
     state: chair
+  - type: WGHeardBreaking
 
 - type: entity
   parent: WGCathedralChair
@@ -75,6 +79,7 @@
   - type: Sprite
     sprite: _WG/Cathedral/Furniture/cabin_seat.rsi
     state: pale
+  - type: WGHeardBreaking
 
 - type: entity
   parent: WGCathedralCabinSeat
@@ -101,6 +106,7 @@
     sprite: _WG/Cathedral/Furniture/table.rsi
   - type: IconSmooth
     key: WGCathedralTable
+  - type: WGHeardBreaking
 
 - type: entity
   parent: TableStone
@@ -112,6 +118,7 @@
     sprite: _WG/Cathedral/Furniture/table_stone.rsi
   - type: IconSmooth
     key: WGCathedralTableStone
+  - type: WGHeardBreaking
 
 # A steel desk, two tiles long: its own, and the one to the east of it.
 - type: entity

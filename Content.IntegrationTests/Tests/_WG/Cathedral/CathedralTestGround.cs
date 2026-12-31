@@ -1,13 +1,17 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Procession;
 using Content.Server.GameTicking;
+using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Procession;
 using Content.Shared.GameTicking;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
@@ -82,6 +86,29 @@ public static class CathedralTestGround
         held |= way.X > 0.1f ? MoveButtons.Right : way.X < -0.1f ? MoveButtons.Left : MoveButtons.None;
         held |= way.Y > 0.1f ? MoveButtons.Up : way.Y < -0.1f ? MoveButtons.Down : MoveButtons.None;
         em.GetComponent<InputMoverComponent>(mob).HeldMoveButtons = held;
+    }
+
+    /// <summary>
+    /// Has a pilgrim, or a beadle, come to a place who had no body before. It is whoever of them walks nearest: in a small world one from
+    /// the far side is over its edge from here, and put back at once.
+    /// </summary>
+    public static EntityUid Bring(IEntityManager em, EntityUid ground, Vector2 at, TimeSpan now, bool beadle = false)
+    {
+        var people = em.System<WGTimetableSystem>();
+        var table = em.GetComponent<WGTimetableComponent>(ground);
+        var place = at - em.GetComponent<WGCathedralLayerComponent>(ground).Centre;
+        var pilgrims = table.Table!.Beadles;
+        var lines = beadle ? Enumerable.Range(pilgrims, WGCathedralTimetable.SquadSize * table.Mustered) : Enumerable.Range(0, pilgrims);
+        var line = lines.Where(one => !table.Gone[one] && table.Bodies[one] == null).MinBy(one => (people.Where(table, one, now).At - place).LengthSquared());
+        return people.Bring((ground, table), line, new EntityCoordinates(ground, at))!.Value;
+    }
+
+    /// <summary>A lit icon of the Sultan's. From the next tick on the song doesn't carry to whatever is near it.</summary>
+    public static EntityUid Icon(IEntityManager em, EntityCoordinates at)
+    {
+        var icon = em.SpawnAttachedTo("WGSultanIcon", at);
+        em.System<WGSultanIconSystem>().SetLit((icon, em.GetComponent<WGSultanIconComponent>(icon)), true);
+        return icon;
     }
 
     /// <summary>Lays one unbroken floor, 60 tiles by 9, from (0, -4).</summary>

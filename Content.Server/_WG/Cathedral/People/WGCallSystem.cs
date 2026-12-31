@@ -1,11 +1,13 @@
 using System.Linq;
+using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Dissenters;
-using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.Slipway;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
 using Content.Server.Chat.Systems;
+using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Mobs.Systems;
 using Robust.Server.GameObjects;
@@ -15,7 +17,10 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.People;
 
-/// <summary>A call that a player gives. The pilgrim they stand by has the other half of it, and one who belongs to the Shard can put it to a visitor.</summary>
+/// <summary>
+/// A call that a player gives. The pilgrim they stand by has the other half of it, and one who belongs to the Shard can put it to a visitor. A
+/// question about what nobody there speaks of gets an answer as well, if a short one.
+/// </summary>
 public sealed partial class WGCallSystem : EntitySystem
 {
     /// <summary>Tiles from which somebody is called, aloud and in a whisper.</summary>
@@ -25,13 +30,23 @@ public sealed partial class WGCallSystem : EntitySystem
     private const float Silent = 0.1f;
     private static readonly TimeSpan Again = TimeSpan.FromSeconds(30);
 
+    /// <summary>What nobody there speaks of, by how a visitor would ask about it, and what a pilgrim says then and a beadle.</summary>
+    private static readonly (string[] Words, string Pilgrim, string Beadle)[] Unspoken =
+    {
+        (new[] { " steeple", " spire" }, "wg-cathedral-asked-steeple", "wg-cathedral-asked-steeple"),
+        (new[] { " crypt", " cellar", " under the church" }, "wg-cathedral-asked-crypts", "wg-cathedral-asked-crypts-beadle"),
+    };
+
+    /// <summary>How they would ask the shipwright about a ship.</summary>
+    private static readonly string[] Ships = { " ship", " boat", " she ", " shes ", " her " };
+
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private TransformSystem _transform = default!;
-    [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralNewsSystem _news = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDissenterSystem _dissenters = default!;
@@ -64,23 +79,74 @@ public sealed partial class WGCallSystem : EntitySystem
     private void OnSpoke(EntitySpokeEvent args)
     {
         if (args.Channel != null || !HasComp<ActorComponent>(args.Source) || !args.InCommon() || !_world.OnWorld(Transform(args.Source).MapUid) || _stroke.Held
-            || Number(_words.Meant(args)) is not { } call)
+            || _quiet.IsQuiet(args.Source))
             return;
 
+        var words = _words.Meant(args);
         var range = args.IsWhisper ? Whispered : Aloud;
-        if (_world.Belongs(args.Source) && Nearest<WGCathedralVisitorComponent>(args.Source, range, one => !one.Comp.Vehicle) is { } visitor)
+        if (Number(words) is not { } call)
+        {
+            About(args.Source, words, range);
+            return;
+        }
+
+        if (_world.Belongs(args.Source) && Nearest<WGCathedralVisitorComponent>(args.Source, range, one => !one.Comp.Unasked) is { } visitor)
             _news.Put(visitor, call, args.Source);
 
         if (Nearest<WGWatcherComponent>(args.Source, range, IsPilgrim) is { } pilgrim)
             Ask(pilgrim, args.Source, call);
     }
 
-    /// <summary>Has a pilgrim stop for a call, and give the answer if it has one. Nobody who is awake, or has seen through whoever asks, does either.</summary>
-    private void Ask(EntityUid pilgrim, EntityUid by, int call)
+    /// <summary>Has whoever is nearest answer a question that isn't a call, if it is about one of the things that nobody there speaks of.</summary>
+    private void About(EntityUid by, string words, float range)
+    {
+        if (!words.Contains('?') || Nearest<WGWatcherComponent>(by, range, one => HasComp<WGPilgrimComponent>(one) && !HasComp<ActorComponent>(one)) is not { } who || IsDeaf(who, by))
+            return;
+
+        var said = WGCathedralNewsSystem.Said(words);
+        string? line = null;
+        foreach (var (about, pilgrim, beadle) in Unspoken)
+        {
+            if (about.Any(said.Contains))
+                line = Comp<WGWatcherComponent>(who).Beadle ? beadle : pilgrim;
+        }
+
+        // The shipwright knows where she is who is done.
+        if (line == null && CompOrNull<WGCathedralKeeperComponent>(who)?.Kind == WGCathedralChapelKind.Slipway && Ships.Any(said.Contains)
+            && _world.TryGetGround(out var ground) && CompOrNull<WGSlipwayComponent>(ground)?.Moored.Count > 0)
+            line = "wg-cathedral-keeper-slipway-2";
+
+        var now = _timing.CurTime;
+        if (line == null || !IsAsked(who, now))
+            return;
+
+        _table.StopFor(who, by, now);
+        _table.SaySoon(who, Loc.GetString(line), now);
+    }
+
+    /// <summary>Whether one of them has no ear for somebody: they are awake, have something else to see to, or have seen through whoever it is.</summary>
+    private bool IsDeaf(EntityUid who, EntityUid to)
     {
         // One whose own mind never woke has nobody they could be after.
-        if (_dissenters.IsAwake(pilgrim) || HasComp<WGRunnerComponent>(pilgrim) || HasComp<WGShakenComponent>(pilgrim) || _news.Suspicion(pilgrim, by) >= WGSuspicion.Stranger
-            || (!TryComp<WGTimetableWalkerComponent>(pilgrim, out var walker) || walker.Lost) && _senses.InContact(pilgrim))
+        return _dissenters.IsAwake(who) || HasComp<WGRunnerComponent>(who) || HasComp<WGShakenComponent>(who) || _news.Suspicion(who, to) >= WGSuspicion.Stranger
+               || (!TryComp<WGTimetableWalkerComponent>(who, out var walker) || walker.Lost) && _senses.InContact(who);
+    }
+
+    /// <summary>Notes that one of them is asked something. False if they were only just now.</summary>
+    private bool IsAsked(EntityUid who, TimeSpan now)
+    {
+        foreach (var old in _asked.Where(one => now >= one.Value).Select(one => one.Key).ToArray())
+        {
+            _asked.Remove(old);
+        }
+
+        return _asked.TryAdd(who, now + Again);
+    }
+
+    /// <summary>Has a pilgrim stop for a call, and give the answer if it has one.</summary>
+    private void Ask(EntityUid pilgrim, EntityUid by, int call)
+    {
+        if (IsDeaf(pilgrim, by))
             return;
 
         var now = _timing.CurTime;
@@ -91,16 +157,11 @@ public sealed partial class WGCallSystem : EntitySystem
             return;
         }
 
-        foreach (var old in _asked.Where(one => now >= one.Value).Select(one => one.Key).ToArray())
-        {
-            _asked.Remove(old);
-        }
-
-        if (_feasts.On?.Mute != true && _asked.TryAdd(pilgrim, now + Again) && !_random.Prob(Silent))
+        if (IsAsked(pilgrim, now) && !_random.Prob(Silent))
             _table.SaySoon(pilgrim, Loc.GetString($"wg-cathedral-answer-{call}"), now);
     }
 
-    /// <summary>Whether somebody is one of the pilgrims and nobody else's to play. Beadles ask and don't answer.</summary>
+    /// <summary>Whether somebody is one of the pilgrims and nobody else's to play. Beadles give calls and don't answer them.</summary>
     private bool IsPilgrim(Entity<WGWatcherComponent> ent)
     {
         return !ent.Comp.Beadle && HasComp<WGPilgrimComponent>(ent) && !HasComp<ActorComponent>(ent);

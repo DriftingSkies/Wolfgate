@@ -205,7 +205,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
             return false;
 
         // Nobody goes to fetch anybody from where the song doesn't reach.
-        return !_quiet.IsPlain(mob);
+        return !_quiet.IsQuiet(mob);
     }
 
     /// <summary>Puts somebody into the nearest bed that is free, with all that is theirs. Nobody sees how.</summary>

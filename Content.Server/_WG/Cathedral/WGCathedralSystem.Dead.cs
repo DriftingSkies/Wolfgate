@@ -308,7 +308,8 @@ public sealed partial class WGCathedralSystem
         if (!HasComp<ActorComponent>(ent))
             return;
 
-        var name = CompOrNull<WGCathedralReturnedComponent>(ent)?.Was ?? Name(ent);
+        var was = CompOrNull<WGCathedralReturnedComponent>(ent)?.Was;
+        var name = was ?? Name(ent);
         if (_deaths.Any(d => d.Name == name && d.Fate == WGFate.Choir))
             return;
 
@@ -318,7 +319,8 @@ public sealed partial class WGCathedralSystem
         var round = _ticker.RoundId;
         Write(() => _db.SetCathedralFateAsync(name, round, WGFate.Choir, cause));
         RefreshOpenWalls();
-        if (_lines.TryGetValue(name, out var said) && said.Count > 0)
+        // Whoever came back from the dead has no recorder. It would tell others who they were.
+        if (was == null && _lines.TryGetValue(name, out var said) && said.Count > 0)
             _joined.Add(new WGJoinedVoice(name, ent, said.TakeLast(Before).ToList()));
     }
 

@@ -29,6 +29,9 @@ public enum WGConduct : ushort
     /// <summary>At the wheel of something with an engine, and inside a mech.</summary>
     Rides = 1 << 12,
     Mech = 1 << 13,
+
+    /// <summary>An animal, whoever is behind its eyes. Nobody minds how it goes.</summary>
+    Animal = 1 << 14,
 }
 
 /// <summary>How much one of the Shard's people makes of a visitor: a number from 0 to 100 for each it has noticed. Pure functions.</summary>
@@ -60,6 +63,9 @@ public static class WGSuspicion
 
     /// <summary>What one word aloud, one whisper, one step on the stroke, one thing broken and one shot are worth.</summary>
     public const float Word = 15f, Whisper = 5f, OnTheStroke = 35f, Broke = 60f, Shot = 100f;
+
+    /// <summary>What a shove is worth to whoever gets it and those beside them.</summary>
+    public const float Shove = 40f, ShoveReach = 3f;
 
     /// <summary>What a scream is worth, and tiles from which it is heard.</summary>
     public const float Scream = 35f, ScreamReach = 14f;
@@ -95,19 +101,23 @@ public static class WGSuspicion
         if ((conduct & WGConduct.Mech) != 0)
             return Most;
 
+        if ((conduct & WGConduct.Animal) != 0)
+            return 0f;
+
         if ((conduct & WGConduct.InLine) != 0 && (conduct & (WGConduct.Armed | WGConduct.Runs)) == 0)
             return -10f;
 
         var moving = (conduct & (WGConduct.Walks | WGConduct.Runs)) != 0;
+        // Somebody looks down, or for what is missing.
+        var amiss = (conduct & (WGConduct.Shod | WGConduct.Bare)) != 0 && distance <= Close;
+        var robed = (conduct & WGConduct.Robed) != 0;
         var rate = 0f;
         if ((conduct & WGConduct.Runs) != 0)
             rate += 12f;
-        else if ((conduct & WGConduct.Robed) != 0)
-            rate += (conduct & (WGConduct.Shod | WGConduct.Bare)) != 0 && distance <= Close ? 2f : -4f;
-        else if ((conduct & WGConduct.EyesShut) != 0 && moving && distance > Close)
+        else if (robed && !amiss || (conduct & WGConduct.EyesShut) != 0 && moving && distance > Close)
             rate -= 4f;
         else if (moving)
-            rate += (conduct & WGConduct.Dark) != 0 && distance > Close ? 0f : 3f;
+            rate += robed ? 2f : (conduct & WGConduct.Dark) != 0 && distance > Close ? 0f : 3f;
         else if ((conduct & WGConduct.Armed) == 0)
             rate += beadle ? 1f : -2f;
 

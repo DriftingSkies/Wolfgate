@@ -72,12 +72,12 @@ public sealed partial class WGOwnLineSystem : EntitySystem
 
         foreach (var (_, mob) in _world.Visitors())
         {
-            if (!HasComp<WGCathedralVisitorComponent>(mob) || _table.PlaceOf(mob, now) is not { } place)
+            if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor) || _table.PlaceOf(mob, now) is not { } place)
                 continue;
 
             var at = _transform.GetWorldPosition(mob) - layer.Centre;
             var off = place.At - at;
-            if (WGTimetableSystem.IsAt(place, at, WGTimetableSystem.OwnPlace) && _chapels.Kept(WGCathedralChapelKind.Kennel))
+            if (!visitor.Quiet && WGTimetableSystem.IsAt(place, at, WGTimetableSystem.OwnPlace) && _chapels.Kept(WGCathedralChapelKind.Kennel))
             {
                 Walks(mob, place, now);
                 continue;
@@ -86,7 +86,7 @@ public sealed partial class WGOwnLineSystem : EntitySystem
             if (TryComp<WGInOwnPlaceComponent>(mob, out var was) && now - was.Last > Strays)
                 RemComp<WGInOwnPlaceComponent>(mob);
 
-            if (place.Doing != WGDoing.Home && _sight.IsShut(mob) && Math.Abs(off.X) < Across && Math.Abs(off.Y) < Up && !_hints.Knows(mob, WGCathedralHint.Line)
+            if (!visitor.Quiet && place.Doing != WGDoing.Home && _sight.IsShut(mob) && Math.Abs(off.X) < Across && Math.Abs(off.Y) < Up && !_hints.Knows(mob, WGCathedralHint.Line)
                 && _examine.InRangeUnOccluded(mob, new EntityCoordinates(ground.Value, layer.Centre + place.At), Across + Up))
                 _hints.Tell(mob, WGCathedralHint.Line);
         }

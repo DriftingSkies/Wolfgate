@@ -155,6 +155,7 @@
         - LowImpassable
   - type: WGCathedralSleeper
     rises: [ WGRemadeUndying ]
+    share: 0.25
     opened: WGCathedralSarcophagusOpen
 
 # Nothing gets out of this one.

@@ -54,6 +54,10 @@ public sealed partial class WGChandlerSystem : IMobJob
         if (Working(steeple) is not { } uid || !TryComp<WGChandlerComponent>(uid, out var chandler) || chandler.Pole != null)
             return;
 
+        // Sent back before its time, the rest are blown out one after another. They stand and look up until that is over.
+        if (steeple.Burns && steeple.Burning - target > 1)
+            return;
+
         var candle = steeple.Wrong.Count > 0 ? steeple.Wrong[0] : Next(steeple, target);
         if (chandler.Candle != candle)
         {
@@ -153,7 +157,7 @@ public sealed partial class WGChandlerSystem : IMobJob
     private void OnFell(Entity<WGChandlerComponent> ent, ref MobStateChangedEvent args)
     {
         if (args.OldMobState == MobState.Alive)
-            ent.Comp.ByChoir = _blows.Whose(args) is { } by && _world.IsChoir(by);
+            ent.Comp.ByChoir = _blows.Answers(args).Any(_world.IsChoir);
     }
 
     /// <summary>Somebody has the pole and stands at the next candle, once nobody would see them come.</summary>

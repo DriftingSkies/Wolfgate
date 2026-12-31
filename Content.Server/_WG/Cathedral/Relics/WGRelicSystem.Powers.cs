@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server._WG.Cathedral.Hounds;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Numob;
+using Content.Server.Storage.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
@@ -17,6 +18,7 @@ using Content.Shared.Doors.Systems;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Lock;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
@@ -262,7 +264,9 @@ public sealed partial class WGRelicSystem
 
         foreach (var uid in _near)
         {
-            if (!HasComp<DoorComponent>(uid) || !TryComp<AccessReaderComponent>(uid, out var access) || !access.Enabled || !Yields(uid, Brigs))
+            // Doors, lockers and crates. A cyborg and a warhead have locks too.
+            if (!HasComp<DoorComponent>(uid) && !(HasComp<LockComponent>(uid) && HasComp<EntityStorageComponent>(uid))
+                || !TryComp<AccessReaderComponent>(uid, out var access) || !access.Enabled || !Yields(uid, Brigs))
                 continue;
 
             access.Enabled = false;
@@ -280,7 +284,7 @@ public sealed partial class WGRelicSystem
         Dirty(ent, access);
     }
 
-    /// <summary>Pointing with the Hand: people of the Shard stop, and idle squads search the place pointed at.</summary>
+    /// <summary>Pointing with the Hand: people of the Shard stop, but for a beadle in a fight, and idle squads search the place pointed at.</summary>
     private void OnPointed(Entity<ActorComponent> ent, ref AfterPointedAtEvent args)
     {
         if (Held(ent, WGRelicKind.Hand) is not { } hand || !TryComp<WGCathedralLayerComponent>(Transform(ent).MapUid, out var layer)
@@ -290,7 +294,7 @@ public sealed partial class WGRelicSystem
         _audio.PlayPvs(hand.Comp.Sound, hand);
         var at = _transform.GetWorldPosition(args.Pointed);
         if (HasComp<WGPilgrimComponent>(args.Pointed) && !HasComp<ActorComponent>(args.Pointed))
-            _stroke.Hold(Transform(ent).MapUid!.Value, at, Beckoned, HandHolds);
+            _stroke.Hold(Transform(ent).MapUid!.Value, at, Beckoned, HandHolds, fighters: false);
         else if (layer.Ground)
             _garrison.Noise(at, Sends);
     }

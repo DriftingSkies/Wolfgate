@@ -30,6 +30,7 @@
           collection: MetalBreak
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+  - type: WGHeardBreaking
 
 # Three tiles wide: its own, and one to either side.
 - type: entity

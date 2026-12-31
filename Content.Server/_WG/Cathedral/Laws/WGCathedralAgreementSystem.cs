@@ -100,7 +100,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
         Remember(now);
     }
 
-    /// <summary>Every clock on the Shard shows the minute it sinks, or, while it is under, the minute it next comes up.</summary>
+    /// <summary>Every clock on the Shard that the song carries to shows the minute it sinks, or, while it is under, the minute it next comes up.</summary>
     private void Stop(TimeSpan now)
     {
         TimeSpan? at = null;
@@ -109,7 +109,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
         while (clocks.MoveNext(out var uid, out var clock, out var xform))
         {
             var stopped = HasComp<WGStoppedClockComponent>(uid);
-            if (!_world.OnWorld(xform.MapUid))
+            if (!_world.OnWorld(xform.MapUid) || _quiet.IsQuiet(uid))
             {
                 if (!stopped)
                     continue;
@@ -143,7 +143,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
     private void OnThrown(ref WGThrownAtRandomEvent args)
     {
         if (!TryComp(args.Who, out TransformComponent? xform) || xform.MapUid is not { } map || !_world.TryGetGround(out var ground)
-            || !TryComp<WGCathedralLayerComponent>(ground, out var layer) || layer.Still)
+            || !TryComp<WGCathedralLayerComponent>(ground, out var layer) || layer.Still || _quiet.IsQuiet(args.Who))
             return;
 
         var across = layer.Centre * 2f - _transform.GetWorldPosition(xform);
@@ -174,7 +174,7 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
 
     private void OnListened(ref WGListenedEvent args)
     {
-        if (!_world.OnWorld(Transform(args.Chest).MapUid))
+        if (!_world.OnWorld(Transform(args.Chest).MapUid) || _quiet.IsQuiet(args.Chest))
             return;
 
         if (HasComp<WGPilgrimComponent>(args.Chest) || TryComp<WGDriftComponent>(args.Chest, out var drift) && drift.Mind >= Pulse)
@@ -213,7 +213,9 @@ public sealed partial class WGCathedralAgreementSystem : EntitySystem
         _uncanny.Spend(args.Source);
         foreach (var (_, who) in near.OrderBy(one => one.Distance).Take(Voices))
         {
-            _table.Say(who, Loc.GetString("wg-cathedral-word-here"));
+            // They stop and turn round for it. On the stroke nobody says anything until it is over.
+            _table.StopFor(who, args.Source, _timing.CurTime);
+            _table.SaySoon(who, Loc.GetString("wg-cathedral-word-here"), _timing.CurTime, 0);
             // It is said for a player who keeps time with the others.
             if (HasComp<ActorComponent>(who))
                 _popup.PopupEntity(Loc.GetString("wg-cathedral-word-with-them"), who, who);

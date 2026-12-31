@@ -22,6 +22,9 @@ public sealed partial class WGShutEyesComponent : Component
     [DataField, AutoNetworkedField]
     public bool Quiet;
 
+    /// <summary>They see it as it is sung, whatever their own eyes are worth.</summary>
+    public bool Sees => Shut && !Quiet;
+
     [DataField, AutoNetworkedField]
     public EntityUid? Action;
 

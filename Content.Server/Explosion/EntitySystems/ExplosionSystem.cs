@@ -337,6 +337,7 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             return;
 
         _wgFights.BlastFrom(uid, user); // WOLFGATE(BalanceStats): what exploded and whose it was, read before it is deleted
+        _wgBlows.GoesOff(uid, user); // WOLFGATE(Cathedral): the same for whatever goes off on the Shard
 
         // WOLFGATE(BattleLoad) START: bullet-sized blasts on a grid skip the queue, see ExplosionSystem.BattleLoad.cs
         if (WGTryQueueMicroExplosion(gridPos!.Value, typeId, totalIntensity, maxTileIntensity, tileBreakScale, maxTileBreak, canCreateVacuum, uid))

@@ -7,6 +7,7 @@ using System.Reflection;
 using Content.IntegrationTests.Tests._WG.ChatFormatting;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._Corvax.Respawn;
+using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
@@ -102,6 +103,8 @@ public sealed class CathedralReturnedTest
             other = entMan.System<WGTimetableSystem>().MakePilgrim((ground, table), 11, new EntityCoordinates(ground, layer.Centre + new Vector2(-1f, -20.5f)));
         });
         await PlanetFixture.RunWorldSeconds(pair, 3f);
+        var answered = new List<EntityUid>();
+        var heard = entMan.System<WGChatStyleObserver>();
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<WGCathedralVisitorComponent>(body), Is.False, "They are wondered about.");
@@ -117,9 +120,7 @@ public sealed class CathedralReturnedTest
             entMan.DeleteEntity(other);
 
             // They answer to the word with the others.
-            var answered = new List<EntityUid>();
             var here = server.ResolveDependency<ILocalizationManager>().GetString("wg-cathedral-word-here");
-            var heard = entMan.System<WGChatStyleObserver>();
             heard.Spoke = said =>
             {
                 if (said.Message == here)
@@ -127,9 +128,10 @@ public sealed class CathedralReturnedTest
             };
             entMan.System<SharedTransformSystem>().SetCoordinates(looker, entMan.GetComponent<TransformComponent>(body).Coordinates);
             entMan.System<ChatSystem>().TrySendInGameICMessage(looker, "This is the Coda.", InGameICChatType.Speak, ChatTransmitRange.Normal, ignoreActionBlocker: true);
-            heard.Spoke = null;
-            Assert.That(answered, Does.Contain(body), "They stand there with their mouth shut.");
         });
+        await CathedralTestGround.Done(pair, () => answered.Contains(body));
+        await server.WaitPost(() => heard.Spoke = null);
+        Assert.That(answered, Does.Contain(body), "They stand there with their mouth shut.");
 
         // On the stroke they stand still with the rest, until they stop keeping time.
         await UntilStroke(pair);
@@ -171,7 +173,7 @@ public sealed class CathedralReturnedTest
     }
 
     /// <summary>The questions somebody has open.</summary>
-    private static List<WolfmedChoiceEui> Questions(RobustIntegrationTest.ServerIntegrationInstance server, ICommonSession session)
+    internal static List<WolfmedChoiceEui> Questions(RobustIntegrationTest.ServerIntegrationInstance server, ICommonSession session)
     {
         const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         var all = (IDictionary) typeof(EuiManager).GetField("_playerData", any)!.GetValue(server.ResolveDependency<EuiManager>())!;
@@ -202,8 +204,10 @@ public sealed class CathedralReturnedTest
             // The song takes nobody with so few online.
             server.CfgMan.SetCVar(WGChoirCVars.MinPlayers, 0);
             var died = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ground, layer.Centre + new Vector2(0.5f, -20.5f)));
+            entMan.System<MetaDataSystem>().SetEntityName(died, "Test Subject");
             var mind = minds.CreateMind(pair.Player!.UserId, "Test Subject");
             minds.TransferTo(mind, died);
+            entMan.System<ChatSystem>().TrySendInGameICMessage(died, "It was me all along.", InGameICChatType.Speak, false, ignoreActionBlocker: true);
             entMan.System<MobStateSystem>().ChangeMobState(died, MobState.Dead);
             entMan.System<GhostSystem>().OnGhostAttempt(mind, canReturnGlobal: true, forced: true);
             returns.After = System.TimeSpan.Zero;
@@ -226,6 +230,7 @@ public sealed class CathedralReturnedTest
             Assert.That(entMan.System<Content.Server._WG.Cathedral.Nave.WGCathedralPewSystem>().TryGet(out var nave), Is.True);
             var names = nave!.Value.Comp.Seats.Select(seat => entMan.GetComponent<Content.Server._WG.Cathedral.Nave.WGCathedralPewComponent>(seat).Sitter?.Name);
             Assert.That(names, Does.Contain("Test Subject"), "Their candle burns for somebody else.");
+            Assert.That(entMan.System<WGCathedralSystem>().Joined.Select(voice => voice.Name), Has.No.Member("Test Subject"), "There is a recorder that knows who they were.");
         });
         await server.WaitPost(() => returns.After = System.TimeSpan.FromMinutes(10));
         await pair.CleanReturnAsync();

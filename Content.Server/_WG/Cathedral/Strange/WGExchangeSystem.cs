@@ -122,6 +122,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
     [Dependency] private WGChoirSystem _choir = default!;
     [Dependency] private WGDissenterSystem _dissenters = default!;
     [Dependency] private WGLongWalkSystem _walks = default!;
+    [Dependency] private WGOpenGraveSystem _graves = default!;
     [Dependency] private WGPlayerShipSystem _ships = default!;
     [Dependency] private WGSquadSystem _squads = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -129,8 +130,8 @@ public sealed partial class WGExchangeSystem : EntitySystem
     /// <summary>The ship each visitor came off.</summary>
     private readonly Dictionary<EntityUid, EntityUid> _cameBy = new();
 
-    /// <summary>Those who get up at the next bell.</summary>
-    private readonly List<(string Name, string Whole, EntityUid? Ship)> _due = new();
+    /// <summary>Those who get up at the next bell, the ship each goes to, and the grave with their name on it.</summary>
+    private readonly List<(string Name, string Whole, EntityUid? Ship, Vector2? Grave)> _due = new();
 
     /// <summary>Whose places have been taken this round. Nobody gets up twice.</summary>
     private readonly HashSet<string> _taken = new();
@@ -207,7 +208,8 @@ public sealed partial class WGExchangeSystem : EntitySystem
             || !_taken.Add(place.Whole.Length > 0 ? place.Whole : place.Name))
             return;
 
-        _due.Add((place.Name, place.Whole, _cameBy.TryGetValue(args.Mob, out var ship) ? ship : null));
+        _graves.TryGetKept(args.Mob, out var grave);
+        _due.Add((place.Name, place.Whole, _cameBy.TryGetValue(args.Mob, out var ship) ? ship : null, grave));
         Log.Info($"{ToPrettyString(args.Mob)} took {place.Name}'s place.");
     }
 
@@ -221,9 +223,9 @@ public sealed partial class WGExchangeSystem : EntitySystem
         _t = t;
         if (rang && _due.Count > 0)
         {
-            foreach (var (name, whole, ship) in _due)
+            foreach (var (name, whole, ship, grave) in _due)
             {
-                Rise(name, whole, ship);
+                Rise(name, whole, ship, grave);
             }
 
             _due.Clear();
@@ -245,8 +247,8 @@ public sealed partial class WGExchangeSystem : EntitySystem
         }
     }
 
-    /// <summary>Has somebody get up from a grave that nobody is looking at, near the ship they are going to.</summary>
-    public EntityUid? Rise(string name, string whole, EntityUid? ship)
+    /// <summary>Has somebody get up from their grave, or while that won't do, from the nearest to their ship that nobody is looking at.</summary>
+    public EntityUid? Rise(string name, string whole, EntityUid? ship, Vector2? grave = null)
     {
         if (!_world.TryGetGround(out var ground) || ground.Value.Comp.Plan is not { } plan || !_table.TryGetTable(out var table))
             return null;
@@ -255,10 +257,10 @@ public sealed partial class WGExchangeSystem : EntitySystem
         var origin = ground.Value.Comp.Origin;
         var to = ship is { } hull ? _transform.GetWorldPosition(hull) : origin + (Vector2) plan.Chapels[0].Centre;
         EntityUid? body = null;
-        foreach (var tile in plan.Cells.Where(pair => pair.Value is WGCathedralCell.Grave or WGCathedralCell.OpenGrave).Select(pair => pair.Key)
-                     .OrderBy(tile => (origin + tile - to).LengthSquared()))
+        IEnumerable<Vector2> graves = plan.Cells.Where(pair => pair.Value is WGCathedralCell.Grave or WGCathedralCell.OpenGrave)
+            .Select(pair => new Vector2(origin.X + pair.Key.X + 0.5f, origin.Y + pair.Key.Y + 0.5f)).OrderBy(at => (at - to).LengthSquared());
+        foreach (var at in grave is { } own ? graves.Prepend(own) : graves)
         {
-            var at = new Vector2(origin.X + tile.X + 0.5f, origin.Y + tile.Y + 0.5f);
             if ((at - to).Length() < FromShip || !_table.IsUnseen(ground.Value, at) || !_squads.IsClear(ground.Value, at))
                 continue;
 

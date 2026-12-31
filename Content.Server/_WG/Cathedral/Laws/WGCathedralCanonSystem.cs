@@ -59,6 +59,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
     [Dependency] private WGCathedralHintSystem _hints = default!;
     [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
+    [Dependency] private WGCathedralUncannySystem _uncanny = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 
@@ -124,21 +125,19 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
         Sound(_transform.GetMapCoordinates(user), sound);
     }
 
-    private void OnBlast(ref ExplosionShockwaveEvent args)
+    private void OnBlast(ref ExplosionShockwaveEvent args) => Bang(args.Epicenter);
+
+    /// <summary>Something goes off. The garrison hears it whether or not anything is there to do it again.</summary>
+    public void Bang(MapCoordinates at, SoundSpecifier? sound = null)
     {
-        // It is heard whether or not anything is there to do it again.
-        if (_world.TryGetGround(out var ground) && Comp<MapComponent>(ground.Value).MapId == args.Epicenter.MapId)
+        if (_world.TryGetGround(out var ground) && Comp<MapComponent>(ground.Value).MapId == at.MapId)
         {
-            _garrison.Noise(args.Epicenter.Position, Blast);
-            var made = new WGCathedralNoiseEvent(ground.Value, args.Epicenter.Position, Blast);
+            _garrison.Noise(at.Position, Blast);
+            var made = new WGCathedralNoiseEvent(ground.Value, at.Position, Blast);
             RaiseLocalEvent(ref made);
         }
 
-        if (!TryAcross(args.Epicenter, out var across))
-            return;
-
-        _garrison.Repeats(across, Blast);
-        Sound(args.Epicenter, Blasts);
+        Repeat(at, sound ?? Blasts, Blast);
     }
 
     private void OnBroken(Entity<WGFeastLightComponent> ent, ref DestructionEventArgs args)
@@ -185,9 +184,11 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
             return;
 
         _spoke[args.Source] = now;
-        var words = args.Message.Length > Letters ? args.Message[..Letters] : args.Message;
-        Add(new Again(now + After, across, null, words, args.Source, ToPrettyString(args.Source).ToString() ?? string.Empty));
+        Add(new Again(now + After, across, null, Cut(args.Message), args.Source, ToPrettyString(args.Source).ToString() ?? string.Empty));
     }
+
+    /// <summary>As much of what a visitor says as the Shard's people ever say after them.</summary>
+    public static string Cut(string words) => words.Length > Letters ? words[..Letters] : words;
 
     private void Add(Again again)
     {
@@ -196,7 +197,7 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
     }
 
     /// <summary>The place straight across the Shard from one on its ground. False anywhere else, where the song doesn't carry, or once nobody blows the bellows.</summary>
-    private bool TryAcross(MapCoordinates at, out Vector2 across)
+    public bool TryAcross(MapCoordinates at, out Vector2 across)
     {
         across = default;
         if (!_world.TryGetGround(out var ground) || Comp<MapComponent>(ground.Value).MapId != at.MapId || !_chapels.Kept(WGCathedralChapelKind.OrganLoft)
@@ -226,8 +227,12 @@ public sealed partial class WGCathedralCanonSystem : EntitySystem
 
         _log.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(speaker):entity} said again what {again.Name} said a breath before: {again.Words}");
         _table.Say(speaker, again.Words);
-        if (again.By is { } by && !TerminatingOrDeleted(by) && _transform.InRange(Transform(by).Coordinates, Transform(speaker).Coordinates, Hears))
-            _hints.Tell(by, WGCathedralHint.Again);
+        if (again.By is not { } by || TerminatingOrDeleted(by) || !_transform.InRange(Transform(by).Coordinates, Transform(speaker).Coordinates, Hears))
+            return;
+
+        // It is always said. But for whoever hears it was theirs, it was the one thing in this breath.
+        _uncanny.Spend(by);
+        _hints.Tell(by, WGCathedralHint.Again);
     }
 
     /// <summary>The nearest pilgrim to a place who is about their own business.</summary>

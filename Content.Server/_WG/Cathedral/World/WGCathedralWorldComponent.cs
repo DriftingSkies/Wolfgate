@@ -48,6 +48,10 @@ public sealed partial class WGCathedralWorldComponent : Component
     [ViewVariables]
     public Vector2? Chosen;
 
+    /// <summary>Whether it was the Choir who settled on that spot. If not, it is where somebody has been told that it rises.</summary>
+    [ViewVariables]
+    public bool Planned;
+
     /// <summary>How long it stays this time; settled when it begins to toll, so what everyone was told holds.</summary>
     [ViewVariables]
     public TimeSpan Stay;

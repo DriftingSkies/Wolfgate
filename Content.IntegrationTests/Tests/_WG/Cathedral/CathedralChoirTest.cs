@@ -303,10 +303,7 @@ public sealed class CathedralChoirTest
             Assert.That(world.Comp.AskedFor?.Id, Is.EqualTo("WGFeastMasks"));
 
             Assert.That(preaches.Preach(pulpit, viewer), Is.False, "There is nobody to hear it while the world is under.");
-            Assert.That(worlds.TryToll(world, world.Comp.Next), Is.True);
-            for (var bell = 1; bell <= 4; bell++)
-                worlds.Step(world, world.Comp.Next);
-            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Up));
+            Rise();
             Assert.That(world.Comp.Feast?.Id, Is.EqualTo("WGFeastMasks"), "It keeps another feast.");
             Assert.That(table.Comp.Plan, Is.EqualTo(default(WGChapterPlan)), "The plan isn't spent.");
             var chosen = worlds.Worlds(world).First(place => place.Name == name).At;
@@ -317,16 +314,49 @@ public sealed class CathedralChoirTest
             Assert.That(preaches.Preach(pulpit, viewer), Is.False, "There are two sermons in one rising.");
             Assert.That(plans.PutForward(table, viewer, plan), Is.False, "It is planned while it is up.");
 
-            // Under again, and torn up by somebody who reads it.
-            worlds.Step(world, world.Comp.Next);
-            worlds.Step(world, world.Comp.Next);
-            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Under));
-            Assert.That(plans.PutForward(table, viewer, plan), Is.True);
+            // Torn up while it is up, it is the next rising that nobody plans.
+            plans.Tear(table, viewer);
+            Sink();
+            Assert.That(plans.PutForward(table, viewer, plan), Is.False, "It is whole again before it has cost them anything.");
+            Rise();
+            Sink();
+            Assert.That(plans.PutForward(table, viewer, plan), Is.True, "Nobody puts it together.");
             plans.Tear(table, viewer);
             Assert.That(world.Comp.Chosen, Is.Null);
             Assert.That(world.Comp.AskedFor, Is.Null);
             Assert.That(plans.PutForward(table, viewer, plan), Is.False, "A torn chart is still planned on.");
+            Rise();
+            Sink();
+
+            // Whoever has been told where it rises was told right, unless the Choir settle on a world.
+            var told = worlds.Foretell(world);
+            Assert.That(told, Is.Not.Null);
+            Assert.That(plans.PutForward(table, viewer, new WGChapterPlan(null, "WGFeastMasks")), Is.True);
+            Assert.That(world.Comp.Chosen, Is.EqualTo(told), "It rises elsewhere because of a feast.");
+            Assert.That(plans.PutForward(table, viewer, plan), Is.True);
+            Assert.That(world.Comp.Chosen, Is.Not.EqualTo(told));
+            plans.Tear(table, viewer);
+            Assert.That(world.Comp.Chosen, Is.Null);
         });
         await pair.CleanReturnAsync();
+        return;
+
+        void Rise()
+        {
+            Assert.That(worlds.TryToll(world, world.Comp.Next), Is.True);
+            for (var bell = 1; bell <= 4; bell++)
+            {
+                worlds.Step(world, world.Comp.Next);
+            }
+
+            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Up));
+        }
+
+        void Sink()
+        {
+            worlds.Step(world, world.Comp.Next);
+            worlds.Step(world, world.Comp.Next);
+            Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Under));
+        }
     }
 }

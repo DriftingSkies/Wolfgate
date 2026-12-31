@@ -24,7 +24,7 @@ public sealed partial class WGProcessionComponent : Component
     [ViewVariables]
     public TimeSpan Moved;
 
-    /// <summary>Somebody has fired near it: until then nobody holds back from those who walk with it, and nobody follows.</summary>
+    /// <summary>There was a shot, a blast or a blow by it: until then nobody holds back from those who walk with it, and nobody follows.</summary>
     [ViewVariables]
     public TimeSpan Broken;
 

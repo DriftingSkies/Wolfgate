@@ -17,6 +17,7 @@ using Content.Server._WG.Lattice;
 using Content.Server._WG.Numob;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Chat;
@@ -27,6 +28,7 @@ using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -176,6 +178,11 @@ public sealed class CathedralCryptsTest
             Says(viewer, "We are all here.");
         });
         await PlanetFixture.RunWorldSeconds(pair, 2f);
+
+        // Early in a breath, so that what follows is all in the same one.
+        var timing = server.ResolveDependency<IGameTiming>();
+        await CathedralTestGround.Done(pair, () => WGCathedralBreath.At(timing.CurTime) is > 1 and < 40, 10);
+        var breath = WGCathedralBreath.Count(timing.CurTime);
         await server.WaitAssertion(() =>
         {
             var name = em.GetComponent<MetaDataComponent>(viewer).EntityName;
@@ -193,9 +200,23 @@ public sealed class CathedralCryptsTest
             Assert.That(sight.IsShut(viewer), Is.False, "It means nothing to them.");
         });
         await PlanetFixture.RunWorldSeconds(pair, 6f);
+        async Task Again(bool shut, string wrong)
+        {
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(sight.IsShut(viewer), Is.True, "They never shut their eyes again.");
+                Assert.That(boxes.Play(All().Single(box => box.Comp.Kind == WGRecorderKind.Joined), viewer), Is.True);
+                Assert.That(sight.IsShut(viewer), Is.EqualTo(shut), wrong);
+            });
+        }
+
+        // Only once a breath, whoever holds it.
+        await Again(true, "Somebody can hold their eyes open with it.");
+        await CathedralTestGround.Done(pair, () => WGCathedralBreath.Count(timing.CurTime) > breath && WGCathedralBreath.At(timing.CurTime) > 1, 10);
+        await Again(false, "It has done all it ever will.");
+        await PlanetFixture.RunWorldSeconds(pair, 6f);
         await server.WaitAssertion(() =>
         {
-            Assert.That(sight.IsShut(viewer), Is.True, "They never shut their eyes again.");
             var name = em.GetComponent<MetaDataComponent>(viewer).EntityName;
             Assert.That(boxes.Clear(name), Is.EqualTo(1));
             Assert.That(All().Single(box => box.Comp.Kind == WGRecorderKind.Joined).Comp.Lines, Is.Empty);

@@ -72,10 +72,10 @@ public sealed partial class WGCathedralChapelSystem
         }
     }
 
-    /// <summary>Radios on the Shard carry noise while the organ plays; once it is turned it is the Choir's that do.</summary>
+    /// <summary>Radios on the Shard carry noise while the organ plays; once it is turned it is the Choir's that do. None does where the song doesn't carry.</summary>
     private void OnRadio(ref RadioTransformMessageEvent args)
     {
-        if (!_world.OnWorld(Transform(args.RadioSource).MapUid) || !TryGet(WGCathedralChapelKind.OrganLoft, out _, out var loft))
+        if (!_world.OnWorld(Transform(args.RadioSource).MapUid) || _quiet.IsQuiet(args.RadioSource) || !TryGet(WGCathedralChapelKind.OrganLoft, out _, out var loft))
             return;
 
         var theirs = _world.IsChoir(args.MessageSource);
@@ -99,7 +99,10 @@ public sealed partial class WGCathedralChapelSystem
         return !_minds.TryGetMind(body, out _, out var mind) || mind.UserId == null;
     }
 
-    /// <summary>Whoever has lain dead through a whole breath gets up on the stroke, as something else. Shut away over a stroke, they stay down for good.</summary>
+    /// <summary>
+    /// Whoever has lain dead through a whole breath gets up on the stroke, as something else, if the song carries to them. Shut away over a stroke, they stay
+    /// down for good.
+    /// </summary>
     private void Raise(TimeSpan now)
     {
         var risen = 0;
@@ -112,7 +115,7 @@ public sealed partial class WGCathedralChapelSystem
             }
 
             if (risen >= MostRise || now - fell < Lies || !Has(WGCathedralChapelKind.CharnelHouse)
-                || !_world.OnWorld(Transform(body).MapUid) || !IsLeft(body))
+                || !_world.OnWorld(Transform(body).MapUid) || !IsLeft(body) || _quiet.IsQuiet(body))
                 continue;
 
             _fell.Remove(body);

@@ -168,6 +168,7 @@
     key: WGCathedralWall
     base: wall-
     mode: Bitmask
+  - type: WGHeardBreaking
   - type: AnimationPlayer
   - type: Appearance
   - type: Fixtures

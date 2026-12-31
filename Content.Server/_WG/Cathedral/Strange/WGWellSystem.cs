@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server.Popups;
@@ -86,6 +87,7 @@ public sealed partial class WGWellSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
 
@@ -158,14 +160,15 @@ public sealed partial class WGWellSystem : EntitySystem
         LetOut();
     }
 
-    /// <summary>The bell: what is down each well is down the other of its pair.</summary>
+    /// <summary>The bell: what is down each well is down the other of its pair, if the song carries to both.</summary>
     public void ChangeOver()
     {
         var wells = EntityQueryEnumerator<WGWellComponent>();
         while (wells.MoveNext(out var uid, out var well))
         {
             // Each pair once.
-            if (well.Other is not { } far || uid.Id > far.Id || !TryComp<WGWellComponent>(far, out var other) || well.Lid || other.Lid)
+            if (well.Other is not { } far || uid.Id > far.Id || !TryComp<WGWellComponent>(far, out var other) || well.Lid || other.Lid
+                || _quiet.IsQuiet(uid) || _quiet.IsQuiet(far))
                 continue;
 
             var (here, there) = (well.Down.ContainedEntities.ToArray(), other.Down.ContainedEntities.ToArray());
@@ -194,7 +197,7 @@ public sealed partial class WGWellSystem : EntitySystem
         var wells = EntityQueryEnumerator<WGWellComponent>();
         while (wells.MoveNext(out var uid, out var well))
         {
-            if (!well.Lid && well.Lost.Count > 0 && well.Down.ContainedEntities.Count < Things)
+            if (!well.Lid && well.Lost.Count > 0 && well.Down.ContainedEntities.Count < Things && !_quiet.IsQuiet(uid))
                 open.Add((uid, well));
         }
 

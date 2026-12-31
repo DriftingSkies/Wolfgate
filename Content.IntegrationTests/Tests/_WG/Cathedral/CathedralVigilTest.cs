@@ -17,6 +17,24 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCathedralSystem))]
 public sealed class CathedralVigilTest
 {
+    /// <summary>Somebody is in one of four, and which can't be seen from outside.</summary>
+    [Test]
+    public async Task MostTombsAreEmpty()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var grid = CathedralTestGround.Create(em, server.ResolveDependency<ITileDefinitionManager>(), map.MapId);
+            var taken = Enumerable.Range(0, 200).Select(i => CathedralTestGround.Put(em, grid, "WGCathedralSarcophagus", i % 50, i / 50))
+                .Count(tomb => em.GetComponent<WGCathedralSleeperComponent>(tomb).Rises.Count > 0);
+            Assert.That(taken, Is.InRange(15, 100), "There is somebody in nearly all of them, or in none.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task CathedralWakesWithTheLatticesEnd()
     {
@@ -42,8 +60,12 @@ public sealed class CathedralVigilTest
                 CathedralTestGround.Put(em, grid, "WGCathedralGargoyle", 10 + i, -3);
             }
 
-            CathedralTestGround.Put(em, grid, "WGCathedralSarcophagus", 30, 0);
-            CathedralTestGround.Put(em, grid, "WGCathedralSarcophagus", 50, 0);
+            // Somebody is in both of these.
+            foreach (var x in new[] { 30, 50 })
+            {
+                var tomb = CathedralTestGround.Put(em, grid, "WGCathedralSarcophagus", x, 0);
+                em.GetComponent<WGCathedralSleeperComponent>(tomb).Rises = new() { "WGRemadeUndying" };
+            }
         });
         await pair.RunTicksSync(ticks * 2);
 

@@ -57,6 +57,10 @@ public sealed partial class WGCathedralSleeperComponent : Component
     [DataField]
     public float Range = 2.5f;
 
+    /// <summary>How likely it is that there is anybody in it, 0 to 1.</summary>
+    [DataField]
+    public float Share = 1f;
+
     /// <summary>What it becomes once open.</summary>
     [DataField]
     public EntProtoId? Opened;

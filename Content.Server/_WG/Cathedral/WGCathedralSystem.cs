@@ -71,6 +71,7 @@ public sealed partial class WGCathedralSystem : EntitySystem
         InitializeRites();
         InitializeDead();
         InitializeKeystone();
+        InitializeVigil();
     }
 
     private void Reset()

@@ -11,7 +11,7 @@ namespace Content.Server._WG.Cathedral.Chapels;
 [RegisterComponent, Access(typeof(WGCathedralChapelSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WGKeptDeadComponent : Component;
 
-/// <summary>The turned Charnel House: a body on a bier doesn't rot, and is left at Lantern Post when the world sinks.</summary>
+/// <summary>The turned Charnel House: a body on a bier doesn't rot or get up, and a visitor's is left at Lantern Post when the world sinks.</summary>
 public sealed partial class WGCathedralChapelSystem
 {
     /// <summary>Tiles from the middle of a bier at which somebody lies on it.</summary>

@@ -26,8 +26,12 @@ using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Planets;
 using Content.Shared.Buckle;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Doors.Systems;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Systems;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
@@ -133,14 +137,55 @@ public sealed class CathedralSteepleTest
         await ADoorAndASeat(place, viewer);
         await TheShipTheyCameBy(place, viewer);
 
-        // Sent back before its time, they go from the top down until there are as many as the time that is left.
-        await pair.Server.WaitAssertion(() => Assert.That(place.Ent.System<WGCathedralWorldSystem>().Hurry(TimeSpan.FromSeconds(20)), Is.True));
-        Assert.That(await place.Until(() => place.Steeple.Burning <= 3, 40), Is.True, $"{place.Steeple.Burning} are still lit.");
+        await TheChoirHaveOneShot(place, viewer);
+        await ItIsSentBack(place);
 
         // Whatever takes a deck away, the rest goes on without it.
         await pair.Server.WaitPost(() => place.Ent.DeleteEntity(place.Ground.Comp.Decks[1]));
         await PlanetFixture.RunWorldSeconds(pair, 1f);
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>One whom the Choir put down themselves is followed by the next at once, and a gun they have set up is no way round that.</summary>
+    private static async Task TheChoirHaveOneShot(Place place, EntityUid viewer)
+    {
+        var (steeple, server) = (place.Steeple, place.Pair.Server);
+        await server.WaitPost(() =>
+        {
+            typeof(WGSteepleComponent).GetField(nameof(WGSteepleComponent.Back))!.SetValue(steeple, null);
+            place.Transform.SetCoordinates(viewer, steeple.Places[5].Stand);
+        });
+        Assert.That(await place.Until(() => steeple.Chandler != null, 5), Is.True, "There is no Chandler.");
+        var first = steeple.Chandler!.Value;
+        await server.WaitAssertion(() =>
+        {
+            var there = place.Ent.GetComponent<TransformComponent>(viewer).Coordinates.Offset(new Vector2(0f, 8f));
+            var member = place.Ent.SpawnAttachedTo("MobHuman", there);
+            place.Ent.EnsureComponent<WGChoirMemberComponent>(member);
+            var gun = place.Ent.SpawnAttachedTo("WeaponTurretAsmgtHostileUniversallyDeployed", there.Offset(new Vector2(1f, 0f)));
+            place.Ent.System<DamageableSystem>().TryChangeDamage(first, new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Piercing"), 5), true, origin: gun);
+            place.Ent.System<MobStateSystem>().ChangeMobState(first, MobState.Dead);
+            Assert.That(place.Chandler!.ByChoir, Is.True, "Whoever set up the gun has nothing to do with it.");
+            place.Ent.DeleteEntity(gun);
+            place.Ent.DeleteEntity(member);
+        });
+        Assert.That(await place.Until(() => steeple.Chandler is { } next && next != first, 5), Is.True, "The Choir have won seven minutes.");
+    }
+
+    /// <summary>Sent back before its time, they go from the top down until there are as many as the time that is left. The Chandler stands where they are till then.</summary>
+    private static async Task ItIsSentBack(Place place)
+    {
+        var (steeple, server) = (place.Steeple, place.Pair.Server);
+        var chandler = steeple.Chandler!.Value;
+        var (burning, at) = (steeple.Burning, place.Ent.GetComponent<TransformComponent>(chandler).Coordinates);
+        await server.WaitAssertion(() => Assert.That(place.Ent.System<WGCathedralWorldSystem>().Hurry(TimeSpan.FromSeconds(20)), Is.True));
+        await PlanetFixture.RunWorldSeconds(place.Pair, 5f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(steeple.Burning, Is.InRange(4, burning - 6), "They don't go out one after another.");
+            Assert.That(place.Transform.InRange(place.Ent.GetComponent<TransformComponent>(chandler).Coordinates, at, 1.5f), Is.True, "The Chandler runs after them.");
+        });
+        Assert.That(await place.Until(() => steeple.Burning <= 3, 40), Is.True, $"{steeple.Burning} are still lit.");
     }
 
     /// <summary>All 48 are lit as it rises, twelve to a storey, and with nobody there they go by the clock.</summary>
@@ -304,27 +349,42 @@ public sealed class CathedralSteepleTest
         return (stopped, given);
     }
 
-    /// <summary>Whoever takes a stair at a run is where they were, across the well.</summary>
+    /// <summary>Whoever takes a stair at a run is where they were, across the well. By the Sultan's hymn it is only a stair.</summary>
     private static async Task NobodyRunsUp(Place place, EntityUid viewer)
     {
         var steeple = place.Steeple;
-        EntityUid hold = place.Ground.Comp.Decks[1], mess = place.Ground.Comp.Decks[2];
+        EntityUid hold = place.Ground.Comp.Decks[1], mess = place.Ground.Comp.Decks[2], icon = default;
+        await place.Pair.Server.WaitPost(() => icon = CathedralTestGround.Icon(place.Ent, Top()));
+        await RunUp();
         await place.Pair.Server.WaitAssertion(() =>
         {
-            var stair = steeple.Stairs[1];
-            place.Transform.SetCoordinates(viewer, new EntityCoordinates(mess, Vector2.Transform(stair, place.Transform.GetInvWorldMatrix(mess)) + new Vector2(1.2f, 0f)));
-            CathedralTestGround.Hold(place.Ent, viewer, Vector2.UnitX);
-            var climbed = new CEZLevelMapMoveEvent(1, 2);
-            place.Ent.EventBus.RaiseLocalEvent(viewer, ref climbed);
-            CathedralTestGround.Hold(place.Ent, viewer);
+            Assert.That(place.Ent.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(place.Ent.GetComponent<TransformComponent>(mess).MapUid), "They are put back, though the song doesn't carry there.");
+            place.Ent.DeleteEntity(icon);
         });
-        await place.Pair.RunTicksSync(3);
+        await RunUp();
         await place.Pair.Server.WaitAssertion(() =>
         {
             var xform = place.Ent.GetComponent<TransformComponent>(viewer);
             Assert.That(xform.MapUid, Is.EqualTo(place.Ent.GetComponent<TransformComponent>(hold).MapUid), "Running gets them up.");
             Assert.That((place.Transform.GetWorldPosition(viewer) - steeple.Stairs[1]).Length(), Is.GreaterThan(7f), "They are at the foot of the stair.");
         });
+        return;
+
+        EntityCoordinates Top() => new(mess, Vector2.Transform(steeple.Stairs[1], place.Transform.GetInvWorldMatrix(mess)) + new Vector2(1.2f, 0f));
+
+        async Task RunUp()
+        {
+            await place.Pair.RunTicksSync(3);
+            await place.Pair.Server.WaitPost(() =>
+            {
+                place.Transform.SetCoordinates(viewer, Top());
+                CathedralTestGround.Hold(place.Ent, viewer, Vector2.UnitX);
+                var climbed = new CEZLevelMapMoveEvent(1, 2);
+                place.Ent.EventBus.RaiseLocalEvent(viewer, ref climbed);
+                CathedralTestGround.Hold(place.Ent, viewer);
+            });
+            await place.Pair.RunTicksSync(3);
+        }
     }
 
     /// <summary>The top door lets a visitor out and not in, and a member in. Whoever sits in the ninth seat is asked.</summary>

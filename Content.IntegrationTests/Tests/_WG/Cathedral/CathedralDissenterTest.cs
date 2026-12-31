@@ -190,16 +190,26 @@ public sealed class CathedralDissenterTest
         var viewer = await PlanetFixture.AttachViewer(pair, watch.Ground, landing + new Vector2(0f, 20f));
 
         // Whoever says that they are who is missing is asked, and if they say yes somebody gets up at the next bell.
-        Assert.That(await watch.Until(() => ent.TryGetComponent(viewer, out WGPlaceKeptComponent? place) && place.Name.Length > 0, 15), Is.True, "No place is kept for them.");
+        Vector2? grave = null;
+        Assert.That(await watch.Until(() => ent.TryGetComponent(viewer, out WGPlaceKeptComponent? place) && place.Name.Length > 0 && ent.System<WGOpenGraveSystem>().TryGetKept(viewer, out grave), 15), Is.True,
+            "No place is kept for them, or no grave.");
         await server.WaitAssertion(() =>
         {
             exchange.Take(viewer, "wg-cathedral-kept-said");
             Assert.That(ent.HasComponent<WGChoirOfferComponent>(viewer), Is.True, "Nobody asks them.");
         });
-        await server.WaitPost(() => ent.System<WGChoirSystem>().Join(viewer));
-        Assert.That(await watch.Until(() => ent.AllEntities<WGExchangedComponent>().Any(), (int) WGCathedralBreath.Length + 5), Is.True, "Nobody gets up.");
+        // With nobody to see it that is from the grave with their name on it, unless it is right beside the ship.
         await server.WaitPost(() =>
         {
+            ent.System<WGChoirSystem>().Join(viewer);
+            transform.SetCoordinates(viewer, new EntityCoordinates(watch.Ground, watch.Centre - Vector2.Normalize(grave!.Value - watch.Centre) * 60f));
+        });
+        Assert.That(await watch.Until(() => ent.AllEntities<WGExchangedComponent>().Any(), (int) WGCathedralBreath.Length + 5), Is.True, "Nobody gets up.");
+        await server.WaitAssertion(() =>
+        {
+            var rose = transform.GetWorldPosition(ent.AllEntities<WGExchangedComponent>().Single());
+            Assert.That((rose - grave!.Value).Length() < 1f || (grave.Value - transform.GetWorldPosition(ship)).Length() < 14f, Is.True,
+                $"They get up at {rose - watch.Centre}, and theirs is at {grave.Value - watch.Centre}.");
             foreach (var one in ent.AllEntities<WGExchangedComponent>().ToList())
             {
                 ent.DeleteEntity(one);

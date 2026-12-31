@@ -243,7 +243,10 @@ public sealed partial class WGCathedralFacesSystem : EntitySystem
             return;
 
         var fighter = CompOrNull<WGWatcherComponent>(args.Target)?.Beadle == true || HasComp<WGRisenComponent>(args.Target);
-        Count(_blows.Whose(args), fighter ? WGFaceTally.Fighter : WGFaceTally.Pilgrim);
+        foreach (var one in _blows.Answers(args))
+        {
+            Count(one, fighter ? WGFaceTally.Fighter : WGFaceTally.Pilgrim);
+        }
     }
 
     private void OnChapel(ref WGCathedralChapelEvent args)

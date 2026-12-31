@@ -23,6 +23,7 @@
           collection: MetalBreak
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+  - type: WGHeardBreaking
 
 # Deck boards, poles and cloth.
 - type: entity
@@ -51,6 +52,7 @@
           collection: WoodDestroy
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+  - type: WGHeardBreaking
 
 # What is kept shut and can be opened. Its pictures are named shut and open.
 - type: entity

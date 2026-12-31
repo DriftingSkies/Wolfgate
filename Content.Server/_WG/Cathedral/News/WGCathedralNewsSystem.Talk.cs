@@ -51,7 +51,7 @@ public sealed partial class WGCathedralNewsSystem
 
         foreach (var (mob, visitor, at) in _visitors)
         {
-            if (visitor.Vehicle)
+            if (visitor.Unasked)
                 continue;
 
             // To go down on the road is half an answer, and a whole one from somebody who has no voice.
@@ -221,13 +221,13 @@ public sealed partial class WGCathedralNewsSystem
         foreach (var (mob, visitor, _) in _visitors)
         {
             // Nobody is called there by a name that isn't theirs, or by none.
-            if (visitor.Quiet || visitor.Nameless || visitor.Vehicle)
+            if (visitor.Quiet || visitor.Nameless || visitor.Unasked)
                 continue;
 
             // Of somebody in a grave they ask it only if they can see them there.
             _garrison.Ask((mob, visitor), visitor is { Hides: { } hides, Found: false } ? Math.Min(AsksFrom, hides) : AsksFrom, now);
             // The name on a piece of paper that is held up is the name said.
-            if (_hands.GetActiveItem(mob) is { } held && TryComp<PaperComponent>(held, out var paper) && Says(paper.Content, visitor.Kept))
+            if (_hands.TryGetActiveItem(mob, out var held) && TryComp<PaperComponent>(held, out var paper) && Says(paper.Content, visitor.Kept))
                 _garrison.Answers(mob, visitor.Kept, now);
         }
     }

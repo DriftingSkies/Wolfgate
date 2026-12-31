@@ -30,6 +30,7 @@
           collection: MetalBreak
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+  - type: WGHeardBreaking
 
 # In stone: the crypts and the charnel house.
 - type: entity
@@ -42,6 +43,7 @@
     layers:
     - state: closed
       map: [ "enum.DoorVisualLayers.Base" ]
+  - type: WGHeardBreaking
 
 # In iron: outer doors, and rooms that are kept quiet.
 - type: entity
@@ -118,6 +120,7 @@
     layers:
     - state: closed
       map: ["enum.DoorVisualLayers.Base"]
+  - type: WGHeardBreaking
 
 - type: entity
   parent: WGCathedralPortcullis
@@ -283,6 +286,7 @@
           collection: MetalBreak
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+  - type: WGHeardBreaking
 
 # In the floor, over a store or a stair.
 - type: entity
@@ -321,6 +325,7 @@
   - type: Icon
     sprite: _WG/Cathedral/Rails/rail.rsi
     state: side
+  - type: WGHeardBreaking
 
 # The post where two rails of neighbouring tiles meet round the outside of a corner.
 - type: entity
@@ -346,6 +351,7 @@
         - MidImpassable
         layer:
         - TableLayer
+  - type: WGHeardBreaking
 
 - type: entity
   parent: WGCathedralIronBase

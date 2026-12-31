@@ -36,7 +36,7 @@ public sealed partial class WGCathedralFontComponent : Component
     public SoundSpecifier Sound = new SoundPathSpecifier("/Audio/Effects/Fluids/slosh.ogg");
 }
 
-/// <summary>The font takes a visitor's Drift and, for a while, their name. Speaking it, attacking or leaving gives it back.</summary>
+/// <summary>The font takes a visitor's Drift and, for a while, their name. Speaking it, violence, a theft or leaving gives it back.</summary>
 public sealed partial class WGCathedralFontSystem : EntitySystem
 {
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
@@ -50,6 +50,7 @@ public sealed partial class WGCathedralFontSystem : EntitySystem
     [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
+    [Dependency] private WGLastBlowSystem _blows = default!;
     [Dependency] private WGPlainWordsSystem _words = default!;
 
     private TimeSpan _next;
@@ -64,6 +65,7 @@ public sealed partial class WGCathedralFontSystem : EntitySystem
         SubscribeLocalEvent<WGNamelessComponent, SeeIdentityAttemptEvent>(OnSeeIdentity);
         SubscribeLocalEvent<WGNamelessComponent, ComponentShutdown>(OnNamed);
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        SubscribeLocalEvent<WGCathedralHeardEvent>(OnHeard);
     }
 
     /// <inheritdoc/>
@@ -150,6 +152,18 @@ public sealed partial class WGCathedralFontSystem : EntitySystem
     {
         args.TotalCoverage |= IdentityBlockerCoverage.FULL;
         args.Cancel();
+    }
+
+    /// <summary>Whatever takes a penitent's marks gives a name back.</summary>
+    private void OnHeard(ref WGCathedralHeardEvent args)
+    {
+        if (args.Amount < WGSuspicion.Broke)
+            return;
+
+        foreach (var one in _blows.Blamed(args.Mob))
+        {
+            RemComp<WGNamelessComponent>(one);
+        }
     }
 
     /// <summary>Whoever says their own name has it back.</summary>

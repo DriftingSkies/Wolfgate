@@ -1,10 +1,13 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
+using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Numob;
 using Content.Server.Administration.Systems;
@@ -22,6 +25,7 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.Doors.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Lock;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Systems;
@@ -80,7 +84,7 @@ public sealed class CathedralRelicTest
             });
         });
 
-        EntityUid grid = default, user = default, dead = default, mouse = default, open = default, shut = default, wall = default, ore = default;
+        EntityUid grid = default, user = default, dead = default, mouse = default, open = default, shut = default, wall = default, ore = default, locker = default;
         await server.WaitPost(() =>
         {
             maps.CreateMap(out var map);
@@ -90,6 +94,7 @@ public sealed class CathedralRelicTest
             mouse = CathedralTestGround.Put(entMan, grid, "MobMouse", 13, 2);
             open = CathedralTestGround.Put(entMan, grid, "AirlockBrigLocked", 12, 3);
             shut = CathedralTestGround.Put(entMan, grid, "AirlockArmoryLocked", 9, 3);
+            locker = CathedralTestGround.Put(entMan, grid, "LockerHeadOfPersonnel", 8, 1);
             wall = CathedralTestGround.Put(entMan, grid, "WallSolid", 33, 0);
             ore = CathedralTestGround.Put(entMan, grid, "AsteroidRockGold", 29, 0);
             foreach (var door in new[] { open, shut })
@@ -135,6 +140,7 @@ public sealed class CathedralRelicTest
         {
             Assert.That(entMan.GetComponent<DoorComponent>(open).State, Is.EqualTo(DoorState.Open));
             Assert.That(entMan.GetComponent<DoorComponent>(shut).State, Is.EqualTo(DoorState.Closed), "It opens an armoury.");
+            Assert.That(entMan.System<LockSystem>().TryUnlock(locker, user, skipDoAfter: true), Is.False, "Anybody can open the locker.");
             Hold("WGRelicRing");
         });
 
@@ -143,6 +149,7 @@ public sealed class CathedralRelicTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.GetComponent<AccessReaderComponent>(open).Enabled, Is.False);
+            Assert.That(entMan.System<LockSystem>().TryUnlock(locker, user, skipDoAfter: true), Is.True, "It opens no locker.");
             Assert.That(entMan.GetComponent<AccessReaderComponent>(shut).Enabled, Is.True);
 
             // A name on the page is on the first line of it, whole.
@@ -160,6 +167,7 @@ public sealed class CathedralRelicTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.GetComponent<AccessReaderComponent>(open).Enabled, Is.True, "The lock never holds again.");
+            Assert.That(entMan.GetComponent<AccessReaderComponent>(locker).Enabled, Is.True, "The locker's never holds again.");
             Assert.That(entMan.HasComponent<WGShroudedComponent>(dead), Is.True, "The shroud isn't laid.");
             Assert.That(entMan.System<RottingSystem>().IsRotProgressing(dead, null), Is.False, "They rot under it.");
 
@@ -196,7 +204,10 @@ public sealed class CathedralRelicTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Four lie where they belong, and the Tongue struck there is the stroke itself.</summary>
+    /// <summary>
+    /// Four lie where they belong, and the Tongue struck there is the stroke itself: whoever is hurt wakes the rest. The Hand stops nobody who
+    /// is in a fight, or gets into one.
+    /// </summary>
     [Test]
     public async Task TheyLieWhereTheyBelong()
     {
@@ -249,7 +260,63 @@ public sealed class CathedralRelicTest
             Assert.That(stroke.HeldAt(walker), Is.True, "They walk on.");
         });
         await PlanetFixture.RunWorldSeconds(pair, 5f);
-        await server.WaitAssertion(() => Assert.That(stroke.HeldAt(walker), Is.False, "They never walk again."));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(stroke.HeldAt(walker), Is.False, "They never walk again.");
+
+            foreach (var (first, fights) in new[] { (0, false), (watch.Table.Table!.Beadles, true) })
+            {
+                var one = Bring(first);
+                Assert.That(entMan.GetComponent<WGWatcherComponent>(one).Beadle, Is.EqualTo(fights));
+                TheHand();
+                Assert.That(stroke.HeldAt(one), Is.True, "The Hand stops nobody.");
+                watch.News.Put(one, viewer, WGSuspicion.Hunted);
+                Assert.That(stroke.HeldAt(one), Is.EqualTo(!fights), "It stops one who is in a fight, or lets one go who isn't.");
+                watch.News.Put(one, viewer, 0f);
+                stroke.Break(one);
+                Assert.That(stroke.HeldAt(one), Is.False, "They stand still while they are being hurt.");
+            }
+        });
+
+        // Those whose minds are awake are kept from walking and from striking.
+        EntityUid pilgrim = default, beadle = default;
+        await server.WaitAssertion(() =>
+        {
+            (pilgrim, beadle) = (Bring(0), Bring(watch.Table.Table!.Beadles));
+            foreach (var one in new[] { pilgrim, beadle })
+            {
+                entMan.System<WGTimetableSystem>().Lose((one, entMan.GetComponent<WGTimetableWalkerComponent>(one)));
+            }
+
+            TheHand();
+            Assert.That(IsKept(pilgrim) && IsKept(beadle), Is.True, "One who is awake walks on.");
+            watch.News.Put(beadle, viewer, WGSuspicion.Hunted);
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 1f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(IsKept(beadle), Is.False, "They are fought, and stand still.");
+            Assert.That(IsKept(pilgrim), Is.True, "One of them is fought, and the rest walk on.");
+
+            watch.News.Put(beadle, viewer, 0f);
+            TheHand();
+            Assert.That(IsKept(beadle), Is.True);
+            watch.News.Put(beadle, viewer, WGSuspicion.Hunted);
+            stroke.Break(beadle);
+            Assert.That(stroke.HeldAt(pilgrim), Is.False, "One who stood still is hurt, and those beside them stand there.");
+        });
         await pair.CleanReturnAsync();
+        return;
+
+        bool IsKept(EntityUid one) => entMan.HasComponent<WGHeldComponent>(one);
+
+        void TheHand() => stroke.Hold(watch.Ground, watch.Centre + watch.At(viewer), 5f, TimeSpan.FromSeconds(20), fighters: false);
+
+        // The body of a line from this one on, beside the viewer.
+        EntityUid Bring(int first)
+        {
+            var line = Enumerable.Range(first, WGCathedralTimetable.SquadSize * 8).First(one => !watch.Table.Gone[one] && watch.Table.Bodies[one] == null);
+            return entMan.System<WGTimetableSystem>().Bring((watch.Ground, watch.Table), line, entMan.GetComponent<TransformComponent>(viewer).Coordinates)!.Value;
+        }
     }
 }

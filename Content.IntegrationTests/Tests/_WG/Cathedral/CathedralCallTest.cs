@@ -13,7 +13,6 @@ using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
-using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -22,7 +21,10 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCallSystem))]
 public sealed class CathedralCallTest
 {
-    /// <summary>A pilgrim who is asked stops and gives the other half. A visitor who gives it is told to walk on, whatever their accent does to it.</summary>
+    /// <summary>
+    /// A pilgrim who is asked stops and gives the other half. A visitor who gives it is told to walk on, whatever their accent does to it. Of the
+    /// steeple and the crypts nobody says more than they have to.
+    /// </summary>
     [Test]
     public async Task BothWays()
     {
@@ -39,13 +41,9 @@ public sealed class CathedralCallTest
         await server.WaitPost(() =>
         {
             ent.System<WGChatStyleObserver>().Spoke = words => said.Add((words.Source, words.Message));
-            var table = ent.System<WGTimetableSystem>();
-            var lines = Enumerable.Range(0, watch.Table.Table!.Beadles).Where(one => !watch.Table.Gone[one] && watch.Table.Bodies[one] == null).Take(4).ToList();
-            foreach (var line in lines)
+            for (var i = 0; i < 4; i++)
             {
-                var one = table.Bring((watch.Ground, watch.Table), line, new EntityCoordinates(watch.Ground, watch.Centre + place + new Vector2(3f, 0f)))!.Value;
-                table.Stand(one, watch.Now);
-                pilgrims.Add(one);
+                Bring(false, 3f);
             }
         });
 
@@ -90,8 +88,53 @@ public sealed class CathedralCallTest
         {
             Assert.That(said.Where(one => one.Who == viewer).Select(one => one.Words), Has.Some.Not.EqualTo("Not since."), "They have no lisp.");
             Assert.That(said.Where(one => pilgrims.Contains(one.Who)).Select(one => one.Words), Does.Contain(loc.GetString("wg-cathedral-call-right")), "It isn't right with a lisp.");
-            ent.System<WGChatStyleObserver>().Spoke = null;
+            ent.RemoveComponent<LizardAccentComponent>(viewer);
         });
+
+        foreach (var (beadle, words, answer) in new (bool Beadle, string Words, string? Answer)[]
+                 {
+                     (false, "What's that steeple?", "wg-cathedral-asked-steeple"),
+                     (false, "Is there a crypt?", "wg-cathedral-asked-crypts"),
+                     (true, "What's under the church?", "wg-cathedral-asked-crypts-beadle"),
+                     (false, "I can see the steeple.", null),
+                 })
+        {
+            Assert.That(await watch.Until(() => WGCathedralBreath.At(watch.Now) is > 3 and < 60, 20), Is.True);
+            EntityUid who = default;
+            await server.WaitPost(() =>
+            {
+                said.Clear();
+                watch.News.Forgive(viewer);
+                foreach (var one in pilgrims)
+                {
+                    watch.Put(one, place + new Vector2(9f, 0f));
+                }
+
+                who = Bring(beadle, 2f);
+                watch.Speak(viewer, words);
+            });
+            await PlanetFixture.RunWorldSeconds(pair, 2.5f);
+            await server.WaitAssertion(() =>
+            {
+                var says = said.Where(one => one.Who == who).Select(one => one.Words).ToList();
+                if (answer != null)
+                    Assert.That(says, Does.Contain(loc.GetString(answer)), $"Nobody has an answer to '{words}'");
+                else
+                    Assert.That(says, Does.Not.Contain(loc.GetString("wg-cathedral-asked-steeple")), "They answer though nobody has asked them.");
+            });
+        }
+
+        await server.WaitPost(() => ent.System<WGChatStyleObserver>().Spoke = null);
         await pair.CleanReturnAsync();
+        return;
+
+        // A pilgrim or a beadle, so many tiles from the viewer.
+        EntityUid Bring(bool beadle, float off)
+        {
+            var one = CathedralTestGround.Bring(ent, watch.Ground, watch.Centre + place + new Vector2(off, 0f), watch.Now, beadle);
+            ent.System<WGTimetableSystem>().Stand(one, watch.Now);
+            pilgrims.Add(one);
+            return one;
+        }
     }
 }

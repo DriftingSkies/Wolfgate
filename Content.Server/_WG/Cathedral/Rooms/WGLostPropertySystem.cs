@@ -39,6 +39,7 @@ public sealed partial class WGLostPropertySystem : EntitySystem
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private WGCathedralQuietSystem _quiet = default!;
     [Dependency] private WGCathedralSystem _cathedral = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -109,10 +110,8 @@ public sealed partial class WGLostPropertySystem : EntitySystem
                 continue;
             }
 
-            if (breath - since < Lies)
-                continue;
-
-            if (!_table.IsUnseen(_transform.GetMapCoordinates(item)))
+            // None of them goes where the song doesn't carry.
+            if (breath - since < Lies || _quiet.IsQuiet(item) || !_table.IsUnseen(_transform.GetMapCoordinates(item)))
                 continue;
 
             _dropped.RemoveAt(i);

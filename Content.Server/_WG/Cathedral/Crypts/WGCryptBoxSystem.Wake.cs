@@ -1,5 +1,6 @@
 using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Laws;
 
 namespace Content.Server._WG.Cathedral.Crypts;
 
@@ -44,7 +45,10 @@ public sealed partial class WGCryptBoxSystem
 
         if (ent.Comp.Kind == WGRecorderKind.Joined)
         {
-            _sight.Glimpse(owner, now + LineTakes);
+            // Once a breath, or somebody could hold their eyes open with it.
+            if (ent.Comp.Opened != WGCathedralBreath.Count(now))
+                _sight.Glimpse(owner, now + LineTakes);
+            ent.Comp.Opened = WGCathedralBreath.Count(now);
             return;
         }
 

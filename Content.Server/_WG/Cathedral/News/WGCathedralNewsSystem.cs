@@ -24,8 +24,10 @@ using Content.Shared._WG.Cathedral.Rooms;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Damage;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Flash.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Events;
@@ -66,6 +68,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     [Dependency] private WGCathedralLightSystem _light = default!;
     [Dependency] private WGCallSystem _calls = default!;
     [Dependency] private WGCathedralCallerSystem _caller = default!;
+    [Dependency] private WGCathedralCanonSystem _canon = default!;
     [Dependency] private WGCathedralCellSystem _cells = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
     [Dependency] private WGCathedralProcessionSystem _procession = default!;
@@ -98,7 +101,9 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         SubscribeLocalEvent<WGRunnerComponent, PullStartedMessage>(OnRunnerHeld);
         InitializeHiding();
         InitializeGiven();
+        InitializeViolence();
         SubscribeLocalEvent<MobStateChangedEvent>(OnFell);
+        SubscribeLocalEvent<UseInHandEvent>(OnUsed);
     }
 
     /// <inheritdoc/>
@@ -166,9 +171,11 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 continue;
             }
 
-            if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor))
+            // Somebody may be behind a gun by now that has shot here by itself.
+            if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor) || visitor.Mute)
             {
-                visitor = AddComp<WGCathedralVisitorComponent>(mob);
+                visitor = EnsureComp<WGCathedralVisitorComponent>(mob);
+                visitor.Mute = false;
                 (visitor.Kept, visitor.Own) = PlaceKept(mob);
                 (visitor.Came, visitor.Called) = (place?.Came ?? now, now);
                 // Whoever has got out of a vehicle since the last look is known as well as it is.
@@ -195,6 +202,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             if (strange)
                 Mind(vehicle, now);
         }
+
+        MindGuns(now);
 
         // Whoever flew away, or has nobody in them any more, isn't there to be minded.
         var known = EntityQueryEnumerator<WGCathedralVisitorComponent>();
@@ -232,7 +241,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             var woken = !watcher.Beadle && _procession.Woken(uid);
             var here = _transform.GetWorldPosition(xform);
             var pilgrim = CompOrNull<WGPilgrimComponent>(uid);
-            var eyes = watcher.Beadle || _alarm.Rung || pilgrim?.EyesOpen == true;
+            var eyes = (watcher.Beadle || _alarm.Rung || pilgrim?.EyesOpen == true) && !HasComp<FlashedComponent>(uid);
             foreach (var (mob, visitor, at) in _visitors)
             {
                 var distance = (at - here).Length();
@@ -265,7 +274,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                     var seen = WGSuspicion.Seen(visitor.Conduct, distance, watcher.Beadle && hound == null);
                     rate = noticed ? Math.Max(rate, seen) : seen;
                     noticed = true;
-                    if ((visitor.Conduct & WGConduct.Robed) == 0 && (_alarm.Rung || watcher.Beadle && _garrison.WasTold(uid, at)))
+                    if ((visitor.Conduct & (WGConduct.Robed | WGConduct.Animal)) == 0 && (_alarm.Rung || watcher.Beadle && _garrison.WasTold(uid, at)))
                         value = Math.Max(value, WGSuspicion.Told);
                 }
 
@@ -440,7 +449,8 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     {
         // A laser names the gun and not whoever holds it, and somebody in a vehicle is on another map.
         mob = _world.Outside(_numob.Attacker(mob));
-        if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor))
+        // An animal can make what noise it likes, as long as nothing comes to harm.
+        if (!TryComp<WGCathedralVisitorComponent>(mob, out var visitor) || amount is > 0f and < WGSuspicion.Broke && (visitor.Conduct & WGConduct.Animal) != 0)
             return false;
 
         if (amount > 0f)
@@ -485,7 +495,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         if ((visitor.Comp.Conduct & (WGConduct.Armed | WGConduct.Runs)) != 0)
             return WGSuspicion.Most;
 
-        return visitor.Comp.Nameless ? WGSuspicion.NamelessMost : _penitents.OnTheWay(visitor) ? WGSuspicion.PenitentMost : WGSuspicion.Most;
+        return visitor.Comp.Nameless && HasComp<WGNamelessComponent>(visitor) ? WGSuspicion.NamelessMost : _penitents.OnTheWay(visitor) ? WGSuspicion.PenitentMost : WGSuspicion.Most;
     }
 
     /// <summary>Adds to what one watcher makes of a visitor, and has it do whatever comes of that.</summary>
@@ -548,6 +558,12 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
     private void OnShot(ref MobGunHeardEvent args)
     {
         var user = _world.Outside(args.User);
+        if (IsGun(user))
+        {
+            _guns.Add(user);
+            Mute(user, _timing.CurTime);
+        }
+
         if (!TryComp<WGCathedralVisitorComponent>(user, out var visitor))
             return;
 
@@ -558,7 +574,6 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             return;
 
         visitor.HeardShots = now + Burst;
-        RemComp<WGNamelessComponent>(args.User);
         Heard(user, WGSuspicion.Shot, args.Quiet ? WGSuspicion.QuietShotReach : WGSuspicion.ShotReach, walls: false);
         _garrison.Noise(user, visitor.Shots, args.Quiet);
         visitor.Shots = 0;
@@ -566,16 +581,18 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
 
     private void OnHurt(Entity<WGWatcherComponent> ent, ref DamageChangedEvent args)
     {
-        if (!args.DamageIncreased || !_numob.TryAttacker(ent, args.Origin, out var by))
+        if (!args.DamageIncreased || !_blows.TryWho(ent, args.Origin, out var by))
             return;
 
-        if (HasComp<WGCathedralVisitorComponent>(_world.Outside(by)))
+        var who = _world.Outside(by);
+        if (HasComp<WGCathedralVisitorComponent>(who))
         {
             if (RemComp<WGShakenComponent>(ent))
                 _table.Pose(ent, false);
-            RemComp<WGNamelessComponent>(by);
             _stroke.Break(ent);
             Heard(by, WGSuspicion.Shot, WGSuspicion.BlowReach);
+            // Nobody strikes out of the truce and is safe in it.
+            _procession.Disturb(_transform.GetMapCoordinates(who), WGCathedralProcessionSystem.Truce);
         }
         else if (_world.IsChoir(by) && HasComp<ActorComponent>(by))
             Stare(ent, by);

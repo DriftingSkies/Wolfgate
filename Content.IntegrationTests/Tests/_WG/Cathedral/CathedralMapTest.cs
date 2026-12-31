@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
+using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Folding;
@@ -199,6 +200,40 @@ public sealed class CathedralMapTest
                 Assert.That(maps.GetTileRef(grid, grid.Comp, stair).Tile.IsEmpty, Is.True, $"{building.ID} has floor over its stair at {stair}.");
                 Assert.That(maps.GetTileRef(grid, grid.Comp, stair + way).Tile.IsEmpty, Is.False, $"The stair of {building.ID} comes out over nothing at {stair + way}.");
                 Assert.That(maps.GetAnchoredEntities(grid, grid.Comp, stair + way), Is.Empty, $"Something stands where the stair of {building.ID} comes out, at {stair + way}.");
+            });
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Where somebody hides, and would hide others, nothing climbs out of a tomb.</summary>
+    [Test]
+    public async Task NothingWakesWhereSomebodyHides()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        List<WGCathedralBuildingPrototype> hides = new();
+        await server.WaitPost(() =>
+        {
+            var proto = server.ResolveDependency<IPrototypeManager>();
+            hides = Land(proto).Places[WGCathedralSiteKind.Hide].Select(id => proto.Index(id)).ToList();
+        });
+
+        Assert.That(hides, Is.Not.Empty);
+        foreach (var hide in hides)
+        {
+            await Look(pair, hide.Storeys[0], grid =>
+            {
+                var wakes = new List<string>();
+                var children = entMan.GetComponent<TransformComponent>(grid).ChildEnumerator;
+                while (children.MoveNext(out var child))
+                {
+                    if (entMan.TryGetComponent<WGCathedralSleeperComponent>(child, out var sleeper) && sleeper.Rises.Count > 0)
+                        wakes.Add($"{entMan.ToPrettyString(child)}");
+                }
+
+                Assert.That(wakes, Is.Empty, $"{hide.ID} has somebody asleep in it.");
             });
         }
 

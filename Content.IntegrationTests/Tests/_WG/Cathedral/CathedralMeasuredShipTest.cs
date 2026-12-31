@@ -2,11 +2,14 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -58,6 +61,19 @@ public sealed class CathedralMeasuredShipTest
             Assert.That(chalk.Select(one => one.Item2.LocalPosition), Is.Unique);
             Assert.That(ent.System<WGCathedralShipLogSystem>().LeaveBehind(ship), Is.True);
             Assert.That(ent.System<WGCathedralShipLogSystem>().Lost().Select(lost => lost.Name), Does.Contain("ISV Late Supper"));
+        });
+
+        // If they had to do it again and one of them were hurt, the other would go home as well, and nobody would write on her by themselves.
+        await server.WaitPost(() => typeof(WGMeasuredShipComponent).GetField(nameof(WGMeasuredShipComponent.Measured))!.SetValue(measured, false));
+        Assert.That(await watch.Until(() => measured.Masons.All(one => one != null), (int) WGCathedralBreath.Length + 30), Is.True, "Nobody comes again.");
+        var (first, second) = (measured.Masons[0]!.Value, measured.Masons[1]!.Value);
+        await server.WaitPost(() => ent.System<DamageableSystem>().TryChangeDamage(first, new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 10)));
+        await PlanetFixture.RunWorldSeconds(pair, 1.5f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(measured.Masons, Has.All.Null, "They go on as if nothing had happened.");
+            Assert.That(measured.Measured && measured.Left.Count == 0, Is.True, "They will be back.");
+            Assert.That(ent.HasComponent<WGTakenBackComponent>(second), Is.True, "The other of them stays there.");
         });
         await pair.CleanReturnAsync();
     }
