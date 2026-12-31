@@ -123,9 +123,10 @@ All in `Laws`, server unless it says otherwise.
 - **Listening.** `WGCathedralMusicSystem`, for whoever of `Visitors` is playing. It sends those who hear them by a
   command each to a free place 3.5 to 4.6 tiles from the player and 1.5 from the next, as near as can be to the side
   they come from: from 14 tiles, or 7 through a wall, and 14 of them at most. Keepers don't leave their work, and
-  beadles come only if they can see who plays. `WGListeningComponent` on them makes News skip all they would hear but
-  guns and blasts, and a squad with one of them in it puts no question until it is over. A stroke while it plays holds
-  everyone as always, and they go on listening after it. After two breaths they have it and go back.
+  beadles come only if they can see who plays. There, a pilgrim is told to stand down and a beadle to hold the place: a
+  crewman who is only stood down goes on with his work, and walks off. `WGListeningComponent` on them makes News skip all
+  they would hear but guns and blasts, and a squad with one of them in it puts no question until it is over. A stroke
+  while it plays holds everyone as always, and they go on listening after it. After two breaths they have it and go back.
 - **Its end** is the last note, not the closed window, so that nobody is caught by a second of clicking: 1.5 s without
   one, or 8 s while a key is held down.
 - **Again, across the world.** The server never plays an instrument. It passes `InstrumentMidiEventEvent` on
@@ -169,8 +170,8 @@ All in `Laws`, server unless it says otherwise.
 - `CathedralLawsTest`: a lit torch takes the colour of the lamps after the third stroke ashore, and has its own again
   as soon as somebody has noticed its owner.
 - `CathedralBroughtTest`: the lamp of what somebody rides or sits in goes over as well, and so does one that lies there,
-  each until the Sultan's hymn is played beside it. Nobody asks a dog who walks. Beadles hear a tune out before they
-  ask.
+  each until the Sultan's hymn is played beside it. Nobody asks a dog who walks. Beadles stay where they are for the end
+  of a tune, and ask only then.
 - `CathedralMusicTest`: people come and stand round whoever plays, with shut eyes, and don't wonder about them. A tune
   that ends off the stroke leaves them standing until the bell and then opens their eyes; one that ends on it takes
   suspicion off. It is played again straight across the world with the same program. A boombox is held at the bell and

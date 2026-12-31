@@ -12,6 +12,7 @@ using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Cathedral.Strange;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
+using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcSquads;
 using Content.Server._WG.Numob;
 using Content.Server.Administration.Logs;
@@ -434,8 +435,10 @@ public sealed partial class WGCathedralMusicSystem : EntitySystem
             }
         }
 
-        if (_commands.Kind(ent) != MobCommandKind.StandDown)
-            _commands.Command(ent, MobCommand.StandDown(Stands, Issuer, MobCommand.Encounter));
+        // A beadle has the mind of a crewman, who goes about his work when he is only told to stand down.
+        _commands.Command(ent, HasComp<WGCrewComponent>(ent)
+            ? MobCommand.Hold(listening.Place, There, Stands, Issuer, MobCommand.Encounter) with { Fight = false }
+            : MobCommand.StandDown(Stands, Issuer, MobCommand.Encounter));
         _face.TryFaceCoordinates(ent, _transform.GetWorldPosition(listening.To));
     }
 

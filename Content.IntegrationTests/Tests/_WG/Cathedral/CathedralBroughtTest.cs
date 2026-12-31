@@ -8,6 +8,7 @@ using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Music;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Numob;
 using Content.Server.Instruments;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
@@ -151,7 +152,7 @@ public sealed class CathedralBroughtTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Beadles who wonder about somebody and have come to hear them play ask who walks when it is over, and no sooner.</summary>
+    /// <summary>Beadles who wonder about somebody and have come to hear them play stay for the end, and only then ask who walks.</summary>
     [Test]
     public async Task TheyHearItOut()
     {
@@ -188,7 +189,8 @@ public sealed class CathedralBroughtTest
             em.System<WGCathedralGarrisonSystem>().Notices(man, viewer, WGSuspicion.Stranger + 1f);
             Assert.That(watch.Garrison.Squads[squad].Order, Is.Not.Null, "Test setup: they don't wonder.");
         });
-        for (var second = 0; second < 4; second++)
+        // One that ends on the bell is well ended, and there is nothing to ask. This one goes on past it.
+        for (var second = 0; second < 4 || WGCathedralBreath.At(watch.Now) is > 60 or < 2; second++)
         {
             await Play();
         }
@@ -196,9 +198,22 @@ public sealed class CathedralBroughtTest
         await server.WaitAssertion(() =>
         {
             Assert.That(Listens(), Is.True, "They don't stay for the end.");
+            Assert.That(men.Where(em.HasComponent<WGListeningComponent>).Select(em.System<MobCommandSystem>().MayFight), Has.All.False, "They would join a fight.");
             Assert.That(watch.Garrison.Squads[squad].Question, Is.Null, "They ask while it plays.");
         });
-        Assert.That(await watch.Until(() => !Listens(), (int) WGCathedralBreath.Length * 2), Is.True, "They never stop listening.");
+        // They think that it is coming round again, and wait for it where they stand.
+        var strays = 0f;
+        Assert.That(await watch.Until(() =>
+        {
+            foreach (var man in men)
+            {
+                if (em.TryGetComponent<WGListeningComponent>(man, out var listening) && listening.There)
+                    strays = Math.Max(strays, (watch.At(man) - watch.At(viewer)).Length());
+            }
+
+            return !Listens();
+        }, (int) WGCathedralBreath.Length * 2), Is.True, "They never stop listening.");
+        Assert.That(strays, Is.LessThan(6f), "They walk about while they listen.");
         Assert.That(await watch.Until(() => watch.Garrison.Squads[squad].Question != null, 10), Is.True, "They never ask.");
         await pair.CleanReturnAsync();
         return;
