@@ -158,6 +158,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - the pooled client keeps its lobby screen across tests, and character setup hides the lobby's own panels
   - the pooled client keeps its windows across tests, and one left open intercepts the next test's clicks
   - many tests count chat lines from where the history stood, which only holds while none are trimmed
+  - a test that gives the player a body on its own map leaves them without any
   - the ticker keeps its preset across tests, and one left set starts the next test's round with its rules
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../Content.IntegrationTests/PoolManager.Cvars.cs): a round-restart vote throws on a dummy session's join
 - [`Content.IntegrationTests/Tests/_NF/ShipyardTests.cs`](../../Content.IntegrationTests/Tests/_NF/ShipyardTests.cs)

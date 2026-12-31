@@ -102,6 +102,25 @@ public sealed partial class TestPair
         _modifiedProfiles.Clear();
     }
 
+    // WOLFGATE START: a test that gives the player a body on its own map leaves them without any
+    /// <summary>Whether the next test can have the pair as it is. In a round its player has to be in their own body.</summary>
+    public override bool CanFastRecycle(PairSettings next)
+    {
+        return base.CanFastRecycle(next)
+               && (next is not PoolSettings { Connected: true, DummyTicker: false, InLobby: false } || PlayerIsInTheirBody());
+    }
+
+    private bool PlayerIsInTheirBody()
+    {
+        return Server.PlayerMan.Sessions.SingleOrDefault() is { AttachedEntity: { } body } session
+               && Server.EntMan.TryGetComponent(body, out MindContainerComponent? held)
+               && Server.EntMan.TryGetComponent(held.Mind, out MindComponent? mind)
+               && mind.VisitingEntity == null
+               && mind.OwnedEntity == body
+               && mind.UserId == session.UserId;
+    }
+    // WOLFGATE END
+
     protected override async Task Recycle(PairSettings next, TextWriter testOut)
     {
         // Move to pre-round lobby. Required to toggle dummy ticker on and off

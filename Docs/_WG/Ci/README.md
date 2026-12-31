@@ -89,6 +89,7 @@ request or a status check refuses the built-in token; it can exempt the deploy k
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGLobbyScreenResetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGLobbyScreenResetTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Ci/WGPlayerBodyResetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGPlayerBodyResetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGRoundMapStationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGRoundMapStationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBounds.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBounds.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBoundsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBoundsTest.cs)
