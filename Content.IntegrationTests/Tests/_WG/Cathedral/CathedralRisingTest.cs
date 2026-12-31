@@ -12,12 +12,14 @@ using Content.Server._WG.Lattice;
 using Content.Server._WG.PlanetComms;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Planets.Bounds;
+using Content.Server._WG.Planets.Forecast;
 using Content.Server._WG.Planets.Hop;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Planets;
+using Content.Shared._WG.Planets.Forecast;
 using Content.Shared.Paper;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
@@ -87,7 +89,10 @@ public sealed class CathedralRisingTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>It tolls, rises, gives its place in the sector and sinks with whoever is on it, and clients' charts follow.</summary>
+    /// <summary>
+    /// It tolls, rises, gives its place in the sector and sinks with whoever is on it, and clients' charts follow. A weather forecast computer
+    /// tells of it only while it is up, or on the world itself.
+    /// </summary>
     [Test]
     public async Task RisesAndSinksWithEveryoneOnIt()
     {
@@ -102,7 +107,7 @@ public sealed class CathedralRisingTest
         var worlds = server.System<WGCathedralWorldSystem>();
         var transform = server.System<SharedTransformSystem>();
         Entity<WGCathedralWorldComponent> world = default;
-        EntityUid walker = default, digger = default, pocketBody = default, pocketMap = default, body = default;
+        EntityUid walker = default, digger = default, pocketBody = default, pocketMap = default, body = default, forecasts = default;
 
         await server.WaitAssertion(() =>
         {
@@ -134,6 +139,8 @@ public sealed class CathedralRisingTest
             digger = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(network.LowerLayers[0], network.Centre + new Vector2(0.5f, 0.5f)));
             Assert.That(orbit.Planet, Is.EqualTo(em.GetNetEntity(pocketBody)));
             Assert.That(worlds.SectorPosition(walker), Is.Null, "Under, it is nowhere in the sector.");
+            forecasts = em.SpawnAttachedTo("WGComputerWeatherForecast", new EntityCoordinates(map.MapUid, new Vector2(80f, 80f)));
+            Assert.That(IsForecast(), Is.False, "Its weather is forecast before anybody knows of it.");
 
             // What was carried off draws it, also from a ship in stasis.
             var relics = server.System<WGRelicSystem>();
@@ -161,6 +168,8 @@ public sealed class CathedralRisingTest
             }
 
             Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Up));
+            Assert.That(IsForecast(), Is.True, "It hangs in the sector and has no weather.");
+            em.GetComponent<WGWeatherForecastConsoleComponent>(forecasts).Selected = em.GetNetEntity(world.Comp.Network);
             body = world.Comp.SectorBody!.Value;
             var at = transform.GetWorldPosition(body);
             var planet = em.GetComponent<WGSectorPlanetComponent>(body);
@@ -244,7 +253,14 @@ public sealed class CathedralRisingTest
             Assert.That(worlds.SectorPosition(walker), Is.Null);
             Assert.That(world.Comp.Rises, Is.EqualTo(1));
             Assert.That(em.GetComponent<StarSystemMapComponent>(map.MapUid).StarSystem!.Planets, Has.Count.EqualTo(before));
+            Assert.That(IsForecast(), Is.False, "Its weather is forecast still.");
         }));
+        await server.WaitAssertion(() =>
+        {
+            transform.SetCoordinates(forecasts, new EntityCoordinates(network.GroundMap, network.Centre + new Vector2(2.5f, 0.5f)));
+            Assert.That(IsForecast(), Is.True, "Whoever is on it can't have its weather.");
+            em.DeleteEntity(forecasts);
+        });
         Assert.That(client.EntMan.GetComponent<StarSystemMapComponent>(clientMap).StarSystem!.Planets, Has.Count.EqualTo(before));
 
         // And up again, and sent home early. It comes up beside no ship, and those two may lie near the place.
@@ -292,5 +308,14 @@ public sealed class CathedralRisingTest
             Assert.That(em.EntityExists(world.Comp.Network), Is.True);
         });
         await pair.CleanReturnAsync();
+        return;
+
+        // Whether the forecast computer names the world, or shows it.
+        bool IsForecast()
+        {
+            var state = server.System<WGWeatherForecastConsoleSystem>().BuildState((forecasts, em.GetComponent<WGWeatherForecastConsoleComponent>(forecasts)));
+            var shard = em.GetNetEntity(world.Comp!.Network!.Value);
+            return state.Selected == shard || state.Worlds.Any(one => one.World == shard);
+        }
     }
 }

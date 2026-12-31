@@ -268,6 +268,7 @@ public sealed partial class WGCathedralWorldSystem
         planet.Comp.OrbitMap = pocket.OrbitMap;
         Dirty(planet);
         Answer(network, body);
+        RemComp<WGUnchartedWorldComponent>(world.Comp.Network.Value);
 
         world.Comp.SectorBody = body;
         world.Comp.Spot = at;
@@ -292,7 +293,10 @@ public sealed partial class WGCathedralWorldSystem
         if (world.Comp.SectorBody is { } body && !TerminatingOrDeleted(body))
         {
             if (TryComp<WGPlanetNetworkComponent>(world.Comp.Network, out var network) && world.Comp.PocketBody is { } pocketBody)
+            {
                 Answer(network, pocketBody);
+                EnsureComp<WGUnchartedWorldComponent>(world.Comp.Network.Value);
+            }
 
             // A body that goes takes its network with it, and so everyone on the world. This one lets go first.
             if (TryComp<WGSectorPlanetComponent>(body, out var planet))
@@ -375,6 +379,7 @@ public sealed partial class WGCathedralWorldSystem
             }
 
             world.Comp.Network = network;
+            EnsureComp<WGUnchartedWorldComponent>(network.Value);
             var made = new WGCathedralMadeEvent(world);
             RaiseLocalEvent(ref made);
             return true;

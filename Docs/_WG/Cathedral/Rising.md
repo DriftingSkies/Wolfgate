@@ -86,6 +86,10 @@ map.
 The pocket body is made with the pocket and is never removed. The sector body is a second entity with the same planet
 type, made at each rise.
 
+**While it is under, no list names it.** Its network carries `WGUnchartedWorldComponent` (`Planets`), so the weather
+forecast computer at Central leaves it out, and so does the bar that tells the lobby which worlds are forming. Whoever is
+on it can have both.
+
 ### Rise
 
 `WGCathedralWorldSystem.Rise`, once the ground is built. If it isn't, the bells go on for up to 5 more minutes, and then
@@ -172,7 +176,9 @@ Everything on the layers simply stays on them: they never move. Nothing has to b
   in two thousand sectors of the size and crowding real ones have every spot keeps its distance. In a crowded one it
   rises nowhere. It rises where most died.
 - `CathedralRisingTest.RisesAndSinksWithEveryoneOnIt`: it tolls, rises, gives its place in the sector and sinks with
-  whoever is on it, and clients' charts follow.
+  whoever is on it, and clients' charts follow. A weather forecast computer tells of it only while it is up, or on the
+  world itself.
+- `UnchartedWorldTest` (`Planets`): a world that isn't on the charts isn't named by the forecast or by the lobby's bar.
 - `CathedralRisingTest.WhatWasNotMadeStaysUnder`: if making its ground goes wrong it doesn't toll, and no bare field
   rises.
 - `CathedralKeystoneTest` and `CathedralVigilTest`: what a Keystone does, and the vigil once the Lattice is gone.

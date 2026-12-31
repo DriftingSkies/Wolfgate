@@ -75,7 +75,8 @@ straight away); rooms keep their own air. Other code reads it with `WGPlanetClim
 `GetSeason(map, at)`. The timepiece HUD shows the season and outside temperature, Planet Control shows and sets the
 season (`planetcontrol <world> season <id>`), and the weather forecast computer (`WGComputerWeatherForecast`, its
 board from the circuit imprinter; one on Caelestinus Central) lists a world's weather and temperature for the next
-three hours, exact for the next change and vaguer further out.
+three hours, exact for the next change and vaguer further out. A world nobody is meant to know of yet gets
+`WGUnchartedWorldComponent` on its network: the forecast and the lobby's forming bar then leave it out.
 
 The corpse of a wild animal goes after `wg.planet_corpse_retire` seconds (900) with nobody within 96 m, unless someone
 dragged it, it left its ground, it lies on or beside a built floor or it holds an item it wasn't born with
@@ -404,6 +405,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Server/_WG/Planets/WGPlanetWildlifeComponent.cs`](WGPlanetWildlifeComponent.cs)
 - [`Content.Server/_WG/Planets/WGPlanetWildlifeKeepsRoleComponent.cs`](WGPlanetWildlifeKeepsRoleComponent.cs)
 - [`Content.Server/_WG/Planets/WGRoundStartHoldEvent.cs`](WGRoundStartHoldEvent.cs)
+- [`Content.Server/_WG/Planets/WGUnchartedWorldComponent.cs`](WGUnchartedWorldComponent.cs)
 - [`Content.Server/_WG/Planets/WGWorldFormingSystem.cs`](WGWorldFormingSystem.cs)
 
 ### Shared
@@ -579,6 +581,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/TerrainUnloadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TerrainUnloadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/ThrustAmbienceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/ThrustAmbienceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/TransitOrphanTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TransitOrphanTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/UnchartedWorldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/UnchartedWorldTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/WeatherAudioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/WeatherAudioTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/WGPathfindingEvictTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/WGPathfindingEvictTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/WorldFormingProgressTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/WorldFormingProgressTest.cs)
