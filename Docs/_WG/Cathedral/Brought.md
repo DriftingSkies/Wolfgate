@@ -88,7 +88,7 @@ The first three count as [the one thing in a breath](Laws.md#one-thing-a-breath)
 | A handheld GPS | **It has no minus sign.** So it shows the same numbers at two places, and they are straight across the world from each other. It is the plainest hint there is at where your noise went, and at which two wells are one |
 | A thing that throws you somewhere at random: an implant, an artefact, a portal with no other end | [Nothing is left to chance](Laws.md#nothing-is-left-to-chance). You are straight across the world, each time |
 | An animal, a crew's own or a player who is one | Nobody asks it for a name or minds where it goes, and nothing it does is heard until it bites. The Kennel has made up a bed for it, with its name over it |
-| A bike horn, a rubber duck, a whistle | They hear it as they hear you ([News](News.md#what-is-heard)), and a breath later it sounds again, straight across the world |
+| A bike horn, a rubber duck, a whistle, the horn of a vehicle or a ship | They hear it as they hear you ([News](News.md#what-is-heard)), and a breath later it sounds again, straight across the world |
 | A sentry gun | It is somebody from its first shot on, and what it does is yours ([News](News.md#edge-cases)) |
 | A mech, a vehicle | A vehicle is loud. A mech is hunted on sight ([News](News.md#edge-cases)). Both have lamps, and those behave as any do |
 | A torch that goes through all the colours | Goes on doing so. It can't be made to agree, and it tells its owner nothing |

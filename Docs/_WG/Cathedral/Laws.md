@@ -163,8 +163,8 @@ end. Now and then one says the first half to you and stops, with their face turn
 ### 6. What is done here is done again
 
 A shot fired on this world is heard twice. The second time is one breath later, from the point straight across on the
-far side of the church. So is a blast, a breaking window, a horn, a whistle, a howl for the pack and a falling bell. Say
-something aloud and one breath later a pilgrim over there says it, word for word, to nobody.
+far side of the church. So is a blast, a breaking window, a horn, a whistle, a warcry, a howl for the pack and a falling
+bell. Say something aloud and one breath later a pilgrim over there says it, word for word, to nobody.
 
 The Echo Station gets your words a little wrong. This world gets them exactly right.
 

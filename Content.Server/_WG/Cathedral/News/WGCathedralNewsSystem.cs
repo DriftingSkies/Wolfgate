@@ -17,6 +17,8 @@ using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.FarCall;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Numob;
+using Content.Server._WG.ShipPa;
+using Content.Server._WG.Warcry;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
@@ -33,6 +35,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Popups;
+using Content.Shared.Vehicle;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
@@ -106,6 +109,10 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
         SubscribeLocalEvent<MobStateChangedEvent>(OnFell);
         SubscribeLocalEvent<UseInHandEvent>(OnUsed);
         SubscribeLocalEvent<WGFarCalledEvent>(OnFarCalled);
+        SubscribeLocalEvent<WGWarcryRaisedEvent>(OnCried);
+        SubscribeLocalEvent<WGShipHornEvent>(OnShipHorn);
+        SubscribeLocalEvent<WGVehicleHornEvent>(OnVehicleHorn);
+        SubscribeLocalEvent<HonkActionEvent>(OnHonked);
     }
 
     /// <inheritdoc/>

@@ -1,13 +1,20 @@
+using Content.Shared._NF.Vehicle.Components;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Lattice;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Chat.Prototypes;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Sound.Components;
 using Content.Shared.Speech.Muting;
+using Content.Shared.Vehicle;
+using Content.Shared.Vehicle.Components;
 using Content.Shared.Whistle;
 using Content.Server._WG.FarCall;
+using Content.Server._WG.ShipPa;
+using Content.Server._WG.Warcry;
 using Content.Server.Chat.Systems;
+using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Cathedral.News;
@@ -31,46 +38,70 @@ public sealed partial class WGCathedralNewsSystem
             ComesIn(ent);
     }
 
-    /// <summary>A scream, or a whistle blown: once in as long as a word counts.</summary>
-    private void Shrill(Entity<WGCathedralVisitorComponent> ent, float reach = WGSuspicion.ScreamReach)
+    /// <summary>A scream, a whistle blown or what carries further than either: once in as long as a word counts.</summary>
+    private void Shrill(Entity<WGCathedralVisitorComponent> ent, float reach = WGSuspicion.ScreamReach, bool walls = true)
     {
         var now = _timing.CurTime;
         if (now < ent.Comp.Spoke + WordEvery)
             return;
 
         ent.Comp.Spoke = now;
-        Heard(ent, WGSuspicion.Scream, reach);
+        Heard(ent, WGSuspicion.Scream, reach, walls);
     }
 
-    /// <summary>A call that carries across a stretch of ground is a scream from as far off as a shot, and is heard again across the world.</summary>
     private void OnFarCalled(ref WGFarCalledEvent args)
     {
-        if (!TryComp<WGCathedralVisitorComponent>(args.Caller, out var visitor))
-            return;
-
-        Shrill((args.Caller, visitor), WGSuspicion.ShotReach);
-        if (args.Sound is { } sound)
-            _canon.Repeat(_transform.GetMapCoordinates(args.Caller), sound, 0f);
+        Sounds(args.Caller, args.Sound, WGSuspicion.ShotReach);
     }
 
-    /// <summary>A horn or a squeaky toy is a word said aloud, and a whistle a scream, as anything is on the stroke. Both are heard again across the world.</summary>
+    private void OnCried(ref WGWarcryRaisedEvent args)
+    {
+        Sounds(args.Crier, args.Sound, WGSuspicion.ScreamReach);
+    }
+
+    private void OnShipHorn(ref WGShipHornEvent args)
+    {
+        Sounds(args.User, args.Sound, WGSuspicion.ShotReach, walls: false);
+    }
+
+    private void OnVehicleHorn(ref WGVehicleHornEvent args)
+    {
+        Sounds(args.Vehicle, args.Sound, WGSuspicion.EngineReach, walls: false);
+    }
+
+    private void OnHonked(HonkActionEvent args)
+    {
+        if (args.Handled && args.Action.Comp.Container is { } on)
+            Sounds(args.Performer, CompOrNull<VehicleComponent>(on)?.HornSound ?? CompOrNull<VehicleHornComponent>(on)?.HornSound);
+    }
+
     private void OnUsed(UseInHandEvent args)
     {
-        if (!TryComp<WGCathedralVisitorComponent>(args.User, out var visitor) || !_hands.TryGetActiveItem(args.User, out var item)
-            || CompOrNull<EmitSoundOnUseComponent>(item)?.Sound is not { } sound)
+        if (!_hands.TryGetActiveItem(args.User, out var item) || CompOrNull<EmitSoundOnUseComponent>(item)?.Sound is not { } sound)
             return;
 
         // Pens, paper and matches make a sound in the hand, and none lying there.
         var whistle = HasComp<WhistleComponent>(item);
-        if (!whistle && !HasComp<EmitSoundOnActivateComponent>(item))
+        if (whistle || HasComp<EmitSoundOnActivateComponent>(item))
+            Sounds(args.User, sound, whistle ? WGSuspicion.ScreamReach : null);
+    }
+
+    /// <summary>
+    /// A visitor sounds something: a horn or a squeaky toy is a word said aloud, and what carries further, or is sounded on the stroke, a scream.
+    /// It is heard again across the world.
+    /// </summary>
+    private void Sounds(EntityUid from, SoundSpecifier? sound, float? carries = null, bool walls = true)
+    {
+        if (!TryComp<WGCathedralVisitorComponent>(from, out var visitor))
             return;
 
-        if (whistle || _stroke.Held && !visitor.Quiet)
-            Shrill((args.User, visitor));
+        if (carries != null || _stroke.Held && !visitor.Quiet)
+            Shrill((from, visitor), carries ?? WGSuspicion.ScreamReach, walls);
         else
-            Aloud((args.User, visitor));
+            Aloud((from, visitor));
 
-        _canon.Repeat(_transform.GetMapCoordinates(args.User), sound, 0f);
+        if (sound != null)
+            _canon.Repeat(_transform.GetMapCoordinates(from), sound, 0f);
     }
 
     /// <summary>A visitor makes themselves heard in a voice that isn't their own: it counts as a word said aloud, once in a while.</summary>

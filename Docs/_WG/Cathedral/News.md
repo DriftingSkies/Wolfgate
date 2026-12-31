@@ -52,11 +52,13 @@ By everyone, eyes shut or open.
 | Walk in a hardsuit, magboots or armour that clanks | 8 | 4 a second |
 | Speak | 8 | 15 a line, one line in 3 s at most: a word is let pass, the third line isn't. A right answer counts the other way ([below](#what-helps)) |
 | Whisper, or talk on the crew channel | 2 | 5 a line |
-| Honk a horn, squeeze a toy that squeaks | 8 | As much as a line. On the stroke, as a scream |
-| Scream, howl, or blow a whistle | 14 | 35, one in 3 s |
+| Honk a horn, in the hand or on what you ride, or squeeze a toy that squeaks | 8 | As much as a line. On the stroke, as a scream |
+| Scream, howl, raise a warcry or blow a whistle | 14 | 35, one in 3 s |
 | Howl for your pack, as a Canine can | 60, as a gun | 35 |
+| Sound the horn of a ship on the ground | 60, through walls too | 35 |
 | Move or speak on the stroke | 14 | 35, at once: every eye near opens. Once a stroke, and the first half second is free |
 | Drive | 30 | 15 a second |
+| Sound the horn of a tank or an APC | 30, through walls too | 35 |
 | Shove somebody of the world | 3 | 40, at once |
 | Flash them | Whoever is flashed | 70, at once. Until it wears off they see nobody |
 | Break a window, a door, a wall, a lamp or furniture, by a blow or a throw | 14 | 60, at once, for whoever's it was |
@@ -303,6 +305,8 @@ Players must be able to read why. No bars, no icons.
     knows whose it was. A lamp in the hand is somebody's flash and one on the floor nobody's.
   - `AGunThatStandsByItself`: a sentry gun is known by its first shot and hunted, and what it does falls to whoever set
     it up, also once it is gone.
+- `CathedralHornTest`: a warcry, and the horns of what somebody rides, of a ship on the ground and of a vehicle with a
+  crew, are heard as far and count as much as the table says, and come back from across the world.
 - `CathedralStrokeTest`: they take one thing from each visitor, a runner can be bought off or stood in front of, and a
   body is found once, whoever is nearest being taken for whoever did it.
 - `CathedralHidingTest`: in a bag somebody isn't seen, and no statue strikes them. A body down a well is found once it is

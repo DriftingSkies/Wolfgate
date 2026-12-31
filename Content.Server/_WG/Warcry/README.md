@@ -20,6 +20,7 @@ range, duration, rest, strength, voices and the lines shouted. The marines' is `
 
 Entry points: `WGWarcrySystem` gives the action at spawn from the body's company (`Grant`), `Voice` picks the sound,
 and `Cry` and `Rally` do the rest. `WGRalliedComponent` marks a body that answered, and `WGRalliedSystem` eases its stamina damage.
+`WGWarcryRaisedEvent` is raised with each cry, for anything else that ought to hear it (`Cathedral`).
 
 The base clips are Roguetown's, taken from Paragon Moon; see `Resources/Audio/_WG/Warcry/attributions.yml`. Each voice's
 folder has its own.
