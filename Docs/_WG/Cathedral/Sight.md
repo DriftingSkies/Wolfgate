@@ -104,8 +104,8 @@ you never see a flower.
 A wall that is a door if you can see it. There are nine: one at the back of each chapel, from the field into the small
 room with the crypt stair, and three in the church, into the Vestry, the Scriptorium and the cloister.
 
-- With shut eyes, or at 60 Drift, it is a door and can be used: 2 s, 5 Drift, and you are on the other side. Whoever you
-  are pulling comes too, and so does your wheelchair.
+- With shut eyes, or at 60 Drift, it is a door and can be used as any other, with full hands too: 2 s, 5 Drift, and you
+  are on the other side. Whoever you are carrying or pulling comes too, and so does your wheelchair.
 - To anyone else it is wall. They can be led through by somebody who sees it.
 - They aren't Penitents' doors or the Choir's. The song made them, so if the song doesn't carry there it is wall.
 - So the one who is furthest gone is the one the crew needs most. Better that is somebody's choice than an accident.

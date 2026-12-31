@@ -437,6 +437,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCrashTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCrashTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCryptsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCryptsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDissenterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDissenterTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDoorwayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDoorwayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralEdgeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralEdgeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFeastTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFeastTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFolkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralFolkTest.cs)

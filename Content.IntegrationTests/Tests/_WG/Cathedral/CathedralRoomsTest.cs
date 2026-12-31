@@ -16,23 +16,19 @@ using Content.Server.Chat.Systems;
 using Content.Server.Forensics;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
-using Content.Server.Station.Components;
 using Content.Shared._Mono.Ships.Components;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Rooms;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Bed.Sleep;
-using Content.Shared.Buckle;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chat;
-using Content.Shared.Damage.Systems;
 using Content.Shared.Doors;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
-using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Paper;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -41,7 +37,7 @@ using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
-/// <summary>What the church's rooms do for somebody who comes to them, and the way out through the torn chapel.</summary>
+/// <summary>What the church's rooms do for somebody who comes to them.</summary>
 [TestFixture]
 [TestOf(typeof(WGCathedralFontSystem))]
 public sealed class CathedralRoomsTest
@@ -240,76 +236,6 @@ public sealed class CathedralRoomsTest
             em.DeleteEntity(sold);
             em.System<MobStateSystem>().ChangeMobState(viewer, MobState.Alive);
             Assert.That(logs.Lost(), Has.Count.EqualTo(1), "A ship that was sold is lost.");
-        });
-
-        // The torn doorway: not with the Keystone, and otherwise with whoever they have by the hand.
-        var station = await pair.CreateTestMap();
-        EntityUid with = default, doorway = default, stone = default, chair = default;
-        await server.WaitAssertion(() =>
-        {
-            em.EnsureComponent<BecomesStationComponent>(station.Grid);
-            em.SpawnAttachedTo("SpawnPointLatejoin", station.GridCoords);
-            // The small world has no torn chapel.
-            doorway = em.SpawnAttachedTo("WGCathedralTornDoorway", At(new Vector2(0.5f, -60.5f)));
-            var at = em.GetComponent<TransformComponent>(doorway).Coordinates;
-            transform.SetCoordinates(viewer, at);
-            with = em.SpawnAttachedTo("MobHuman", at.Offset(new Vector2(0f, -1f)));
-            // The station has no air, and whoever passes out falls from a wheelchair.
-            em.System<SharedGodmodeSystem>().EnableGodmode(with);
-            stone = em.SpawnAttachedTo("WGCathedralKeystone", at);
-            Assert.That(hands.TryPickupAnyHand(viewer, stone, checkActionBlocker: false), Is.True);
-        });
-        await PlanetFixture.RunWorldSeconds(pair, 5f);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(em.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(ground), "The Keystone goes out by the back.");
-            em.DeleteEntity(stone);
-            Assert.That(em.System<PullingSystem>().TryStartPull(viewer, with), Is.True);
-        });
-        await PlanetFixture.RunWorldSeconds(pair, 5f);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(em.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(station.MapUid), "It leads nowhere.");
-            Assert.That(em.GetComponent<TransformComponent>(with).MapUid, Is.EqualTo(station.MapUid), "Whoever they led stays behind.");
-
-            // Once more in a wheelchair, with the Keystone under it.
-            var at = em.GetComponent<TransformComponent>(doorway).Coordinates;
-            transform.SetCoordinates(viewer, at);
-            chair = em.SpawnAttachedTo("VehicleWheelchair", at);
-            Assert.That(em.System<SharedBuckleSystem>().TryBuckle(viewer, viewer, chair), Is.True, "Test setup: they don't sit down.");
-            stone = em.SpawnAttachedTo("WGCathedralKeystone", new EntityCoordinates(chair, Vector2.Zero));
-        });
-        // It takes nobody for ten seconds after the last.
-        await PlanetFixture.RunWorldSeconds(pair, 14f);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(em.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(ground), "The Keystone goes out under a chair.");
-            em.DeleteEntity(stone);
-        });
-        await CathedralTestGround.Done(pair, () => em.GetComponent<TransformComponent>(viewer).MapUid == station.MapUid);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(em.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(station.MapUid), "Nobody gets out in a wheelchair.");
-            Assert.That(em.GetComponent<TransformComponent>(viewer).ParentUid, Is.EqualTo(chair), "Their chair stays behind.");
-
-            // And on foot, with somebody else in the chair.
-            var buckle = em.System<SharedBuckleSystem>();
-            Assert.That(buckle.TryUnbuckle(viewer, viewer), Is.True, "Test setup: they don't get up.");
-            var at = em.GetComponent<TransformComponent>(doorway).Coordinates;
-            transform.SetCoordinates(viewer, at);
-            transform.SetCoordinates(chair, at.Offset(new Vector2(0f, -1f)));
-            transform.SetCoordinates(with, at.Offset(new Vector2(0f, -1f)));
-            Assert.That(buckle.TryBuckle(with, with, chair), Is.True, "Test setup: the other doesn't sit down.");
-        });
-        // Whoever has just changed maps loses hold of what they pull.
-        await PlanetFixture.RunWorldSeconds(pair, 1f);
-        await server.WaitAssertion(() => Assert.That(em.System<PullingSystem>().TryStartPull(viewer, chair), Is.True, "Test setup: nobody takes hold of the chair."));
-        await CathedralTestGround.Done(pair, () => em.GetComponent<TransformComponent>(viewer).MapUid == station.MapUid);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(em.GetComponent<TransformComponent>(viewer).MapUid, Is.EqualTo(station.MapUid), "Nobody gets out who pushes a chair.");
-            Assert.That(em.GetComponent<TransformComponent>(with).MapUid, Is.EqualTo(station.MapUid), "Whoever sat in the chair stays behind.");
-            Assert.That(em.GetComponent<TransformComponent>(with).ParentUid, Is.EqualTo(chair), "The chair they sat in stays behind.");
         });
         await pair.CleanReturnAsync();
     }

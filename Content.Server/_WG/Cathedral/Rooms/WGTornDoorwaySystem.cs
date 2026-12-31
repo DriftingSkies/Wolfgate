@@ -1,5 +1,6 @@
 using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.World;
+using Content.Server.Carrying;
 using Content.Server.Popups;
 using Content.Server.Spawners.Components;
 using Content.Server.Station.Components;
@@ -61,9 +62,11 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
     private static readonly SoundSpecifier BellSound = new SoundCollectionSpecifier("ChurchBell");
 
     [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private CarryingSystem _carrying = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedBuckleSystem _buckle = default!;
@@ -114,7 +117,8 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
     {
         foreach (var (mob, _) in _lookup.GetEntitiesInRange<ActorComponent>(door.Coordinates, InIt))
         {
-            if (HasComp<GhostComponent>(mob) || !HasComp<MobStateComponent>(mob) || TryComp<PhysicsComponent>(mob, out var physics) && physics.LinearVelocity.Length() > Still)
+            // Whoever is carried goes with whoever carries them.
+            if (HasComp<GhostComponent>(mob) || HasComp<BeingCarriedComponent>(mob) || !HasComp<MobStateComponent>(mob) || TryComp<PhysicsComponent>(mob, out var physics) && physics.LinearVelocity.Length() > Still)
                 continue;
 
             return mob;
@@ -146,12 +150,15 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
 
         var led = Led(mob);
         var company = _along.Company(mob, WithThem);
+        if (CompOrNull<CarryingComponent>(mob)?.Carried is { } carried && StaysHere(carried))
+            _carrying.DropCarried(mob, carried);
+
         Through(mob, to);
         if (led is { } other)
             Through(other, to);
         foreach (var one in company)
         {
-            if (one != led)
+            if (one != led && !HasComp<BeingCarriedComponent>(one))
                 Through(one, to);
         }
 
@@ -195,31 +202,38 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
     private void Through(EntityUid mob, EntityCoordinates to)
     {
         // Nobody is left at a station without their wheelchair.
-        if (Seat(mob) is { } seat)
+        var seat = Seat(mob);
+        if (seat is { } chair)
         {
             LetGo(mob);
-            LetGo(seat);
-            _transform.SetCoordinates(seat, to);
+            LetGo(chair);
         }
         else
         {
             Loose(mob);
             _containers.TryRemoveFromContainer(mob, true);
-            _transform.SetCoordinates(mob, to);
         }
 
+        var whole = seat ?? mob;
+        _transform.SetCoordinates(whole, to);
         SpawnAttachedTo(Opens, to);
-        // The bell behind them, once, however long it is to the next.
-        if (!TryComp<ActorComponent>(mob, out var actor))
-            return;
+        // The bell behind them, once, however long it is to the next. Whoever they carry hears it too.
+        foreach (var session in _players.Sessions)
+        {
+            if (session.AttachedEntity is not { } one || one != whole && !_transform.ContainsEntity(whole, one))
+                continue;
 
-        _audio.PlayGlobal(BellSound, actor.PlayerSession, AudioParams.Default.WithVolume(-6f));
-        _popup.PopupEntity(Loc.GetString("wg-cathedral-torn-through"), mob, actor.PlayerSession, PopupType.Large);
+            _audio.PlayGlobal(BellSound, session, AudioParams.Default.WithVolume(-6f));
+            _popup.PopupEntity(Loc.GetString("wg-cathedral-torn-through"), one, session, PopupType.Large);
+        }
     }
 
-    /// <summary>Unbuckles somebody, and stops whoever pulls them and what they pull. Before they are put elsewhere.</summary>
+    /// <summary>Unbuckles somebody, and has whoever carries or pulls them and what they pull let go. Before they are put elsewhere.</summary>
     public void Loose(EntityUid mob)
     {
+        if (CompOrNull<BeingCarriedComponent>(mob)?.Carrier is { } carrier)
+            _carrying.DropCarried(carrier, mob);
+
         _buckle.TryUnbuckle(mob, null, popup: false);
         LetGo(mob);
     }

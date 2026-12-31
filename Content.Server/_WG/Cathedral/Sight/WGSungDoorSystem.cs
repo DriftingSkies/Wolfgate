@@ -31,6 +31,7 @@ public sealed partial class WGSungDoorSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<WGSungDoorComponent, ActivateInWorldEvent>(OnActivate);
         SubscribeLocalEvent<WGSungDoorComponent, InteractHandEvent>(OnHand);
         SubscribeLocalEvent<WGSungDoorComponent, WGSungDoorDoAfterEvent>(OnThrough);
     }
@@ -38,12 +39,21 @@ public sealed partial class WGSungDoorSystem : EntitySystem
     /// <summary>Whether somebody sees a door where there is wall.</summary>
     public bool Sees(EntityUid mob) => _sight.Of(mob) >= WGCathedralSight.Doors;
 
+    private void OnActivate(Entity<WGSungDoorComponent> ent, ref ActivateInWorldEvent args)
+    {
+        if (!args.Handled)
+            args.Handled = Use(ent, args.User);
+    }
+
     private void OnHand(Entity<WGSungDoorComponent> ent, ref InteractHandEvent args)
     {
-        if (args.Handled || !Sees(args.User))
-            return;
+        if (!args.Handled)
+            args.Handled = Use(ent, args.User);
+    }
 
-        args.Handled = _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, args.User, ent.Comp.Takes, new WGSungDoorDoAfterEvent(), ent, ent)
+    private bool Use(Entity<WGSungDoorComponent> ent, EntityUid user)
+    {
+        return Sees(user) && _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, ent.Comp.Takes, new WGSungDoorDoAfterEvent(), ent, ent)
         {
             BreakOnMove = true,
             BreakOnDamage = true,

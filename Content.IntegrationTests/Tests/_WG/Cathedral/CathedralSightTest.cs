@@ -162,10 +162,10 @@ public sealed class CathedralSightTest
             Assert.That(Beyond(), Is.GreaterThan(0.5f), "They see a door and can't use it.");
             Assert.That(entMan.GetComponent<WGDriftComponent>(viewer).Mind, Is.GreaterThan(WGCathedralSight.DoorCosts));
 
-            // And back again in a wheelchair.
+            // And back again in a wheelchair, with a hand full.
             chair = entMan.SpawnAttachedTo("VehicleWheelchair", entMan.GetComponent<TransformComponent>(viewer).Coordinates);
             Assert.That(entMan.System<SharedBuckleSystem>().TryBuckle(viewer, viewer, chair), Is.True, "Test setup: they don't sit down.");
-            entMan.System<SharedInteractionSystem>().InteractHand(viewer, door);
+            Assert.That(entMan.System<SharedInteractionSystem>().InteractionActivate(viewer, door), Is.True, "It can't be used as other doors are.");
         });
         await PlanetFixture.RunWorldSeconds(pair, 3f);
         await server.WaitAssertion(() =>
