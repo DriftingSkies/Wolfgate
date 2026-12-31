@@ -172,7 +172,9 @@ public sealed partial class WGCathedralGarrisonSystem
 
         taking.Next = now + TakeAgain;
         here = At(by);
-        _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, _squads.Along(ground, here, front, EachLeg), here), new List<EntityCoordinates>());
+        // A step back from it, or some of them are given a place in the door or behind it.
+        var before = front + Vector2.Normalize(front - _transform.ToMapCoordinates(taking.Cell.DoorAt).Position);
+        _squads.Command((squad.Order.Value, order), WGSquadOrder.Move, _squads.Footing(ground, _squads.Along(ground, here, before, EachLeg), here), new List<EntityCoordinates>());
     }
 
     /// <summary>Whether any visitor who is on their feet could see what happens at a place, besides one.</summary>

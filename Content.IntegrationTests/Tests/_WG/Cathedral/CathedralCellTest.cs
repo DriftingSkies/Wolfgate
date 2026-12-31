@@ -114,14 +114,14 @@ public sealed class CathedralCellTest
 
             return watch.Ent.HasComponent<WGCathedralPrisonerComponent>(viewer);
         }, 90);
-        // Whoever carried them has the door to themselves for a moment.
-        await watch.Until(() => cells.Of(viewer) is { } into && cells.IsShut(into), 12);
+        await watch.Until(() => cells.Of(viewer) is { } into && cells.IsShut(into), 5);
+        WGCell cell = default!;
         await server.WaitAssertion(() =>
         {
             Assert.That(held, Is.True, $"Nobody came for them: they are {(watch.Garrison.Squads[squad].Taking is { } taking ? $"taken by {taking.By} since {taking.Since}" : "left lying")}.");
             Assert.That(ledOff, Is.False, "They go to look for somebody they have with them.");
             Assert.That(cells.Of(viewer), Is.Not.Null, "They aren't in a cell.");
-            var cell = cells.Of(viewer)!;
+            cell = cells.Of(viewer)!;
             Assert.Multiple(() =>
             {
                 Assert.That(cells.IsShut(cell), Is.True, "Its door stands open.");
@@ -134,6 +134,10 @@ public sealed class CathedralCellTest
                 Assert.That(watch.Ent.HasComponent<EntityStorageComponent>(into), Is.True, $"Their bag is in {watch.Ent.ToPrettyString(into)}.");
             });
         });
+
+        // Until well after they have gone.
+        Assert.That(await watch.Until(() => !cells.IsShut(cell) || !cells.IsLocked(cell) || watch.Men(squad).Exists(man => cells.Of(man) == cell), 12), Is.False,
+            "One of those who brought them opens it again.");
 
         // Where their lines pass next, if they aren't in them already.
         Assert.That(await watch.Until(() => watch.Garrison.Squads[squad] is { Taking: null } mine && (mine.Order == null || mine.FallIn != null), 90), Is.True,
@@ -199,6 +203,7 @@ public sealed class CathedralCellTest
                 Assert.That(ent.GetComponent<GasTankComponent>(tank).IsConnected, Is.True, "They can't breathe in there.");
                 Assert.That(cells.IsLocked(cell), Is.True);
                 Assert.That(doors.CanOpen(door, user: viewer), Is.False, "The door isn't locked.");
+                Assert.That(doors.CanOpen(door), Is.False, "The beadles can open it.");
                 Assert.That(Verb(ent, drain, viewer, "wg-cathedral-cell-verb-drain"), Is.Not.Null, "There is no way down the drain.");
             });
 

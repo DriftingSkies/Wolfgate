@@ -83,8 +83,16 @@ public sealed partial class WGCathedralCellSystem
 
     private void OnOpen(Entity<WGCellDoorComponent> ent, ref BeforeDoorOpenedEvent args)
     {
-        if (args.Cancelled || args.User is not { } user || CellOf(ent) is not { } cell)
+        if (args.Cancelled || CellOf(ent) is not { } cell)
             return;
+
+        // The beadles open every door on the ground as their own, and name nobody. This one isn't for them.
+        if (args.User is not { } user || !HasComp<ActorComponent>(user))
+        {
+            if (cell.Bolted || IsLocked(cell))
+                args.Cancel();
+            return;
+        }
 
         var inside = Of(user) == cell;
         if (IsLocked(cell) && !(inside ? WalksOut(user) : Minds(user)))
