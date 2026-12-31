@@ -67,7 +67,7 @@ public sealed partial class WGCathedralNewsSystem
         while (watchers.MoveNext(out var uid, out var watcher, out var xform))
         {
             if (watcher.Known.GetValueOrDefault(visitor) >= WGSuspicion.Stranger && xform.MapUid == map && _mobs.IsAlive(uid)
-                && (_transform.GetWorldPosition(xform) - at).Length() <= SeesThemGo && _senses.CanSeeEntity(uid, visitor, SeesThemGo + 0.5f))
+                && (_transform.GetWorldPosition(xform) - at).Length() <= SeesThemGo && Sees(uid, visitor, SeesThemGo + 0.5f))
                 return true;
         }
 

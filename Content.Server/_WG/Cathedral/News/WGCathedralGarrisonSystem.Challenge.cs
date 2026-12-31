@@ -84,7 +84,7 @@ public sealed partial class WGCathedralGarrisonSystem
                 continue;
 
             var asker = men
-                .Where(man => _news.Suspicion(man, visitor) is >= WGSuspicion.Stranger and < WGSuspicion.Hunted && _senses.CanSeeEntity(man, visitor, range))
+                .Where(man => _news.Suspicion(man, visitor) is >= WGSuspicion.Stranger and < WGSuspicion.Hunted && _news.Sees(man, visitor, range))
                 .OrderBy(man => (At(man) - At(visitor)).LengthSquared())
                 .Select(man => (EntityUid?) man)
                 .FirstOrDefault();

@@ -46,8 +46,8 @@ namespace Content.Server._WG.Cathedral.News;
 /// <summary>What the Shard's people notice of visitors and how word spreads: pilgrims hear, beadles see, and runners carry it between them.</summary>
 public sealed partial class WGCathedralNewsSystem : EntitySystem
 {
-    /// <summary>Seconds between two looks at every visitor.</summary>
-    private const float Every = 0.5f;
+    /// <summary>Seconds between two looks at every visitor, and how much of somebody a cloak may let through and still hide them.</summary>
+    private const float Every = 0.5f, Cloaked = 0.5f;
 
     /// <summary>How long somebody has to have been away from the world for it to be another visit.</summary>
     private static readonly TimeSpan Away = TimeSpan.FromSeconds(10);
@@ -277,7 +277,7 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
                 if (hound == null && visitor is { Hides: { } hides, Found: false })
                     sees = Math.Min(sees, hides);
 
-                if (eyes && distance <= sees && _senses.CanSeeEntity(uid, mob, distance + 0.5f))
+                if (eyes && distance <= sees && Sees(uid, mob, distance + 0.5f))
                 {
                     // What is both seen and heard counts as the worse of the two.
                     var seen = WGSuspicion.Seen(visitor.Conduct, distance, watcher.Beadle && hound == null);
@@ -385,6 +385,9 @@ public sealed partial class WGCathedralNewsSystem : EntitySystem
             watcher.Pointed.Remove(gone);
         }
     }
+
+    /// <summary>Whether somebody of the Shard has a visitor in sight. A cloak hides them, but not from a hound: its <c>stealthThreshold</c> is 0.</summary>
+    public bool Sees(EntityUid watcher, EntityUid visitor, float range) => _senses.SeesVisitor(watcher, visitor, range, Cloaked);
 
     /// <summary>Whether a sound gets to somebody: through a wall only half as far.</summary>
     public bool Hears(EntityUid watcher, EntityUid source, float distance, float reach)

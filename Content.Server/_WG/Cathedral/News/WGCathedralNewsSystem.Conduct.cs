@@ -230,7 +230,7 @@ public sealed partial class WGCathedralNewsSystem
                 continue;
 
             var distance = (_transform.GetWorldPosition(xform) - at).Length();
-            sees |= distance <= SeesThemGo && _senses.CanSeeEntity(uid, mob, SeesThemGo + 0.5f);
+            sees |= distance <= SeesThemGo && Sees(uid, mob, SeesThemGo + 0.5f);
             if (distance >= nearest)
                 continue;
 

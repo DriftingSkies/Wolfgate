@@ -286,7 +286,7 @@ public sealed partial class WGTimetableSystem
                 continue;
 
             var distance = (_transform.GetWorldPosition(one) - at).Length();
-            if (distance > range || !_senses.CanSeeEntity(one, visitor, range))
+            if (distance > range || !_news.Sees(one, visitor, range))
                 continue;
 
             range = distance;

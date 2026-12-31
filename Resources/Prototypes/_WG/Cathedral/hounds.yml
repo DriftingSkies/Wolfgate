@@ -159,7 +159,7 @@
   - WGHoundBody
   - WGHoundPack
 
-# No voice, no leash and no fear.
+# No voice, no leash and no fear. They go by smell, so nobody is hidden from them by a cloak.
 - type: mobTrait
   id: WGHoundBody
   layer: Body
@@ -171,6 +171,7 @@
     hearingRange: 12
     alertMemory: 15
     visionAngle: 240
+    stealthThreshold: 0
     calmPlanInterval: 1
   - type: MobRules
   includes:

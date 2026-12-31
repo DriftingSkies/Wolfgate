@@ -6,7 +6,6 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
-using Content.Server._WG.Numob;
 using Content.Server.DoAfter;
 using Content.Server.Popups;
 using Content.Shared._WG.Cathedral.Land;
@@ -112,7 +111,6 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private DoAfterSystem _doAfters = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
@@ -323,7 +321,7 @@ public sealed partial class WGStrokeWatcherSystem : EntitySystem
                 continue;
 
             var distance = (_transform.GetWorldPosition(mob) - here).Length();
-            if (distance >= best || !_senses.CanSeeEntity(ent, mob, ent.Comp.Sees))
+            if (distance >= best || !_news.Sees(ent, mob, ent.Comp.Sees))
                 continue;
 
             best = distance;

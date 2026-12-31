@@ -96,7 +96,7 @@ public sealed partial class WGCathedralGarrisonSystem
             if (xform.MapUid != ground.Owner || xform.GridUid != ground.Owner || !_cells.IsDown(mob) || _world.Belongs(mob) || (At(mob) - middle).Length() > TakesWithin
                 || !HasComp<CarriableComponent>(mob) || HasComp<BeingCarriedComponent>(mob) || IsLed(mob) || _containers.IsEntityInContainer(mob) || _cells.Of(mob) != null
                 || garrison.Squads.Any(squad => squad.Taking?.Who == mob) || _procession.Spares(mob)
-                || !men.Any(man => _senses.CanSeeEntity(man, mob, TakesWithin + 4f)))
+                || !men.Any(man => _news.Sees(man, mob, TakesWithin + 4f)))
                 continue;
 
             return mob;

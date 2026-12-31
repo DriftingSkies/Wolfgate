@@ -175,6 +175,7 @@ The road is bare of stones for half of every breath, so what cover there is has 
   no light shows you. Nobody comes upon a body that has been put in one of these, or in a grave with no light in it.
 - **The grave with your name on it** ([Laws](Laws.md#4-there-is-always-a-place-kept)): the same, and nobody looks into
   it, lit or not. It is 12 to 60 tiles from where you were when the place was given you. Its earth is fresh.
+- **A cloak,** of a suit, a MOD or an implant, for as long as it hides you anywhere else. Ears hear you, hounds find you.
 - **The gap in a procession** ([People](People.md#the-procession)).
 - **The One Room** ([Strange](Strange.md#the-one-room)), if you can find a door that opens.
 - **The marsh.** Nobody belongs to it. The song doesn't carry there: no stroke, no echoes, no names called, and eyes

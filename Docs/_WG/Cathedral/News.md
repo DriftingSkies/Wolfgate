@@ -35,10 +35,10 @@ Each watcher holds a number from 0 to 100 for each visitor it has noticed.
 second), the name of the place that is kept for them, and what they have been asked and have answered.
 
 `WGCathedralNewsSystem` runs every 0.5 s and walks visitors, not watchers. For each visitor: the watchers near enough
-hear them, and those with open eyes see them if `MobSensesSystem.CanSeeEntity` says so. **A beadle's reach is 10 tiles,
+hear them, and those with open eyes see them if `WGCathedralNewsSystem.Sees` says so. **A beadle's reach is 10 tiles,
 and that of a pilgrim whose eyes have opened 7;** while the world is shut, 7 and 5. That is no further than a player
-sees ([Plan](Plan.md#what-a-player-can-see)). Numob is asked only whether they can be seen, which makes nobody an enemy;
-stealth, light and walls are in it. Through a wall somebody is heard half as far.
+sees ([Plan](Plan.md#what-a-player-can-see)). Numob is asked only whether they can be seen (`SeesVisitor`), which makes
+nobody an enemy. Walls and cloaks are in it, and light isn't. Through a wall somebody is heard half as far.
 
 ### What is heard
 
@@ -75,7 +75,9 @@ against whoever has it in their hand, and one on the floor that goes off as some
 
 ### What is seen
 
-Only by those whose eyes are open.
+Only by those whose eyes are open. Whoever wears a cloak that hides them from other NPCs is hidden from these as well:
+nobody greets them, asks who walks or comes after them. What they do is heard all the same, and
+[a hound](People.md#hounds) goes by its nose.
 
 | Conduct | A second | Notes |
 |---|---|---|
@@ -305,6 +307,8 @@ Players must be able to read why. No bars, no icons.
     knows whose it was. A lamp in the hand is somebody's flash and one on the floor nobody's.
   - `AGunThatStandsByItself`: a sentry gun is known by its first shot and hunted, and what it does falls to whoever set
     it up, also once it is gone.
+- `CathedralCloakTest`: with a gun in their hand and a cloak round them somebody stands before a squad, and nobody
+  minds, asks or greets them. A hound knows that they are there.
 - `CathedralHornTest`: a warcry, and the horns of what somebody rides, of a ship on the ground and of a vehicle with a
   crew, are heard as far and count as much as the table says, and come back from across the world.
 - `CathedralStrokeTest`: they take one thing from each visitor, a runner can be bought off or stood in front of, and a

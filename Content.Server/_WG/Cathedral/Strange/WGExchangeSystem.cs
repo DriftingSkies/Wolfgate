@@ -117,6 +117,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StationSpawningSystem _gear = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
+    [Dependency] private WGCathedralNewsSystem _news = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
     [Dependency] private WGCathedralSystem _rites = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
@@ -364,7 +365,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
 
         foreach (var (_, mob) in _world.Visitors().ToArray())
         {
-            if (_world.Belongs(mob) || !_mobs.IsAlive(mob) || Transform(mob).MapUid != xform.MapUid || !_senses.CanSeeEntity(ent, mob, Asks))
+            if (_world.Belongs(mob) || !_mobs.IsAlive(mob) || Transform(mob).MapUid != xform.MapUid || !_news.Sees(ent, mob, Asks))
                 continue;
 
             ent.Comp.Asked = now;
