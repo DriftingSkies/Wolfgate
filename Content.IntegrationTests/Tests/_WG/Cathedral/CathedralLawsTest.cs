@@ -14,6 +14,7 @@ using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
 using Content.Server.Administration.Systems;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared.Clock;
@@ -146,6 +147,8 @@ public sealed class CathedralLawsTest
             // One behind them, one at their back and one that they look at. A blow turns whoever takes it the way they fly.
             walks = entMan.SpawnAttachedTo("WGCathedralStrokeWatcherLeft", new EntityCoordinates(watch.Ground, watch.Centre + free + new Vector2(0f, 6f)));
             strikes = entMan.SpawnAttachedTo("WGCathedralStrokeWatcherLeft", new EntityCoordinates(watch.Ground, watch.Centre + free + new Vector2(0f, 1.2f)));
+            // On the chest. A blow to the head knocks them out, and then the other has nobody to go after.
+            entMan.EnsureComponent<TargetingComponent>(strikes).Target = TargetBodyPart.Torso;
             watched = entMan.SpawnAttachedTo("WGCathedralStrokeWatcherRight", new EntityCoordinates(watch.Ground, watch.Centre + free + new Vector2(0f, -6f)));
         });
         Vector2 from = default, looked = default;
