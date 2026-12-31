@@ -32,6 +32,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
@@ -335,9 +336,10 @@ public sealed partial class WGMeasuredShipSystem : EntitySystem
 
     private void Cut(EntityUid stone, string name, string? date)
     {
+        var ship = FormattedMessage.EscapeText(name);
         _meta.SetEntityDescription(stone, date == null
-            ? Loc.GetString("wg-cathedral-ship-stone", ("ship", name))
-            : Loc.GetString("wg-cathedral-ship-stone-date", ("ship", name), ("date", date)));
+            ? Loc.GetString("wg-cathedral-ship-stone", ("ship", ship))
+            : Loc.GetString("wg-cathedral-ship-stone-date", ("ship", ship), ("date", date)));
     }
 
     /// <summary>A free place beside the road nearest to somewhere, out of everybody's sight.</summary>

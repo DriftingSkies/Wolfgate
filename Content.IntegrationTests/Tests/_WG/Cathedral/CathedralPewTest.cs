@@ -24,6 +24,7 @@ using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -122,8 +123,8 @@ public sealed class CathedralPewTest
             Assert.That(pews.TryGet(out var found), Is.True, "It has no nave.");
             var nave = found!.Value;
             Assert.That(Summary(), Does.Not.Contain(Line()));
-            Assert.That(pews.Seat(nave, WGPewKind.Convert, "Ada Lovelace", new NetUserId(Guid.NewGuid())), Is.Not.Null);
-            Assert.That(Summary(), Does.Contain(Line()).And.Contain("Ada Lovelace"));
+            Assert.That(pews.Seat(nave, WGPewKind.Convert, "Ada [Lovelace]", new NetUserId(Guid.NewGuid())), Is.Not.Null);
+            Assert.That(FormattedMessage.RemoveMarkupPermissive(Summary()), Does.Contain(Line()).And.Contain("Ada [Lovelace]"));
 
             string Line() => Loc.GetString("wg-cathedral-pews-round-end", ("count", nave.Comp.Count), ("seats", nave.Comp.Seats.Count));
         });

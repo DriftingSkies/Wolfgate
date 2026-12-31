@@ -12,6 +12,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -33,7 +34,7 @@ public sealed class CathedralMeasuredShipTest
         await server.WaitPost(() =>
         {
             ent.EnsureComponent<VesselComponent>(ship).VesselId = "Guppy";
-            ent.System<MetaDataSystem>().SetEntityName(ship, "ISV Late Supper");
+            ent.System<MetaDataSystem>().SetEntityName(ship, "ISV [Late] Supper");
         });
 
         // With somebody aboard nobody comes.
@@ -45,7 +46,7 @@ public sealed class CathedralMeasuredShipTest
             Assert.That(ent.GetComponent<WGMeasuredShipComponent>(ship).Alone, Is.Zero);
             var stones = ent.GetComponent<WGShipStonesComponent>(watch.Ground).Stones;
             Assert.That(stones, Does.ContainKey(ship), "There is no stone for her.");
-            Assert.That(ent.GetComponent<MetaDataComponent>(stones[ship]).EntityDescription, Does.Contain("ISV Late Supper").And.Contain("no date"));
+            Assert.That(FormattedMessage.RemoveMarkupPermissive(ent.GetComponent<MetaDataComponent>(stones[ship]).EntityDescription), Does.Contain("ISV [Late] Supper").And.Contain("no date"));
             // Out of the door and off a way.
             watch.Transform.SetCoordinates(viewer, new EntityCoordinates(watch.Ground, field + new Vector2(0f, 14f)));
         });
@@ -60,7 +61,7 @@ public sealed class CathedralMeasuredShipTest
             Assert.That(chalk, Has.Count.EqualTo(WGMeasuredShipSystem.Plates));
             Assert.That(chalk.Select(one => one.Item2.LocalPosition), Is.Unique);
             Assert.That(ent.System<WGCathedralShipLogSystem>().LeaveBehind(ship), Is.True);
-            Assert.That(ent.System<WGCathedralShipLogSystem>().Lost().Select(lost => lost.Name), Does.Contain("ISV Late Supper"));
+            Assert.That(ent.System<WGCathedralShipLogSystem>().Lost().Select(lost => lost.Name), Does.Contain("ISV [Late] Supper"));
         });
 
         // If they had to do it again and one of them were hurt, the other would go home as well, and nobody would write on her by themselves.

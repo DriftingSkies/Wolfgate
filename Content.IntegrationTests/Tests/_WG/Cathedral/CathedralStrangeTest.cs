@@ -33,6 +33,7 @@ using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -250,7 +251,7 @@ public sealed class CathedralStrangeTest
         {
             EntityUid ground = map.MapUid;
             dock.SetBerth(new EntityCoordinates(ground, new Vector2(200f, 200f)), new Vector2(0f, -30f));
-            var ship = dock.Lay(new WGMirroredShip(hull, "ISV Late Supper", new List<string> { "Ada Moss", "R. Tamm" }, false, false), wreck)!.Value;
+            var ship = dock.Lay(new WGMirroredShip(hull, "ISV [Late] Supper", new List<string> { "Ada Moss", "R. [Tamm]" }, false, false), wreck)!.Value;
             var comp = em.GetComponent<WGMirrorShipComponent>(ship);
             var grid = em.GetComponent<MapGridComponent>(ship);
             var middle = em.System<SharedTransformSystem>().GetWorldMatrix(ship).TransformBox(grid.LocalAABB).Center;
@@ -262,7 +263,7 @@ public sealed class CathedralStrangeTest
             Assert.That(aboard, Has.None.Matches<EntityUid>(em.HasComponent<GunComponent>), "Her guns are there for the taking.");
             Assert.That(aboard.Count(em.HasComponent<OccluderComponent>), Is.GreaterThan(8), "There is no ship left.");
             var paper = aboard.Single(em.HasComponent<PaperComponent>);
-            Assert.That(em.GetComponent<PaperComponent>(paper).Content, Does.Contain("R. Tamm").And.Contain("ISV Late Supper"));
+            Assert.That(FormattedMessage.RemoveMarkupPermissive(em.GetComponent<PaperComponent>(paper).Content), Does.Contain("R. [Tamm]").And.Contain("ISV [Late] Supper"));
             Assert.That(aboard.Any(one => em.TryGetComponent<EntityStorageComponent>(one, out var locker) && locker.Contents.ContainedEntities.Count >= 2), Is.True, "Nothing in the locker.");
             if (comp.Door is { } door)
             {

@@ -8,6 +8,7 @@ using Content.Shared.UserInterface;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Rooms;
 
@@ -113,7 +114,7 @@ public sealed partial class WGCathedralPageSystem : EntitySystem
                 var last = _proto.Index(LastNames).Values;
                 var names = Enumerable.Range(0, _random.Next(7, 12))
                     .Select(_ => Loc.GetString("wg-cathedral-page-name-in", ("name", $"{_random.Pick(first)} {_random.Pick(last)}")))
-                    .Append(Loc.GetString("wg-cathedral-page-name", ("name", Name(reader))));
+                    .Append(Loc.GetString("wg-cathedral-page-name", ("name", FormattedMessage.EscapeText(Name(reader)))));
                 return string.Join('\n', names.Prepend(Loc.GetString("wg-cathedral-page-names")));
             case WGCathedralPageKind.Watch:
                 var about = new List<string>();
@@ -121,7 +122,7 @@ public sealed partial class WGCathedralPageSystem : EntitySystem
                 while (players.MoveNext(out var uid, out _, out _))
                 {
                     if (uid != reader)
-                        about.Add(Name(uid));
+                        about.Add(FormattedMessage.EscapeText(Name(uid)));
                 }
 
                 _random.Shuffle(about);

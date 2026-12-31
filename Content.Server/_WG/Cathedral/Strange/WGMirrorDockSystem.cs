@@ -50,6 +50,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
@@ -556,8 +557,9 @@ public sealed partial class WGMirrorDockSystem : EntitySystem
 
         var paper = SpawnAttachedTo(Diary, helm);
         _meta.SetEntityName(paper, Loc.GetString("wg-cathedral-mirror-log"));
-        var last = Loc.GetString($"wg-cathedral-mirror-{(dead ? "dead" : hunted ? "hunted" : "well")}-{_random.Next(1, Entries + 1)}", ("name", _random.Pick(like.Crew)));
-        _paper.SetContent((paper, Comp<PaperComponent>(paper)), Loc.GetString("wg-cathedral-mirror-page", ("ship", like.Name), ("crew", string.Join("\n", like.Crew)), ("date", DateTime.UtcNow.ToString("d MMMM", System.Globalization.CultureInfo.InvariantCulture)), ("last", last)));
+        var crew = like.Crew.Select(FormattedMessage.EscapeText).ToList();
+        var last = Loc.GetString($"wg-cathedral-mirror-{(dead ? "dead" : hunted ? "hunted" : "well")}-{_random.Next(1, Entries + 1)}", ("name", _random.Pick(crew)));
+        _paper.SetContent((paper, Comp<PaperComponent>(paper)), Loc.GetString("wg-cathedral-mirror-page", ("ship", FormattedMessage.EscapeText(like.Name)), ("crew", string.Join("\n", crew)), ("date", DateTime.UtcNow.ToString("d MMMM", System.Globalization.CultureInfo.InvariantCulture)), ("last", last)));
 
         var door = ship.Comp1.Door is { } entry && !TerminatingOrDeleted(entry) ? Transform(entry).Coordinates : helm;
         var locker = Children(ship).Where(child => HasComp<EntityStorageComponent>(child)).OrderBy(child => (Transform(child).LocalPosition - door.Position).Length()).Cast<EntityUid?>().FirstOrDefault()

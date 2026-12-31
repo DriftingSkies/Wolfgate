@@ -510,7 +510,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
 
         args.AddLine(Loc.GetString("wg-cathedral-pews-round-end", ("count", nave.Value.Comp.Count), ("seats", nave.Value.Comp.Seats.Count)));
         if (players.Count > 0)
-            args.AddLine(Loc.GetString("wg-cathedral-pews-round-end-names", ("names", string.Join(", ", players))));
+            args.AddLine(Loc.GetString("wg-cathedral-pews-round-end-names", ("names", string.Join(", ", players.Select(FormattedMessage.EscapeText)))));
     }
 
     private void OnPewExamined(Entity<WGCathedralPewComponent> ent, ref ExaminedEvent args)

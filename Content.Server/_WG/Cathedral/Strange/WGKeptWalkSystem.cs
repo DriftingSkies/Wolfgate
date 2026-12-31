@@ -34,6 +34,7 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
@@ -265,7 +266,7 @@ public sealed partial class WGKeptWalkSystem : EntitySystem
             return;
 
         var (name, tiles) = _again.MaxBy(walk => walk.Tiles);
-        args.AddLine(Loc.GetString("wg-cathedral-kept-walk-end", ("name", name), ("tiles", (int) tiles)));
+        args.AddLine(Loc.GetString("wg-cathedral-kept-walk-end", ("name", FormattedMessage.EscapeText(name)), ("tiles", (int) tiles)));
     }
 
     /// <inheritdoc/>

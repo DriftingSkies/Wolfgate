@@ -30,6 +30,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Lattice;
 
@@ -353,7 +354,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     /// <summary>Puts a line in one member's chat, as the Choir's own.</summary>
     public void Tell(ICommonSession session, string message)
     {
-        var wrapped = Loc.GetString("wg-choir-wrap", ("message", message));
+        var wrapped = Loc.GetString("wg-choir-wrap", ("message", FormattedMessage.EscapeText(message)));
         _chat.ChatMessageToOne(ChatChannel.Server, message, wrapped, EntityUid.Invalid, false, session.Channel);
     }
 }

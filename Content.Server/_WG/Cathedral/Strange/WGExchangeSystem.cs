@@ -38,6 +38,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
@@ -466,7 +467,7 @@ public sealed partial class WGExchangeSystem : EntitySystem
     {
         foreach (var name in _home)
         {
-            args.AddLine(Loc.GetString("wg-cathedral-exchange-home", ("name", name)));
+            args.AddLine(Loc.GetString("wg-cathedral-exchange-home", ("name", FormattedMessage.EscapeText(name))));
         }
     }
 }
