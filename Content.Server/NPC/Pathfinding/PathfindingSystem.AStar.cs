@@ -25,7 +25,7 @@ public sealed partial class PathfindingSystem
         // First run
         if (!request.Started)
         {
-            request.Frontier = new PriorityQueue<(float, PathPoly)>(PathPolyComparer);
+            request.Frontier = new PriorityQueue<(float, PathPoly, float)>(PathPolyComparer); // WOLFGATE(Performance): entries carry their cost
             request.Started = true;
         }
         // Re-validate nodes
@@ -37,7 +37,7 @@ public sealed partial class PathfindingSystem
                 return PathResult.NoPath;
             }
 
-            (_, currentNode) = request.Frontier.Peek();
+            (_, currentNode, _) = request.Frontier.Peek(); // WOLFGATE(Performance): entries carry their cost
 
             if (!currentNode.IsValid())
             {
@@ -68,7 +68,7 @@ public sealed partial class PathfindingSystem
         // WOLFGATE END
 
         currentNode = startNode;
-        request.Frontier.Add((0.0f, startNode));
+        request.Frontier.Add((0.0f, startNode, 0.0f)); // WOLFGATE(Performance): entries carry their cost
         request.CostSoFar[startNode] = 0.0f;
         var count = 0;
         var arrived = false;
@@ -83,10 +83,17 @@ public sealed partial class PathfindingSystem
                 return PathResult.Continuing;
             }
 
-            count++;
+            // WOLFGATE(Performance) START: an entry filed before a cheaper way to its polygon was found is dropped, uncounted
+            // count++;
 
             // Actual pathfinding here
-            (_, currentNode) = request.Frontier.Take();
+            // (_, currentNode) = request.Frontier.Take();
+            (_, currentNode, var wgCost) = request.Frontier.Take();
+            if (wgCost > request.CostSoFar[currentNode])
+                continue;
+
+            count++;
+            // WOLFGATE END
 
             // If we're inside the required distance OR we're at the end node.
             if ((request.Distance > 0f &&
@@ -126,7 +133,7 @@ public sealed partial class PathfindingSystem
                 // Can use hierarchical pathfinder or whatever to improve the heuristic but this is fine for now.
                 var hScore = WgGuess(request, endNode, neighbor); // WOLFGATE(NpcNav): steps along the tiles over a planet's ground
                 var fScore = gScore + hScore;
-                request.Frontier.Add((fScore, neighbor));
+                request.Frontier.Add((fScore, neighbor, gScore)); // WOLFGATE(Performance): entries carry their cost
             }
         }
 
