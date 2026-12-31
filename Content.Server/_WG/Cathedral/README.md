@@ -65,6 +65,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 
 - [`Content.Server/_WG/Cathedral/Beds/WGCathedralBedComponents.cs`](Beds/WGCathedralBedComponents.cs)
 - [`Content.Server/_WG/Cathedral/Beds/WGCathedralBedSystem.cs`](Beds/WGCathedralBedSystem.cs)
+- [`Content.Server/_WG/Cathedral/Beds/WGCathedralWheelchairSystem.cs`](Beds/WGCathedralWheelchairSystem.cs)
 - [`Content.Server/_WG/Cathedral/Chapels/WGBellRopeSystem.cs`](Chapels/WGBellRopeSystem.cs)
 - [`Content.Server/_WG/Cathedral/Chapels/WGCathedralChapelSystem.cs`](Chapels/WGCathedralChapelSystem.cs)
 - [`Content.Server/_WG/Cathedral/Chapels/WGCathedralChapelSystem.Kept.cs`](Chapels/WGCathedralChapelSystem.Kept.cs)
@@ -481,6 +482,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralVehicleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralVehicleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralVigilTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralVigilTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralViolenceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralViolenceTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWheelchairTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWheelchairTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWorldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWorldTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWrongStationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralWrongStationTest.cs)
 

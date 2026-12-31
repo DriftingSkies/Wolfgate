@@ -1,5 +1,6 @@
 using Robust.Shared.Random;
 using System.Linq;
+using Content.Server._WG.Cathedral.Beds;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.Rooms;
@@ -24,6 +25,7 @@ public sealed partial class WGCathedralSystem
     [Dependency] private WGPenitentSystem _penitents = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
+    [Dependency] private WGCathedralWheelchairSystem _chairs = default!;
     [Dependency] private WGTornDoorwaySystem _doorway = default!;
 
     /// <summary>How long a one-way door stands open with nobody near it, and tiles within which somebody is.</summary>
@@ -122,7 +124,7 @@ public sealed partial class WGCathedralSystem
                     _doorway.Loose(ent);
                     var broken = _chapels.TryGet(WGCathedralChapelKind.CharnelHouse, out _, out var chapel) && chapel.State == WGChapelState.Broken;
                     if ((!broken || !_pews.TakeIn(ent)) && OtherBier(grid, uid) is { } charnel)
-                        _transform.SetCoordinates(ent, charnel);
+                        _chairs.Put(ent, charnel);
                     cathedral.TollPaidUntil = now + bier.PaidFor;
                     _popup.PopupCoordinates(Loc.GetString("wg-cathedral-toll-taken"), xform.Coordinates);
                     continue;

@@ -1,11 +1,14 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Cathedral.Beds;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.NpcSquads;
 using Content.Server.Carrying;
 using Content.Shared._WG.Cathedral.Land;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Ghost;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -33,6 +36,7 @@ public sealed partial class WGCathedralGarrisonSystem
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGCathedralCellSystem _cells = default!;
+    [Dependency] private WGCathedralWheelchairSystem _chairs = default!;
 
     /// <summary>What a squad does about somebody who is down. False while there is nobody, or something worse to see to.</summary>
     private bool Takes(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, WGBeadleSquad squad, List<EntityUid> men, TimeSpan now)
@@ -56,7 +60,8 @@ public sealed partial class WGCathedralGarrisonSystem
         squad.Troubled = now;
         var carried = CompOrNull<BeingCarriedComponent>(taking.Who)?.Carrier;
         if (TerminatingOrDeleted(taking.Who) || _mobs.IsDead(taking.Who) || _world.Belongs(taking.Who) || Transform(taking.Who).MapUid != ground.Owner || now - taking.Since > GivesUp
-            || carried != null && carried != taking.By || carried == null && (!_cells.IsDown(taking.Who) || _procession.Spares(taking.Who)) || !_chapels.Has(WGCathedralChapelKind.Cells))
+            || carried != null && carried != taking.By || carried == null && (!_cells.IsDown(taking.Who) || IsLed(taking.Who) || _procession.Spares(taking.Who))
+            || !_chapels.Has(WGCathedralChapelKind.Cells))
         {
             Leave(squad);
             return false;
@@ -89,8 +94,8 @@ public sealed partial class WGCathedralGarrisonSystem
         {
             var xform = Transform(mob);
             if (xform.MapUid != ground.Owner || xform.GridUid != ground.Owner || !_cells.IsDown(mob) || _world.Belongs(mob) || (At(mob) - middle).Length() > TakesWithin
-                || !HasComp<CarriableComponent>(mob) || HasComp<BeingCarriedComponent>(mob) || _containers.IsEntityInContainer(mob) || _cells.Of(mob) != null || garrison.Squads.Any(squad => squad.Taking?.Who == mob)
-                || _procession.Spares(mob)
+                || !HasComp<CarriableComponent>(mob) || HasComp<BeingCarriedComponent>(mob) || IsLed(mob) || _containers.IsEntityInContainer(mob) || _cells.Of(mob) != null
+                || garrison.Squads.Any(squad => squad.Taking?.Who == mob) || _procession.Spares(mob)
                 || !men.Any(man => _senses.CanSeeEntity(man, mob, TakesWithin + 4f)))
                 continue;
 
@@ -100,6 +105,13 @@ public sealed partial class WGCathedralGarrisonSystem
         return null;
     }
 
+    /// <summary>Whether a friend has somebody by the hand, or pushes what they lie on.</summary>
+    private bool IsLed(EntityUid mob)
+    {
+        return CompOrNull<PullableComponent>(mob)?.BeingPulled == true
+            || CompOrNull<BuckleComponent>(mob)?.BuckledTo is { } on && CompOrNull<PullableComponent>(on)?.BeingPulled == true;
+    }
+
     /// <summary>The nearest of them goes to whoever it is and lifts them.</summary>
     private void Lift(Entity<WGTimetableComponent> ground, WGBeadleSquad squad, WGTaking taking, List<EntityUid> men, TimeSpan now)
     {
@@ -107,6 +119,7 @@ public sealed partial class WGCathedralGarrisonSystem
         var man = men.MinBy(one => (At(one) - at).LengthSquared());
         if ((At(man) - at).Length() <= Lifts)
         {
+            taking.Chair ??= _chairs.Of(taking.Who);
             if (!_carrying.TryShoulder(man, taking.Who))
             {
                 Leave(squad);
@@ -150,7 +163,7 @@ public sealed partial class WGCathedralGarrisonSystem
         {
             _carrying.DropCarried(by, taking.Who);
             squad.Taking = null;
-            _cells.Imprison(taking.Who, taking.Cell, true);
+            _cells.Imprison(taking.Who, taking.Cell, true, taking.Chair);
             return;
         }
 

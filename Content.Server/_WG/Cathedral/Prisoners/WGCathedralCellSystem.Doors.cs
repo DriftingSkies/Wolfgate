@@ -267,7 +267,7 @@ public sealed partial class WGCathedralCellSystem
             return;
 
         args.Handled = true;
-        _transform.SetCoordinates(args.User, under);
+        _chairs.Put(args.User, under);
         _popup.PopupEntity(Loc.GetString("wg-cathedral-cell-drain-out"), args.User, args.User, PopupType.Medium);
     }
 

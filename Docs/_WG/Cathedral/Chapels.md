@@ -241,7 +241,12 @@ between them. They were cut clean across. You can see her bunks from the side.
 
 - **Taking prisoners:** beadles don't finish off someone who is down. One of them carries them to a cell, takes what is
   in their hands, on their back and on their belt to one of two chests inside the gatehouse, and treats the bleeding. A
-  tank they are breathing from is left them. The gate is shut and never locked: only the cells are.
+  tank they are breathing from is left them. The gate is shut and never locked: only the cells are. **They take nobody
+  out of a friend's hands**: whoever is carried, dragged or pushed on a stretcher is let be until they are let go of.
+  Whoever sits in a wheelchair for want of legs isn't down, and is treated as anybody is.
+- **Whoever can't walk has a wheelchair wherever they are put** (`WGCathedralWheelchairSystem.Put`): in the cell, under
+  the drain, in the village they are let go in, by [the bed](People.md#whoever-falls-asleep-is-put-to-bed) and by the
+  bier the Toll lays them on. It is their own, or another if that is gone or somebody is looking at it.
 - **A prisoner** gets `WGChoirSystem.Offer(session, mob)` as they are locked in, and again each time the hand lies over
   the Cells. They can see it coming, through the bars. It is public and ignores the caps and Drift. They can say no each
   time. On this world a yes only means joining.
@@ -321,7 +326,9 @@ where to go.
     statues from the doorway.
 - `CathedralRopeTest`: with the ringer on the floor a visitor rings by hand, once in a breath.
 - `CathedralCellTest`: a prisoner says no twice and is let go the third time, the bar works loose, a bolt shot inside
-  keeps others out, and a turned Cells holds the Choir.
+  keeps others out, and a turned Cells holds the Choir. Nobody is brought there as long as a friend has hold of them.
+- `CathedralWheelchairTest`: whoever can't walk has theirs down a well and up again, in a cell and under its drain, and
+  is given another once it is gone.
 - `CathedralFullWorldTest`: the Slipway raises three lengths and has a ship at the top, and loses what lies on a
   cradle that is cut. The Kennel is turned by three meals. The Charnel House's dead get up, but for those somebody
   could come back to, those who were made dead, and those who have been in a pew since. Beside the Sultan's hymn they

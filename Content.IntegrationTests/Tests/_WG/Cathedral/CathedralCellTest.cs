@@ -23,7 +23,9 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Storage.Components;
+using Content.Shared.Traits.Assorted;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -44,7 +46,7 @@ public sealed class CathedralCellTest
         return ent.System<SharedVerbSystem>().GetLocalVerbs(target, user, typeof(InteractionVerb), force: true).OfType<InteractionVerb>().ToList();
     }
 
-    private static InteractionVerb? Verb(IEntityManager ent, EntityUid target, EntityUid user, string text)
+    internal static InteractionVerb? Verb(IEntityManager ent, EntityUid target, EntityUid user, string text)
     {
         return Verbs(ent, target, user).FirstOrDefault(verb => verb.Text == Loc.GetString(text));
     }
@@ -60,17 +62,36 @@ public sealed class CathedralCellTest
         var (viewer, _, squad) = await watch.MeetSquad();
         var cells = watch.Ent.System<WGCathedralCellSystem>();
         var mobs = watch.Ent.System<MobStateSystem>();
-        EntityUid bag = default, bar = default;
+        var pulling = watch.Ent.System<PullingSystem>();
+        EntityUid bag = default, bar = default, chair = default, friend = default;
         await server.WaitAssertion(() =>
         {
             var at = watch.Ent.GetComponent<TransformComponent>(viewer).Coordinates;
+            // They can't walk, and have fallen out of their wheelchair.
+            watch.Ent.EnsureComponent<LegsParalyzedComponent>(viewer);
+            chair = watch.Ent.SpawnAttachedTo("VehicleWheelchair", at);
             bag = watch.Ent.SpawnAttachedTo("ClothingBackpack", at);
             bar = watch.Ent.SpawnAttachedTo("Crowbar", at);
             Assert.That(watch.Ent.System<InventorySystem>().TryEquip(viewer, bag, "back", silent: true, force: true), Is.True);
             Assert.That(watch.Ent.System<SharedHandsSystem>().TryPickupAnyHand(viewer, bar, checkActionBlocker: false), Is.True);
             mobs.ChangeMobState(viewer, MobState.Critical);
             Assert.That(cells.IsDown(viewer), Is.True);
+            friend = watch.Ent.SpawnAttachedTo("MobHuman", at);
+            watch.Ent.EnsureComponent<WGPlaceKeptComponent>(friend);
         });
+
+        // Nobody is taken out of a friend's hands.
+        var byHand = false;
+        var robbed = await watch.Until(() =>
+        {
+            if (!cells.IsDown(viewer))
+                mobs.ChangeMobState(viewer, MobState.Critical);
+            byHand = pulling.IsPulled(viewer) || pulling.TryStartPull(friend, viewer);
+            return !byHand || watch.Garrison.Squads[squad].Taking != null;
+        }, 8);
+        Assert.That(byHand, Is.True, "Test setup: nobody can take them by the hand.");
+        Assert.That(robbed, Is.False, "They are taken out of their friend's hands.");
+        await server.WaitPost(() => watch.Ent.DeleteEntity(friend));
 
         // They may let go of what they hold as they fall, and lie where the squad can't reach at once.
         bool? ledOff = null;
@@ -108,6 +129,7 @@ public sealed class CathedralCellTest
                 Assert.That(cells.IsBehind(viewer), Is.True);
                 Assert.That(mobs.IsAlive(viewer), Is.True, "Nobody has seen to them.");
                 Assert.That(watch.Ent.HasComponent<WGChoirOfferComponent>(viewer), Is.True, "Nobody has asked them.");
+                Assert.That(cells.Of(chair), Is.EqualTo(cell), "Their wheelchair is left where they fell.");
                 var into = watch.Ent.GetComponent<TransformComponent>(bag).ParentUid;
                 Assert.That(watch.Ent.HasComponent<EntityStorageComponent>(into), Is.True, $"Their bag is in {watch.Ent.ToPrettyString(into)}.");
             });

@@ -256,6 +256,7 @@ road.
 - **At the next stroke that nobody is looking there is a blanket over them.** At the one after that they are gone.
 - **They are in a bed in the nearest village, behind one of the doors that won't open.** It opens while they are in
   there. Their boots are side by side by the door and what they had in their hands is on the chair. Nothing is taken.
+  Whoever can't walk has [their wheelchair](Chapels.md#cells) by the bed.
 - **The crew is told, if it asks.** For two breaths after, the pilgrim nearest to where they lay says to whoever comes
   by: "They were tired. They're at Long Acre." It is the truth.
 - **Nobody of this world touches a sleeper.** Squads go by, and a hound that was following them lies down across the

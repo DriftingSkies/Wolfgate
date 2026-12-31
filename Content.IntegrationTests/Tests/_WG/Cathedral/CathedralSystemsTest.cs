@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._NF.CryoSleep;
 using Content.Server._WG.Cathedral;
+using Content.Server._WG.Cathedral.Beds;
 using Content.Server._WG.Remade.Betrayal;
 using Content.Server.Chat.Systems;
 using Content.Shared._EinsteinEngines.Language;
@@ -15,6 +16,7 @@ using Content.Shared.Doors.Systems;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Traits.Assorted;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -78,12 +80,13 @@ public sealed class CathedralSystemsTest
             em.DeleteEntity(insider);
         });
 
-        // A body on the toll bier pays the toll and is carried in.
+        // A body on the toll bier pays the toll and is carried in, with a wheelchair if it may get up and can't walk.
         EntityUid body = default;
         await server.WaitPost(() =>
         {
             var bier = em.EntityQuery<WGCathedralTollBierComponent, TransformComponent>().First(e => e.Item2.GridUid == grid);
             body = em.SpawnAttachedTo("MobHuman", bier.Item2.Coordinates);
+            em.EnsureComponent<LegsParalyzedComponent>(body);
             server.System<MobStateSystem>().ChangeMobState(body, MobState.Dead);
         });
         await pair.RunTicksSync(ticks * 2);
@@ -94,6 +97,7 @@ public sealed class CathedralSystemsTest
             var bier = em.EntityQuery<WGCathedralTollBierComponent, TransformComponent>().First(e => e.Item2.GridUid == grid);
             var distance = (em.GetComponent<TransformComponent>(body).LocalPosition - bier.Item2.LocalPosition).Length();
             Assert.That(distance, Is.GreaterThan(2f), "The toll body was left on the bier.");
+            Assert.That(server.System<WGCathedralWheelchairSystem>().Of(body), Is.Not.Null, "It was carried in without a wheelchair.");
         });
 
         // Break every pipe and the Throat: the hymn stops and the congregation stands.

@@ -157,7 +157,7 @@ villages, and each of those has a lone one at the opposite point (`-p`).
 - Drop something down: it is in the well. At the next bell it is in the far one, and anything that was there is in
   yours. Look in: "It's a long way down. There's a light at the bottom." While the world is shut there is no light.
 - Climb in: 3 s, by the verb. You can climb out again until the bell. After the bell you climb out somewhere else. 20
-  Drift.
+  Drift. The wheelchair of whoever can't walk goes down and comes up with them.
 - While you're in there you see it as it is sung whether you like it or not, at arm's length: a round of gold sky, and
   someone leaning over the edge with a hand out.
 - **What it is for:** across the world in half a breath, past everything. A body or a relic sent on ahead. A way out of

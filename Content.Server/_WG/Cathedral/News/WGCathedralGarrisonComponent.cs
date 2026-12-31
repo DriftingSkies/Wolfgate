@@ -73,6 +73,9 @@ public sealed class WGTaking
     /// <summary>The beadle who has them over a shoulder.</summary>
     public EntityUid? By;
 
+    /// <summary>The wheelchair they were lifted from. The others see that it comes along.</summary>
+    public EntityUid? Chair;
+
     /// <summary>Since when they have been after them, since when they have carried them, and when they are next told where to go.</summary>
     public TimeSpan Since, Lifted, Next;
 }

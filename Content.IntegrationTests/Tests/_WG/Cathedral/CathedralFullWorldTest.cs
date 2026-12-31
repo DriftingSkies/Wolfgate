@@ -49,6 +49,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Radio;
+using Content.Shared.Traits.Assorted;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -160,9 +161,12 @@ public sealed class CathedralFullWorldTest
         var village = land.Plan!.Sites.First(site => site.Kind == WGCathedralSiteKind.Village);
         // Out beyond the last house.
         var viewer = await PlanetFixture.AttachViewer(watch.Pair, watch.Ground, land.Origin + village.Bounds.BottomLeft - Vector2.One * 2f);
-        var other = EntityUid.Invalid;
+        EntityUid other = default, chair = default;
         await server.WaitAssertion(() =>
         {
+            // They can't walk, and have got out of their wheelchair to sleep.
+            ent.EnsureComponent<LegsParalyzedComponent>(viewer);
+            chair = ent.SpawnAttachedTo("VehicleWheelchair", ent.GetComponent<TransformComponent>(viewer).Coordinates);
             var boots = ent.SpawnAttachedTo("ClothingShoesColorBlack", ent.GetComponent<TransformComponent>(viewer).Coordinates);
             Assert.That(ent.System<InventorySystem>().TryEquip(viewer, boots, "shoes", true, true), Is.True);
             other = ent.SpawnAttachedTo("MobHuman", ent.GetComponent<TransformComponent>(viewer).Coordinates);
@@ -175,6 +179,7 @@ public sealed class CathedralFullWorldTest
             Assert.That(beds.PutToBed((viewer, ent.GetComponent<WGShardSleeperComponent>(viewer)), (watch.Ground, land), watch.Now), Is.True, "There is no bed for them.");
             var tucked = ent.GetComponent<WGTuckedInComponent>(viewer);
             Assert.That(ent.GetComponent<BuckleComponent>(viewer).BuckledTo, Is.EqualTo(tucked.Bed));
+            Assert.That((watch.At(chair) - watch.At(viewer)).Length(), Is.LessThan(1.5f), "Their wheelchair isn't by the bed.");
             Assert.That(new Box2(village.Bounds.BottomLeft + land.Origin, village.Bounds.TopRight + land.Origin).Contains(watch.At(viewer) + watch.Centre), Is.True, "It is in another village.");
             var front = beds.DoorOf(viewer);
             Assert.That(front, Is.Not.Null);

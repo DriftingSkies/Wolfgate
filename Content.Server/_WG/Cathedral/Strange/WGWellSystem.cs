@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Cathedral.Beds;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
@@ -24,9 +25,11 @@ using Robust.Server.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
 using Robust.Shared.Containers;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Strange;
 
@@ -88,6 +91,7 @@ public sealed partial class WGWellSystem : EntitySystem
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGCathedralChapelSystem _chapels = default!;
     [Dependency] private WGCathedralQuietSystem _quiet = default!;
+    [Dependency] private WGCathedralWheelchairSystem _chairs = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
 
@@ -324,9 +328,13 @@ public sealed partial class WGWellSystem : EntitySystem
             return false;
         }
 
+        var chair = _chairs.Of(mob);
         if (!_containers.Insert(mob, well.Comp.Down))
             return false;
 
+        // Their wheelchair goes down after them, and up again.
+        if (chair is { } theirs)
+            _containers.Insert(theirs, well.Comp.Down, force: true);
         _audio.PlayPvs(well.Comp.GoesDown, well);
         _popup.PopupEntity(Loc.GetString("wg-cathedral-well-in"), mob, mob, PopupType.Medium);
         return true;
@@ -341,8 +349,19 @@ public sealed partial class WGWellSystem : EntitySystem
             return;
         }
 
-        if (_containers.Remove(args.Entity, ent.Comp.Down))
+        if (BringUp(ent, args.Entity))
             _audio.PlayPvs(ent.Comp.ComesUp, ent);
+    }
+
+    /// <summary>Takes one thing out of a well. With somebody who can't walk comes the wheelchair that is down there.</summary>
+    private bool BringUp(Entity<WGWellComponent> well, EntityUid one, EntityCoordinates? to = null)
+    {
+        if (!_containers.Remove(one, well.Comp.Down, destination: to))
+            return false;
+
+        if (_chairs.Needs(one) && well.Comp.Down.ContainedEntities.FirstOrNull(_chairs.IsWheelchair) is { } chair)
+            _containers.Remove(chair, well.Comp.Down, destination: to);
+        return true;
     }
 
     private void OnHauled(Entity<WGWellComponent> ent, ref WGWellHaulDoAfterEvent args)
@@ -370,10 +389,7 @@ public sealed partial class WGWellSystem : EntitySystem
         var to = Transform(by).Coordinates;
         _audio.PlayPvs(well.Comp.ComesUp, well);
         foreach (var one in what)
-        {
-            if (_containers.Remove(one, well.Comp.Down))
-                _transform.SetCoordinates(one, to);
-        }
+            BringUp(well, one, to);
     }
 
     private void OnLid(Entity<WGWellComponent> ent, ref WGWellLidDoAfterEvent args)

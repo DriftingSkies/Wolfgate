@@ -70,6 +70,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralEyesSystem _eyes = default!;
     [Dependency] private WGCathedralQuietSystem _quiet = default!;
+    [Dependency] private WGCathedralWheelchairSystem _chairs = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -216,6 +217,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
             return false;
 
         var (bed, door) = found;
+        var wheels = _chairs.Of(ent);
         if (TryComp<PullableComponent>(ent, out var pulled))
             _pulling.TryStopPull(ent, pulled);
         _buckle.TryUnbuckle(ent.Owner, ent.Owner, popup: false);
@@ -230,7 +232,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
         if (_inventory.TryUnequip(ent, "shoes", out var boots, silent: true, force: true))
             _transform.SetCoordinates(boots.Value, Transform(door).Coordinates.Offset(Inward(door) * 0.95f));
 
-        _transform.SetCoordinates(ent, by);
+        _chairs.Put(ent, by, wheels);
         // Whoever can't be laid in it sleeps on beside it.
         if (!_buckle.TryBuckle(ent, ent, bed, popup: false))
             return true;

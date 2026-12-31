@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Cathedral.Beds;
 using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Faces;
 using Content.Server._WG.Cathedral.Land;
@@ -25,6 +26,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
+using Content.Shared.Vehicle.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
@@ -76,6 +78,7 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
     [Dependency] private WGCathedralFacesSystem _faces = default!;
     [Dependency] private WGCathedralKeeperSystem _keepers = default!;
     [Dependency] private WGCathedralPewSystem _pews = default!;
+    [Dependency] private WGCathedralWheelchairSystem _chairs = default!;
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChoirSystem _choir = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -318,7 +321,7 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
             cells.Asked.Remove(mob);
         Show(cell);
         // To the nearest village, or outside the door if the world has none.
-        _transform.SetCoordinates(mob, _chapels.TryGet(out var ground, out _) && _keepers.Village(ground, mob) is { } village ? village : cell.Front);
+        _chairs.Put(mob, _chapels.TryGet(out var ground, out _) && _keepers.Village(ground, mob) is { } village ? village : cell.Front);
         Robe(mob);
         if (_players.TryGetSessionByEntity(mob, out var session))
             Tell(session, Loc.GetString("wg-cathedral-cell-let-go"));
@@ -477,10 +480,10 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
         return Of(mob) is { } cell && IsShut(cell) && (cell.Bolted || IsLocked(cell));
     }
 
-    /// <summary>Whether somebody lies on the floor and can't help it.</summary>
+    /// <summary>Whether somebody lies on the floor and can't help it. Whoever sits in a wheelchair for want of legs doesn't.</summary>
     public bool IsDown(EntityUid mob)
     {
-        return _mobs.IsCritical(mob) || HasComp<WolfmedDownedComponent>(mob) && !_mobs.IsDead(mob);
+        return _mobs.IsCritical(mob) || HasComp<WolfmedDownedComponent>(mob) && !HasComp<RiderComponent>(mob) && !_mobs.IsDead(mob);
     }
 
     /// <summary>A cell that nobody is in or being brought to, for somebody who is.</summary>
@@ -512,15 +515,18 @@ public sealed partial class WGCathedralCellSystem : EntitySystem
         Show(cell);
     }
 
-    /// <summary>Locks somebody in a cell. If they were brought here, they are healed and lose their gear.</summary>
-    public void Imprison(EntityUid mob, WGCell cell, bool brought)
+    /// <summary>Locks somebody in a cell. If they were brought here, they are healed and lose their gear, but for the wheelchair they need.</summary>
+    public void Imprison(EntityUid mob, WGCell cell, bool brought, EntityUid? chair = null)
     {
         cell.For = null;
         if (brought)
         {
+            // Emptying their hands has them out of it.
+            chair ??= _chairs.Of(mob);
             Strip(mob);
-            _transform.SetCoordinates(mob, cell.Inside);
+            // Once they are mended they may need none.
             Tend(mob);
+            _chairs.Put(mob, cell.Inside, chair);
         }
 
         if (cell.Door is { } door && TryComp<DoorComponent>(door, out var comp) && comp.State == DoorState.Open)
