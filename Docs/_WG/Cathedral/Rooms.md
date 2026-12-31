@@ -191,9 +191,10 @@ The chair is warm.
 - A roofless chapel by the marsh ([Floors](Floors.md#the-torn-chapel-and-the-one-room)), with no hymn and no lamps. The
   song doesn't carry there ([Laws](Laws.md#where-the-song-doesnt-carry)): shut your eyes and it is dark. A doorway
   stands in the far wall with nothing behind it. It is the only door on the world that nobody made out of a ship.
-- Walk into it and stand for 3 s. Then `WGTornDoorwaySystem.Send(mob)`: unbuckle, stop pulls, as
-  `WGFieldOfDreamsSystem.Banish` does; if they were pulling somebody, that somebody comes too. `SetCoordinates` to a
-  free tile by a spawn point on the `WGAsfLantern` station's grid.
+- Walk into it and stand for 3 s. Then `WGTornDoorwaySystem.Send(mob)`: stop pulls, unbuckle, as
+  `WGFieldOfDreamsSystem.Banish` does, and `SetCoordinates` to a spawn point on the `WGAsfLantern` station's grid. If
+  they were leading somebody by the hand, in a chair or on a stretcher, that somebody comes too. Whoever sits in
+  something that moves, a wheelchair, a bike or a mech, goes through in it.
 - If Lantern Post isn't in the round or is gone: a spawn point of any other station.
 - Works under and up. Works for prisoners who get that far. Not for hulls, NPCs other than dissenters, or anyone
   carrying the Keystone: the doorway shows them the wall behind it.
@@ -208,8 +209,8 @@ The chair is warm.
   - `TheRooms`: robes hang again after a while; the Font takes Drift, name and place, and saying the name gives it back;
     what is dropped is handed in, but not from beside the Sultan's hymn, wiped, and goes to the Reliquary if nobody asks
     for it; six stops open the Toll's doors for whoever made them and for nobody else; a lost ship is remembered by what
-    was last said aboard; the torn chapel takes somebody home with whoever they lead, and no Keystone. One shot, and a
-    penitent has walked none of the way.
+    was last said aboard; the torn chapel takes somebody home with whoever they lead, in a wheelchair or pushing one, and
+    no Keystone. One shot, and a penitent has walked none of the way.
   - `AsleepInTheVestry`: two sleep there through somebody who walks past, and not through somebody who talks.
   - `TheOpenBook`: what is written on the ground is in the open book a breath later, fair and under the kept name.
 - `CathedralReliquaryTest`: the cases and their key.

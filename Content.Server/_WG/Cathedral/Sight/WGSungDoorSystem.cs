@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.NpcSquads;
 using Content.Shared._WG.Cathedral.Sight;
@@ -12,7 +13,7 @@ using Robust.Shared.Audio.Systems;
 
 namespace Content.Server._WG.Cathedral.Sight;
 
-/// <summary>Lets those through the doors in the Shard's walls who can see them, and whoever they are pulling.</summary>
+/// <summary>Lets those through the doors in the Shard's walls who can see them, with what they ride and whoever they are pulling.</summary>
 public sealed partial class WGSungDoorSystem : EntitySystem
 {
     private static readonly SoundSpecifier Through = new SoundPathSpecifier("/Audio/_WG/Fragments/seeing.ogg", AudioParams.Default.WithVolume(-14f).WithPitchScale(1.5f).WithMaxDistance(6f));
@@ -23,6 +24,7 @@ public sealed partial class WGSungDoorSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
+    [Dependency] private WGNoEdgeSystem _edge = default!;
     [Dependency] private WGSquadSystem _squads = default!;
 
     /// <inheritdoc/>
@@ -62,15 +64,19 @@ public sealed partial class WGSungDoorSystem : EntitySystem
         args.Handled = true;
         var beyond = _squads.Footing(map, door + way);
         var pulled = CompOrNull<PullerComponent>(args.User)?.Pulling;
-        _transform.SetCoordinates(args.User, beyond);
+        Put(args.User);
         if (pulled is { } other && TryComp<PullableComponent>(other, out var pullable))
         {
             _pulling.TryStopPull(other, pullable);
-            _transform.SetCoordinates(other, beyond);
+            Put(other);
             _pulling.TryStartPull(args.User, other);
         }
 
         _drift.Add(args.User, WGCathedralSight.DoorCosts, WGDriftFlavour.Unmooring);
         _audio.PlayEntity(Through, args.User, ent);
+        return;
+
+        // Nobody is left on the floor without their wheelchair.
+        void Put(EntityUid one) => _transform.SetCoordinates(_edge.TryGetOutermost(one, map, out var whole) ? whole : one, beyond);
     }
 }

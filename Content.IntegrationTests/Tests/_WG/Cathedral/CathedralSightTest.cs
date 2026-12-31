@@ -9,6 +9,7 @@ using Content.Server._WG.Lattice;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Buckle;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Interaction;
@@ -129,7 +130,7 @@ public sealed class CathedralSightTest
         var entMan = server.EntMan;
         var (_, ground) = await CathedralWorldTest.Build(pair, 7);
         var transform = entMan.System<SharedTransformSystem>();
-        EntityUid door = default;
+        EntityUid door = default, chair = default;
         var way = Vector2.Zero;
         await server.WaitAssertion(() =>
         {
@@ -160,11 +161,22 @@ public sealed class CathedralSightTest
         {
             Assert.That(Beyond(), Is.GreaterThan(0.5f), "They see a door and can't use it.");
             Assert.That(entMan.GetComponent<WGDriftComponent>(viewer).Mind, Is.GreaterThan(WGCathedralSight.DoorCosts));
+
+            // And back again in a wheelchair.
+            chair = entMan.SpawnAttachedTo("VehicleWheelchair", entMan.GetComponent<TransformComponent>(viewer).Coordinates);
+            Assert.That(entMan.System<SharedBuckleSystem>().TryBuckle(viewer, viewer, chair), Is.True, "Test setup: they don't sit down.");
+            entMan.System<SharedInteractionSystem>().InteractHand(viewer, door);
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 3f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Beyond(), Is.LessThan(-0.5f), "Nobody gets through in a wheelchair.");
+            Assert.That(entMan.GetComponent<TransformComponent>(viewer).ParentUid, Is.EqualTo(chair), "Their chair is left behind.");
         });
         await pair.CleanReturnAsync();
         return;
 
-        float Beyond() => Vector2.Dot(entMan.GetComponent<TransformComponent>(viewer).LocalPosition - at, way);
+        float Beyond() => Vector2.Dot(transform.GetWorldPosition(viewer) - at, way);
     }
 
     private static void Act(IEntityManager entMan, EntityUid viewer)

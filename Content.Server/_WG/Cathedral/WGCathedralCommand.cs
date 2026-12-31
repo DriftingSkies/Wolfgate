@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.Cathedral.Crypts;
 using Content.Server._WG.Cathedral.Feasts;
 using Content.Server._WG.Cathedral.Land;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Memory;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
@@ -56,6 +57,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
     [Dependency] private WGCathedralPewSystem _pews = default!;
     [Dependency] private WGCathedralSystem _cathedral = default!;
     [Dependency] private WGCathedralWorldSystem _worlds = default!;
+    [Dependency] private WGNoEdgeSystem _edge = default!;
     [Dependency] private WGConvoySystem _convoy = default!;
     [Dependency] private WGKeptWalkSystem _walks = default!;
     [Dependency] private WGCryptBoxSystem _boxes = default!;
@@ -432,7 +434,9 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
             return;
         }
 
-        _transform.SetCoordinates(mob, new EntityCoordinates(level.Value, land.Origin + to));
+        // With what they ride. In a hull it is only them.
+        var from = EntityManager.GetComponent<TransformComponent>(mob).MapUid;
+        _transform.SetCoordinates(from != null && _edge.TryGetOutermost(mob, from.Value, out var whole) ? whole : mob, new EntityCoordinates(level.Value, land.Origin + to));
     }
 
     /// <summary>On the ground, two tiles to the east of a hull.</summary>

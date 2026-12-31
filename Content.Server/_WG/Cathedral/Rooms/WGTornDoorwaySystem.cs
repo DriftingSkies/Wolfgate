@@ -1,4 +1,3 @@
-using System.Linq;
 using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.World;
 using Content.Server.Popups;
@@ -7,8 +6,9 @@ using Content.Server.Station.Components;
 using Content.Server._WG.Cathedral.Hounds;
 using Content.Shared._WG.Cathedral;
 using Content.Shared.Buckle;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Ghost;
-using Content.Shared.Inventory;
+using Content.Shared.Mech.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
@@ -24,6 +24,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Rooms;
 
@@ -125,10 +126,12 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
     /// <summary>Whether somebody has the Keystone with them, in whatever it is. To them the doorway is a wall.</summary>
     private bool Carries(EntityUid mob)
     {
+        // What they sit in comes along, and whatever is in it.
+        var with = Seat(mob) ?? mob;
         var stones = EntityQueryEnumerator<WGKeystoneComponent>();
         while (stones.MoveNext(out var stone, out _))
         {
-            if (_transform.ContainsEntity(mob, stone))
+            if (_transform.ContainsEntity(with, stone))
                 return true;
         }
 
@@ -141,22 +144,36 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
         if (Leads(door) is not { } to)
             return false;
 
-        var pulled = CompOrNull<PullerComponent>(mob)?.Pulling;
-        if (pulled is { } with && (Carries(with) || !HasComp<MobStateComponent>(with) || StaysHere(with)))
-            pulled = null;
-
+        var led = Led(mob);
         var company = _along.Company(mob, WithThem);
         Through(mob, to);
-        if (pulled is { } other)
+        if (led is { } other)
             Through(other, to);
         foreach (var one in company)
         {
-            if (one != pulled)
+            if (one != led)
                 Through(one, to);
         }
 
         Log.Info($"{ToPrettyString(mob)} left the Shard by the torn doorway.");
         return true;
+    }
+
+    /// <summary>Who somebody leads, by the hand, in a chair or on a stretcher. Null if they can't come along.</summary>
+    private EntityUid? Led(EntityUid mob)
+    {
+        if (CompOrNull<PullerComponent>(mob)?.Pulling is not { } pulled)
+            return null;
+
+        var led = CompOrNull<StrapComponent>(pulled)?.BuckledEntities.FirstOrNull() ?? pulled;
+        return Carries(led) || !HasComp<MobStateComponent>(led) || StaysHere(led) ? null : led;
+    }
+
+    /// <summary>What somebody sits in that can move: a wheelchair, a bike, a stretcher or a mech. Not a pew.</summary>
+    private EntityUid? Seat(EntityUid mob)
+    {
+        var seat = CompOrNull<MechPilotComponent>(mob)?.Mech ?? CompOrNull<BuckleComponent>(mob)?.BuckledTo;
+        return seat is { } one && !Transform(one).Anchored ? one : null;
     }
 
     /// <summary>The Shard's own don't fit through, but for players and those who want to be gone.</summary>
@@ -177,9 +194,20 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
 
     private void Through(EntityUid mob, EntityCoordinates to)
     {
-        Loose(mob);
-        _containers.TryRemoveFromContainer(mob, true);
-        _transform.SetCoordinates(mob, to);
+        // Nobody is left at a station without their wheelchair.
+        if (Seat(mob) is { } seat)
+        {
+            LetGo(mob);
+            LetGo(seat);
+            _transform.SetCoordinates(seat, to);
+        }
+        else
+        {
+            Loose(mob);
+            _containers.TryRemoveFromContainer(mob, true);
+            _transform.SetCoordinates(mob, to);
+        }
+
         SpawnAttachedTo(Opens, to);
         // The bell behind them, once, however long it is to the next.
         if (!TryComp<ActorComponent>(mob, out var actor))
@@ -193,9 +221,14 @@ public sealed partial class WGTornDoorwaySystem : EntitySystem
     public void Loose(EntityUid mob)
     {
         _buckle.TryUnbuckle(mob, null, popup: false);
-        if (TryComp<PullableComponent>(mob, out var pullable) && pullable.BeingPulled)
-            _pulling.TryStopPull(mob, pullable);
-        if (TryComp<PullerComponent>(mob, out var puller) && puller.Pulling is { } pulled && TryComp<PullableComponent>(pulled, out var theirs))
+        LetGo(mob);
+    }
+
+    private void LetGo(EntityUid uid)
+    {
+        if (TryComp<PullableComponent>(uid, out var pullable) && pullable.BeingPulled)
+            _pulling.TryStopPull(uid, pullable);
+        if (TryComp<PullerComponent>(uid, out var puller) && puller.Pulling is { } pulled && TryComp<PullableComponent>(pulled, out var theirs))
             _pulling.TryStopPull(pulled, theirs);
     }
 
