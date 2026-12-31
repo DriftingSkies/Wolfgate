@@ -243,10 +243,12 @@ public sealed partial class WGChoirSystem
         }
     }
 
-    /// <summary>Nothing but the song brings a member back.</summary>
+    /// <summary>Nothing but the song brings a member back. Whoever couldn't be revived before keeps their own reason.</summary>
     private void MarkUnrevivable(EntityUid mob)
     {
-        var unrevivable = EnsureComp<UnrevivableComponent>(mob);
+        if (EnsureComp<UnrevivableComponent>(mob, out var unrevivable))
+            return;
+
         unrevivable.ReasonMessage = UnrevivableReason;
         Dirty(mob, unrevivable);
     }

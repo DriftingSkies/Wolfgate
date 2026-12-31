@@ -67,6 +67,12 @@ public sealed class WGChoirTest
             Assert.That(factions.IsMember(mob, WGChoirSystem.Faction), Is.False, "leaving the Choir kept its faction.");
             Assert.That(entities.HasComponent<UnrevivableComponent>(mob), Is.False, "leaving the Choir kept them unrevivable.");
 
+            // A character may have been that before.
+            entities.EnsureComponent<UnrevivableComponent>(mob);
+            choir.Join(mob);
+            entities.RemoveComponent<WGChoirMemberComponent>(mob);
+            Assert.That(entities.HasComponent<UnrevivableComponent>(mob), Is.True, "leaving the Choir took a trait of theirs.");
+
             config.SetCVar(WGChoirCVars.MinPlayers, 15);
         });
 
