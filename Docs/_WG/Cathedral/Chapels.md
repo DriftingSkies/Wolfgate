@@ -202,7 +202,8 @@ between them. They were cut clean across. You can see her bunks from the side.
   every 2 s would lose 0.4 in between.
 - Noise: `RadioSystem.SendRadioMessage` raises `RadioTransformMessageEvent` broadcast as well as on the radio (one
   marked argument), and `WGCathedralChapelSystem` garbles 0.3 of the words of whoever speaks by radio on the world
-  (`WGLatticeMath.Garble`, which is plain text). Once the organ is turned it does so to the Choir's instead.
+  (`WGLatticeMath.Garble`, which is plain text). Once the organ is turned it does so to the Choir's instead. Where [the
+  song doesn't carry](Laws.md#where-the-song-doesnt-carry) every radio is clear.
 - `SendRadioMessage` keeps a list of what is being sent and takes the words out of it again at the end. It takes out the
   first text and not the garbled one, or nobody could send that line again all round.
 
@@ -215,7 +216,7 @@ between them. They were cut clean across. You can see her bunks from the side.
 | Keeper | The washer. Hands first, then the face, then the eyes |
 | Parts | **6:** the biers. They burn: any fire on one for 10 s |
 | Broken | The dead stay dead, and where they fell |
-| Turned | The dead are kept: bodies on the biers don't rot, never rise, and when the world sinks they are left at Lantern Post |
+| Turned | The dead are kept: bodies on the biers don't rot, never rise, and when the world sinks they are left at Lantern Post. The Choir's own don't rise there either, and those stay with the world |
 
 - Players' bodies: the Lattice's rule holds, nobody is turned against their will. A player's body rises as an NPC only
   if the player has left it for good or taken the offer to return ([Returned](Returned.md)). Otherwise it is carried and
@@ -223,6 +224,8 @@ between them. They were cut clean across. You can see her bunks from the side.
 - What is shut away doesn't get up: in a body bag, a locker, a pew. After one stroke in there they stay down for good,
   also once they are taken out. Nor does anybody get up who was dead when they were brought, or who was made dead, like
   the pilot of [the ship at the Mirror Dock](Strange.md#the-mirror-dock).
+- Where the song doesn't carry nobody gets up either: in the marsh, by a relay, beside the Sultan's hymn. They do on the
+  first stroke after it reaches them again.
 - Bodies carried there also fill pews ([Pews](Pews.md)).
 
 ### Cells
@@ -321,7 +324,8 @@ where to go.
   keeps others out, and a turned Cells holds the Choir.
 - `CathedralFullWorldTest`: the Slipway raises three lengths and has a ship at the top, and loses what lies on a
   cradle that is cut. The Kennel is turned by three meals. The Charnel House's dead get up, but for those somebody
-  could come back to, those who were made dead, and those who have been in a pew since.
+  could come back to, those who were made dead, and those who have been in a pew since. Beside the Sultan's hymn they
+  lie still until it is over. Turned, it keeps the dead of the Choir as well.
 - `CathedralChoirTest.AnybodyLeadsOnceItIsQuiet`: with none of the six left it is quiet, and one that is taken back
   ends that.
 - `CathedralMemoryTest.ItRemembers`: one that was broken last round is half mended.

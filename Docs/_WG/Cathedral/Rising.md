@@ -31,8 +31,8 @@ an hour later the bells start again, and when they stop it is gone, with everyon
 A round lasts six hours. With every anchor standing the world rises at about 1:05, 3:00 and 4:50, and is up a quarter of
 the time. If all six fall in the first two hours it rises four times and is up nearly two thirds of it.
 
-`WGCathedralClock` is a pure static class: `NextRise(fallen, rises)`, `Stay(fallen, filled)`. The numbers live on
-`WGCathedralPrototype`. The feast ([Feasts](Feasts.md)) is chosen at Tolling, never sooner, so the Chapter House can
+`WGCathedralClock` is a pure static class: `Wait(proto, fallen, rises)`, `Stay(proto, fallen, filled)`. The numbers live
+on `WGCathedralPrototype`. The feast ([Feasts](Feasts.md)) is chosen at Tolling, never sooner, so the Chapter House can
 still choose it ([Choir](Choir.md)).
 
 - **Every change of phase falls on a stroke** ([Laws](Laws.md#the-build)): whatever the clock says, it waits for the
@@ -43,34 +43,35 @@ still choose it ([Choir](Choir.md)).
   and the world sinks at the last ([Steeple](Steeple.md#the-chandler)). They can be made late, by a quarter of an hour
   at most in a rising, and not once the five minutes have been announced. Nothing makes them early but the Keystone.
 - **An early end:** a Keystone that raises an anchor while the world is up starts Sinking at once with 2 minutes on it.
-- **Round end:** nothing rises once the round has left `InRound`, or within 20 minutes of a called shuttle.
+- **Round end:** nothing rises once the round is over or its end has been called.
 - **After Tacet** it goes on as before. All six are down, so it is up an hour and gone 27 minutes.
 
 ## Where it rises
 
-`WGCathedralPlacement.Pick(...)` is pure: it takes the lists and a seed, and returns a spot or null. The system gathers
-the lists. Nothing in it touches an entity, so a unit test can try thousands of sectors.
+`WGCathedralPlacement.Spots(...)` is pure: it takes the lists and a source of random numbers, and returns the spots to
+try, the best first. The system gathers the lists and takes the first with no ship or station too near. Nothing in it
+touches an entity, so a unit test can try thousands of sectors.
 
 A spot passes when it is:
 
 | Rule | Value | From |
 |---|---|---|
 | Away from the sector's centre | 20 to 34 km | `WGLatticeSystem.GetCentres`. Anchors stand within 3 km of it. Drives work to 34 km |
-| From any other world | 6 km | `WGPlanetRegistrySystem.GetPlanets()` on that map |
+| From any other world | 6 km | The star system's planets, and every `WGSectorPlanetComponent` on that map |
 | From any station or point of interest | 5 km | `WGEncounterSchedulerSystem.IsClearSpace(map, point, 2000, 5000)`, which also knows grids, hidden stations and gravity wells |
-| From any crewed ship | 2 km | The same call's grid clearance |
-| From the gate, the Rests and the rifts | 5 km | `RestsOn(map)`; at 34 km out they never clash, so this only guards odd maps |
+| From any ship or wreck | 2 km | The same call's grid clearance |
+| From the gate, the Rests and the rifts | 5 km | Every `WGRiftComponent` on that map; at 34 km out they never clash, so this only guards odd maps |
 
 Which of the passing spots:
 
-1. If the Chapter House chose one and it still passes, that one.
-2. Else the one nearest the place with the most deaths. Deaths are clustered within 3 km; a relic loose on the sector
-   map counts as 2 ([Relics](Relics.md)). `Death` in `WGCathedralSystem.Dead.cs` gains `Vector2? At`, filled from
-   `SectorPosition(body)`. Deaths of Choir members don't count.
+1. The one nearest the world that [the Chapter House](Rooms.md#the-chapter-house) settled on, or the very one that [the
+   Cartographer](Strange.md#the-cartographer) has told somebody.
+2. Else the one nearest the place with the most deaths. Deaths within 3 km of each other count as one place, and a relic
+   that is out in the sector counts as 2 of them ([Relics](Relics.md)). Deaths of Choir members don't count.
 3. Else any.
 
 Candidates are 48 bearings by 8 distances, turned by a seeded offset, sorted by the rule above and tested in order; the
-first that passes wins. Testing costs a grid query, so do at most 16 a tick.
+first that passes wins.
 
 It is picked at Tolling and **tested again as it rises**. If it no longer passes, pick again. If none passes, skip this
 rise: back to Under for 10 minutes. The rules are never relaxed.
@@ -125,13 +126,15 @@ do.
 | When | What |
 |---|---|
 | Tolling starts | Announcement with range and bearing (`WGReaverCampaignSystem.Kilometres/Bearing`), never corrupted, and the feast's name and rule |
-| Each stroke, four of them | One low bell on every station and crewed ship, and the lights dip for half a second. Nothing is shaken and nothing breaks. It is exactly as loud everywhere |
+| Each stroke, four of them | One low bell for everybody, wherever they are, and the lights dip for half a second. Nothing is shaken and nothing breaks. It is exactly as loud everywhere |
 | At each stroke | Pets on stations turn a quarter of the way to its bearing, all together, and by the fourth they are facing it. Only the rotation is set. Nothing marks a pet, so take living mobs on a station's grid that can be petted (`InteractionPopupComponent`), aren't humanoid and have no player |
 | Between strokes | **A call, and no answer.** A voice on the common channel says the first half of one of the twelve pairs ([Voices](Voices.md#call-and-answer)). If anyone answers it rightly on that channel before the next stroke, their candle is lit before they come ([Strange](Strange.md#the-field-of-candles)) and the first pilgrim they meet thanks them. Nobody is told either thing |
 | It rises | Announcement, and `seeing.ogg` with it for everyone in the sector |
-| 5 minutes before it sinks | Announcement to the sector and a louder one on the world: how long, and that the rift is the way back after |
+| 5 minutes before it sinks | Announcement to the sector and to whoever is on the world: how long, and that the rift is the way back after that |
 | The last stroke but one | On the world only, the bell doesn't stop: it is struck on every beat until the end |
-| It sinks | Everyone on it: "The sky goes out." |
+| It sinks | A sound for everybody, and for whoever is on it the sky goes black |
+| It doesn't rise after all | Announcement: the bells have stopped |
+| The last chapel is lost | Announcement: the world has gone quiet |
 
 Planets without a working transceiver miss announcements (`WGPlanetCommsSystem.TryNarrow`). That is as for any other.
 The world itself has no transceiver, so its own warnings are sent straight to `Visitors`.
@@ -159,7 +162,7 @@ Everything on the layers simply stays on them: they never move. Nothing has to b
   `WGSectorPlanetComponent`. Contracts must not pick it as a world for ordinary jobs: `sanctioned: false`, and leave
   `WGSurfaceCathedral` out of `WGContractSystem.Areas`' worlds by name.
 - **Two sectors with a Lattice:** the world is one per round, on the first. Others get none.
-- **Admin `rise x y`** ignores the clock and the feast's cooldown but not the placement rules, unless given `force`.
+- **Admin `rise [x y]`** ignores the clock but not the placement rules. Without a place it rises where it would have.
 
 ## Tests
 

@@ -24,9 +24,10 @@ What a player of the Choir can do. The song's own rules live in the Lattice modu
 - Their fall isn't a death to the Wall of Names, and their gear never goes to the Reliquary.
 
 **What stops it:** taking the head, destroying the body, or cutting the song out (surgery, 70%; the other 30% die on the
-table still Choir, and get up). **What holds it off:** cuffing and locking them up while they lie there. To be built: a
-turned Cells ([Chapels](Chapels.md)); the Sultan's hymn within 18 m, which keeps a body down for as long as it plays
-([Procession](Procession.md)).
+table still Choir, and get up). **What holds it off,** for as long as it lasts (`StaysDead`, `HoldDown`): a cell of the
+turned Cells, or a bier of the turned Charnel House ([Chapels](Chapels.md)); the Sultan's hymn within 18 m, and a minute
+more once it stops ([Procession](Procession.md)); the Shroud ([Relics](Relics.md)). Cuffed and locked up they get up all
+the same, but cuffed and locked up.
 
 Medicine still can't revive a member. While they are Choir the song is the only thing that does.
 
@@ -38,7 +39,7 @@ summer, and everybody on the road is glad to see them. Nothing tells them it is 
 - They can open their eyes, by the same button that lets a visitor shut theirs, for as long as they like, and see it as
   it is. It costs nothing. Most will do it once.
 - Eyes open they can read what is only there as it is: the dissenters' marks, a loose panel, blood on a floor.
-- They see every visitor, and which of them have their eyes shut.
+- They see every visitor, and examining one says whether their eyes are shut.
 - They hear all of the song. Nothing in it is missing.
 - **They can't see or hear [the shelves in the crypts](Crypts.md#as-it-is-sung).** To them it is a clean white cellar,
   and quiet. What they said this round before they joined is down there on a box. Anyone may find it and play it to
@@ -133,7 +134,8 @@ Goes in the briefing and the guidebook, in plain words:
 ## Tests
 
 - `WGChoirTest` and `WGChoirCapTest` (unit), both under `_WG/Lattice`: how a member dies and gets up, and how many
-  there may be. `CathedralSystemsTest`: the Wall.
+  there may be. Whoever says yes while something keeps their body down is asked again afterwards.
+  `CathedralSystemsTest`: the Wall.
 - `CathedralChoirTest`: a member has pilgrims and a squad walk with them, no more than there is room for, and a
   visitor has nobody. Called in, everybody leaves the roads, and half the squads search round a place. There is one
   sermon to a rising, a prayer brings the next nearer, and a plan for it takes two.

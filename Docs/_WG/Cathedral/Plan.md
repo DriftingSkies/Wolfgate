@@ -182,6 +182,6 @@ where the way back is. The rest is for people to tell each other.
 | `goto [place [number]]`, `goto x y` | A place by name, and which one of them: `goto Village 2`, `goto Convoy 3`. Or tiles east and north of the church's middle |
 | `rise [x y]`, `sink [minutes]` | Tolls from the next stroke, and rises at a place in the sector if one is given. Has it sink in so many minutes, sooner or later than it was to; in one if none are given |
 | `feast [which\|none]`, `alarm [off]` | Says which feast it keeps, or sets one at once. Rings the alarm |
-| `memory [clear]`, `box clear <name>`, `book [clear]`, `wall remove <name>` | What it remembers of earlier rounds. What somebody said, off every recorder. The open book. A name off the Wall |
+| `memory [clear]`, `box clear <name>`, `book [clear]`, `wall remove <name>` | What it remembers of earlier rounds. What somebody said, off every recorder and ship model and out of the kept walk. The open book. A name off the Wall |
 | `walk` | Sends the eight out on the kept walk |
 | `fold [on\|off]` | How much is put away where nobody is near, and whether anything is, for this round |

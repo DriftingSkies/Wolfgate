@@ -205,7 +205,6 @@ nearest hit is shaded. All lengths are in planet radii.
 | One breath | 72 s | Slow enough that you notice it only when you stay |
 | Opening | 0.125 radii more than at rest | Twice that looked like a mouth |
 | Cost | About 1.5 × Vallum's disc | 4.8 ms against 3.3 for the same 1400 px frame |
-| Update of the pews | 5 s at most | They change in ones and twos |
 
 If it costs too much on a weak card: drop one file of each rank first, then the cloud's shadow.
 

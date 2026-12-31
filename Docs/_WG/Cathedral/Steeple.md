@@ -48,7 +48,7 @@ the hours do on a clock, and they go out one after another, clockwise.
 | Deck | Layer | Across | It was | What is there |
 |---|---|---|---|---|
 | The crossing | Ground, in the church | 23 | The landing legs, and between them the drive | The choir, the Precentor, the altar before the dead engine. The door is in the north-east pier, by the crypt stair |
-| The hold | First air layer | 15 | Cargo | Nets on the wall with the crates still in them. A door onto the church's roof |
+| The hold | First air layer | 15 | Cargo | Crates on the wall, and the chains that held them. A door onto the church's roof |
 | The mess | Second air layer | 15 | Galley and mess | A long table on the wall, nine mugs on it, **and the tea in them is level with the table and not with you** |
 | The berths | The clouds | 15 | Bunks | Nine, side by side along the wall and standing on end, pillows up, straps done up. Eight are made. The blanket of the seventh has slid off and lies on the floor. Canopy glass all round, and cloud |
 | The top | Orbit | 13 | The bridge | Nine seats on their backs, as for a launch, facing straight up. No air |
@@ -115,18 +115,17 @@ Everything that makes them late keeps the world up for longer.
 
 - So nobody can hurry it. Whoever runs ahead putting them all out has made it longer: law 7 again.
 - **A quarter of an hour in one rising is all there is to win.** After that, and in the last five minutes whatever has
-  been won, a candle that the Chandler doesn't reach goes out all the same: everyone in the pews breathes out at once.
-  What has been announced holds.
+  been won, a candle that the Chandler doesn't reach goes out all the same. What has been announced holds.
 - **Everybody sees it.** Each time the end moves, every clock on the world goes forward by as much
   ([Laws](Laws.md#the-clocks)), and from orbit the dark on the steeple stops where it is.
-- A Keystone that sends the world back early blows them out from the top down in a few seconds, all but two minutes'
-  worth ([Rising](Rising.md#the-clock)). The Chandler stands and looks up.
+- A Keystone that sends the world back early blows them out from the top down, two a second, all but two minutes' worth
+  ([Rising](Rising.md#the-clock)). The Chandler stands and looks up until that is over.
 - A returned player can take the pole ([Returned](Returned.md)), off a Chandler who was stopped or from where it lies.
   Each candle goes out as they stand at it. One they are late for waits, and so does the end, inside the same quarter of
   an hour. Nobody else comes until they put the pole down or leave the church.
 - **A member of the Choir can't make them late.** The Chandler stops, and waits for them to get out of the way.
-  Otherwise the Choir would have a quarter of an hour for nothing each time. One that a member kills is followed by the
-  next at once.
+  Otherwise the Choir would have a quarter of an hour for nothing each time. One that a member kills, or a gun that a
+  member has set up, is followed by the next at once.
 
 **Who wants what.** A crew in the Cells or halfway through a chapel wants time. The stations wait for it to go. So a
 crew that sits down with the Chandler does it to everybody, and everybody can see that somebody did.
@@ -151,7 +150,8 @@ harbour, and it saves them a field and a walk.
 
 **The stair is a stair for walking.** Run up it or down it, and you are on the deck you left, at the other stair, with
 the same half turn to do again. So is anyone chasing you, if they are a player. After the third time there is one line
-of small text: "Walk." With the turnkey stopped it is only a stair.
+of small text: "Walk." With the turnkey stopped it is only a stair, and so it is with [the Sultan's
+hymn](Procession.md) at the top or the bottom of it.
 
 **The well.** Three decks of nothing with a rail round it. Things go down it, and people. From the mess it is two decks
 to the floor of the choir, and the Precentor doesn't look up.
@@ -246,11 +246,12 @@ From the mess drawn at the game's own size and light:
 
 - `WGSteepleClockTest` (unit): one candle goes out each share of its stay, the last as it sinks. However late they are
   made, as many stay lit as when they were kept from it.
-- `CathedralSteepleTest.TheSteeple`: twelve candles to a deck and a Chandler who goes round them; one put out by hand
-  is lit again; stopped, somebody else comes after a whole turn, and a player who came back can take the pole. What a
-  stopped one was given is left behind. A runner gets no higher. The top door lets a visitor out and the Choir in, and
-  nobody else. The ninth seat asks whoever sits in it. A crew came by the last ship they were aboard of, unless she is
-  one of the Shard's own.
+- `CathedralSteepleTest.TheSteeple`: twelve candles to a deck and a Chandler who goes round them; one put out by hand is
+  lit again; stopped, somebody else comes after a whole turn, and a player who came back can take the pole. What a
+  stopped one was given is left behind. A runner gets no higher, unless the Sultan's hymn is sung there. The top door
+  lets a visitor out and the Choir in, and nobody else. The ninth seat asks whoever sits in it. A crew came by the last
+  ship they were aboard of, unless she is one of the Shard's own. One whom a member's gun puts down is followed by the
+  next at once, and as the world is sent back early the Chandler stands where they are while the rest go out.
 - `CathedralWorldTest.TheShardStands`: four decks on four layers, one stair up and one down on each.
 - On a real client: stand in the berths for a breath. Look down the well from each deck.
 

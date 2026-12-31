@@ -163,8 +163,8 @@ end. Now and then one says the first half to you and stops, with their face turn
 ### 6. What is done here is done again
 
 A shot fired on this world is heard twice. The second time is one breath later, from the point straight across on the
-far side of the church. So is a blast, a breaking window and a falling bell. Say something aloud and one breath later a
-pilgrim over there says it, word for word, to nobody.
+far side of the church. So is a blast, a breaking window, a horn, a whistle and a falling bell. Say something aloud and
+one breath later a pilgrim over there says it, word for word, to nobody.
 
 The Echo Station gets your words a little wrong. This world gets them exactly right.
 
@@ -283,7 +283,8 @@ anyone who thinks to look at their own can tell how long is left, and a crew tha
 clever for the rest of the evening. Under, they show the minute it next rises. If the Chandler is made late, every one
 of them goes forward by as much, all together.
 
-A clock carried in stops too, and starts again, right, once it is out.
+A clock carried in stops too, and starts again, right, once it is out, or anywhere [the song doesn't
+carry](#where-the-song-doesnt-carry).
 
 ### The same people at the same lamp
 
@@ -374,14 +375,16 @@ All this together would be a funhouse. So it is rationed: **no visitor meets mor
 one breath,** and the first of any kind comes when they are standing still or walking, never in a fight.
 
 - What counts: being called by name, a call that waits for an answer, the voice on the crew channel, your own voice
-  under another name, your own words coming back, your own words said with you, the word, the first sight of the second
-  line of prints, a line of text over your own head.
+  under another name, your own words coming back, your own words said with you, the word, and a laugh or a wave that is
+  given back.
 - What doesn't: what the world does whether you are there or not. The stroke, the stones, the wind, the shelves, the
   line that is kept for you and whoever is on it. Nor the heads in the nave: whoever goes in there has gone to look for
-  it.
+  it. Nor the small text over your own head, which comes once a round for each thing.
 - In the first two breaths after landing nothing is spent at all. It is only quiet.
 
-`WGCathedralPlaceComponent.Next`, set 72 s on each time. Everything on the list asks `TrySpend(visitor)`.
+`WGCathedralUncannyComponent.Next`, set 72 s on each time. Everything on the list asks
+`WGCathedralUncannySystem.TrySpend`. The word is always answered and what was said is always said again, so those two
+only count.
 
 ### Afterwards
 
@@ -395,9 +398,11 @@ It isn't over when they leave, and this is all there is of it:
 
 ## Where the song doesn't carry
 
-None of the eight holds there, except that the bell can still be heard. Nothing is answered or said again, dice are
-dice, shut eyes see nothing, and whatever the Coda does to somebody elsewhere it does to them there. Pilgrims don't go
-in by choice, and beadles only after somebody. The first time, the player is told: "You can't hear the singing here."
+None of the eight holds there, except that the bell can still be heard. Nothing is answered, said or played again,
+clocks go, dice are dice, shut eyes see nothing, whoever runs gets somewhere, the dead lie still, a radio is clear, and
+whatever the Coda does to somebody elsewhere it does to them there. Pilgrims don't go in by choice, and beadles only
+after somebody, so what is left lying there stays there. The first time, the player is told: "You can't hear the singing
+here."
 
 | Place | |
 |---|---|
@@ -423,7 +428,7 @@ who has the tune (`Turn`), and where the hand lies (`Hand`, `InHand`, `OverNext`
 | 1, stones | `WGCathedralStoneOverlay`, client only | Rank is five even bands of distance from the church, place is a hash of the tile. Offset up to 2.5 tiles, scale 1 to 0.85, alpha to 0 over the last third. Under it a hole that is always there. Nothing networked, nothing collides |
 | 1, light | `WGBreathLightComponent`, client only | Energy times `Open(t)`. Wells, stairs, one grave in eight |
 | 1, shadows | `SunShadowComponent` on the ground map | The client writes `Direction` and `Alpha` itself: from the eye toward the church, length 1.4 to 3. In view it is one direction, since the view is 21 tiles and the church is far. Take `SunShadowCycleComponent` off the map once it is made (`BiomeSystem.EnsurePlanet` puts it on), or the client's own cycle writes over it every tick. Headstones, trees, lamp posts and walls need `SunShadowCast` |
-| The hand | `WGCathedralHandOverlay`, client only | One long wedge drawn into the light target before the lamps, as `SunShadowOverlay` draws its shadows: black at 0.6 with a soft edge of 1.5 tiles, or gold at 0.35 to shut eyes. The six bearings come with the world's state. The server asks `InHand` in one place, for what is seen |
+| The hand | `WGCathedralHandOverlay`, client only | One long wedge drawn into the light target before the lamps, as `SunShadowOverlay` draws its shadows: black at 0.6 with a soft edge of 1.5 tiles, or gold at 0.4 to shut eyes. The six bearings come with the world's state. The server asks `InHand` in one place, for what is seen |
 | 2 | `WGCathedralStrokeSystem` (server) | At 68 s, `WGHeldComponent` on every awake garrison mob, taken off at 72. **Don't cancel `UpdateCanMoveEvent`:** steering answers a mob that can't move with `NoPath`, and its job ends. `NPCSteeringSystem.HoldsCourse` (`_WG/Numob/Steering`) is asked first for each mob: say yes for a held one, with no direction. `AttackAttemptEvent` and `ShotAttemptedEvent` are cancelled for it. The bell is played by each client from the clock |
 | 4 | `WGCathedralNewsSystem` | `WGPlaceKeptComponent { Name, Whole, Own }` on the visitor, for as long as they live. Names come from the page of 200 the headstones use ([Land](Land.md)); one more query looks for the character's own. Never a name some living player is using this round, unless it is their own. The seat is `WGCathedralPewSystem`'s, the grave `WGOpenGraveSystem`'s, the line `WGTimetableSystem`'s, the lights on the way the client's `WGKeptWaySystem` |
 | 4, the name fits | `RadioTransformMessageEvent` | It has the channel and a `Name` that the radio takes back. The broadcast that [the organ](Chapels.md#organ-loft) needs serves here too: on `WGCrew`, one line in a breath. `TransformSpeakerNameEvent` won't do, since it doesn't know the channel |
@@ -436,7 +441,7 @@ who has the tune (`Turn`), and where the hand lies (`Hand`, `InHand`, `OverNext`
 | What nobody saw | `WGCathedralEyesSystem.On(thing, most)` | Any visitor who is awake and standing, not blinded and not with shut eyes, `ExamineSystemShared.InRangeUnOccluded`, within 45 degrees of the way they face, and on their screen at its widest: 15 tiles to either side and 8 up and down, turned as their view is (`SharedMoverController.GetParentGridAngle`). Clicking, pointing and aiming all turn a mob already (`RotateToFaceSystem`). Asked by the parts of chapels, the watchers, the One Room's table and whoever lays out the dead |
 | Chance | `SharedDiceSystem.Roll`, `CardStackSystem.ShuffleCards` | Roll makes its number from the tick already, so two dice that land together agree as it is. It asks first: `WGDiceThrownEvent(EntityUid Die, int Sides, int? Side)`, by reference, broadcast, answered on both sides with `1 + Count(now) % Sides` where the song carries. The client goes by the map alone, so in the marsh its own popup can differ from the die, which suits the marsh. A shuffle there sorts the cards by the order they were made in |
 | Clocks | `ClockComponent.StuckTime` | Set on every clock on the world's layers to the round's time at `Leaves` (or the next rise), as the phase changes and as one is carried in. Back to null as it leaves |
-| Afterwards | `WGCathedralAfterComponent` on the mind | Three popups at strokes 10 to 30 minutes after leaving. The letter is a parcel of the mail's own (`MailSystem.SetupMail`), one a rise |
+| Afterwards | `WGCathedralAfterComponent` on the mob | Three popups at strokes 10 to 30 minutes after leaving. The letter is a parcel of the mail's own (`MailSystem.SetupMail`), one a rise |
 
 **The phases keep to the breath.** A change of phase ([Rising](Rising.md)) waits for the next stroke, so the world never
 comes or goes in mid-breath. Thirty minutes is 25 breaths.
@@ -469,11 +474,15 @@ of them, and it is there.
 - `CathedralStrokeTest`: on the stroke a word counts as a step does, once. Whoever stands through it is thought the
   better of, and one who is hurt ends it for those near. Rung by hand it is one stroke as well: a statue strikes once.
 - `CathedralCallTest`: a pilgrim who is asked stops and gives the other half, and a visitor who gives it is told to
-  walk on, whatever their accent does to it.
-- `CathedralMannersTest`: none of the small oddities for two breaths, then at most one a breath.
-- `CathedralQuietTest`: none of it round a relay that works, in the marsh, in a hiding place under the ground or
-  aboard a steadied hull. `LeechesAndARadio`: whoever wades in the marsh gets leeches, which let go once they are
-  full. One that is pulled off is in the hand and nowhere else. The radio there has somebody to talk to.
+  walk on, whatever their accent does to it. Asked about the steeple or what is under the church, they have a short
+  answer. Told about it, they have none.
+- `CathedralMannersTest`: none of the small oddities for two breaths, then at most one a breath. A visitor's own words
+  coming back to them are one.
+- `CathedralQuietTest`: none of it round a relay that works, in the marsh, in a hiding place under the ground or aboard
+  a steadied hull. A blast, a tune and a note are done again only once the relay is gone, a watch keeps time, a call
+  goes without its answer, and running costs a penitent nothing. `LeechesAndARadio`: whoever wades in the marsh gets
+  leeches, which let go once they are full. One that is pulled off is in the hand and nowhere else. The radio there has
+  somebody to talk to.
 - `CathedralPewTest.APlaceKept` and `CathedralRoomsTest`: a place is kept for each visitor, and the Font takes the
   name off it.
 - `CathedralNewsTest.TheyFireTogether` and `WGSuspicionTest.VolleysKeepTime`: every shot of theirs falls in a volley.

@@ -14,7 +14,7 @@ Who lives on the world and what they do all day. What they notice and whom they 
 | Risen | Remade of the congregation and the Charnel House | The Remade's own | As many as lie dead, 6 to a stroke at most |
 | [Keepers](#the-keepers): ringer, blowers (2), washer, houndmaster, turnkey, shipwright | Pilgrim bodies with a job | Pilgrims' family, one job each | 7 |
 | [Lamplighters](#the-lamplighter) | Whoever is nearest on the road | The same | 2 at most, from the timetable |
-| [Masons](#masons) | None | None: a clock | Nobody meets them |
+| [Masons](#masons) | None | None: a clock | Nobody meets them, but for the two who [measure a ship](Strange.md#the-measured-ship) |
 | [The Chandler](Steeple.md#the-chandler) | Pilgrim body, a pole and a light | Pilgrims' family, one job | 1 |
 | Watchers | Statues | None, until the stroke ([below](#the-watchers)) | 36 |
 | Precentor | `WGMobPrecentor` | None: a clock of its own ([How it is built](#how-it-is-built)) | 1 |
@@ -66,9 +66,8 @@ the same thing, and the other finishes it.
 - **Kill one and nobody comes.** At that second there is nobody at that lamp for the rest of the rising. Those who used
   to meet them still say their half, and leave room for the other.
 - **Disturb one and they lose their place.** They open their eyes, they do what [News](News.md) has them do, and when it
-  is over they are late. Less than half a minute late, they walk a little quicker until they aren't, out of step the
-  whole way: the only people on the road who are. Later than that, they stand on the verge where their line goes by, and
-  wait for their own time to come round, and step back into it.
+  is over they are late. After 12 seconds with nothing on their mind they shut their eyes and go to the first place on
+  their line that they can be at in time. They stand there until their own time comes by, and step back into it.
 - **Returned players aren't in it,** and somebody who has watched one road for two turns can tell
   ([Returned](Returned.md#so-nobody-can-tell)). Nor are those who keep to a place, nor dissenters. So it is a reason to
   wonder about someone and never a proof.
@@ -296,7 +295,7 @@ suspicion.
 
 ### Masons
 
-Nobody ever meets them. While the world is under their work goes on as a clock: 45 minutes to a chapel
+Hardly anybody meets them. While the world is under their work goes on as a clock: 45 minutes to a chapel
 ([Chapels](Chapels.md)), and a lamp is whole and lit again as soon as nobody is near it. A wall, a door or a window that
 is gone stays gone for the round.
 
@@ -304,25 +303,24 @@ is gone stays gone for the round.
 
 `WGCathedralGarrisonSystem`. **There is one garrison, and it goes to the loudest place.**
 
-- Posts, in this order for as far as they go round: a squad at the church, one at each chapel that stands, and the rest
-  walk the lit roads (`WGSquadOrder.Move` along the centreline, then back).
-- **A chapel's squad keeps to the timetable as everyone does** ([below](#the-timetable)). As [the
-  hand](Laws.md#the-hand) leaves its chapel it goes after it: down the road to the close, ten seconds there, and home.
-  It is gone for two breaths, the same two in every turn, and the chapel has its watchers and nobody else. With fewer
-  than seven squads each goes twice in a turn, the second time three breaths after the first. The same orders as the
-  rest have, given by the clock. A noise calls it off its walk as it would off its post.
+- Posts, in this order for as far as they go round: a squad round the church, one at each chapel, and the rest on the
+  roads, out along one to its end and back, and then another. All of it is in [the timetable](#the-timetable).
+- **A chapel's squad doesn't stay there.** As [the hand](Laws.md#the-hand) leaves its chapel it goes after it: down the
+  road to the close, ten seconds there, and home. It is gone for two breaths, the same two in every turn, and the chapel
+  has its watchers and nobody else. A noise calls it off its walk as it would off its post.
 - **So there is a right time to come, and it can be seen from the road.** The dark goes by, and then the lantern. A crew
   that wants to be quiet waits in the graves for both of them to pass. One that means to be loud does better to find
   them at home: met at the door they are five, and if they are out they come back on the bell with all the others. With
   25 fighters on the world a loud crew of five breaks its chapel about half as often if it begins while they are away.
 - Walking in from a field, a crew meets a squad four times in ten with 25 fighters, one time in two with 50 and three in
   four with 90.
-- **Noise** is kept by place: 32-tile squares, a number that fades by 10% a second. A shot adds 1, a blast 15, a broken
-  window 3, a dead beadle 5 once somebody has come upon them, a runner's report 10, the bell 30 at the place it was told
-  of. So does a landing within 30 tiles of a road, 10. The middle of every landing field is further off than that.
-- Every 5 s: squads at their posts are shared out over the squares with noise above 5, by their share of all the noise,
-  nearest first. Beadles know only what they were told: a square nobody has reported (no shot heard, no runner, no bell)
-  gets nobody.
+- **Noise** is kept by place: 32-tile squares, a number that fades by 10% a second. A shot adds 1, a blast or a
+  flashbang 15, a broken window 3, a dead beadle 5 once somebody has come upon them, a runner's report 10, the bell 30
+  at the place it was told of. So does a landing within 30 tiles of a road, 10. The middle of every landing field is
+  further off than that.
+- Every 5 s squads that have nothing else to do are sent to the squares with a noise of 5 and more, the loudest first:
+  one for every 10 of it, half of all squads at the most, whoever is nearest. Beadles know only what they were told: a
+  square nobody has reported (no shot heard, no runner, no bell) gets nobody.
 - **A squad that has been sent goes.** It isn't called off or sent on by what is heard after, only by a member's order
   ([Choir](Choir.md#leading-the-garrison)). Shared out again as they walk, they spend the whole fight going to and fro
   past the church between a noise and its echo.
@@ -353,8 +351,8 @@ do that. Anyone who can still walk can get away from them, for as long as there 
 not a shot between. The lantern dips a second before. Behind a stone when it dips, up when it has gone by: a crew that
 has found the time of it can cross open ground in front of twenty of them.
 
-- `WGVolleySystem` refuses every shot of theirs outside a quarter of a second in each four. `MobAim` for them has bursts
-  of one, `semiAutoInterval` 0.5 and `hitGap` 0, or the first to hit would make the rest miss.
+- `WGVolleySystem` refuses every shot of theirs outside a quarter of a second in each four. They aim as any crewman of
+  their skill does, with no `hitGap`, or the first to hit would make the rest miss.
 - They never run because `WGCathedralGarrisonSystem` gives them no pace to run at: 2.4 tiles a second in a fight, and up
   to 3.4 in step, to make good a delay.
 - The gun is one of its own, `WGCathedralLongGun`, from `BaseWeaponSniper` with the wooden rifle's looks: one round at a
@@ -545,6 +543,7 @@ one at the altar of each chapel that was turned last round.
   isn't the world), they pay 40,000 to the crew who brought them and tell you **one true thing**: when it rises next to
   within 5 minutes, or the spot if the Chapter House chose it, or the feast.
 - They are cowards, not traitors. None of them ever turns you in.
+- The one on the roads hums so that nobody notices them. On the Feast of Silence nobody sings, so they don't hum either.
 - A beadle who sees one within 8 tiles calls out and comes for them, at a walk, for 12 s. One he reaches is taken back:
   they shut their eyes and go home. 20 s after the first call there may be another.
 - **They have opened their eyes and can't get them shut again.** So they see the world as it is and nobody else they

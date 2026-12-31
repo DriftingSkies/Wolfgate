@@ -52,12 +52,23 @@ By everyone, eyes shut or open.
 | Walk in a hardsuit, magboots or armour that clanks | 8 | 4 a second |
 | Speak | 8 | 15 a line, one line in 3 s at most: a word is let pass, the third line isn't. A right answer counts the other way ([below](#what-helps)) |
 | Whisper, or talk on the crew channel | 2 | 5 a line |
+| Honk a horn, squeeze a toy that squeaks | 8 | As much as a line. On the stroke, as a scream |
+| Scream, or blow a whistle | 14 | 35, one in 3 s |
 | Move or speak on the stroke | 14 | 35, at once: every eye near opens. Once a stroke, and the first half second is free |
 | Drive | 30 | 15 a second |
-| Break a window, a door, a lock | 14 | 60, at once |
+| Shove somebody of the world | 3 | 40, at once |
+| Flash them | Whoever is flashed | 70, at once. Until it wears off they see nobody |
+| Break a window, a door, a wall, a lamp or furniture, by a blow or a throw | 14 | 60, at once, for whoever's it was |
 | Fire a gun | The gun's own reach (`MobGunHeardEvent`: 60 tiles, 15 if `Quiet`) | 100, at once, for whoever fired |
+| A blast, a flashbang | 60. Every eye opens and looks there | 100, at once, for whoever's it was, from those within 14 tiles of them |
 | Break a chapel | The whole world | 100, at once, for everyone seen near it |
 | Hurt somebody of the world | 14 | 100, at once |
+
+After a blast they take 20 s longer than after anything else to shut their eyes and go back to their line, and no beadle
+tells them in that time that it was nothing. It belongs to whoever threw it, shot it or set it off
+(`WGFightStatsSystem.WhoseBlast`), and so do the pieces it throws about, what falls out of it and what it sets off. What
+goes off under somebody's foot, a mine or a wire, is nobody's. It is the same with a flash: a lamp that dazzles is held
+against whoever has it in their hand, and one on the floor that goes off as somebody comes by against nobody.
 
 ### What is seen
 
@@ -73,11 +84,14 @@ Only by those whose eyes are open.
 | In the line that is kept for you, at its time | −10 | [People](People.md#the-timetable). Robe or none. A beadle nods |
 | A light of its own colour, not amber | | Seen from 14 tiles ([What you bring](Brought.md#your-light)) |
 | No robe, walking | +3 | 10 s to a stranger, 23 s to hunted. 0 in the dark beyond 6 tiles: in [the hand](Laws.md#the-hand), or where [the lamps are out](People.md#the-lamplighter) |
-| **Standing still,** nothing in the hands | −2 to a pilgrim or a hound, +1 to a beadle | Robe or none. A pilgrim whose eyes have just opened shuts them again in 10 s. A beadle comes to ask; hounds can't, so they lose interest |
+| **Standing still,** nothing in the hands | −2 to a pilgrim or a hound, +1 to a beadle | Robe or none, and −4 as ever in a robe with nothing amiss. A pilgrim whose eyes have just opened shuts them again in 10 s. A beadle comes to ask; hounds can't, so they lose interest |
 | Running | +12, robed or not | `InputMover.Sprinting`, moving, and by themselves. Whoever is carried, dragged or thrown neither walks nor runs. In line it counts as a walk where all of them hurry round [a ship](People.md#the-timetable) |
 | Weapon in hand | +17 | Any gun, any melee weapon of 10 damage or more. A stave or a lantern is fine |
 | Hardsuit or armour | +6 | |
 | Bleeding | +5 | |
+| At the wheel of something with an engine | +15 | [What you bring](Brought.md) |
+| In a mech | 100, at once | |
+| Being an animal | 0 | Nothing is seen or heard of it until it hurts somebody |
 | Carrying a body | 0 | The faithful do |
 | Penitent with a mark, walking, unarmed | Never above 60 | Whatever they say, and whoever hears it. Violence takes the mark first ([Rooms](Rooms.md)) |
 | Nameless | Never above 25 | [Rooms](Rooms.md) |
@@ -243,12 +257,17 @@ Players must be able to read why. No bars, no icons.
 
 ## Edge cases
 
-- **Turrets, drones, mechs and vehicles** from visitors: vehicles are +15 and heard at 30 tiles. A mech is hunted on
-  sight.
+- **Mechs and vehicles** from visitors: vehicles are +15 and heard at 30 tiles. A mech is hunted on sight.
+- **A sentry gun, or a drone that shoots,** is somebody from its first shot on. It is known and hunted as anyone is who
+  fires, and no more asked for a name than a vehicle is. What it does is held against whoever stood beside it when it
+  was set down: the marks they had are gone, and its dead are theirs ([Faces](Faces.md#the-tally)), also if it has been
+  packed up by the time they die.
 - **A vehicle with an inside of its own** (an APC, a tank) stands for whoever is in it: it is what they see, hear and
   hunt, and what is done from inside is laid to it. Nobody asks it for a name. Whoever gets out is as well known as it
   was, and what they had made of somebody goes in with them. With one of the Choir aboard it is theirs.
-- **Shots from orbit or a ship's guns** count at the place they land, blamed on the ship's pilot.
+- **A player who is an animal** isn't asked for a name, and nobody minds how it goes or what it says. What it does to
+  somebody counts.
+- **A ship's guns** don't fire below orbit, here as anywhere.
 - **A visitor who joins the Choir** is dropped from every `Known`.
 - **Mobs the server has put to sleep** (nobody near) notice nothing. Runners stay awake: `NPCStayAwakeEvent`. The
   pilgrims of [the timetable](People.md#the-timetable) hear and count although their brains are asleep, since this
@@ -270,6 +289,17 @@ Players must be able to read why. No bars, no icons.
     opens every eye. Beadles stop humming too, and once there is nobody left to mind they all take it up again.
   - `WhatTheySay`: a beadle has a word with somebody who runs, once, and has one of its own with open eyes shut them.
   - `TheyComeInOnTheBell`: squads sent to a noise stand short of it until the bell and go in together as it ends.
+- `CathedralViolenceTest`:
+  - `AGrenadeAShoveAndAWindow`: every eye in earshot opens at a grenade. Nobody knows whose it was if they were far off
+    by then, and the dead are held against them. Those beside whoever sets off a flashbang do know. A mine is nobody's.
+    A shove is minded, and so is each kind of thing that is broken by hand. Both cost a penitent the marks and give
+    somebody without a name theirs back.
+  - `AHornAWhistleAndAFlash`: a horn is a word and a whistle a scream, both come back from across the world, and a pen
+    does neither. Beadles who are flashed know by whom, and see nobody until it wears off.
+  - `WhatFliesOff`: a grenade that throws pieces is heard, one that only opens isn't, and whoever is hurt by either
+    knows whose it was. A lamp in the hand is somebody's flash and one on the floor nobody's.
+  - `AGunThatStandsByItself`: a sentry gun is known by its first shot and hunted, and what it does falls to whoever set
+    it up, also once it is gone.
 - `CathedralStrokeTest`: they take one thing from each visitor, a runner can be bought off or stood in front of, and a
   body is found once, whoever is nearest being taken for whoever did it.
 - `CathedralEdgeTest.StavesAndNames`: clients are told of staves they can't see, before they come down.

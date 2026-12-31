@@ -192,11 +192,12 @@ each with a coat on a hook beside it. You can go out by any of them.
   looking at the table. The extra one has the name on it of the place kept for whoever came in last. Bread, always warm.
   It is good for you: it feeds and it mends 5 a slice, and it is 3 Drift.
 - **Nobody is hunted in here.** Beadles don't come in while the table is laid. Pilgrims do, and sit, and pass things.
-  Draw a weapon and the table isn't laid: they all stand up and go, by all the doors, and the next through them are
-  beadles.
+  Draw a weapon or hurt one of them, and the table isn't laid: they all stand up and go, by all the doors, and the next
+  through them are beadles.
 - Every full breath in a seat is 10 Drift. The chair at the head is nobody's, and everyone looks at you if you take it.
 - **With the turnkey stopped or the Cells broken** each door opens on the cottage it belongs to: a bed, a stove, a
-  window. So the cottages are real rooms too. Whoever is in the One Room then comes out by the door they went in at.
+  window. So the cottages are real rooms too. Whoever is in the One Room then comes out by the door they went in at. It
+  is the same for anybody within reach of [the Sultan's hymn](Procession.md), whatever the turnkey does.
 - The Choir use it all the time. It is why one of them can always be in the next village before you.
 
 ## One more than you came with
@@ -223,10 +224,11 @@ Somebody walks with every visitor from the third breath until they leave: whoeve
 When a visitor takes the place that was kept for them, by sitting in it or by answering the thirteenth call
 ([Voices](Voices.md#call-and-answer)), and says yes to the song, somebody else doesn't have to be there any more.
 
-At the next bell a person gets up from the grave with that name on it. Their eyes are open. They are in the clothes they
-came in, holding their shoes. They walk, slowly, by the shortest road, to the nearest ship of the crew who lost someone,
-and they stand by its airlock. If that is on the far side of her they go round. With somebody to follow they go as fast
-as anyone. Finding themselves aboard already, they ask from where they stand.
+At the next bell a person gets up from the grave with that name on it, or while somebody is looking at that one, from
+the nearest to the ship that nobody sees. Their eyes are open. They are in the clothes they came in, holding their
+shoes. They walk, slowly, by the shortest road, to the nearest ship of the crew who lost someone, and they stand by its
+airlock. If that is on the far side of her they go round. With somebody to follow they go as fast as anyone. Finding
+themselves aboard already, they ask from where they stand.
 
 > I think somebody's taken my place. Is there room?
 
@@ -253,13 +255,15 @@ it while the rest stand round, and then they help each other up and go on to the
 
 - **Whose:** of all who set foot there last time, the longest walk with an end worth keeping: a death first, then a
   chapel broken or turned, then a relic taken, then the longest.
-- **How:** `WGKeptWalkSystem` notes each visitor's place every 3 s, and what they did there, 600 points at most. The
-  walk is eight lines of [the timetable](People.md#the-timetable) with those points for their way, walked once, less any
-  round that was only made while waiting. It goes round what stands in it now and didn't then, and ends where the
-  visitor flew or fell instead of walking. Where they stood for over 10 s, the procession kneels. A member's own walk
-  isn't kept.
+- **How:** `WGKeptWalkSystem` notes where each visitor is four times a second, and keeps a place for every 3 tiles, with
+  what they did there: 600 at most. Eight pilgrims who aren't on [the timetable](People.md#the-timetable) walk it once,
+  less any round that was only made while waiting. They go round what stands in it now and didn't then, and end where
+  the visitor flew or fell instead of walking. Where they stood for over 10 s, the procession kneels. A member's own
+  walk isn't kept.
 - Eight pilgrims. They set out on the third breath of the rising, once, and carry candles.
-- **Words are kept too,** at the places they were said, by the rules of law 6.
+- **Words are kept too,** at the places they were said, by the rules of [law 6](Laws.md): nothing that was whispered, or
+  that only some would understand, and none from where the song doesn't carry. Whoever is in front says them, as long as
+  the Organ Loft is worked. `wgcathedral box clear <name>` takes them out with the rest of what somebody said.
 - It gives away where a crew hid, where the loose panel is, and which door they used. The Choir know that. So do crews
   who follow the walk of the last ones who got out.
 - At round end the longest kept walk is named in the summary.
@@ -268,9 +272,10 @@ it while the rest stand round, and then they help each other up and go on to the
 
 - **Marks.** A ship that stands on the world through three bells with nobody aboard gets a visit. Two masons walk round
   it, knocking on the plates, and chalk a number on each that would cut well (decals on the outer tiles; they wash off).
-  Asked: "Only measuring." Somebody aboard, or in the airlock, and they nod and go past.
+  Asked: "Only measuring." Somebody aboard, or in the airlock, and they nod and go past. Hurt one of them and the other
+  goes home as well, and nobody comes to that ship again.
 - **The stone.** In the church's north wall there is a course not finished. Each ship that lands gets a block in it with
-  her name cut and no date.
+  her name cut and no date, until there are 12.
 - **A ship left behind** when the world sinks with nobody of hers alive aboard belongs to the Slipway like any other
   lost one ([Chapels](Chapels.md#slipway)). Next time her stone has its date, and the kerb by the nearest road has her
   name on it.
@@ -341,7 +346,7 @@ in Drift, taken at once.
 
 - `CathedralStrangeTest`:
   - `WellsChangeOver`: what is down a well is down the other one after the bell. A lid stops it, and holds nobody for
-    longer than a breath.
+    longer than a breath. So does the Sultan's hymn beside one of them.
   - `CandlesLean`: whoever comes has a candle that leans toward them wherever they go. It goes out as they die, and
     can be taken home.
   - `RunningNeverEnds`: whoever runs on the Long Road is on it still, however far they have run. It lets by whoever
@@ -353,9 +358,14 @@ in Drift, taken at once.
 - `WGCathedralStrangeTest` (unit): only walking ends the Long Road, candles stand in rings, and flames point.
 - `WGCathedralPlannerTest.TheLongRoadRepeats` (unit): its thirds are the same.
 - `CathedralFullWorldTest`: the One Room is in at one door and out at another, a runner comes out where they went in,
-  no door of it leads nowhere, and there is a cup more than there are people. A knife brings three beadles.
-- `CathedralPewTest.APlaceKept`: a yes in the kept seat. `CathedralMannersTest.OneThingABreath`: a crew's one too
-  many. `WGKeptWalkTest` (unit) and `CathedralKeptWalkTest`: the walk that is kept.
+  no door of it leads nowhere, and there is a cup more than there are people. A knife brings three beadles, and none of
+  them sits there flashed. With the Sultan's hymn they come out where they came in, and a cottage is a cottage.
+- `CathedralPewTest.APlaceKept`: a yes in the kept seat. `CathedralDissenterTest.ForSomebodyElse`: who gets up for it,
+  from their own grave, and how they come to the ship. `CathedralMannersTest.OneThingABreath`: somebody's one too many.
+- `WGCrewVoicesTest` (unit) and `CathedralCompanyTest`: two crews call the roll at once, and each hears one more.
+- `WGKeptWalkTest` (unit) and `CathedralKeptWalkTest`: the walk that is kept, with what was said on it.
+- `CathedralMeasuredShipTest`: a ship by herself gets her numbers, and one with somebody aboard doesn't. Hurt one of the
+  two and both go.
 - `CathedralWrongStationTest`: the shop trades a name for a relic, the clerk stamps, the bar is dry and the captain
   salutes. The One Room's doors lead out to it and its own don't lead in.
 - `CathedralConvoyTest`: they go on unseen, stand while somebody is near, and take along whoever is aboard.

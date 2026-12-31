@@ -64,7 +64,7 @@ singing, in time with everyone, and so does every speaker that was carried in. I
 ## Your voice
 
 - **They speak your language,** whatever it is, and a right answer is right in any.
-- **Laugh, and those near you laugh.** The same laugh, for as long, and they stop when you do.
+- **Laugh, and those near you laugh.** The same laugh, about a second later, from up to four of them.
 - **Weep, and everyone in earshot stands still until it is done.** Then the nearest puts a hand on your shoulder and
   goes on. No suspicion for either.
 - **Wave, nod, bow, salute:** they do it back, a second later.
@@ -85,7 +85,9 @@ The first three count as [the one thing in a breath](Laws.md#one-thing-a-breath)
 | Something you put down | It has been handed in ([Rooms](Rooms.md#what-you-dropped)) |
 | A handheld GPS | **It has no minus sign.** So it shows the same numbers at two places, and they are straight across the world from each other. It is the plainest hint there is at where your noise went, and at which two wells are one |
 | A thing that throws you somewhere at random: an implant, an artefact, a portal with no other end | [Nothing is left to chance](Laws.md#nothing-is-left-to-chance). You are straight across the world, each time |
-| An animal, a crew's own or a player who is one | Nobody asks it for a name, and nothing it does is heard. The Kennel has made up a bed for it, with its name over it |
+| An animal, a crew's own or a player who is one | Nobody asks it for a name or minds where it goes, and nothing it does is heard until it bites. The Kennel has made up a bed for it, with its name over it |
+| A bike horn, a rubber duck, a whistle | They hear it as they hear you ([News](News.md#what-is-heard)), and a breath later it sounds again, straight across the world |
+| A sentry gun | It is somebody from its first shot on, and what it does is yours ([News](News.md#edge-cases)) |
 | A mech, a vehicle | A vehicle is loud. A mech is hunted on sight ([News](News.md#edge-cases)). Both have lamps, and those behave as any do |
 | A torch that goes through all the colours | Goes on doing so. It can't be made to agree, and it tells its owner nothing |
 
@@ -93,11 +95,13 @@ The first three count as [the one thing in a breath](Laws.md#one-thing-a-breath)
 
 All in `Laws`, server unless it says otherwise.
 
-- **Light.** `WGCathedralLightSystem`, server, twice a second, after News. For each of `Visitors`: `passes` is that the
-  song carries where they are, that three strokes have gone by since they landed, and that nobody in `Known` has them at
-  30 or over. It goes through what they hold and wear (`GetHandOrInventoryEntities`), and one deeper for what is fixed
-  to a gun or a helmet, and writes to each lamp that is lit, only when something changes. A light that lies on the
-  ground turns with the next stroke. Taken off the world, or out of the round, all get their own colour back.
+- **Light.** `WGCathedralLightSystem`, server, twice a second, after News. For everybody on the ground, and for a
+  vehicle with somebody in it (`Present`): `passes` is that the song carries where they are, that three strokes have
+  gone by since they landed, and that nobody in `Known` has them at 30 or over. It goes through what they hold and wear
+  (`GetHandOrInventoryEntities`), one deeper for what is fixed to a gun or a helmet, and the lamp of the mech, bike or
+  vehicle they are in, and writes to each only when something changes. A light that lies on the ground turns with the
+  next stroke, and is its own where the song doesn't carry. Taken off the world, or out of the round, all get their own
+  colour back.
   - **The colour can't be set from the server alone.** More than half of the lamps people carry have `netsync: false` on
     their `PointLight`, the ordinary flashlight among them, so `SetColor` there reaches nobody. The server puts
     `WGAgreedLightComponent { Own, Shown }` on the lamp, shared and networked, and a small client system sets the light
@@ -109,7 +113,8 @@ All in `Laws`, server unless it says otherwise.
   - **A blade is not a lamp.** Energy blades (`BaseMeleeWeaponEnergy`) take the colour of the blade from the same value,
     and have `ToggleableVisualsColorModulatesLights` set. Whatever has that is left alone.
   - **The small light at the hand:** one entity per visitor with a lamp lit, `WGCathedralHandLight`, a synced
-    `PointLight` of 1.5 tiles attached to them. It is what tells the others, since a beam is only its far end.
+    `PointLight` of 1.5 tiles attached to them. It is what tells the others, since a beam is only its far end. A vehicle
+    has none.
   - Going amber waits for the stroke. Going back doesn't wait for anything: the light and the two points in the hood are
     the same half second.
   - The Choir's lights and those of the returned are always amber.
@@ -117,8 +122,8 @@ All in `Laws`, server unless it says otherwise.
   command each to a free place 3.5 to 4.6 tiles from the player and 1.5 from the next, as near as can be to the side
   they come from: from 14 tiles, or 7 through a wall, and 14 of them at most. Keepers don't leave their work, and
   beadles come only if they can see who plays. `WGListeningComponent` on them makes News skip all they would hear but
-  guns and blasts. A stroke while it plays holds everyone as always, and they go on listening after it. After two
-  breaths they have it and go back.
+  guns and blasts, and a squad with one of them in it puts no question until it is over. A stroke while it plays holds
+  everyone as always, and they go on listening after it. After two breaths they have it and go back.
 - **Its end** is the last note, not the closed window, so that nobody is caught by a second of clicking: 1.5 s without
   one, or 8 s while a key is held down.
 - **Again, across the world.** The server never plays an instrument. It passes `InstrumentMidiEventEvent` on
@@ -132,6 +137,8 @@ All in `Laws`, server unless it says otherwise.
   hearers' sake.
 - **Laughing and the rest.** A handler of `EmoteEvent` on `WGCathedralPlaceComponent`. The same emote by
   `TryEmoteWithChat` from up to four of those near.
+- **Animals.** Whatever lives and is neither a person nor a cyborg goes as `WGConduct.Animal`: there is nothing to see
+  and nothing to hear. What it does to somebody counts as anyone's.
 - **GPS.** `HandheldGpsStatusControl`, client: `Math.Abs` on both while the player's map is the world. One marked line.
 - **At random.** `RandomTeleport` for the implant and artefacts, `TeleportRandomly` for portals: each asks the world
   first. Two marked lines.
@@ -139,9 +146,9 @@ All in `Laws`, server unless it says otherwise.
 ## Edge cases
 
 - **No torch at all:** nothing tells you anything. It is a reason to carry one.
-- **Someone who can't tell amber from white:** look at the lamp. Its description has one line more here: "It is the
-  colour of the lamps." or "It is its own colour." Amber (`#D8A86A`) is also less than half as bright as white, so the
-  two differ to any eye.
+- **Someone who can't tell amber from white:** look at the lamp. Its description has one line more here: "It's the same
+  colour as the lamps." or "It's not the same colour as the lamps." Amber (`#D8A86A`) is also less than half as bright
+  as white, so the two differ to any eye.
 - **A crew that has the trick of it** will watch its own torches and nothing else. That is all right. It says that you
   have been noticed, and not by whom or from where.
 - **The bell rings the alarm:** every eye is open, so everyone in sight of anyone has their own colour. Red stays the
@@ -153,15 +160,19 @@ All in `Laws`, server unless it says otherwise.
 - **The Organ Loft's blowers stopped:** nothing is played again. **The Belfry silent:** there is no bell for them to
   wait for. They stand for a minute and then open their eyes.
 - **Someone muted by the song or by a gag** is someone who can't speak.
+- **Where the song doesn't carry** no tune is played again, and a boombox plays on through the bell.
 
 ## Tests
 
 - `CathedralLawsTest`: a lit torch takes the colour of the lamps after the third stroke ashore, and has its own again
-  as soon as somebody has noticed its owner, and at home.
+  as soon as somebody has noticed its owner.
+- `CathedralBroughtTest`: the lamp of what somebody rides or sits in goes over as well, and so does one that lies there,
+  each until the Sultan's hymn is played beside it. Nobody asks a dog who walks. Beadles hear a tune out before they
+  ask.
 - `CathedralMusicTest`: people come and stand round whoever plays, with shut eyes, and don't wonder about them. A tune
   that ends off the stroke leaves them standing until the bell and then opens their eyes; one that ends on it takes
   suspicion off. It is played again straight across the world with the same program. A boombox is held at the bell and
-  sings along until it is off the world.
+  sings along until it is off the world, or beside the Sultan's hymn.
 - `CathedralMannersTest.OneThingABreath`: a laugh is given back, and counts as that breath's one thing. Whatever
   throws a visitor somewhere at random lands them straight across the world.
 - `CathedralNewsTest.WhoWalks`: a paper held up with the right name on it is an answer.

@@ -78,12 +78,16 @@ pulling**. Selling is the safe choice, and keeping is the interesting one. Contr
   `HighSecDoor`, not on blast doors and shutters, and not where the door's `AccessReader` asks for `Armory`. Vault
   airlocks have no tag of their own: `DoorElectronicsVault` only sets an access. So the rule is by access, and on a
   station grid any door whose access isn't the crew's own ship is left shut.
-- **The Precentor's Hand** affects garrison mobs only, never beadles in a fight. It is found in a sleeve that has hung
-  empty since its own verse ended.
+- **The Ring and other locks:** doors, lockers and crates, by the same rule. Never a cyborg's or a warhead's.
+- **The Precentor's Hand** stops whoever belongs to the world, but no beadle in a fight, and lets go of one who gets
+  into one. It is found in a sleeve that has hung empty since its own verse ended.
+- **Hurting somebody who stands still for the Tongue or the Hand** ends it for everybody it stopped, as on
+  [the stroke](Laws.md#1-it-breathes).
 
 ## Tests
 
 - `CathedralRelicTest`: each has its price, its Drift, a name and a description, and works off the Shard as well.
-  There is one of each. Four lie where they belong, and the Tongue struck there is the stroke itself.
+  There is one of each. Four lie where they belong, and the Tongue struck there is the stroke itself. The Hand lets
+  go of a beadle who is fought and keeps the others, until one who stood still is hurt.
 - `CathedralReliquaryTest`: the cases are locked until somebody has the key, and breaking one is heard.
 - `WGCathedralRisingTest` (unit): where the next rise comes.

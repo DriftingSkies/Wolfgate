@@ -130,7 +130,7 @@ without a reason, like anyone. A pilgrim who joins the Choir becomes one, by the
   - `AGhostReturns`: after the wait and not before, in a new body with a new mind, the old body untouched and the
     respawn time unchanged. Looked at, they are like any pilgrim. They say "Here" and stand on the stroke with the
     rest, or don't if they choose. Asked whether they want their own body back, they can have it.
-  - `AsOneOfTheChoir`: a member from the first, under the name they had.
+  - `AsOneOfTheChoir`: a member from the first, under the name they had. No recorder in the crypts knows who they were.
   - `TheyFallInAndTakeAPost`: they can walk in one of the lines without a key pressed, and keep a post that stands
     empty.
 

@@ -9,8 +9,8 @@ reads differently from the next seat. Then, for no reason, it clears. The static
 talking to you from inside the wall has stopped. That is how you know you are near it.
 
 One rift. A ship that holds inside it for three seconds is carried to the pocket, where the world hangs in front of a
-pale star. If nobody of the Choir is flying, the rift does nothing and the crew is told, now and then: "It doesn't know
-the hand on your helm."
+pale star. If nobody of the Choir is flying, the rift does nothing and the crew is told, now and then: "The rift won't
+open for your pilot."
 
 **Decided:**
 

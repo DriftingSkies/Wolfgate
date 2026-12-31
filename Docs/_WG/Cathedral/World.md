@@ -95,8 +95,8 @@ on the far side. You have been walking toward the church since you turned your b
   alone: going out at one side is coming in at the other. The barrier the bounds module puts round every world stands at
   320, so nobody ever reaches it.
 - **What hides it:** from 300 out the ash closes in. Each client draws a dark edge round its own player, off the widest
-  screen where it begins and 1.5 tiles off at 312. Both ends of the step look the same because there is nothing to see but
-  ash. After the step it opens by 6 tiles a second at the most, so what is over there has arrived before it is seen.
+  screen where it begins and 1.5 tiles off at 312. Both ends of the step look the same because there is nothing to see
+  but ash. After the step it opens by 6 tiles a second at the most, so what is over there has arrived before it is seen.
 - Ships in the air are turned back as on any world. A ship can't land past 300.
 - **The processions go over it,** once in each round they make ([People](People.md#the-procession)). Their own system
   carries each of them across as they come to it, so a file is for a while half here and half on the other side. So does

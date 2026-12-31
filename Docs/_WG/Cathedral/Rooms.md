@@ -28,8 +28,7 @@ A room is here because someone has a reason to go in. All players' text: `rooms.
 As built: a body on the bier opens the doors for 180 s, a living volunteer holds them open for 2 Drift a second. Two
 changes:
 
-- **Not just any body.** Only one with a mind or that once had one counts, or a dead pilgrim or beadle. A killed mouse
-  did count: the bier takes any dead mob.
+- **Not just any body.** It has to be a person's, or one of the Shard's own. Nobody is let in for a mouse.
 - The body goes to the Charnel House chapel's biers if it stands, else a pew.
 - **A crew that has nobody to lay there and nobody to stand** can wait. The doors open for a procession going in and
   again a breath later as it comes out, and close behind the last pair and the gap after it. With three on the roads
@@ -42,10 +41,11 @@ In the porch, along the wall with the calls on it, are pigeonholes. One has your
 Anything a visitor leaves lying on the ground is there two bells later: the magazine, the torch, the glove, the gun. It
 has been wiped. A pilgrim saw it in the road and thought that somebody would be wanting it.
 
-- `WGLostPropertySystem`, on the stroke: a loose item last held by a visitor that has lain through two breaths with
-  nobody within 12 tiles goes into their pigeonhole (`EntityStorage`, 30 things). Not a relic, the Keystone, a live
-  explosive, or anything in a hull. It keeps a list from the drop event (`DroppedEvent` on a visitor) and never looks
-  through every item on the ground. It also keeps the roads clear of litter for the server's sake.
+- `WGLostPropertySystem`, once a breath: a loose item last held by a visitor that has lain through two breaths and is out
+  of everybody's sight goes into their pigeonhole, up to 30 things for each name. Not a relic, the Keystone, the
+  Sultan's icon, a live explosive, or anything in a hull or where [the song doesn't
+  carry](Laws.md#where-the-song-doesnt-carry). It keeps a list of what visitors let go of (`DidUnequipHandEvent`) and
+  never looks through every item on the ground. It also keeps the roads clear of litter for the server's sake.
 - The names over the holes are the ones that are kept ([Laws](Laws.md#4-there-is-always-a-place-kept)), so a crew has to
   know who is who. An empty hand takes out what is yours, and a verb what is somebody else's.
 - Things whose owner has gone home stay until the world has been under once. Then they are the Reliquary's.
@@ -57,12 +57,12 @@ has been wiped. A pilgrim saw it in the road and thought that somebody would be 
 - `WGPenitentComponent` on the visitor holds which of the six chapels have marked them.
 - Standing still or kneeling (`Standing` down by choice) for 15 s inside a chapel's rail marks it. The mark is a small
   flame on a status alert, one of six.
-- **Walk.** Sprinting anywhere on the world takes the last mark away, at most one every 10 s. That is law 7, and it is
-  told: "You ran. The last chapel has forgotten you."
+- **Walk.** Sprinting anywhere the song carries takes the last mark away, at most one every 10 s. That is law 7, and it
+  is told: "You ran. The last chapel has forgotten you."
 - **Keep the stroke.** A bell stood through inside a chapel's rail counts for all 15 s of it.
-- **Do no harm.** Shoot, steal or break something there and every mark is gone, and for three breaths no chapel gives
-  another. Otherwise one mark would be the way out of every hunt, and a crew that stands still to cut a chain would be
-  marked by the chapel it is breaking.
+- **Do no harm.** Shoot, shove, steal or break something there and every mark is gone, and for three breaths no chapel
+  gives another. Otherwise one mark would be the way out of every hunt, and a crew that stands still to cut a chain
+  would be marked by the chapel it is breaking.
 - Broken chapels still count. The rail is outside the part that breaks.
 - No chapel marks somebody who is being hunted, or 15 s in one would be the way out of every fight.
 - With all six the Toll's doors open for that visitor for as long as the world is up, and for whoever they lead by the
@@ -81,7 +81,7 @@ second line of prints beside yours stops at the basin.
 
 - `WGCathedralFont`. Empty hand, a do-after of 4 s, broken by moving. One person at a time, no cooldown on the font.
 - `_driftMind.Calm(mob, 100)`, then `WGNamelessComponent { Until = now + 10 min }`. Washing again starts it over. It
-  ends early when you leave the world, or say your own name aloud (`EntitySpokeEvent` holds the character's name).
+  ends early when you leave the world, or say your own name, however quietly and whoever is meant to hear it.
 - **What nameless means:**
 
 | Where | How |
@@ -95,14 +95,14 @@ second line of prints beside yours stops at the basin.
 | The place kept for you | Gone, with its grave, its seat and whoever walked with you. Pilgrims don't call you anything. When your name comes back the place doesn't: you get another, somebody else's |
 | The Wall, if they die | Their real name. The dead are not fooled |
 
-- Hitting anybody ends it at once.
+- Whatever costs a penitent the marks ends it at once: violence, a shove, a theft, something broken.
 
 ## The Vestry
 
 **Decided:** steal robes.
 
-- Racks hold 8 robes with hoods, refilled only while the world is under. One robe drops from each pilgrim, dead or
-  persuaded.
+- Racks with a robe and a hood each, filled again only while the world is under. Every pilgrim wears a robe as well, and
+  it comes off a dead one.
 - The robe is `outerClothing` with no armour and can't go over a hardsuit. That is the price: nobody walks in robed and
   armoured.
 - **Shoes.** Pilgrims have none. A robe over boots passes from 6 tiles off and not nearer
@@ -117,12 +117,16 @@ second line of prints beside yours stops at the basin.
 
 **Decided:** the Choir plan the next rising.
 
-- A table with the sector on it (`WGCathedralChapterTable`, a UI key of its own). Any Choir member can put a pin on it:
-  a spot and a feast. Two members must agree within 60 s, or one if only one is online.
-- Its window draws the sector's worlds and stations, and says whether a spot passes the rules ([Rising](Rising.md)).
-- The choice is spent on the next rise, good or not. If the spot no longer passes, it is the nearest one that does.
-- **A visitor** who reaches the table can read it: where it rises next, to within 2 km, or the feast. They can also tear
-  the chart up, in 4 seconds. Then the next rise is unplanned, and somebody puts the chart together again under.
+- A table with the sector on it (`WGCathedralChapterTable`, a UI key of its own). Any Choir member can put a pin in it: a
+  world to rise beside, and a feast. Two members must agree within 60 s, or one if only one is online.
+- Its window draws the sector's worlds. A click picks one, or none: then it rises wherever the dead are.
+- The choice is spent on the next rise, good or not. It comes up as near to that world as the rules allow
+  ([Rising](Rising.md)).
+- **A visitor** who reaches the table can read what is settled. They can also tear the chart up, in 4 seconds. Then
+  nobody plans the next rise, whether the world is up or under as they do it, and somebody puts the chart together once
+  that rise has come and gone.
+- Whoever has been told where it rises next, by [the Cartographer](Strange.md), was told right unless the Choir settle on
+  a world. A feast alone doesn't move it, nor does a torn chart that had no world on it.
 
 ## The Chapel of Ships
 
@@ -131,19 +135,19 @@ second line of prints beside yours stops at the basin.
 There is no flight-recorder code to build on; only contract text mentions them. New: `WGCathedralShipLogSystem`.
 
 - **Hearing.** On `EntitySpokeEvent` by a player, aboard a grid with `VesselComponent`: keep the first 5 lines and the
-  last 10 for each ship, with speaker name and time. The last 10 are this chapel's. The first 5 are on her recorder,
+  last 10 for each ship, with the speaker's name. The last 10 are this chapel's. The first 5 are on her recorder,
   [under the roads](Crypts.md#the-boxes-that-can-be-taken). No whispers (`IsWhisper`), no radio (`Channel != null`),
   nothing subtle, 120 characters at most.
-- **Lost.** A ship is lost when at least one player died aboard this round (`Death` gains `EntityUid? Ship` and the
-  ship's name and `VesselId`) and then either its grid is deleted, or nobody living has been aboard for 5 minutes. The
-  record is frozen.
+- **Lost.** A ship is lost when at least one player died aboard this round and then either its grid is deleted, or nobody
+  living has been aboard for 5 minutes. So is one that stands on the Shard with nobody aboard as it sinks. The record is
+  frozen. If somebody goes aboard her after that she is no longer lost, and one that is sold never was.
 - **The chapel.** Up to 12 model ships hang from the beams (`WGCathedralShipModel`), newest first. Touch one: it reads
   the lines as its own whispers, 2.5 s apart, each as "Name: words". Others in the room hear.
 - With none lost, the models are blank and say so. No made-up crews.
 - The same record feeds the Slipway ([Chapels](Chapels.md)).
 
 Reset at round restart. Players wrote the words, so `wgcathedral box clear <name>` wipes a character's lines, or all of
-a ship's, here as well as off the recorders.
+a ship's, here as well as off the recorders and out of [the kept walk](Strange.md).
 
 ## The Reliquary
 
@@ -155,7 +159,7 @@ a ship's, here as well as off the recorders.
   has a key too.
 - Gear of those who died in the Coda arrives as it does now, one piece a death. **A Choir member's never does**: they
   get up.
-- Two to four relics lie among it ([Relics](Relics.md)).
+- Two of the relics lie among it ([Relics](Relics.md)).
 
 ## Confessional, lectern, ossuary, Wall
 
@@ -177,7 +181,8 @@ The chair is warm.
   whoever stands at the desk reads it.
 - `WGOpenBookSystem`: law 6's own queue ([Laws](Laws.md#the-build)), into a paper of 12 entries at most, 300 characters
   each, oldest out first. Only paper; never a label, a message, a form with a signature on it, or anything written
-  aboard a ship or in the crypts. Logged with the writer's real name. `wgcathedral book clear`.
+  aboard a ship, in the crypts or where the song doesn't carry. Logged with the writer's real name. `wgcathedral book
+  clear`.
 
 ## The torn chapel
 
@@ -189,8 +194,7 @@ The chair is warm.
 - Walk into it and stand for 3 s. Then `WGTornDoorwaySystem.Send(mob)`: unbuckle, stop pulls, as
   `WGFieldOfDreamsSystem.Banish` does; if they were pulling somebody, that somebody comes too. `SetCoordinates` to a
   free tile by a spawn point on the `WGAsfLantern` station's grid.
-- If Lantern Post isn't in the round or is gone: Central's late-join spots, as Field of Dreams picks them. Make
-  `CentralSpot()` internal.
+- If Lantern Post isn't in the round or is gone: a spawn point of any other station.
 - Works under and up. Works for prisoners who get that far. Not for hulls, NPCs other than dissenters, or anyone
   carrying the Keystone: the doorway shows them the wall behind it.
 - 10 s between uses, so a crew of six takes a minute with whoever is behind them.
@@ -201,11 +205,11 @@ The chair is warm.
 ## Tests
 
 - `CathedralRoomsTest`:
-  - `TheRooms`: robes hang again after a while; the Font takes Drift, name and place, and saying the name gives it
-    back; what is dropped is handed in, wiped, and goes to the Reliquary if nobody asks for it; six stops open the
-    Toll's doors for whoever made them and for nobody else; a lost ship is remembered by what was last said aboard;
-    the torn chapel takes somebody home with whoever they lead, and no Keystone. One shot, and a penitent has walked
-    none of the way.
+  - `TheRooms`: robes hang again after a while; the Font takes Drift, name and place, and saying the name gives it back;
+    what is dropped is handed in, but not from beside the Sultan's hymn, wiped, and goes to the Reliquary if nobody asks
+    for it; six stops open the Toll's doors for whoever made them and for nobody else; a lost ship is remembered by what
+    was last said aboard; the torn chapel takes somebody home with whoever they lead, and no Keystone. One shot, and a
+    penitent has walked none of the way.
   - `AsleepInTheVestry`: two sleep there through somebody who walks past, and not through somebody who talks.
   - `TheOpenBook`: what is written on the ground is in the open book a breath later, fair and under the kept name.
 - `CathedralReliquaryTest`: the cases and their key.

@@ -52,9 +52,9 @@ there a breath later ([Laws](Laws.md#6-what-is-done-here-is-done-again)): there 
 is. Crews will find out by themselves that it is safe to argue down here, and then that they have been arguing for ten
 minutes.
 
-**One watcher stands in each passage** ([People](People.md#the-watchers)), like the others only walking on the stroke.
-It is dark, the passage bends, and those four seconds are the only ones in which you could have heard it. It is also the
-only thing on the world whose steps can be heard at all.
+**Eight watchers stand in the passages** ([People](People.md#the-watchers)), never two within 24 tiles, and like the
+others they only walk on the stroke. It is dark, the passage bends, and those four seconds are the only ones in which
+you could have heard one. They are also the only things on the world whose steps can be heard at all.
 
 ## The shelves
 
@@ -70,7 +70,7 @@ tomorrow and for whoever comes after you.
   said, so it can be seen where that was.
 - About 40 lines, in [Voices](Voices.md#on-the-shelves). Nothing in any of them is odd. That is the hard part of writing
   them, and it is the whole of the effect.
-- With the Belfry's keeper stopped they never pause, and the watcher never walks.
+- With the Belfry's keeper stopped they never pause, and no watcher walks.
 - On the [Feast of Silence](Feasts.md) they talk. It is the only place that does.
 
 ## The boxes that can be taken
@@ -159,7 +159,7 @@ It isn't playing. It is recording.
 ```csharp
 var start = 18 * Frac(0.618034 * tile.X + 0.445042 * tile.Y);             // its own moment, spread evenly along a wall
 var speaking = Mod(breath - start, 18) < 3 && breath < 68;
-var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dealt by place, so none is near its like
+var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40) + 1}"; // dealt by place, so none is near its like
 ```
 
   Those two numbers were searched for. They spread the starts evenly along a wall and across a passage 3 wide, whichever
@@ -200,7 +200,7 @@ var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dea
 - **Bare wall between the shelves.** One tile in three, or the passage is a pattern and the eye slides off it.
 - **On the stroke the lamps go out,** and that is what the deaf and the inattentive will see: all the orange in the
   passage goes grey at once.
-- **The watcher is only an outline,** at the edge of a torch's light. Any brighter and it is a statue in a corridor.
+- **A watcher is only an outline,** at the edge of a torch's light. Any brighter and it is a statue in a corridor.
 - **With shut eyes the shelves are empty,** and your crew are gone from it as they are everywhere ([Sight](Sight.md)).
   Nothing has to be added.
 
@@ -216,18 +216,21 @@ var line = $"wg-cathedral-shelf-{Mod(7 * tile.X + 11 * tile.Y, 40)}";     // dea
   than safety.
 - **The deaf** read it like everyone else. The four seconds are seen: every line is cut, and the amber lights go out and
   come on.
-- **A Remade sleeper in its sarcophagus** gets up for whoever comes within 2.5 tiles of it, and within 5 while the alarm
-  lasts. On the evening of [Open Graves](Feasts.md#the-seven) every sarcophagus opens at 12, the empty ones too. A
-  member of the Choir can stand beside it.
+- **A Remade sleeper in its sarcophagus:** there is one in every fourth of them, and none where dissenters hide. It gets
+  up for whoever comes within 2.5 tiles of it, and within 5 while the alarm lasts. On the evening of [Open
+  Graves](Feasts.md#the-seven) every sarcophagus opens at 12, the empty ones too. A member of the Choir can stand beside
+  it.
 
 ## Tests
 
 - `WGCryptVoicesTest` (unit): about two shelves talk at once within reach, hardly ever none, and none beside its like.
-  On the stroke they stop where they are. Round a gap they are quiet. Once the alarm is rung one line is sung in place
-  of all of it.
+  On the stroke they stop where they are. Round a gap they are quiet.
 - `CathedralCryptsTest`: six recorders stand well apart. One that is taken leaves a gap, and another put there closes
   it. Played beside its owner it makes a dissenter who follows and comes home, and beside somebody else it doesn't.
-  Somebody who joined has theirs, with the last five lines they said before.
+  Somebody who joined has theirs, with the last five lines they said before. Played to them it lets them see for as long
+  as it speaks, and no longer if it is played again in the same breath. Somebody else's does nothing.
+- `CathedralVigilTest.MostTombsAreEmpty` and `CathedralMapTest.NothingWakesWhereSomebodyHides`: one sarcophagus in four
+  has somebody in it, and none in a hiding place.
 - `WGCathedralMemoryTest` (unit): the last line said on the world is written down and read back.
 - On a real client: walk the length of a passage. If you can say what all of it was about, there are too few lines. If
   you stopped to listen to one, it is right.

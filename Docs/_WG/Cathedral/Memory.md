@@ -10,7 +10,7 @@
 | Chapels turned when the round ended | Start standing, with one gold candle on the altar |
 | Pews filled | A quarter of what was over 30 carries on: 80 filled gives 42 at the start. Never more than 50 |
 | The last three feasts | Left until the others have been used |
-| Known faces | The first portrait of the round is the last round's worst, by name. Characters are the same people from round to round |
+| Known faces | At the first rise the portraits are of the last round's worst, three at most, by name. Characters are the same people from round to round |
 | The Precentor's name | The same one, until killed. It may be a visitor's ([People](People.md#the-precentor)) |
 | The last thing said in the round room under the church | One line and who said it, played back by [the box that is recording](Crypts.md#the-one-that-is-recording) until somebody says something newer there |
 | Ships left on it when it sank, six at most | Their names on the kerbs by one road and in the north wall, with a date ([Strange](Strange.md#the-measured-ship)) |
@@ -32,6 +32,8 @@ One table of short facts, read once: `WolfgateCathedralMark`, with the round, wh
 - **Read** when the gate is placed: the highest round lower than this one, if it is at most 7 days old. Reading is
   async; the world is built an hour later, so there is time. Anything unknown or missing is skipped.
 - Rows of rounds before the last 50 are deleted as new ones are written.
+- **Two servers on one database** (`_WG/SideServer`): only the main one writes, and both read. The next Shard would take
+  the other server's round for its own last one. The Wall of Names is of both.
 
 ## Admins
 
@@ -53,3 +55,4 @@ is an ordinary round.
   nothing does nothing, and a quarter of what was over the ordinary number of seats carries on.
 - `CathedralMemoryTest.ItRemembers`: what was broken is being mended, what was turned has its candle and somebody who
   hums, the church is fuller, and marks older than a week are gone from the database.
+- `CathedralTwoServersTest`: a side server's round isn't remembered, and its dead are on the Wall.

@@ -26,7 +26,7 @@ people who stop to listen on opposite sides of the church hear the same note.
 
 | Where | Who sings |
 |---|---|
-| The fields and the marsh's edge | Nobody. You hear it from the road |
+| The fields and the marsh's edge | Nobody. You hear the church from afar, the low voices furthest |
 | The marsh | Nobody, and you don't hear it from anywhere, nor the alarm. The bell rings there as it does everywhere |
 | The roads | One low voice, humming, with whoever is walking. It has the tune all the way through |
 | Villages | Two, through a wall |
@@ -196,7 +196,7 @@ without having looked.
 |---|---|---|
 | Bare feet, two steps a second, one sound for all of them | 14 tiles | A file, with its eyes shut |
 | An iron stave on stone, one tap every two seconds | 18 | A squad of beadles, walking. It never gets quicker |
-| A knock, wood on stone | 25 | A squad has set its lantern down and is standing. One knock for each squad |
+| A knock, wood on stone | 26 | A squad has set its lantern down and is standing. One knock for each squad |
 | A murmur that breaks off | 8 | One of them has heard you |
 | "Awake!", further off each time | 10 | The runner. It can still be caught |
 | Somebody calling a dog's name, in no hurry | 20 | The pack is out |

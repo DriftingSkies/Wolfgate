@@ -36,8 +36,9 @@ carried at a walk through this one:
 - **No stroke.** Everyone on the road stops for the bell, and you go on, and nobody minds.
 - Lamps throw shadows. Ash falls straight down. The headstones by the road stay where they are.
 - Shut eyes see the dark. The Choir, inside it, see it as it is.
-- Statues don't walk. The Long Road is a road. A die falls as it likes.
-- Nothing said near it is said again, and nobody is called by a name that isn't theirs.
+- Statues don't walk. The Long Road is a road, and the doors of the One Room are doors. A die falls as it likes, and a
+  clock goes.
+- Nothing said, played or fired near it is heard again, and nobody is called by a name that isn't theirs.
 - The word catches in the throat again. Nobody says "Here."
 - The office isn't heard, and Drift falls as it does anywhere. In the nave no head turns to anyone inside it.
 
@@ -57,7 +58,7 @@ Every second, for each lit source, mobs of the world within 18 m:
 | All the time | Remade | Go for nobody within 6 m, armed or not, and don't come in themselves |
 | All the time | Hounds | Go for nobody within 6 m who has no weapon in hand |
 | All the time | Players of the Choir | Walk 15% slower |
-| All the time | A dead member's body | Doesn't rise while it plays, here or anywhere |
+| All the time | The dead | A member of the Choir doesn't rise while it plays, here or anywhere, and nor does anybody else on the Shard |
 | 45 s at an altar | A chapel | Turns ([Chapels](Chapels.md)) |
 
 **The followers** walk behind the carrier in twos, 30 at most. They walk, they kneel when you stop, they board a ship
@@ -80,7 +81,8 @@ behind you. They have their eyes open and look at everything.
 - **The bell.** The stroke can't touch it. The alarm drowns the hymn: for its 5 minutes nothing new follows or wakes,
   and followers have a 10% chance each 10 s to turn back. So the Belfry is worth turning first.
 - **The Precentor,** in the nave. It conducts against you: the pews need 80 s, not 40, while it lives.
-- **A shot** by anyone within 30 m of the icon: the followers scatter, beadles are free of the truce for 60 s.
+- **A shot** by anyone within 30 m of the icon, a blast there, or a blow struck at one of the world's own from inside
+  the truce: the followers scatter, and nobody is held by the truce for 60 s.
 - **The Feast of Silence.** Lighting the icon breaks the feast, and all of the world knows where.
 - **Choir players.** They can take it off you, stand in the road, or speak from the pulpit: a sermon calls the followers
   back.
@@ -93,10 +95,11 @@ lasts all round.
 
 ## Tests
 
-- `CathedralProcessionTest`: of thirty people by a lit icon some follow, kneel when it stops and leave at a shot.
-  Beadles don't touch whoever walks with it unless they have a gun in hand: a squad that hunts them walks beside them
-  until the lamp is out, and a Remade keeps away (`TheyWalkBeside`). The congregation wakes one by one, except while
-  the Precentor leads. A dead member of the Choir within the hymn stays down.
+- `CathedralProcessionTest`: of thirty people by a lit icon some follow, kneel when it stops and leave at a shot. A
+  blast ends the truce as well, and so does a blow struck out of it. Beadles don't touch whoever walks with it unless
+  they have a gun in hand: a squad that hunts them walks beside them until the lamp is out, and a Remade keeps away
+  (`TheyWalkBeside`). The congregation wakes one by one, except while the Precentor leads. A dead member of the Choir
+  within the hymn stays down.
 - `CathedralCryptsTest` and `CathedralDissenterTest`: those who come home are counted once each.
 
 ## Open

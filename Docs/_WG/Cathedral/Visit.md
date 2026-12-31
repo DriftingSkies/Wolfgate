@@ -159,8 +159,8 @@ Nobody has to wait for the next rise, and nobody loses the round to it.
 | Sitting on the stair to keep the world up all night | A quarter of an hour, once |
 | Dragging a player to the seat and buckling them in | Nothing. It asks only somebody who sat down by themselves. The row moves up to make room for them |
 | Pretending to be a returned pilgrim to other crews | That is the game |
-| Taking a post as a returned pilgrim and then doing nothing | The law is off until the hand next lies over the chapel. If nobody is at the work then, somebody else is |
-| Leading people home and leaving them on a planet | They walk to the nearest thing with a door |
+| Taking a post as a returned pilgrim and then doing nothing | The law goes on while they stand there. Once they walk off it is off, until the hand next lies over the chapel and somebody else comes |
+| Leading people home and leaving them on a planet | They wait there for whoever led them. Only a station pays |
 
 ## What has to hold
 

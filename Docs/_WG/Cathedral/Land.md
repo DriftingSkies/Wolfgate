@@ -39,23 +39,26 @@ down, a passage, a side cell, the round room, or a wall of those. `tiles`, under
 which tile each of them lays; the biome grows what stands on it ([World](World.md#ground)). `Built` and `Walk` are the
 inside of a building, which its own map fills.
 
-### Order of planning
+### What is planned
 
-Later steps never overwrite earlier ones unless it says so.
+The steps are listed by what they are about. The planner draws the roads and puts the chapels beside them first, then
+lays the ring, the roads, the ways round the chapels, the Round, the fields, the lanes, the shoes and the set pieces,
+and last the close, the graves, the Convoy's way, the woods and the crypts. Nothing overwrites what was there before it
+unless it says so.
 
 1. **The church and its close.** Footprint 61 by 97 at the centre, door south. Everything within 70 tiles is Close: bare
    plate and nothing taller than a kerb ([The close](#the-close)).
 2. **Six roads, in three pairs.** Three are drawn, and the other three are those turned half round, tile for tile: the
    road across the church bends as this one does, the other way about. Walk off the end of one and you are on the end of
    its other ([World](World.md#no-edge)). Bearings 60 degrees apart from a seeded start, each pair moved by up to 5. A
-   road is a polyline from radius 70 to 300, bent by one slow sine of up to 14 tiles. Five tiles wide, one of edge on
-   each side. Where two columns differ, fill the cells between (the trench planner's lesson, or the road breaks). One
+   road is a polyline from the ring to radius 300, bent by one slow sine of up to 14 tiles. Five tiles wide, one of edge
+   on each side. Where two columns differ, fill the cells between (the trench planner's lesson, or the road breaks). One
    road, never the Cells' own, is straight from radius 84 to 150: [the Long Road](Strange.md#the-long-road), in three
    thirds that are the same to the tile, with a footpath round it 15 tiles out on one side and a hedge between. Nothing
    else is planned within 18 tiles of that stretch, or within 27 on the side without the hedge, which is as far as
    anybody sees who runs along that edge of it.
 3. **The close ring.** A road of the same width at radius 66 joins all six and the church's south door.
-4. **Chapels.** One to a road at radius 195 to 215, each exactly opposite another, its middle about 19 tiles to one
+4. **Chapels.** One to a road at radius 195 to 215, each exactly opposite another, its middle 19 to 24 tiles to one
    side. Its door is always to the south, with a forecourt before it, and a path goes from there round the walls to the
    road. Footprint 25 by 25. Kinds are shuffled by the seed, but **the Belfry always stands across from the Cells.**
    What is done at one is heard a breath later at the other ([Chapels](Chapels.md#the-state)). Each stands in a yard of
@@ -63,7 +66,7 @@ Later steps never overwrite earlier ones unless it says so.
 5. **The Round.** A footpath two tiles wide at radius about 205 that joins the six chapels, bridged where it crosses the
    marsh. It is what makes the Penitent's Way walkable: 1,290 tiles, about 8 and a half minutes at a walk.
 6. **The six fields between the roads,** in this order, or the large things don't fit:
-   - in every second field, three in all, a **village** of 5 to 9 cottages round a well, 44 across, radius 165 to 245.
+   - in every second field, three in all, a **village** of 6 or 7 cottages round a well, 45 across, radius 165 to 245.
      There are four maps for them, one of which is the [Wrong Station](Strange.md#the-wrong-station), and a world has
      three of the four. Opposite each lies a field without one;
    - in those, a **lone well** at the very point across from the village's, `-p` to the tile, on 9 by 9 of bare ground.
@@ -72,17 +75,17 @@ Later steps never overwrite earlier ones unless it says so.
      radius 130 to 250) and the **Field of Candles** (40 across, radius 120 to 270) ([Strange](Strange.md));
    - the **torn chapel** ([Rooms](Rooms.md#the-torn-chapel)), radius 285 to 298, in a field beside the marsh's and not
      beside the Cells;
-   - in every field a walled **graveyard** (30 by 24 to 40 by 30) at radius 110 to 160 and a **landing field** (40 by
-     40) at 248 to 285.
+   - in every field a walled **graveyard** (37 by 29, 33 by 33 or 41 by 27) at radius 110 to 160 and a **landing field**
+     (40 by 40) at 248 to 285.
 
    200 tries for each. At these sizes everything finds a place but a graveyard in one field of a hundred, and that field
    goes without.
 7. **Lanes.** Two tiles wide, hedged on both sides, from every village, graveyard, the Mirror Dock and the Candles to
    the nearest road. Pilgrims come out of the villages by them. Two in three have a bend you can't see round.
 8. **Woods** fill what is left beyond radius 260.
-9. **Graves** line every road on both sides, 2 to 5 tiles off, in two straight rows with uneven spaces, and gaps of 6 to
-   12 every so often. An even row reads as a fence. One in eight is **open:** a hole to stand in, with light in it when
-   the world is.
+9. **Graves** line every road on both sides, in two straight rows about 3 and 6 tiles from its edge, with uneven spaces
+   and gaps of 6 to 12 every so often. An even row reads as a fence. One in eight is **open:** a hole to stand in, with
+   light in it when the world is.
 10. **Lamps** alternate sides every 11 tiles along each centreline.
 11. **Set pieces** ([Look](Look.md#set-pieces)): the shoes by the lamp nearest each landing field, on the side the crew
     comes from (where there is no room, by the next lamp towards the church), and a last heap at the end of every road;
@@ -98,14 +101,17 @@ church and one in each chapel. The [marks](Sight.md#marks) are put up by the dis
 
 - A passage 3 wide from under each chapel to under the church, with two or three doglegs. Never under the marsh.
 - Every 35 to 45 tiles a cell of 7 by 5 opens off it. One on each passage is a dissenter's hiding place, behind a loose
-  wall panel; the rest hold sarcophagi (`WGCathedralSarcophagus`, 1 in 4 wakes).
+  wall panel; the rest hold sarcophagi (`WGCathedralSarcophagus`, 1 in 4 with somebody in it). Those in a hiding place
+  are empty.
 - Two of the six passages are joined by a cross passage, so there is one way round.
 - **Two wall tiles in three along a passage are shelves,** and the shelves are full of ships' recorders, all talking.
-  What that is, and what it does to being heard, is [Crypts](Crypts.md). One watcher stands in each passage, past the
-  second dogleg.
+  What that is, and what it does to being heard, is [Crypts](Crypts.md).
+- Eight watchers stand against the walls of the passages, never two within 24 tiles, and none within 12 of the round
+  room or of a stair.
 - **The six meet in a round room 9 across, under the church's crossing,** and come into it along the rays of a burn on
   its floor. The stair up is off that room, under the east transept.
-- Loose boxes: three standing places to a passage, never two within 20 tiles.
+- Loose boxes stand before any of the shelves, never two within 12 tiles of each other, and none within 10 of the round
+  room or 6 of a stair.
 - Stairs: under each chapel, that one under the church, and one in each graveyard.
 - On the open breath, seen from the ground, light comes up the stairs. Seen from the crypts it comes down them.
 
@@ -118,8 +124,7 @@ the edge. It looks like the one place on the world where there is nobody.
 spaces, and all of them point at the church. The deepest are by the great door. Out at the edge of them the last few
 have hardly marked the ground. Nothing says what they are.
 
-Pilgrims who cross the close don't go straight over it. They turn aside, and aside again, for nothing. (Once there are
-more than 2,370 there is no way left between them, and from then on the pilgrims keep to the roads and the ring.)
+Pilgrims keep to the ring and the way to the great door. None of them ever sets foot between the hollows.
 
 **Shut your eyes, and all of them are standing there.** People, in rows, to every edge of what you can see, with their
 backs to you, in the clothes they worked in, looking at the church. They make room as you come through, half a step, and
@@ -147,7 +152,7 @@ are seats inside, plenty of them, with nobody in them. They are waiting to be as
   their name. The great doors open. It fills a pew, like any other ([Pews](Pews.md#filling-and-emptying)), and for as
   long as they sit there those hollows are empty. Members will ask for their friends.
 - With all six chapels gone there is nobody there, whoever looks. The hollows stay.
-- Roads, the ring and 4 tiles before every door are kept clear. The church's windows light the nearest 8 tiles.
+- Roads, the ring and 4 tiles before every door are kept clear. The church's windows light the nearest 7 tiles.
 - Nothing to forage comes up here or anywhere else on the world, crypts included (`WGBarrenGround`).
 
 **The build.** `WGStanding`, shared and pure: every tile of the close that may be a place, in order (one in four first,
@@ -184,7 +189,7 @@ relieved.
 
 - **Leeches.** Wade there and you get one about every half a minute, never more than 3 at once. It drinks 12 units of
   blood in a minute and lets go. Click on it to pull it off, which takes 1.5 s. They don't get through a hard suit.
-- **A hut on posts**, 7 by 7, with water all round it: a bed, a cold stove, two cups and one stool. Nobody is in it.
+- **A hut on posts**, 7 by 5, with water all round it: a bed, a cold stove, two cups and one stool. Nobody is in it.
 - **A radio** on its table that gets static. Stay there and somebody comes through, a line every 40 s, or 3 s after you
   have said something. They have a hut in the marsh too, and ask where you are sitting. After seven lines there is only
   static until the world has been under. Carried anywhere else it gets nothing.

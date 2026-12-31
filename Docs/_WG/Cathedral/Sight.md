@@ -88,8 +88,13 @@ door that isn't there. A crew that wants more to spend sits a blower down, or fi
 | Down a well | 20 | | |
 | Bread in the One Room; a breath at its table | 3; 10 | | |
 | Moving on the nave's own stroke, in the Precentor's second verse | 25 | | |
+| The hum that ends the Precentor's fight | 25 | | |
 | Your candle snuffed | 30 | | |
 | Holding the Toll open | 2 a second | | |
+| Playing for those who stop to listen | 0.1 a second | | |
+| Asleep in one of their beds, tucked in | 0.1 a second, up to 45 | | |
+| Speaking through the Reed; waking from under the Shroud | 8; up to 60 | | |
+| What [the Cartographer](Strange.md) sells | 30 to 100 | | |
 
 An anchor charm halves everything on the left, as it does elsewhere. A visit where you do nothing clever ends at 45 and
 you never see a flower.
@@ -136,13 +141,16 @@ cost.
 - Others see that somebody's eyes are shut: examine says so. To a beadle further than 6 tiles off, someone walking with
   shut eyes passes for a pilgrim, robe or none.
 - Anything that would blind them, does. Shut eyes help nobody who has been flashed.
+- Eyes that are bad to begin with don't count while they are shut (`WGShutEyesSystem`): somebody born blind or short of
+  sight, or whose eyes are hurt, sees it as it is sung and as sharply as anyone. Opened again they are as they were.
 - **They are asked at 80 here too.** The Lattice's own loop looks only at sector maps (`WGChoirSystem.Consider`), so
   here `WGCathedralSightSystem` calls it once a second for each visitor, with the Drift in their head.
 - Nothing of the Coda's shows on this world or by its gate, however much Drift somebody has: `WGDriftEffectsSystem.Roll`
   asks `WGCathedralWorldSystem.Agrees` first, and `WGDriftComponent.Quiet` tells their client, so the gauge, the sway,
   the pulse, the scope and the names on it stay as they are.
 
-**Client.** `WGCathedralSightSystem` works out the same number and keeps an eased copy (0.6 s, 0.15 s for shut eyes).
+**Client.** `WGCathedralSightSystem` works out the same number and keeps an eased copy: all of it takes 4 s to come or go
+by Drift, and 0.15 s by shut eyes.
 
 Whatever looks different as it is sung has `WGTwofoldComponent`: the layers it has there, or none if it isn't in the
 song at all, and the colour of its light.
@@ -208,7 +216,8 @@ how each should be drawn.
   the ground comes up in patches.
 - `CathedralSightTest`:
   - `ShutEyes`: whoever comes can shut their eyes and pays for it, up to 95. At 90 Drift nothing of the Coda's is
-    rolled. The Choir sees it as it is sung without. Where there is no song they can't.
+    rolled. The Choir sees it as it is sung without. Where there is no song they can't. Hurt eyes see while they are
+    shut and not after, and flashed ones don't.
   - `ASungDoorIsAWall`: there is a door at the back of a chapel for whoever sees one. To anybody else it is wall.
 - `CathedralQuietTest`: nothing of it where the song doesn't carry.
 - `CathedralLookTest`: both looks are there.
