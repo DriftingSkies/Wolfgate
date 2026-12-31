@@ -27,7 +27,7 @@ public partial interface IServerDbManager
     /// <summary>Takes a name off the Wall: whoever it belongs to has come home. It is back on it if they are lost again.</summary>
     Task SetCathedralHomeAsync(string name, CancellationToken cancel = default);
 
-    /// <summary>Writes down what the Shard remembers of a round, in place of anything written for it before, and drops rounds long past.</summary>
+    /// <summary>Writes down what the Shard remembers of a round, in place of anything written for it before, and drops rounds long past. A side server writes nothing.</summary>
     Task SaveCathedralMarksAsync(int round, List<(string Kind, string Value)> marks, CancellationToken cancel = default);
 
     /// <summary>What was written for the last round before one, if it was written since a date; empty otherwise.</summary>
@@ -36,7 +36,7 @@ public partial interface IServerDbManager
     /// <summary>Drops what is remembered of one kind, in any round, that begins with a text, whatever its capitals.</summary>
     Task RemoveCathedralMarksAsync(string kind, string start, CancellationToken cancel = default);
 
-    /// <summary>Drops everything the Shard remembers.</summary>
+    /// <summary>Drops everything the Shard remembers. On a side server this does nothing.</summary>
     Task ClearCathedralMarksAsync(CancellationToken cancel = default);
 }
 
@@ -219,8 +219,14 @@ public abstract partial class ServerDbBase
     /// <summary>The rounds whose marks are kept.</summary>
     private const int CathedralRounds = 50;
 
+    /// <summary>Of two servers on one database only the main one's rounds are remembered: its next Shard would take the other's for its own.</summary>
+    private bool CathedralForgets => WGSide?.IsSide == true;
+
     public async Task SaveCathedralMarksAsync(int round, List<(string Kind, string Value)> marks, CancellationToken cancel = default)
     {
+        if (CathedralForgets)
+            return;
+
         await using var db = await GetDb(cancel);
         var table = db.DbContext.WolfgateCathedralMark;
         table.RemoveRange(await table.Where(mark => mark.RoundId == round || mark.RoundId < round - CathedralRounds).ToListAsync(cancel));
@@ -253,6 +259,9 @@ public abstract partial class ServerDbBase
 
     public async Task ClearCathedralMarksAsync(CancellationToken cancel = default)
     {
+        if (CathedralForgets)
+            return;
+
         await using var db = await GetDb(cancel);
         db.DbContext.WolfgateCathedralMark.RemoveRange(await db.DbContext.WolfgateCathedralMark.ToListAsync(cancel));
         await db.DbContext.SaveChangesAsync(cancel);
