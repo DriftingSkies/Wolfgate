@@ -37,7 +37,7 @@ wg-cathedral-case-examine-holds = Behind the glass: { $item }. { $looks }
 # What you dropped.
 wg-cathedral-lost-nobody = Nobody
 wg-cathedral-lost-none = There's nothing in the hole marked { $name }.
-wg-cathedral-lost-yours = Somebody has wiped it clean.
+wg-cathedral-lost-yours = It's been wiped clean.
 wg-cathedral-lost-take = Take What Is Under { $name } ({ $count })
 
 # The Chapel of Ships.

@@ -1,18 +1,18 @@
 # The feasts of the Shard: what each is called, the sentence that goes with the warning, and what whoever lands is told.
 wg-cathedral-feast-silence = the Feast of Silence
-wg-cathedral-feast-silence-announce = It's the Feast of Silence. Nobody there is talking, and anything you say out loud will carry a long way.
+wg-cathedral-feast-silence-announce = It's the Feast of Silence. Nobody there talks, so anything you say out loud will carry.
 wg-cathedral-feast-silence-arrive = Nobody makes a sound.
 
 wg-cathedral-feast-lamps = the Feast of Lamps Out
-wg-cathedral-feast-lamps-announce = It's the Feast of Lamps Out. All the lights are off, so yours will be seen from a long way away.
+wg-cathedral-feast-lamps-announce = It's the Feast of Lamps Out. All the lights are off, so they'll see yours from a long way away.
 wg-cathedral-feast-lamps-arrive = Every lamp is out.
 
 wg-cathedral-feast-masks = the Feast of Masks
-wg-cathedral-feast-masks-announce = It's the Feast of Masks. Nobody bothers you while your face is covered.
+wg-cathedral-feast-masks-announce = It's the Feast of Masks. Cover your face and nobody will bother you.
 wg-cathedral-feast-masks-arrive = Everyone has a paper face.
 
 wg-cathedral-feast-graves = the Feast of Open Graves
-wg-cathedral-feast-graves-announce = It's the Feast of Open Graves. Every grave is open, and the dead are up in the graveyards and the crypts. Half the beadles are off the roads.
+wg-cathedral-feast-graves-announce = It's the Feast of Open Graves. The dead are up, in the graveyards and the crypts. Half the beadles are off the roads.
 wg-cathedral-feast-graves-arrive = Every grave is open.
 
 wg-cathedral-feast-ashes = the Feast of Ashes
@@ -20,7 +20,7 @@ wg-cathedral-feast-ashes-announce = It's the Feast of Ashes. The ash is falling 
 wg-cathedral-feast-ashes-arrive = The ash is ankle deep.
 
 wg-cathedral-feast-alms = the Feast of Alms
-wg-cathedral-feast-alms-announce = It's the Feast of Alms. The doors open for free and people remember a gift. They won't forgive a thief.
+wg-cathedral-feast-alms-announce = It's the Feast of Alms. There's no toll at the doors. Give people things and they'll help you, but don't steal from them.
 wg-cathedral-feast-alms-arrive = Everyone carries a light in a bowl.
 
 wg-cathedral-feast-names = the Feast of Names
@@ -46,7 +46,7 @@ wg-cathedral-feast-turn-seen = Not while they're watching. Get out of sight firs
 wg-cathedral-feast-turn-shows = Thank you. That's the way to the { $chapel }.
 
 # What is left by the lamps.
-wg-cathedral-feast-gift = Somebody left this here for somebody else.
+wg-cathedral-feast-gift = A gift for someone else.
 
 wg-cathedral-feast-puts-down = They put { THE($item) } down beside them, carefully.
 

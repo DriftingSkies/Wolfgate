@@ -13,4 +13,4 @@ ent-WGCathedralRoofHatch = roof hatch
 ent-WGCathedralStovePipe = stove pipe
     .desc = It's smoking.
 ent-WGCathedralMast = mast
-    .desc = A ship's aerial. It still turns.
+    .desc = A ship's aerial, turning.

@@ -4,7 +4,7 @@ wg-cathedral-emote-hum = Hum
 wg-cathedral-emote-hums = hums.
 
 ent-WGCathedralCongregant = one of the congregation
-    .desc = They sit with their hands in their lap and their eyes shut. Someone has washed their face.
+    .desc = Sitting up straight with their eyes shut, singing.
 ent-WGCathedralPewCandle = candle
     .desc = It marks an empty seat as taken.
 ent-WGMobCongregant = one of the congregation
@@ -16,7 +16,7 @@ ent-WGPrecentorRobe = white robe
 ent-WGReliquaryKey = iron key
     .desc = The bow is cut into a small maze.
 ent-WGPrecentorBaton = baton
-    .desc = Made from a ship's aerial. The grip is worn thin.
+    .desc = A length of ship's aerial with tape round the handle.
 
 wg-cathedral-pew-slate = In chalk: [color=#d8b48c]{ $count }[/color] of { $seats }.
 
@@ -39,8 +39,8 @@ wg-cathedral-pew-woken-4 = I was singing. Was I singing? Maybe don't tell them I
 
 # What everyone is told as it rises, once a round each. Plain.
 wg-cathedral-pews-sender = Monolithian Shard
-wg-cathedral-pews-quarters-2 = The church on the world is half full. The Choir have more people to call on.
-wg-cathedral-pews-quarters-3 = The church on the world is three quarters full. The Choir have more people to call on.
+wg-cathedral-pews-quarters-2 = The Shard's church is half full. Expect more beadles, and a longer stay.
+wg-cathedral-pews-quarters-3 = The Shard's church is three quarters full. Expect a lot of beadles, and a longer stay.
 wg-cathedral-pews-round-end = The great church of the Monolithian Shard had { $count } of its { $seats } seats filled.
 wg-cathedral-pews-round-end-names = Among them: { $names }.
 
@@ -61,12 +61,12 @@ ent-WGCathedralShuttleBench = shuttle bench
 ent-WGCathedralCabinBench = cabin seats
     .desc = A row of passenger seats, bolted to the floor. There's still a safety card in one of the pockets.
 ent-WGCathedralOldBench = old bench
-    .desc = Boards on a cast iron frame. The top is worn smooth.
+    .desc = Boards on a cast iron frame.
 ent-WGCathedralPew = pew
     .desc = A bench out of a shuttle, bolted to the floor. The belts have been cut off.
 ent-WGCathedralPewCabin = pew
     .desc = A row of passenger seats, bolted down as a pew.
 ent-WGCathedralPewOld = pew
-    .desc = Boards on a cast iron frame. It looks a lot older than the other pews.
+    .desc = Boards on a cast iron frame, older than the rest.
 ent-WGCathedralPewKept = kept seat
-    .desc = The seat at the end of the row, by the aisle. Nobody sits in it, but it has been dusted.
+    .desc = The seat at the end of the row, by the aisle. It's been left free.

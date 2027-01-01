@@ -1,7 +1,7 @@
 # What the Shard's people work with: the kennels, the wash place, the kitchen, the smithy and the masons.
 
 ent-WGCathedralBasin = basin
-    .desc = For washing. The water is still warm.
+    .desc = There's warm water in it.
 ent-WGCathedralTub = tub
     .desc = Turned upside down to drain.
 ent-WGCathedralBath = bath
@@ -11,7 +11,7 @@ ent-WGCathedralDrain = drain
 ent-WGCathedralDryRack = drying rack
     .desc = Bandages, washed and hung up to dry.
 ent-WGCathedralHoundBed = straw bed
-    .desc = Still warm. Whatever sleeps here is big.
+    .desc = Whatever sleeps here is big, and it hasn't been gone long.
 ent-WGCathedralCollars = basket of collars
     .desc = Dog collars in every size. Most of them have name tags.
 ent-WGCathedralStraw = straw

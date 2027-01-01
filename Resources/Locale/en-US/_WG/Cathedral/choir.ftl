@@ -65,7 +65,7 @@ wg-cathedral-pulpit-soon = Wait { $seconds } s before the next line.
 wg-cathedral-pulpit-over = The sermon is over.
 wg-cathedral-pulpit-preached = No more sermons until the Shard next rises.
 wg-cathedral-sermon-sender = The Choir
-wg-cathedral-sermon-begins = Somebody has gone up into the pulpit on the Monolithian Shard.
+wg-cathedral-sermon-begins = Someone is preaching on the Monolithian Shard.
 
 # Prayer.
 wg-cathedral-pray = Pray

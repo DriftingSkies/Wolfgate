@@ -32,7 +32,7 @@ wg-cathedral-beadle-beside-3 = Mind the lamp. It'd be a shame if it went out.
 wg-cathedral-beadle-take-1 = This one's tired. Take the feet.
 wg-cathedral-beadle-take-2 = Leave the lantern. I have them.
 wg-cathedral-beadle-take-3 = Up. There's a bed made.
-wg-cathedral-beadle-lifts = Somebody lifts you off the ground and starts to walk.
+wg-cathedral-beadle-lifts = You're picked up and carried.
 
 wg-squad-beadle-alone = They say these and nothing else.
 wg-squad-beadle-contact-1 = Out of step.
@@ -68,7 +68,7 @@ wg-cathedral-given-full = Their hands are full.
 wg-cathedral-found-1 = They've stopped early.
 wg-cathedral-found-2 = This one won't get up.
 wg-cathedral-found-3 = Who's walking for them?
-wg-cathedral-laid-straight = Somebody has shut their eyes.
+wg-cathedral-laid-straight = Their eyes have been closed for them.
 # Over one of them who is unconscious when the bell strikes.
 wg-cathedral-breath-stops = The breathing stops.
 
@@ -79,10 +79,10 @@ wg-cathedral-news-hunted = They know you're awake.
 wg-cathedral-news-hauled = You're pulled out.
 
 ent-WGCathedralStave = stave
-    .desc = Worn smooth at the grip and worn down at the foot.
+    .desc = A beadle's iron staff, as tall as they are.
 ent-WGBeadleLantern = white lantern
     .desc = It dims every few seconds.
 ent-WGCathedralLongGun = beadle's long gun
-    .desc = It holds one round. Somebody has filed the sights off.
+    .desc = A single-shot rifle with the sights filed off.
 ent-WGMobBeadleBody = beadle
     .desc = Someone in a hood, carrying a stave. Their eyes are open.

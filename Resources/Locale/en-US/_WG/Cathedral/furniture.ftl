@@ -37,6 +37,6 @@ ent-WGCathedralBlanketWool = { ent-WGCathedralBlanket }
 ent-WGCathedralBlanketBrown = { ent-WGCathedralBlanket }
     .desc = { ent-WGCathedralBlanket.desc }
 ent-WGCathedralBlanket = folded blanket
-    .desc = It's still a little warm.
+    .desc = Folded small, with the corners squared.
 ent-WGCathedralRug = rug
     .desc = Made from bits of other rugs.

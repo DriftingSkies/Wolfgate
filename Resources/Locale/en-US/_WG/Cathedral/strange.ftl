@@ -30,7 +30,7 @@ wg-cathedral-road-walk = Walk.
 wg-cathedral-road-smiles = They look across and smile at you, out of breath.
 
 ent-WGCathedralHutRadio = portable radio
-    .desc = It's on, and there's still charge in it. All it gets is static.
+    .desc = It's on. All it picks up is static.
 wg-cathedral-hut-radio-voice = voice on the radio
 wg-cathedral-hut-radio-1 = ...anyone on this channel? Over.
 wg-cathedral-hut-radio-2 = ...read you, barely. Where are you sitting? Over.
@@ -91,7 +91,7 @@ ent-WGCathedralCoat3 = winter coat
 ent-WGCathedralRoomCup = cup
     .desc = The tea in it is hot.
 ent-WGCathedralRoomBread = slice of bread
-    .desc = Still warm.
+    .desc = Fresh out of the oven.
 
 wg-cathedral-room-cup = { $name }'s cup
 wg-cathedral-room-in = It's warm in here. The table is laid.
@@ -191,7 +191,7 @@ ent-WGCathedralSignCryo = cryogenics sign
 ent-WGCathedralSignEvac = evacuation sign
     .desc = EVAC, over a well.
 ent-WGCathedralSignReception = reception sign
-    .desc = RECEPTION. Somebody keeps it polished.
+    .desc = RECEPTION. It's been polished.
 ent-WGCathedralSignMail = mail sign
     .desc = MAIL. There's no mailbox anywhere near it.
 ent-WGCathedralCryoCupboard = cupboard

@@ -76,11 +76,11 @@ ent-WGChandlerPole = snuffer
 ent-WGCathedralSteepleCandle = window candle
     .desc = It stands in the steeple window, where you can see it from outside.
 ent-WGCathedralSteepleCandleOut = window candle
-    .desc = Somebody has put it out. The wick is still warm.
+    .desc = It's only just been put out.
 ent-WGCathedralSteepleFloorCandle = candles
     .desc = They stand on the floor under the steeple.
 ent-WGCathedralSteepleFloorCandleOut = candles
-    .desc = Somebody has put them out.
+    .desc = They've been put out.
 
 wg-cathedral-candle-number = There's a number cut into the wax: { $number }.
 wg-cathedral-candle-verb-out = Put Out
@@ -96,6 +96,6 @@ wg-cathedral-steeple-pry = There's no edge to get hold of.
 wg-cathedral-steeple-seat = The straps are still warm.
 
 ent-WGCathedralHarbourDoor = harbour door
-    .desc = It leads down into the steeple. There's a hand plate on this side, worn smooth.
+    .desc = It leads down into the steeple. There's a plate for your hand where the lock should be.
 ent-WGCathedralNinthSeat = empty seat
-    .desc = It's turned to one side, as if somebody just got up.
+    .desc = It's swivelled round to face the door.
