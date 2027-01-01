@@ -420,9 +420,13 @@ public sealed class CathedralRisingTest
         await pair.RunTicksSync(10);
         await client.WaitAssertion(() =>
         {
-            var told = client.ResolveDependency<ILocalizationManager>().GetString("wg-cathedral-world-sinks", ("minutes", minutes));
+            var texts = client.ResolveDependency<ILocalizationManager>();
             var chat = client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>();
-            Assert.That(chat.History.Select(line => line.Msg.Message), Does.Contain(told), "Nobody tells those on it that it goes.");
+            var lines = chat.History.Select(line => line.Msg).ToList();
+            var goes = lines.Find(line => line.Message == texts.GetString("wg-cathedral-world-sinks"));
+            Assert.That(goes, Is.Not.Null, "Nobody tells those on it that it goes.");
+            Assert.That(goes!.WrappedMessage, Does.Not.Contain("Announcement"), "It has a heading over it.");
+            Assert.That(lines.Select(line => line.Message), Does.Contain(texts.GetString("wg-cathedral-world-left", ("minutes", minutes))), "Nobody tells them when.");
         });
         await server.WaitAssertion(() =>
         {

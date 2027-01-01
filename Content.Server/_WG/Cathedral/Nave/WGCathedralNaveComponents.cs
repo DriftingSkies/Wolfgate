@@ -127,10 +127,6 @@ public sealed partial class WGCathedralNaveComponent : Component
     [ViewVariables]
     public int Count;
 
-    /// <summary>How many quarters full it was when everyone was last told.</summary>
-    [ViewVariables]
-    public int Told;
-
     [ViewVariables]
     public EntityUid? Precentor;
 

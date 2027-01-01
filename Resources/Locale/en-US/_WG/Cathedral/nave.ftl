@@ -37,10 +37,7 @@ wg-cathedral-pew-woken-2 = Is it over? Can we go? I want to go, please.
 wg-cathedral-pew-woken-3 = Where's my coat? I had a coat. Sorry, who are you?
 wg-cathedral-pew-woken-4 = I was singing. Was I singing? Maybe don't tell them I stopped.
 
-# What everyone is told as it rises, once a round each. Plain.
-wg-cathedral-pews-sender = Monolithian Shard
-wg-cathedral-pews-quarters-2 = The Shard's church is half full. Expect more beadles, and a longer stay.
-wg-cathedral-pews-quarters-3 = The Shard's church is three quarters full. Expect a lot of beadles, and a longer stay.
+# At the end of the round.
 wg-cathedral-pews-round-end = The great church of the Monolithian Shard had { $count } of its { $seats } seats filled.
 wg-cathedral-pews-round-end-names = Among them: { $names }.
 

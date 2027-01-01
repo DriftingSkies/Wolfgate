@@ -108,9 +108,6 @@ taking them is what counts. That is the punishment for violence where it matters
 | Each rise lasts | as the clock says | + 10 min |
 | Who stands up in [the Precentor's fight](People.md#the-precentor) | nobody | 20 at each verse, and 14 more at each stroke |
 
-And two marks everyone hears about, once a round each: half and three quarters full. An announcement when it next rises,
-plain: "The Shard's church is half full. Expect more beadles, and a longer stay."
-
 **It doesn't run away with the round.** A fuller church sends out more raiders, stays up longer and kills more visitors,
 and all of that together brings in three to five more in a rising for every 30 seats already filled. One good procession
 takes out a dozen. Left alone the church ends a round at 40 to 80, by how many are online; fought over, at 20 to 50.

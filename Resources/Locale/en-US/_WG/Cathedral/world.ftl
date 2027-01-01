@@ -11,21 +11,19 @@ wg-cathedral-crypts-map = Monolithian Shard, the crypts
 wg-cathedral-world-deck = the steeple
 wg-cathedral-world-pocket = Shard Pocket
 
-# What everyone is told. Plain, for people deciding what to do.
-wg-cathedral-world-sender = Monolithian Shard
+# What everyone is told: a few words, and nothing else. Where it is shows on the map, and the rest is in the guidebook.
+wg-cathedral-world-line = [font size=20][bold]{ $text }[/bold][/font]
 wg-cathedral-world-coming = It is coming.
-    A world is rising out of the Coda, { $distance } km out, bearing { $bearing }. It gets here in 5 minutes and stays for { $stay }. { $feast }
 wg-cathedral-world-up = It is here.
-    { $distance } km out, bearing { $bearing }. Any ship can enter its orbit and land.
 wg-cathedral-world-sinks = It is leaving.
-    It sinks in { $minutes } { $minutes ->
-        [one] minute
-       *[other] minutes
-    }, and anyone still on it goes with it. After that the only way back is the rift deep in the Coda.
-wg-cathedral-world-skipped = The bells have stopped. It isn't coming after all.
+wg-cathedral-world-skipped = The bells have stopped.
+wg-cathedral-world-quiet = The singing has stopped.
 
 # What those on it are told, and a crew at its rift with nobody of the Choir flying.
-wg-cathedral-world-quiet = The singing has stopped.
+wg-cathedral-world-left = You have { $minutes } { $minutes ->
+        [one] minute
+       *[other] minutes
+    }.
 wg-cathedral-world-knell = The bell doesn't stop.
 wg-cathedral-world-gone = The sky goes black.
 wg-cathedral-world-refused = The rift won't open for your pilot. It only opens for the Choir.

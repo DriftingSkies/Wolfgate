@@ -128,24 +128,28 @@ the contracts' areas and the scan reader. What the disc shows, and how it arrive
 
 `WGCathedralWarningSystem`, on `WGCathedralPhaseEvent`. **No notice has the game's own chime.** Each comes with
 `notice.ogg`, which is `seeing.ogg` twice, and the rising with `arrives.ogg`, three times
-([Sound](Sound.md#the-recordings)). Each opens on a line of a few words, and what a crew needs to decide follows under
-it.
+([Sound](Sound.md#the-recordings)).
+
+**A few words, and nothing else.** No number, no place, no advice, and no heading over them that says who is speaking.
+Something this size doesn't explain itself, and a crew that is told how far off it is has been told that somebody has
+the measure of it. Where it is shows in the sky and on the map, how long it stays is in the guidebook, and what it keeps
+is seen on landing ([Feasts](Feasts.md#what-you-see)).
 
 | When | What |
 |---|---|
-| Tolling starts | "It is coming." Range and bearing (`WGReaverCampaignSystem.Kilometres/Bearing`), how long it stays, and the feast's name and rule |
+| Tolling starts | "It is coming." |
 | Each stroke, four of them | One low bell for everybody, wherever they are, and the lights dip for half a second. Nothing is shaken and nothing breaks. It is exactly as loud everywhere |
 | At each stroke | Pets on stations turn a quarter of the way to its bearing, all together, and by the fourth they are facing it. Only the rotation is set. Nothing marks a pet, so take living mobs on a station's grid that can be petted (`InteractionPopupComponent`), aren't humanoid and have no player |
 | Between strokes | **A call, and no answer.** A voice on the common channel says the first half of one of the twelve pairs ([Voices](Voices.md#call-and-answer)). If anyone answers it rightly on that channel before the next stroke, their candle is lit before they come ([Strange](Strange.md#the-field-of-candles)) and the first pilgrim they meet thanks them. Nobody is told either thing |
-| It rises | "It is here." Range and bearing again. Its sound is for everyone, on whatever world they are |
-| 5 minutes before it sinks | "It is leaving." To the sector and to whoever is on the world: how long, and that the rift is the way back after that |
+| It rises | "It is here." |
+| 5 minutes before it sinks | "It is leaving." Whoever is on the world is told how long they have as well, in chat and over their own head |
 | The last stroke but one | On the world only, the bell doesn't stop: it is struck on every beat until the end |
 | It sinks | A sound for everybody, and for whoever is on it the sky goes black |
-| It doesn't rise after all | Announcement: the bells have stopped |
-| The last chapel is lost | Announcement: the world has gone quiet |
+| It doesn't rise after all | "The bells have stopped." |
+| The last chapel is lost | "The singing has stopped." |
 
-Planets without a working transceiver miss announcements (`WGPlanetCommsSystem.TryNarrow`). That is as for any other.
-The world itself has no transceiver, so its own warnings are sent straight to `Visitors`.
+The words go where the bell goes, to everyone in the round on whatever world they are. Nobody sends them, so a planet
+with no transceiver doesn't miss them as it misses an announcement.
 
 The dip in the lights is the client's: the world drawn at 0.55 for half a second, eased both ways, under the interface.
 No lamp is touched, so nothing about power has to know. With reduced motion on it is 0.8.

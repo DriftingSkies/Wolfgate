@@ -56,7 +56,6 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     private static readonly EntProtoId Sitting = "WGCathedralCongregant", Candle = "WGCathedralPewCandle";
     private static readonly ProtoId<DatasetPrototype> FirstNames = "names_first", LastNames = "names_last";
     private static readonly TimeSpan LiftTime = TimeSpan.FromSeconds(5);
-    private static readonly Color Notice = Color.FromHex("#C9A15A");
 
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -385,12 +384,6 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
         if (!TryGet(out var nave))
             return;
 
-        if (args.World.Comp.Phase == WGCathedralPhase.Up)
-        {
-            Tell(nave.Value.Comp);
-            return;
-        }
-
         if (args.World.Comp.Phase != WGCathedralPhase.Under || args.From == WGCathedralPhase.Tolling)
             return;
 
@@ -432,19 +425,6 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
     private bool IsTheirs(EntityUid body)
     {
         return WasPlayer(body) && HasComp<HumanoidAppearanceComponent>(body) && !HasComp<WGPilgrimComponent>(body) && !HasComp<WGChoirMemberComponent>(body);
-    }
-
-    /// <summary>Tells everyone when it rises more nearly full than they last heard, a quarter at a time.</summary>
-    private void Tell(WGCathedralNaveComponent nave)
-    {
-        var quarters = Math.Min(3, nave.Count * 4 / Math.Max(1, nave.Seats.Count));
-        // It begins at a quarter, and that is no news.
-        if (quarters <= Math.Max(1, nave.Told))
-            return;
-
-        nave.Told = quarters;
-        _chat.DispatchGlobalAnnouncement(Loc.GetString($"wg-cathedral-pews-quarters-{quarters}"), Loc.GetString("wg-cathedral-pews-sender"),
-            playSound: false, colorOverride: Notice);
     }
 
     private void OnJoined(ref WGChoirJoinedEvent args)

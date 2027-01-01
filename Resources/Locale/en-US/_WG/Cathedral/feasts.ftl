@@ -1,4 +1,4 @@
-# The feasts of the Shard: what each is called, the sentence that goes with the warning, and what whoever lands is told.
+# The feasts of the Shard: what each is called, its rule for whoever plans the next one, and what whoever lands is told.
 wg-cathedral-feast-silence = the Feast of Silence
 wg-cathedral-feast-silence-announce = It's the Feast of Silence. Nobody there talks, so anything you say out loud will carry.
 wg-cathedral-feast-silence-arrive = Nobody makes a sound.

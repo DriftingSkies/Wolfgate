@@ -165,11 +165,12 @@ Folder `Content.IntegrationTests/Tests/_WG/Cathedral`; pure planning and rules i
 ## Text
 
 What anybody says or reads is in Fluent files under `Resources/Locale/en-US/_WG/Cathedral`, about one to a page here.
-Announcements, orders and dialogs are plain; pilgrims' lines carry the voice ([Voices](Voices.md)).
+Orders and dialogs are plain; pilgrims' lines carry the voice ([Voices](Voices.md)). What everyone is told is a few words
+([Rising](Rising.md#warnings)).
 
-**Players are never told a law.** No tooltip, tip or loading line gives one away. The guidebook page says what the
-notices say: that it rises, how long it stays, that it keeps whoever is on it, that it hears you before it sees you, and
-where the way back is. The rest is for people to tell each other.
+**Players are never told a law.** No tooltip, tip or loading line gives one away. The guidebook page says that it rises,
+how long it stays, that it keeps whoever is on it, that it hears you before it sees you, and where the way back is. The
+rest is for people to tell each other.
 
 ## Admin command
 

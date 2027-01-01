@@ -4,11 +4,12 @@
 
 ## What players meet
 
-The warning says when it rises, where, and what it keeps: "It keeps the Feast of Masks." Each is one rule for the whole
-visit that changes how a crew would do it. Crews that have seen one before know what to bring.
+Whoever lands is told in a few words what is different: "Everyone has a paper face." Each is one rule for the whole visit
+that changes how a crew would do it. Nothing says so beforehand ([Rising](Rising.md#warnings)), and crews that have seen
+one before know what to bring.
 
 **Each bends one of [the laws](Laws.md).** So the feasts aren't seven more things to learn: whoever knows how the place
-works on an ordinary evening is told in one line what is different tonight.
+works on an ordinary evening sees in one look what is different tonight.
 
 ## The seven
 
@@ -24,8 +25,7 @@ works on an ordinary evening is told in one line what is different tonight.
 
 ## What you see
 
-Nobody should need to have read the warning. **Each feast can be told from one screen of road,** within a minute of
-landing, with nothing said:
+**Each feast can be told from one screen of road,** within a minute of landing, with nothing said:
 
 | Feast | On any road | With your eyes shut |
 |---|---|---|
@@ -72,8 +72,8 @@ The first rise of a round is never Lamps Out or Names. Between rounds the last t
 
 ## Text
 
-`feasts.ftl`: name, the line in the warning (one sentence, says the rule), a line told to each visitor on arrival. The
-warning must be enough to plan by. For Masks: "It keeps the Feast of Masks. A masked face is let be there."
+`feasts.ftl`: name, the rule in a sentence or two, for the Choir as they choose the next one in the Chapter House, and a
+line told to each visitor on arrival.
 
 ## Tests
 

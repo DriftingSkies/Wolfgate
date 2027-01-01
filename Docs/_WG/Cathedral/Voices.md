@@ -239,14 +239,16 @@ What the recorders in [the crypts](Crypts.md) say. They are people from forty sh
 
 ## Notices
 
-Plain, for people deciding what to do. Digits, no voice.
+What everyone is told is a few words in large letters, with no heading and nothing under them
+([Rising](Rising.md#warnings)). The rest is plain, for people deciding what to do: digits, no voice.
 
 | When | Text |
 |---|---|
-| It is coming | **It is coming.** A world is rising out of the Coda, { $distance } km out, bearing { $bearing }. It gets here in 5 minutes and stays for { $stay }. { $feast } |
-| It is there | **It is here.** { $distance } km out, bearing { $bearing }. Any ship can enter its orbit and land. |
-| It will sink | **It is leaving.** It sinks in 5 minutes, and anyone still on it goes with it. After that the only way back is the rift deep in the Coda. |
-| It didn't come | The bells have stopped. It isn't coming after all. |
+| It is coming | **It is coming.** |
+| It is there | **It is here.** |
+| It will sink | **It is leaving.** |
+| The same, to those on it | **You have 5 minutes.** |
+| It didn't come | The bells have stopped. |
 | All six chapels gone | The singing has stopped. |
 | On the ground, a minute before | The bell doesn't stop. |
 | It sinks, to those on it | The sky goes black. |

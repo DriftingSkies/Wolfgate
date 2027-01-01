@@ -4,15 +4,16 @@
 
   ## When it rises
 
-  - An announcement gives the distance and bearing 5 minutes ahead, and says how long it will stay.
-  - While it's up, any ship can enter its orbit and land, the same as any other planet.
+  - You'll hear its bell 4 times, a bit over a minute apart. On the 4th it's here.
+  - It stays for about half an hour. You can find it on the map like any other planet, and you'll see its ring from anywhere in the sector.
+  - While it's up, any ship can enter its orbit and land.
   - Contracts for work there go up on the boards when its bells start. Any that nobody took come down 5 minutes before it leaves.
-  - When it sinks, everyone still on it goes with it.
+  - When it sinks, everyone still on it goes with it. If you're there, you're told when you have 5 minutes left.
 
   ## On the ground
 
   - The air is cold but breathable. There's one great church, 6 chapels on 6 roads, and a lot of graves.
-  - Most of the people are pilgrims, and they're harmless. The beadles carry iron staves and long guns, and they will fight you.
+  - Most of the people are pilgrims, and they're harmless. The beadles carry swords, halberds, maces and long guns, and they will fight you. You can take their weapons and armour if you win. You won't find those anywhere else.
   - The beadles hear you before they see you, so walk. Running, shouting and shooting all bring them.
   - Shut your eyes with the button that glows when you land. You'll see the Shard the way the pilgrims do, and doors you can't see otherwise. Visitors gain Drift while theirs are shut.
   - You can lie down in an open grave. Nobody will see you from the road, unless they watched you get in.
