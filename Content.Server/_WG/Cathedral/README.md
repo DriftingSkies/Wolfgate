@@ -351,6 +351,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Shared/_WG/Cathedral/World/WGCathedralOrbit.cs`](../../../Content.Shared/_WG/Cathedral/World/WGCathedralOrbit.cs)
 - [`Content.Shared/_WG/Cathedral/World/WGCathedralOrbitComponent.cs`](../../../Content.Shared/_WG/Cathedral/World/WGCathedralOrbitComponent.cs)
 - [`Content.Shared/_WG/Cathedral/World/WGCathedralPlacement.cs`](../../../Content.Shared/_WG/Cathedral/World/WGCathedralPlacement.cs)
+- [`Content.Shared/_WG/Cathedral/World/WGCathedralSounds.cs`](../../../Content.Shared/_WG/Cathedral/World/WGCathedralSounds.cs)
 - [`Content.Shared/_WG/Cathedral/World/WGCathedralTollEvent.cs`](../../../Content.Shared/_WG/Cathedral/World/WGCathedralTollEvent.cs)
 - [`Content.Shared/_WG/Cathedral/World/WGExtraPlanet.cs`](../../../Content.Shared/_WG/Cathedral/World/WGExtraPlanet.cs)
 - [`Content.Shared/_WG/Cathedral/World/WGShardAfar.cs`](../../../Content.Shared/_WG/Cathedral/World/WGShardAfar.cs)

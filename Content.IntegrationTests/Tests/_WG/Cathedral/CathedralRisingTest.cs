@@ -1,8 +1,10 @@
 #nullable enable
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.Audio;
 using Content.Client._WG.Cathedral.Laws;
 using Content.Client.UserInterface.Systems.Chat;
+using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._FarHorizons.StarSystem;
 using Content.Server._WG.Cathedral.Feasts;
@@ -16,6 +18,7 @@ using Content.Server._WG.Planets.Bounds;
 using Content.Server._WG.Planets.Forecast;
 using Content.Server._WG.Planets.Hop;
 using Content.Server.Chat.Systems;
+using Content.Server.GameTicking;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
@@ -32,6 +35,7 @@ using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -168,6 +172,7 @@ public sealed class CathedralRisingTest
         Assert.That(Afar()?.Near, Is.EqualTo(1f), "Nothing is heard aboard a ship in its orbit.");
         await Goes(ground, centre + new Vector2(0.5f, 0.5f));
         Assert.That(Afar(), Is.Null, "On the ground it is heard as from a ship.");
+        await IsRead(pair, WGCathedralSounds.Knell);
         await pair.CleanReturnAsync();
         return;
 
@@ -229,6 +234,8 @@ public sealed class CathedralRisingTest
             server.System<WGCathedralOrbitSystem>().SetChapel(2, WGChapelState.Broken, 0f);
         });
         await PlanetFixture.AttachViewer(pair, map.MapUid, new Vector2(60f, 60f));
+        // The bells are only sent to those who have joined the round.
+        await server.WaitPost(() => server.System<GameTicker>().PlayerJoinGame(pair.Player!, silent: true));
         await pair.RunTicksSync(30);
         var before = em.GetComponent<StarSystemMapComponent>(map.MapUid).StarSystem!.Planets.Count;
         var clientMap = pair.ToClientUid(map.MapUid);
@@ -273,7 +280,7 @@ public sealed class CathedralRisingTest
             }
 
             Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Up));
-            Assert.That(Played("/Audio/_WG/Cathedral/Shard/arrives.ogg"), Is.EqualTo(1), "It comes without a sound.");
+            Assert.That(Played(WGCathedralSounds.Arrives), Is.EqualTo(1), "It comes without a sound.");
             Assert.That(Played(ChatSystem.DefaultAnnouncementSound), Is.EqualTo(chimes), "It is announced as anything else is.");
             Assert.That(IsForecast(), Is.True, "It hangs in the sector and has no weather.");
             em.GetComponent<WGWeatherForecastConsoleComponent>(forecasts).Selected = em.GetNetEntity(world.Comp.Network);
@@ -292,6 +299,8 @@ public sealed class CathedralRisingTest
                 Assert.That((world.Comp.Sinks - world.Comp.Rose).TotalMinutes, Is.EqualTo(30).Within(0.01));
             });
         });
+        await IsRead(pair, WGCathedralSounds.Arrives);
+        await IsRead(pair, WGCathedralSounds.Leaves);
         // What its disc shows goes with it, in both skies, and changes in both.
         await server.WaitPost(() =>
         {
@@ -467,5 +476,13 @@ public sealed class CathedralRisingTest
             var shard = em.GetNetEntity(world.Comp!.Network!.Value);
             return state.Selected == shard || state.Worlds.Any(one => one.World == shard);
         }
+    }
+
+    /// <summary>Waits until the client has read a sound beforehand: at its first note that would stall the picture.</summary>
+    private static async Task IsRead(TestPair pair, string file)
+    {
+        var preload = pair.Client.System<WGAudioPreloadSystem>();
+        await CathedralTestGround.Done(pair, () => preload.IsReady(new ResPath(file)));
+        Assert.That(preload.IsReady(new ResPath(file)), Is.True, $"{file} isn't read until it is played.");
     }
 }

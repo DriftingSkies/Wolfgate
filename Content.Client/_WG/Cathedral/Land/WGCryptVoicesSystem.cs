@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.Audio;
 using Content.Client._WG.Cathedral.Sight;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
@@ -13,6 +14,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Cathedral.Land;
 
@@ -22,11 +24,16 @@ public sealed partial class WGCryptVoicesSystem : EntitySystem
     /// <summary>Seconds between two looks at which shelves are near.</summary>
     private const float Every = 0.25f;
 
-    /// <summary>Takes of the murmur, and the shelves within reach at which it is at its loudest.</summary>
-    private const int Takes = 3, Crowd = 10;
+    /// <summary>The shelves within reach at which the murmur is at its loudest.</summary>
+    private const int Crowd = 10;
 
     /// <summary>The murmur at its loudest in decibels, and the volume at which it isn't heard.</summary>
     private const float Loudest = -1f, Silent = -60f;
+
+    private static readonly ResPath[] Takes =
+    {
+        new("/Audio/_WG/Cathedral/Shard/murmur_1.ogg"), new("/Audio/_WG/Cathedral/Shard/murmur_2.ogg"), new("/Audio/_WG/Cathedral/Shard/murmur_3.ogg"),
+    };
 
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private IEyeManager _eyes = default!;
@@ -38,6 +45,7 @@ public sealed partial class WGCryptVoicesSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGAudioPreloadSystem _preload = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
 
     private readonly HashSet<Entity<WGCryptShelfComponent>> _found = new();
@@ -138,12 +146,14 @@ public sealed partial class WGCryptVoicesSystem : EntitySystem
 
         var round = (long) Math.Floor(now.TotalSeconds / WGCryptVoices.Round);
         ref var playing = ref _murmur[round & 1];
-        if (playing.Round != round)
+        var take = Takes[round % Takes.Length];
+        _preload.Request(take);
+        if (playing.Round != round && _preload.IsReady(take))
         {
             _audio.Stop(playing.Playing);
             var into = (float) (now.TotalSeconds - round * WGCryptVoices.Round);
             var param = AudioParams.Default.WithVolume(Silent).WithPlayOffset(into);
-            playing = (_audio.PlayGlobal(new SoundPathSpecifier($"/Audio/_WG/Cathedral/Shard/murmur_{round % Takes + 1}.ogg"), Filter.Local(), false, param)?.Entity, round);
+            playing = (_audio.PlayGlobal(new SoundPathSpecifier(take), Filter.Local(), false, param)?.Entity, round);
         }
 
         var gain = _gain * _hush * _volume;

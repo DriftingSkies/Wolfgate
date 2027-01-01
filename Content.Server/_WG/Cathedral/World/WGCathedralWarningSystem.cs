@@ -28,9 +28,9 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
 
     /// <summary>Under each notice, and as it comes: the sound the Monolith makes when it sees. This is a piece of it.</summary>
     private static readonly SoundSpecifier Sees = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/notice.ogg");
-    private static readonly SoundSpecifier Arrives = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/arrives.ogg");
-    private static readonly SoundSpecifier Leaves = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/sinks.ogg");
-    private static readonly SoundSpecifier Knell = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/knell.ogg");
+    private static readonly SoundSpecifier Arrives = new SoundPathSpecifier(WGCathedralSounds.Arrives);
+    private static readonly SoundSpecifier Leaves = new SoundPathSpecifier(WGCathedralSounds.Leaves);
+    private static readonly SoundSpecifier Knell = new SoundPathSpecifier(WGCathedralSounds.Knell);
 
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private GameTicker _ticker = default!;

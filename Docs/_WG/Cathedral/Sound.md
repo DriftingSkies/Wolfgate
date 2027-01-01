@@ -387,6 +387,9 @@ And `Shard` has the rest:
 - **The heads aren't needed either.** Someone with the sound off sees them turn and can hum at them.
 - **Memory:** three settings whole are some 250 MB. So a client holds only the one that is being sung, reads the next in
   its last 25 seconds, off the main thread (`WGAudioPreloadSystem`), and gives the old one back.
+- **The long ones are read beforehand.** Read as it starts, one stops the picture for up to a tenth of a second. So a
+  client reads the arrival and the going at the first bell, the breath and the knell when it comes to the world, and
+  each murmur before it plays. A breath or a murmur that isn't there yet starts a moment later, in the middle.
 
 ## Tests
 

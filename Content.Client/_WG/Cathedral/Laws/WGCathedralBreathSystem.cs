@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.Audio;
 using Content.Client._WG.Cathedral.Feasts;
 using Content.Client._WG.Cathedral.Procession;
 using Content.Client._WG.Cathedral.Sight;
@@ -6,6 +7,7 @@ using Content.Client._WG.WolfWeather;
 using Content.Client.Audio;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.World;
 using Content.Shared.CCVar;
 using Content.Shared.Light.Components;
 using Robust.Client.GameObjects;
@@ -18,6 +20,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Cathedral.Laws;
 
@@ -66,6 +69,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SpriteSystem _sprites = default!;
+    [Dependency] private WGAudioPreloadSystem _preload = default!;
     [Dependency] private WGCathedralAshSystem _ash = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralHymnSystem _hymn = default!;
@@ -128,6 +132,11 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
             Leave();
             _map = map;
             EdgeSight = WGCathedralEdgeOverlay.Wide;
+            _preload.Request(new ResPath(WGCathedralSounds.Knell));
+            for (var i = 0; i < Sounds.Length; i++)
+            {
+                IsRead(i);
+            }
         }
 
         var now = _timing.CurTime;
@@ -230,6 +239,14 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         }
     }
 
+    /// <summary>Whether a sound of the breath can be played without a wait. The first time it is asked for, it is read.</summary>
+    public bool IsRead(int index)
+    {
+        var file = new ResPath(Sounds[index].Path);
+        _preload.Request(file);
+        return _preload.IsReady(file);
+    }
+
     /// <summary>In which breath a sound last began, and how many seconds ago. The bell goes on ringing into the next breath.</summary>
     public static (long Breath, double Into) Began(double at, TimeSpan now)
     {
@@ -245,7 +262,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
             var sound = Sounds[i];
             var (breath, into) = Began(sound.At, now);
             // On a ship in its orbit it is heard as it is from its sky.
-            if (into >= sound.Length || _played[i] == breath + 1 || _song.Afar != null)
+            if (into >= sound.Length || _played[i] == breath + 1 || _song.Afar != null || !IsRead(i))
                 continue;
 
             _played[i] = breath + 1;

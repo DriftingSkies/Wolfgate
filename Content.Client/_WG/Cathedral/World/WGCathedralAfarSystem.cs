@@ -15,6 +15,7 @@ public sealed partial class WGCathedralAfarSystem : EntitySystem
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private WGCathedralBreathSystem _breath = default!;
     [Dependency] private WGCathedralSongSystem _song = default!;
 
     private readonly EntityUid?[] _playing = new EntityUid?[WGCathedralBreathSystem.Sounds.Length];
@@ -43,7 +44,8 @@ public sealed partial class WGCathedralAfarSystem : EntitySystem
             var gain = _song.Afar is { } heard && (sound.At >= WGCathedralBreath.Stroke ? heard.Rings : heard.Breathes)
                 ? heard.Near * _volume / CCVars.AmbienceVolume.DefaultValue
                 : 0f;
-            if (gain <= 0.001f || into >= sound.Length)
+            // Asked for as soon as it may be heard, so that it has been read by the time it starts.
+            if (_song.Afar != null && !_breath.IsRead(i) || gain <= 0.001f || into >= sound.Length)
             {
                 _playing[i] = _audio.Stop(_playing[i]);
                 continue;
