@@ -334,7 +334,8 @@ And `Shard` has the rest:
 | `stroke` | 11 s | An engine bell struck with something soft, on the office's own keynote, G. Heard once every 72 s for hours: nothing in it above 600 Hz. It rings on under the first bar after. About 0.7 of a semitone flatter for each chain that has gone |
 | `alarm_1` to `alarm_3` | 4.5, 4.5, 11 s | The same bell and `seeing.ogg` in one. Nothing that rings above 900 Hz: a high ring sounds like a plucked string |
 | `toll`, `sinks` | 15, 17 s | The bells before a rising, and the world going under, for the whole sector ([Rising](Rising.md)) |
-| `notice`, `arrives` | 6.5, 15 s | `seeing.ogg` under each notice to the sector, twice, and as the world comes, three times and heavier each time. No bell in them: that one is the alarm's |
+| `notice` | 6.5 s | `seeing.ogg` twice, under each notice to the sector. No bell in it: that one is the alarm's |
+| `arrives` | 26 s | The world is here. `seeing.ogg` three times, and each blow is heavier than the one before. Before the last the sound is drawn in and let go. That one lands 7 s in, as the world starts to run down from its steeple in the sky, and a low roar stays on for ten seconds and takes ten more to go. Most of its weight is below 160 Hz, but it is full up to 1 kHz as well, or small speakers would play next to nothing of it |
 | `knell` | 76 s | The world's last breath, for whoever is still on it. The great bell coming down as well |
 | `creak_1` to `creak_3` | 11 to 13 s | The hull, taking the strain |
 | `stone_up`, `stone_down`, 6 of each | 3 s | A stone lifting, and coming home. Grit, then nothing. Coming home, one soft knock |

@@ -8,9 +8,14 @@
   copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0) and church_bell4.ogg (fonografico, edited by Sphiral, CC0-1.0)."
   source: "https://github.com/VanguardControl/Wolfgate"
 
-- files: ["Shard/notice.ogg", "Shard/arrives.ogg"]
+- files: ["Shard/notice.ogg"]
   license: "CC-BY-SA-3.0"
   copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/arrives.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0), hard_landing.ogg, thunder_1.ogg and thunder_2.ogg (Gandalf, CC0-1.0), explosionfar.ogg (vgstation at c5edbfd7179288080f081e2b8ac2496b7e4455db, CC-BY-SA-3.0), and groan_1.ogg and groan_2.ogg (shiptest-ss13, CC-BY-SA-3.0)."
   source: "https://github.com/VanguardControl/Wolfgate"
 
 - files: ["Shard/wind_out.ogg", "Shard/wind_in.ogg"]
