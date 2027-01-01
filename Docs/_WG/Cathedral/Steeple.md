@@ -22,8 +22,7 @@ that wasn't.** It stands on its tail, whole, and the church was built round the 
 So every deck lies on its side. What was the floor is the east wall. Tables stand out of it, with their legs in the
 plate. What was the ceiling is the west wall, and its lamps are still on, and shine across.
 
-**It doesn't come and go. The world does.** While the world is up the steeple hangs behind the rift and in the sector at
-once, and it is one steeple. The world runs down from it when it rises and back up it when it sinks
+**It comes first and goes last.** The world runs down from it when it rises and back up it when it sinks
 ([Orbit](Orbit.md#how-it-comes-and-goes)). Whatever happened here happened to her, and the world is what has gathered on
 her since.
 
@@ -63,7 +62,7 @@ Shut your eyes up there, and the close is full ([Land](Land.md#the-close)). Peop
 edge of what you can see, and they are looking at the church, so every one of them is facing you.
 
 **The berths.** While the world opens the headstones come up past the glass, out of the cloud below and into the cloud
-above, without a sound, six files of them, all facing out ([Orbit](Orbit.md#how-it-moves)). They come down again as it
+above, without a sound, six files of them, all facing out ([Laws](Laws.md#1-it-breathes)). They come down again as it
 closes. One passes near enough to read, and that one faces in. It goes by whichever window you are nearest to, and it
 has the name on it that they gave you ([Laws](Laws.md#4-there-is-always-a-place-kept)). If the [Font](Rooms.md) has your
 name there is nothing on it. With your eyes shut they are paper lanterns, going up from the sea.

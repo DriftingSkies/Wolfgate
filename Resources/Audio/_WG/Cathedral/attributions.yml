@@ -8,6 +8,11 @@
   copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0) and church_bell4.ogg (fonografico, edited by Sphiral, CC0-1.0)."
   source: "https://github.com/VanguardControl/Wolfgate"
 
+- files: ["Shard/notice.ogg", "Shard/arrives.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
 - files: ["Shard/wind_out.ogg", "Shard/wind_in.ogg"]
   license: "CC-BY-SA-3.0"
   copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0), wind_moderate_synth.ogg (Wolfgate, CC0-1.0) and creak2.ogg (shiptest-ss13, CC-BY-SA-3.0)."
@@ -76,6 +81,11 @@
 - files: ["Office/first/soprano.ogg", "Office/first/alto.ogg", "Office/first/tenor.ogg", "Office/first/bass.ogg", "Office/first/profondo.ogg", "Office/first/organ.ogg", "Office/first/road.ogg", "Office/second/soprano.ogg", "Office/second/alto.ogg", "Office/second/tenor.ogg", "Office/second/bass.ogg", "Office/second/profondo.ogg", "Office/second/organ.ogg", "Office/second/road.ogg", "Office/third/soprano.ogg", "Office/third/alto.ogg", "Office/third/tenor.ogg", "Office/third/bass.ogg", "Office/third/profondo.ogg", "Office/third/organ.ogg", "Office/third/road.ogg"]
   license: "CC-BY-SA-3.0"
   copyright: "Made for Wolfgate by Drift. The organ is the game's own seeing.ogg (Drift, CC-BY-SA-3.0), drawn out and tuned."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Office/first/far.ogg", "Office/second/far.ogg", "Office/third/far.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift: the whole of each setting, heard from a long way off, over seeing.ogg (Drift, CC-BY-SA-3.0)."
   source: "https://github.com/VanguardControl/Wolfgate"
 
 - files: ["Office/close.ogg"]

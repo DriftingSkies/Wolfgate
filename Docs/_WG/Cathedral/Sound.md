@@ -35,6 +35,7 @@ people who stop to listen on opposite sides of the church hear the same note.
 | The crypts | The basses only, through stone, and under them a few hundred small loudspeakers ([Crypts](Crypts.md)) |
 | The steeple | All of them from below, a third softer with each deck. At the top nothing, and your own breath |
 | The church | All of them, and the organ |
+| [Its sky](#from-its-sky), and a ship in its orbit | All of it at once and from a long way off, the men most and the women hardly |
 | Once the alarm has rung | None of that. [The alarm](#the-alarm) and only that, for 5 minutes |
 
 - **The bell is the last note.** It falls on the 68th second, every setting is written toward it, and nothing is sung in
@@ -130,6 +131,20 @@ front again, and somebody else takes up the tune.
 | After | A breath of air, and all of it carries on from the same bar |
 
 The song keeps its place underneath, muted, or two people would come out of the stroke apart.
+
+## From its sky
+
+A crew hears the world before they see much of it: its song, the wind of its breath and its bell, by the same clock as
+on the ground.
+
+- **How near:** all of it within 1.2 km. From 5 km there is nothing while the pews are empty, and from 8 with every one
+  of them filled. In a ship in its orbit it is as near as it gets.
+- **In its own pocket** it is never less than three fifths of that, as far out as the gate.
+- **It swells as the world opens** and is a little over half as loud while it is shut.
+- **The Coda's own song gives way** from about 3 km, and this one gives way to whatever sings near by, as a rift does.
+- **It says what the ground says.** With both sides of the choir silent, all six chapels gone or on the Feast of Silence
+  nothing is sung, and without the Belfry there is no bell. Once the alarm has rung it is the alarm.
+- **While it comes and goes** it is heard as far as it is laid, and doesn't breathe yet. Where it isn't, nothing is.
 
 **The alarm** is that bell too, struck as hard as it will take, and `seeing.ogg` is the blow itself: three blows, off
 the beat. The first two are stopped by hand and the third is let ring. Nothing else here is ever off the beat or cut
@@ -278,6 +293,11 @@ throat a long way back. On the stroke not even that.
   breath each, softer for every pipe that is gone. The world's `wgPlanetAmbience` has the one-shots only.
 - **The stroke** is played by each client from the clock. For its four seconds the song is taken down where it is, and
   the wind has died before it.
+- **From its sky** it is all one recording, `far`, beside the same wind and bell. `WGCathedralSong.Near` says how much of
+  it is heard from where, `WGCathedralSongSystem.Hear` what of it, and `WGCathedralAfarSystem` plays the breath. None of
+  it is read on the ground, and nothing else is read in the sky.
+- **A volume in the code counts double.** The engine takes `AudioParams.Volume` as `10^(v / 10)`, so -6 is 12 decibels
+  less. And no source is ever louder than its file: whatever has to carry has to be recorded loud.
 - **Steps:** the Shard's people have a silent `FootstepModifier`, and each client plays one sound for all who walk near
   it (`WGPilgrimStepsSystem`). A visitor's own go through `WGFootfallSystem`, which the mover asks: louder on the
   stroke, and held back to the beat.
@@ -290,9 +310,9 @@ throat a long way back. On the stroke not even that.
   like first.
 - **The stethoscope:** `StethoscopeSystem` asks first whether the one listened to belongs to the world, or is a visitor
   on it past 60 Drift.
-- Everything here is under the Ambience and Music sliders as usual, and follows the same rules for combat music and
-  internet sounds as the rest of the song. Only the alarm holds combat music off: it is a fight's music itself, and two
-  at once are mud.
+- The song is under the Music slider, the wind and the bell under Ambience, and all of it follows the same rules for
+  combat music and internet sounds as the rest of the song. Only the alarm holds combat music off: it is a fight's music
+  itself, and two at once are mud.
 
 ## The recordings
 
@@ -303,6 +323,7 @@ In `Resources/Audio/_WG/Cathedral`, each with a line in `attributions.yml`. `hym
 |---|---|---|
 | `soprano`, `alto`, `tenor`, `bass`, `profondo`, `organ`, `road`, in `first`, `second` and `third` | 144 s | The three settings: the four parts, the basses' octave below, the organ, and the road's one voice. The first is in G minor, and it stops on D |
 | `wrath`, in the same three | 144 s | What is sung under [the alarm](#the-alarm) |
+| `far`, in the same three | 144 s | All of it [from its sky](#from-its-sky): the men and the organ through a hull, nothing above 1.5 kHz, and `seeing.ogg` drawn out to the whole length for the weight under them |
 | `close` | 28 s | The Precentor's close. The four parts and the octave below, coming in under somebody's hum: from C minor to D, up through G minor and C minor again, D with its fourth held over, and home to G in the major, with C minor passing through it once. Heard at most once in a rising, by whoever is in the nave |
 
 And `Shard` has the rest:
@@ -313,6 +334,7 @@ And `Shard` has the rest:
 | `stroke` | 11 s | An engine bell struck with something soft, on the office's own keynote, G. Heard once every 72 s for hours: nothing in it above 600 Hz. It rings on under the first bar after. About 0.7 of a semitone flatter for each chain that has gone |
 | `alarm_1` to `alarm_3` | 4.5, 4.5, 11 s | The same bell and `seeing.ogg` in one. Nothing that rings above 900 Hz: a high ring sounds like a plucked string |
 | `toll`, `sinks` | 15, 17 s | The bells before a rising, and the world going under, for the whole sector ([Rising](Rising.md)) |
+| `notice`, `arrives` | 6.5, 15 s | `seeing.ogg` under each notice to the sector, twice, and as the world comes, three times and heavier each time. No bell in them: that one is the alarm's |
 | `knell` | 76 s | The world's last breath, for whoever is still on it. The great bell coming down as well |
 | `creak_1` to `creak_3` | 11 to 13 s | The hull, taking the strain |
 | `stone_up`, `stone_down`, 6 of each | 3 s | A stone lifting, and coming home. Grit, then nothing. Coming home, one soft knock |
@@ -371,7 +393,9 @@ And `Shard` has the rest:
   one on the stroke.
 - `WGCathedralNaveTest` (unit): three strokes to a breath in the nave, heads turn to whoever has the part that comes
   now, each side of the choir falls silent with its hand, it carries further the fuller the church is, nothing of it
-  but the alarm is heard at the top of the steeple, and it goes on while the server is late.
+  but the alarm is heard at the top of the steeple, it is heard from its sky, louder the nearer, and it goes on while
+  the server is late.
+- `CathedralRisingTest`: notices and the arrival have sounds of their own, and its sky is silent when its ground is.
 - `CathedralPrecentorTest.ByJoiningIn` and `CathedralPewTest.APlaceKept`: what coming in on one's turn does.
 - `CathedralEdgeTest`: staves are told of before every tap and not on the stroke, a pack is called by a name one of
   its hounds has, and with enough Drift a step waits for the beat.

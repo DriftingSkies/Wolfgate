@@ -31,7 +31,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
     {
         public readonly float[] Chapels = { 1f, 1f, 1f, 1f, 1f, 1f };
         public float Alarm;
-        public float Roads = 1f;
+        public float Villages = 1f;
         public float Lamps = 15f;
     }
 
@@ -63,7 +63,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
             }
 
             shown.Alarm = Toward(shown.Alarm, sky.Alarm ? 1f : 0f, step / AlarmFade);
-            shown.Roads = Toward(shown.Roads, sky.LampsOut ? 0f : 1f, step / AlarmFade);
+            shown.Villages = Toward(shown.Villages, sky.LampsOut ? 0f : 1f, step / AlarmFade);
             shown.Lamps = Toward(shown.Lamps, sky.Lamps, step * 4f);
             for (var road = 0; road < shown.Chapels.Length; road++)
             {
@@ -79,7 +79,9 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         if (planet.Shader != Shader)
             return false;
 
-        if (CompOrNull<StarSystemMapComponent>(args.MapUid)?.StarSystem is not { } system)
+        // Before it has come and after it has gone there is nothing of it to draw.
+        if (CompOrNull<StarSystemMapComponent>(args.MapUid)?.StarSystem is not { } system || !TryComp<WGCathedralOrbitComponent>(args.MapUid, out var sky)
+            || WGCathedralOrbit.Pose(_timing.CurTime, sky.Rose, sky.Goes).Tip <= 0f)
             return true;
 
         var view = args.WorldBounds.Box;
@@ -111,21 +113,22 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         var now = _timing.CurTime;
         var shown = _plain;
         var left = 1f;
-        var pose = WGCathedralOrbit.Pose(now, null, null, false);
+        var pose = WGCathedralOrbit.Pose(now, null, null);
         if (TryGetSky(planet.Position, out var sky))
         {
             shown = _shown.GetValueOrDefault(sky.Owner, _plain);
             left = WGCathedralClock.Left(now, sky.Comp.Since, sky.Comp.Until);
             if (!sky.Comp.Burns)
                 left = 1f - left;
-            pose = WGCathedralOrbit.Pose(now, sky.Comp.Rose, sky.Comp.Goes, sky.Comp.Steeple);
+            pose = WGCathedralOrbit.Pose(now, sky.Comp.Rose, sky.Comp.Goes);
         }
 
         var breath = WGCathedralBreath.At(now);
         var held = still ? 1f : pose.Still;
         var open = (1f - held) * WGCathedralBreath.Open(breath);
-        var up = 0.010f + 0.098f * open;
-        var down = -0.010f - 0.027f * open;
+        // Shut, they meet, and nothing is seen of the break.
+        var up = 0.108f * open;
+        var down = -0.037f * open;
         shader.SetParameter("wgPixel", pixel);
         shader.SetParameter("wgTime", (float) now.TotalSeconds);
         shader.SetParameter("wgBreath", (float) breath);
@@ -151,7 +154,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         shader.SetParameter("wgHot", Vector3.Lerp(new Vector3(1f, 0.90f, 0.74f), new Vector3(1.25f, 0.13f, 0.07f), shown.Alarm));
         shader.SetParameter("wgAmber", Vector3.Lerp(new Vector3(1f, 0.55f, 0.22f), new Vector3(1.2f, 0.12f, 0.06f), shown.Alarm));
         shader.SetParameter("wgFlame", Vector3.Lerp(new Vector3(1f, 0.60f, 0.27f), new Vector3(1.2f, 0.14f, 0.07f), shown.Alarm));
-        shader.SetParameter("wgRoads", shown.Roads);
+        shader.SetParameter("wgVillages", shown.Villages);
         shader.SetParameter("wgChapelsA", new Vector3(shown.Chapels[0], shown.Chapels[1], shown.Chapels[2]));
         shader.SetParameter("wgChapelsB", new Vector3(shown.Chapels[3], shown.Chapels[4], shown.Chapels[5]));
         shader.SetParameter("wgPews", shown.Lamps / 60f);

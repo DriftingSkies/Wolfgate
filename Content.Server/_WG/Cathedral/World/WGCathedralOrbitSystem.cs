@@ -1,14 +1,22 @@
+using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.World;
 
-/// <summary>Keeps the Shard's discs up to date: chapels, lamps, bell and time left.</summary>
+/// <summary>Keeps the Shard's discs up to date: chapels, lamps, bell, song and time left.</summary>
 public sealed partial class WGCathedralOrbitSystem : EntitySystem
 {
+    private static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
+
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralWorldSystem _world = default!;
+
+    private TimeSpan _next;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -17,6 +25,23 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         SubscribeLocalEvent<WGCathedralMadeEvent>(OnMade);
         SubscribeLocalEvent<WGCathedralPhaseEvent>(OnPhase);
         SubscribeLocalEvent<WGCathedralMovedEvent>(OnMoved);
+    }
+
+    /// <inheritdoc/>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_timing.CurTime < _next)
+            return;
+
+        _next = WGCathedralTurns.Next(_timing.CurTime, Every);
+        if (!_world.TryGetGround(out var ground) || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
+            return;
+
+        // What isn't heard on its ground isn't heard from its sky.
+        var mute = _proto.TryIndex(layer.Feast, out var feast) && feast.Mute;
+        Change(sky => sky.Sings, (sky, value) => sky.Sings = value, !mute && !layer.Still && layer.Silent != WGChoirSides.Both);
+        Change(sky => sky.Rings, (sky, value) => sky.Rings = value, !mute && layer.Keeps(WGCathedralChapelKind.Belfry));
     }
 
     /// <summary>Shows a chapel's state on the disc. Roads are in the plan's order, and whole is 0 to 1.</summary>
@@ -33,7 +58,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         }
     }
 
-    /// <summary>Lights this many of the rail's sixty lamps.</summary>
+    /// <summary>Sets how brightly its outermost ring glows, in sixtieths.</summary>
     public void SetLamps(int lit)
     {
         var lamps = (byte) Math.Clamp(lit, 0, 60);
@@ -46,7 +71,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         Change(sky => sky.Alarm, (sky, value) => sky.Alarm = value, rung);
     }
 
-    /// <summary>Puts out the villages and the roads, or lights them.</summary>
+    /// <summary>Puts out the lights of its villages, or lights them.</summary>
     public void SetLampsOut(bool dark)
     {
         Change(sky => sky.LampsOut, (sky, value) => sky.LampsOut = value, dark);
@@ -82,7 +107,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         if (Hang(args.World.Comp.PocketBody) is not { } pocket)
             return;
 
-        pocket.Comp.Steeple = true;
+        pocket.Comp.Home = true;
         pocket.Comp.Since = _timing.CurTime;
         pocket.Comp.Until = args.World.Comp.Next;
         Dirty(pocket);
@@ -102,8 +127,10 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
                 sector.Comp.Lamps = pocket.Lamps;
                 sector.Comp.Alarm = pocket.Alarm;
                 sector.Comp.LampsOut = pocket.LampsOut;
+                sector.Comp.Sings = pocket.Sings;
+                sector.Comp.Rings = pocket.Rings;
                 sector.Comp.Rose = world.Rose;
-                // The steeple is left hanging in the pocket; the world goes from under it.
+                // It leaves the pocket as it comes into the sector.
                 pocket.Goes = world.Rose;
                 Burn(world, sector.Comp);
                 Burn(world, pocket);
@@ -156,7 +183,7 @@ public sealed partial class WGCathedralOrbitSystem : EntitySystem
         sky.Burns = true;
         sky.Since = world.Rose + world.Later;
         sky.Until = world.Sinks;
-        if (!sky.Steeple)
+        if (!sky.Home)
             sky.Goes = world.Sinks - TimeSpan.FromSeconds(WGCathedralOrbit.Leaves);
     }
 

@@ -109,7 +109,7 @@ taking them is what counts. That is the punishment for violence where it matters
 | Who stands up in [the Precentor's fight](People.md#the-precentor) | nobody | 20 at each verse, and 14 more at each stroke |
 
 And two marks everyone hears about, once a round each: half and three quarters full. An announcement when it next rises,
-plain: "The church on the world is half full."
+plain: "The Shard's church is half full. Expect more beadles, and a longer stay."
 
 **It doesn't run away with the round.** A fuller church sends out more raiders, stays up longer and kills more visitors,
 and all of that together brings in three to five more in a rising for every 30 seats already filled. One good procession
@@ -121,7 +121,8 @@ hardest: 30 at the start, and with 17 converts and a good night of raids, 70 to 
 ## Where it is shown
 
 - In the nave, by looking.
-- From space: one lamp lit on the world's ring for every two seats filled ([Orbit](Orbit.md)). Everyone sees it.
+- From space: the more seats are filled, the brighter the outermost line of the ring round the world glows
+  ([Orbit](Orbit.md)). Everyone sees it.
 - A slate in the porch with the count in chalk.
 - To Choir members at the pulpit and in the round-end summary.
 - `wgcathedral status`.

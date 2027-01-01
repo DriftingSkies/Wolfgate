@@ -9,10 +9,12 @@ using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Lattice;
+using Content.Shared.CCVar;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -26,8 +28,8 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     /// <summary>Seconds it takes to come up or go, by Drift and by shutting your eyes.</summary>
     private const float Slow = 4f, Quick = 0.15f;
 
-    /// <summary>Loudest the larks are, those who stand in the close, and those who talk on the road, in decibels.</summary>
-    private const float LarksLoudest = -9f, CrowdLoudest = -8f, TalkLoudest = -12f;
+    /// <summary>Loudest the larks are, those who stand in the close, and those who talk on the road, in the engine's decibels: each is two.</summary>
+    private const float LarksLoudest = -1f, CrowdLoudest = -3.5f, TalkLoudest = -2.5f;
 
     /// <summary>Tiles beyond the last of those in the close from which they are still heard, and the length of what is heard of them.</summary>
     private const float CrowdFades = 14f, CrowdLength = 24f;
@@ -40,6 +42,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     /// <summary>The sky's light as it is sung.</summary>
     private static readonly Color Gold = Color.FromHex("#c8a070");
 
+    [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private IEyeManager _eyes = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IOverlayManager _overlays = default!;
@@ -57,6 +60,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
 
     /// <summary>How near the talk on the road is, 0 to 1.</summary>
     private float _near;
+    private float _volume = 1f;
     private WGCathedralSungOverlay? _sung;
 
     /// <summary>How much of it is seen now, 0 to 1, as it comes up and goes.</summary>
@@ -69,6 +73,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        Subs.CVar(_config, CCVars.AmbienceVolume, value => _volume = value, true);
         _overlays.AddOverlay(_sung = new WGCathedralSungOverlay());
         _overlays.AddOverlay(new WGLanternRibbonOverlay());
         _overlays.AddOverlay(new WGShutEyesOverlay());
@@ -159,7 +164,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         // Read beforehand and off the main thread: it is over a minute long.
         var file = new ResPath(path);
         _preload.Request(file);
-        if (gain <= 0.01f || !_preload.IsReady(file))
+        if (gain <= 0.01f || _volume <= 0f || !_preload.IsReady(file))
         {
             playing = _audio.Stop(playing);
             return;
@@ -172,7 +177,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
                 AudioParams.Default.WithLoop(true).WithVolume(-60f).WithPlayOffset(into))?.Entity;
         }
 
-        _audio.SetVolume(playing, loudest + 20f * MathF.Log10(gain));
+        _audio.SetVolume(playing, loudest + SharedAudioSystem.GainToVolume(gain * _volume / CCVars.AmbienceVolume.DefaultValue));
     }
 
     private void Leave()

@@ -329,7 +329,7 @@ public sealed partial class WGCathedralChapelSystem
                 far.AddPlayer(session);
         }
 
-        _audio.PlayGlobal(sound, far, true, AudioParams.Default.WithVolume(-9f));
+        _audio.PlayGlobal(sound, far, true, AudioParams.Default.WithVolume(-5f));
     }
 
     /// <summary>Starts a chapel as the last round left it: half mended if it was broken, turned if it was turned.</summary>

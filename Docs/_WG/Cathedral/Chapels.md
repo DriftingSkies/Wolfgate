@@ -307,7 +307,7 @@ where to go.
   to a crew, who may take them home for 2,000 each ([Procession](Procession.md) has the same rule). A crew is whoever
   came by the same ship, and nobody came by one of the Shard's own: the wrecks, and what is moored at the steeple.
 - Beadles fight on. The Precentor too.
-- One popup for everyone there: "It's stopped." An announcement to the sector, plain: "The world has gone quiet."
+- One popup for everyone there: "It's stopped." An announcement to the sector, plain: "The singing has stopped."
 - It lasts until any chapel is taken back or the world sinks. **It finishes nothing (Decided).** Under, the masons open
   their eyes, look at what there is to do, shut them, and start.
 

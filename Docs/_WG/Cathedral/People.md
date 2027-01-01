@@ -244,9 +244,9 @@ who are awake, and a hound that is somebody's own, are spared (`WGLaidStraightSy
 ### The dead are laid straight
 
 A body lying outside gets seen to at the next stroke that nobody is looking. Its eyes are shut, and it lies straight in
-the middle of the tile with its head to the side the church is on. Examine: "Somebody has shut their eyes." A crew
-coming back for one of theirs will find them tidied. Whoever is dragged away and left somewhere else is seen to again
-(`WGLaidStraightSystem`). Nobody fetches a body while the world is up; a visitor's is in a pew once it has sunk
+the middle of the tile with its head to the side the church is on. Examine: "Their eyes have been closed for them." A
+crew coming back for one of theirs will find them tidied. Whoever is dragged away and left somewhere else is seen to
+again (`WGLaidStraightSystem`). Nobody fetches a body while the world is up; a visitor's is in a pew once it has sunk
 ([Pews](Pews.md#filling-and-emptying)).
 
 ### Whoever falls asleep is put to bed

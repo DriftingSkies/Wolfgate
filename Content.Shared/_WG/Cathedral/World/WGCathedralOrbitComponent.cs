@@ -34,7 +34,7 @@ public sealed partial class WGCathedralOrbitComponent : Component
     [DataField, AutoNetworkedField]
     public List<float> Parts = new() { 1f, 1f, 1f, 1f, 1f, 1f };
 
-    /// <summary>Lamps lit on the outer rail, 0 to 60: one for two filled pews.</summary>
+    /// <summary>How brightly its outermost ring glows, 0 to 60: one for two filled pews.</summary>
     [DataField, AutoNetworkedField]
     public byte Lamps = 15;
 
@@ -46,9 +46,16 @@ public sealed partial class WGCathedralOrbitComponent : Component
     [DataField, AutoNetworkedField]
     public bool LampsOut;
 
-    /// <summary>Whether its steeple stays in this sky when the world goes, as it does in the pocket.</summary>
+    /// <summary>The sky is its own pocket's: its song is heard from anywhere in it.</summary>
     [DataField, AutoNetworkedField]
-    public bool Steeple;
+    public bool Home;
+
+    /// <summary>Whether it is sung there now, and whether the bell is rung.</summary>
+    [DataField, AutoNetworkedField]
+    public bool Sings = true;
+
+    [DataField, AutoNetworkedField]
+    public bool Rings = true;
 
     /// <summary>When it began to come into this sky, and when it begins to go; null where it always hung, or stays.</summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField]

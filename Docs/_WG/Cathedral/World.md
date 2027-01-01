@@ -5,8 +5,8 @@ Ground, sky, weather, light, sound and levels.
 ## What it is
 
 A dead country under low cloud, always at dusk. Grey grass, ash, black trees with nothing on them, and roads lit by
-lamps someone still tends. From orbit it is bone-pale and wine-dark under low cloud, with one steeple at the pole and
-six lit roads ([Orbit](Orbit.md)).
+lamps someone still tends. From orbit it is bone-pale and wine-dark under low cloud, with one steeple at the pole and a
+ring of fine lines round it ([Orbit](Orbit.md)).
 
 It looks like a place that has been left. It is the reverse: it is kept, every hour, by people who all do the same thing
 at the same time, and what is strange about it follows from that ([Laws](Laws.md)). There is a second country in the
@@ -26,7 +26,7 @@ In `Resources/Prototypes/_WG/Cathedral/World/world.yml`:
 | `planetaryAtmosphereType` | `WGAtmosphereCathedral` | colour `#6E6780`, thickness 0.12, cloudCoverage 0.8, cloudDensity 0.9 |
 | `planetType` | `WGPlanetCathedral` | name Monolithian Shard, shader `WGCathedralWorld`, `earthMass: 1.9`, `customData` float `reach: 2.45`: radii from its middle to the end of its steeple |
 | `starSystem` | `WGSystemCathedral` | star `WGStarPale`, one planet at distance 6500, angle 5.6, so the light falls from the upper left |
-| `wgPocket` | `WGPocketCathedral` | **`weight: 0`**, so no Rest ever rolls it; no wrecks; `song: cathedral-far` (one low voice, [Sound](Sound.md)). Its gate stands 100 to 118 km out ([Rift](Rift.md)) |
+| `wgPocket` | `WGPocketCathedral` | **`weight: 0`**, so no Rest ever rolls it; no wrecks; no song of the Rests', since its own is heard there ([Sound](Sound.md#from-its-sky)); a dark sky of its own, `WGPocketSkyCathedral`. Its gate stands 100 to 118 km out ([Rift](Rift.md)) |
 | `wgPlanetSurface` | `WGSurfaceCathedral` | below |
 | `planet` | `WGCathedralSurface` | biome `WGBiomeCathedral`, mapLight `#7c7288`, breathable air at 281 K |
 | `biomeTemplate` | `WGBiomeCathedral` | below |

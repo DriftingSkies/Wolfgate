@@ -106,7 +106,7 @@ public sealed partial class WGPlanetHopSystem
     {
         if (hop.Body is not { } body
             || !TryComp<StarSystemMapComponent>(Transform(body).MapUid, out var starMap)
-            || starMap.System is not { } system)
+            || SharedStarSystemMapSystem.WgSystemOf(starMap) is not { } system)
         {
             return;
         }

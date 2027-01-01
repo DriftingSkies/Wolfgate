@@ -2,7 +2,7 @@ using Content.Shared._WG.Cathedral.Land;
 
 namespace Content.Shared._WG.Cathedral.Laws;
 
-/// <summary>The stems of the song: four parts, the octave, the chord, the humming on the road and the alarm.</summary>
+/// <summary>The stems of the song: four parts, the octave, the chord, the humming on the road, the alarm and the whole of it from its sky.</summary>
 public enum WGSongStem : byte
 {
     Soprano,
@@ -13,6 +13,7 @@ public enum WGSongStem : byte
     Organ,
     Road,
     Wrath,
+    Far,
 }
 
 /// <summary>The Shard's song: three settings of two breaths each, by the clock. Pure functions for both sides.</summary>
@@ -21,7 +22,7 @@ public static class WGCathedralSong
     /// <summary>Seconds in a setting: two breaths.</summary>
     public const double Length = WGCathedralBreath.Length * 2;
 
-    public const int Settings = 3, Stems = 8;
+    public const int Settings = 3, Stems = 9;
 
     /// <summary>Seconds in which the song breaks off at the alarm, and after which the men's voices come in.</summary>
     public const float BreaksOff = 0.8f, Bare = 8f;
@@ -31,6 +32,12 @@ public static class WGCathedralSong
 
     /// <summary>The Drift from which a visitor's own part begins to be heard, and at which nothing is missing any more.</summary>
     private const float PartFrom = 20f, PartWhole = 90f;
+
+    /// <summary>Metres from the world within which all of it is heard, from which none is while the pews are empty, and how much further full ones carry it.</summary>
+    private const float Close = 1200f, Gone = 5000f, Fuller = 3000f;
+
+    /// <summary>The least that is heard of it in its own pocket, and how much of it comes out while the world is shut.</summary>
+    private const float AtHome = 0.6f, Shut = 0.55f;
 
     /// <summary>Which setting is being sung, and how far into it they are.</summary>
     public static (int Setting, double Into) At(TimeSpan now)
@@ -103,14 +110,14 @@ public static class WGCathedralSong
             case WGCathedralPlace.Church:
                 gains.Fill(1f);
                 gains[(int) WGSongStem.Organ] = 0.8f;
-                gains[(int) WGSongStem.Road] = gains[(int) WGSongStem.Wrath] = 0f;
+                gains[(int) WGSongStem.Road] = gains[(int) WGSongStem.Wrath] = gains[(int) WGSongStem.Far] = 0f;
                 return;
             case WGCathedralPlace.Steeple when index >= Top:
                 return;
             case WGCathedralPlace.Steeple:
                 // A third softer with each floor.
                 gains.Fill(MathF.Pow(0.66f, Math.Max(1, index)));
-                gains[(int) WGSongStem.Road] = gains[(int) WGSongStem.Wrath] = 0f;
+                gains[(int) WGSongStem.Road] = gains[(int) WGSongStem.Wrath] = gains[(int) WGSongStem.Far] = 0f;
                 return;
             case WGCathedralPlace.Crypts:
                 gains[(int) WGSongStem.Bass] = 0.35f;
@@ -145,6 +152,16 @@ public static class WGCathedralSong
                 break;
         }
     }
+
+    /// <summary>How much of it is heard from a sky the world hangs in, 0 to 1, by the way there in metres. In its own pocket it is heard from anywhere.</summary>
+    public static float Near(float distance, float filled, bool home)
+    {
+        var near = Math.Clamp(1f - (distance - Close) / (Gone + Fuller * filled - Close), 0f, 1f);
+        return Math.Max(near * near, home ? AtHome : 0f);
+    }
+
+    /// <summary>How much of it comes out of the world, 0 to 1: it swells as the world opens.</summary>
+    public static float Swell(TimeSpan now) => Shut + (1f - Shut) * WGCathedralBreath.Open(WGCathedralBreath.At(now));
 
     /// <summary>How much of a visitor's own part they hear, 0 to 1, by their Drift.</summary>
     public static float Missing(float drift)

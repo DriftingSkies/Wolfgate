@@ -126,17 +126,19 @@ the contracts' areas and the scan reader. What the disc shows, and how it arrive
 
 ## Warnings
 
-`WGCathedralWarningSystem`, on `WGCathedralPhaseEvent`. It uses `WGFragmentText` for the corrupted lines, as fragments
-do.
+`WGCathedralWarningSystem`, on `WGCathedralPhaseEvent`. **No notice has the game's own chime.** Each comes with
+`notice.ogg`, which is `seeing.ogg` twice, and the rising with `arrives.ogg`, three times
+([Sound](Sound.md#the-recordings)). Each opens on a line of a few words, and what a crew needs to decide follows under
+it.
 
 | When | What |
 |---|---|
-| Tolling starts | Announcement with range and bearing (`WGReaverCampaignSystem.Kilometres/Bearing`), never corrupted, and the feast's name and rule |
+| Tolling starts | "It is coming." Range and bearing (`WGReaverCampaignSystem.Kilometres/Bearing`), how long it stays, and the feast's name and rule |
 | Each stroke, four of them | One low bell for everybody, wherever they are, and the lights dip for half a second. Nothing is shaken and nothing breaks. It is exactly as loud everywhere |
 | At each stroke | Pets on stations turn a quarter of the way to its bearing, all together, and by the fourth they are facing it. Only the rotation is set. Nothing marks a pet, so take living mobs on a station's grid that can be petted (`InteractionPopupComponent`), aren't humanoid and have no player |
 | Between strokes | **A call, and no answer.** A voice on the common channel says the first half of one of the twelve pairs ([Voices](Voices.md#call-and-answer)). If anyone answers it rightly on that channel before the next stroke, their candle is lit before they come ([Strange](Strange.md#the-field-of-candles)) and the first pilgrim they meet thanks them. Nobody is told either thing |
-| It rises | Announcement, and `seeing.ogg` with it for everyone in the sector |
-| 5 minutes before it sinks | Announcement to the sector and to whoever is on the world: how long, and that the rift is the way back after that |
+| It rises | "It is here." Range and bearing again. Its sound is for everyone, on whatever world they are |
+| 5 minutes before it sinks | "It is leaving." To the sector and to whoever is on the world: how long, and that the rift is the way back after that |
 | The last stroke but one | On the world only, the bell doesn't stop: it is struck on every beat until the end |
 | It sinks | A sound for everybody, and for whoever is on it the sky goes black |
 | It doesn't rise after all | Announcement: the bells have stopped |

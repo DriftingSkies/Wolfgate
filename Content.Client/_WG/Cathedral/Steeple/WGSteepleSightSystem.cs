@@ -22,8 +22,8 @@ public sealed partial class WGSteepleSightSystem : EntitySystem
     /// <summary>Seconds the harbour takes to come up, and to go once they are on their feet.</summary>
     private const float Comes = 4f, Goes = 0.6f;
 
-    /// <summary>Loudest the sea is, in decibels, and how long what is heard of it goes on.</summary>
-    private const float Loudest = -5f, Length = 36f;
+    /// <summary>Loudest the sea is, in the engine's decibels, and how long what is heard of it goes on.</summary>
+    private const float Loudest = 0f, Length = 36f;
 
     private const string Surf = "/Audio/_WG/Cathedral/Shard/sea.ogg";
 

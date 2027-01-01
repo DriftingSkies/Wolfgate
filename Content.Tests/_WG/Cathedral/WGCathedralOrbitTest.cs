@@ -73,7 +73,7 @@ public sealed class WGCathedralOrbitTest
     {
         var rose = TimeSpan.FromSeconds(10 * WGCathedralBreath.Length + WGCathedralBreath.Stroke);
         var goes = rose + TimeSpan.FromSeconds(20 * WGCathedralBreath.Length - WGCathedralOrbit.Leaves);
-        WGCathedralPose At(double seconds) => WGCathedralOrbit.Pose(rose + TimeSpan.FromSeconds(seconds), rose, goes, false);
+        WGCathedralPose At(double seconds) => WGCathedralOrbit.Pose(rose + TimeSpan.FromSeconds(seconds), rose, goes);
 
         Assert.That(At(0), Is.EqualTo(new WGCathedralPose(0f, 0f, 0f, 0f, 1f)));
         Assert.That(At(6.4).Tip, Is.EqualTo(1f));
@@ -95,9 +95,9 @@ public sealed class WGCathedralOrbitTest
         Assert.That(At(end), Is.EqualTo(new WGCathedralPose(0f, 0f, 0f, 0f, 1f)));
         Assert.That(At(end - 30).Laid, Is.EqualTo(At(20).Laid).Within(0.001f));
 
-        // In the pocket the steeple is left hanging.
-        var left = WGCathedralOrbit.Pose(goes + TimeSpan.FromMinutes(5), null, goes, true);
-        Assert.That(left, Is.EqualTo(new WGCathedralPose(1f, 1f, 0f, 0f, 1f)));
+        // While it is up in the sector nothing of it is left in its pocket.
+        var left = WGCathedralOrbit.Pose(goes + TimeSpan.FromMinutes(5), null, goes);
+        Assert.That(left, Is.EqualTo(new WGCathedralPose(0f, 0f, 0f, 0f, 1f)));
     }
 
     [Test]

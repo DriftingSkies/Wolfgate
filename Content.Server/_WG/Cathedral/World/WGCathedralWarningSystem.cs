@@ -26,8 +26,9 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
     private static readonly Color Notice = Color.FromHex("#C9A15A");
     private static readonly SoundSpecifier Bell = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/toll.ogg");
 
-    /// <summary>The sound the Monolith makes when it sees, whole and unchanged: this is a piece of it.</summary>
-    private static readonly SoundSpecifier Arrives = new SoundPathSpecifier("/Audio/_WG/Fragments/seeing.ogg");
+    /// <summary>Under each notice, and as it comes: the sound the Monolith makes when it sees. This is a piece of it.</summary>
+    private static readonly SoundSpecifier Sees = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/notice.ogg");
+    private static readonly SoundSpecifier Arrives = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/arrives.ogg");
     private static readonly SoundSpecifier Leaves = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/sinks.ogg");
     private static readonly SoundSpecifier Knell = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/knell.ogg");
 
@@ -73,23 +74,24 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
         switch (world.Phase)
         {
             case WGCathedralPhase.Tolling when world.Spot is { } spot:
-                Tell("wg-cathedral-world-coming",
+                Tell("wg-cathedral-world-coming", Sees,
                     ("feast", _proto.TryIndex(world.Feast, out var feast) ? Loc.GetString(feast.Announce) : string.Empty),
                     ("distance", WGReaverCampaignSystem.Kilometres(Vector2.Zero, spot)),
                     ("bearing", WGReaverCampaignSystem.Bearing(Vector2.Zero, spot)),
                     ("stay", Minutes(world.Stay)));
                 break;
             case WGCathedralPhase.Up when world.Spot is { } spot:
-                Tell("wg-cathedral-world-up",
+                // Those on a world nothing is sent to hear it come as well.
+                Tell("wg-cathedral-world-up", null,
                     ("distance", WGReaverCampaignSystem.Kilometres(Vector2.Zero, spot)),
                     ("bearing", WGReaverCampaignSystem.Bearing(Vector2.Zero, spot)));
-                _audio.PlayGlobal(Arrives, Everyone(), true, AudioParams.Default.WithVolume(-4f));
+                _audio.PlayGlobal(Arrives, Everyone(), true, AudioParams.Default.WithVolume(-1f));
                 break;
             case WGCathedralPhase.Sinking:
-                Tell("wg-cathedral-world-sinks", ("minutes", Minutes(world.Sinks - _timing.CurTime)));
+                Tell("wg-cathedral-world-sinks", Sees, ("minutes", Minutes(world.Sinks - _timing.CurTime)));
                 break;
             case WGCathedralPhase.Under when args.From == WGCathedralPhase.Tolling:
-                Tell("wg-cathedral-world-skipped");
+                Tell("wg-cathedral-world-skipped", Sees);
                 break;
             case WGCathedralPhase.Under:
                 _audio.PlayGlobal(Leaves, Everyone(), true, AudioParams.Default.WithVolume(-6f));
@@ -102,7 +104,7 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
     private void OnStill(ref WGCathedralStillEvent args)
     {
         if (args.Still && _worlds.TryGetWorld(out var world) && world.Value.Comp.Phase is WGCathedralPhase.Up or WGCathedralPhase.Sinking)
-            Tell("wg-cathedral-world-quiet");
+            Tell("wg-cathedral-world-quiet", Sees);
     }
 
     private void OnBell(ref WGCathedralBellEvent args)
@@ -132,13 +134,17 @@ public sealed partial class WGCathedralWarningSystem : EntitySystem
     }
 
     /// <summary>Tells the sector, and straight to those on the world: there is no transceiver on it.</summary>
-    private void Tell(string key, params (string, object)[] args)
+    private void Tell(string key, SoundSpecifier? sound, params (string, object)[] args)
     {
         var (text, sender) = (Loc.GetString(key, args), Loc.GetString("wg-cathedral-world-sender"));
         var cut = Filter.Empty().AddPlayers(_worlds.Present().Where(visitor => !_comms.CanReach(null, visitor.Mob)).Select(visitor => visitor.Session));
-        _chat.DispatchGlobalAnnouncement(text, sender, colorOverride: Notice);
-        if (cut.Count > 0)
-            _comms.Ungated(() => _chat.DispatchFilteredAnnouncement(cut, text, sender: sender, colorOverride: Notice));
+        _chat.DispatchGlobalAnnouncement(text, sender, sound != null, sound, Notice);
+        if (cut.Count == 0)
+            return;
+
+        _comms.Ungated(() => _chat.DispatchFilteredAnnouncement(cut, text, sender: sender, playSound: false, colorOverride: Notice));
+        if (sound != null)
+            _audio.PlayGlobal(sound, cut, true, AudioParams.Default.WithVolume(-2f));
     }
 
     /// <summary>Tells everyone on the world something, wherever on it they are.</summary>

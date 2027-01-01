@@ -48,12 +48,12 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     private const int Often = 10;
     private const float Softer = 3f;
 
-    /// <summary>The sounds of one breath: when each starts, and how loud it is on the ground, above it and in the crypts.</summary>
-    private static readonly (double At, double Length, string Path, float Ground, float Above, float Under)[] Sounds =
+    /// <summary>The sounds of one breath: when each starts, and how loud it is on the ground, above it, in the crypts and from its sky.</summary>
+    public static readonly (double At, double Length, string Path, float Ground, float Above, float Under, float Afar)[] Sounds =
     {
-        (1, 26, "/Audio/_WG/Cathedral/Shard/wind_out.ogg", -7f, -10f, -22f),
-        (46, 21, "/Audio/_WG/Cathedral/Shard/wind_in.ogg", -7f, -10f, -22f),
-        (WGCathedralBreath.Stroke, 11, "/Audio/_WG/Cathedral/Shard/stroke.ogg", -3f, -6f, -8f),
+        (1, 26, "/Audio/_WG/Cathedral/Shard/wind_out.ogg", -5f, -7f, -16f, -5f),
+        (46, 21, "/Audio/_WG/Cathedral/Shard/wind_in.ogg", -5f, -7f, -16f, -5f),
+        (WGCathedralBreath.Stroke, 11, "/Audio/_WG/Cathedral/Shard/stroke.ogg", -3f, -5f, -7f, -4f),
     };
 
     [Dependency] private AmbientSoundSystem _ambient = default!;
@@ -70,6 +70,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralHymnSystem _hymn = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
+    [Dependency] private WGCathedralSongSystem _song = default!;
     [Dependency] private WGShardLightSystem _shardLights = default!;
     [Dependency] private WolfWeatherSystem _weather = default!;
 
@@ -83,6 +84,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     private int _strokes;
 
     private EntityUid? _map;
+    private float _volume = 1f;
 
     /// <summary>How far you are into the marsh, 0 to 1.</summary>
     private float _marsh;
@@ -94,6 +96,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        Subs.CVar(_config, CCVars.AmbienceVolume, value => _volume = value, true);
         _overlays.AddOverlay(new WGCathedralStoneOverlay());
         _overlays.AddOverlay(new WGCathedralHandOverlay());
         _overlays.AddOverlay(new WGCathedralEdgeOverlay());
@@ -163,7 +166,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         }
 
         Light(map.Value, layer, open, now);
-        Sound(layer, t, now, feast?.Mute == true || _hymn.Hers > 0.5f);
+        Sound(layer, now, feast?.Mute == true || _hymn.Hers > 0.5f);
     }
 
     /// <summary>The wind in the marsh, which goes any way it likes.</summary>
@@ -227,23 +230,22 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         }
     }
 
-    /// <summary>Starts each sound of the breath at its time; for whoever comes in the middle of one, in the middle.</summary>
-    private void Sound(WGCathedralLayerComponent layer, double t, TimeSpan now, bool mute)
+    /// <summary>In which breath a sound last began, and how many seconds ago. The bell goes on ringing into the next breath.</summary>
+    public static (long Breath, double Into) Began(double at, TimeSpan now)
     {
-        var count = WGCathedralBreath.Count(now);
+        var into = WGCathedralBreath.At(now) - at;
+        return into < 0 ? (WGCathedralBreath.Count(now) - 1, into + WGCathedralBreath.Length) : (WGCathedralBreath.Count(now), into);
+    }
+
+    /// <summary>Starts each sound of the breath at its time; for whoever comes in the middle of one, in the middle.</summary>
+    private void Sound(WGCathedralLayerComponent layer, TimeSpan now, bool mute)
+    {
         for (var i = 0; i < Sounds.Length; i++)
         {
             var sound = Sounds[i];
-            var breath = count;
-            var into = t - sound.At;
-            // The bell goes on ringing into the next breath.
-            if (into < 0)
-            {
-                into += WGCathedralBreath.Length;
-                breath--;
-            }
-
-            if (into >= sound.Length || _played[i] == breath + 1)
+            var (breath, into) = Began(sound.At, now);
+            // On a ship in its orbit it is heard as it is from its sky.
+            if (into >= sound.Length || _played[i] == breath + 1 || _song.Afar != null)
                 continue;
 
             _played[i] = breath + 1;
@@ -273,6 +275,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         var bell = by == WGCathedralChapelKind.Belfry;
         if (bell && ++_strokes > Often)
             volume -= Softer;
+        volume += SharedAudioSystem.GainToVolume(Math.Max(0.001f, _volume / CCVars.AmbienceVolume.DefaultValue));
         var param = AudioParams.Default.WithVolume(volume - (bell ? 0f : 6f * (1f - left)))
             .WithPitchScale(bell ? 1f - 0.12f * (1f - left) : 1f)
             .WithPlayOffset((float) into);

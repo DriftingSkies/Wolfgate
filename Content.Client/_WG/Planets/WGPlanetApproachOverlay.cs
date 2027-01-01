@@ -122,7 +122,7 @@ public sealed class WGPlanetApproachOverlay : Overlay
         _shader = null;
         _planet = null;
 
-        if (_starSystems.BuildPlanetarySystem(approach.System) is not { } system)
+        if (_starSystems.WgBuild(approach.System) is not { } system)
             return false;
 
         var best = float.MaxValue;

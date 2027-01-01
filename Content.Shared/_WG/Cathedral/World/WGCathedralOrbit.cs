@@ -78,8 +78,8 @@ public static class WGCathedralOrbit
         return (WGCathedralBreath.Round - road) % WGCathedralBreath.Round * MathF.Tau / WGCathedralBreath.Round;
     }
 
-    /// <summary>How much of it shows, from when it rose and when it goes. With <paramref name="steeple"/> the steeple stays.</summary>
-    public static WGCathedralPose Pose(TimeSpan now, TimeSpan? rose, TimeSpan? goes, bool steeple)
+    /// <summary>How much of it shows, from when it came into a sky and when it leaves it. Before and after that there is nothing of it.</summary>
+    public static WGCathedralPose Pose(TimeSpan now, TimeSpan? rose, TimeSpan? goes)
     {
         var at = Arrives;
         var still = false;
@@ -97,8 +97,8 @@ public static class WGCathedralOrbit
         }
 
         return new WGCathedralPose(
-            steeple ? 1f : Smooth(0, 6.4, at),
-            steeple ? 1f : Smooth(5.6, 9, at),
+            Smooth(0, 6.4, at),
+            Smooth(5.6, 9, at),
             at >= 35 ? 1f : Smooth(6.5, 36.5, at) * 0.985f,
             Smooth(28, Arrives, at),
             still ? 1f : 0f);

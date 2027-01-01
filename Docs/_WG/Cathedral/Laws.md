@@ -64,8 +64,7 @@ pure function of `CurTime`, shared by the disc, the client and the server, so no
 | 47 to 68 s, it closes | The wind draws back in toward the church. The stones come home, the furthest first, and the light goes down |
 | 68 to 72 s, the stroke | One low bell. The darkest four seconds. See law 2 |
 
-Out in the dark the dead who are seen from orbit winding into the ring are these stones, and the crew that landed
-through them is standing among the holes.
+From orbit the world is seen to open at the same moment. A crew that lands just then is standing among the holes.
 
 - **It means:** the road is bare for half of every breath and lined with stones for the other half. Light from below
   shows people up: a beadle sees 10 tiles while it is open and 7 while it is shut.

@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.Cathedral.Laws;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._FarHorizons.StarSystem;
@@ -14,7 +15,9 @@ using Content.Server._WG.Planets;
 using Content.Server._WG.Planets.Bounds;
 using Content.Server._WG.Planets.Forecast;
 using Content.Server._WG.Planets.Hop;
+using Content.Server.Chat.Systems;
 using Content.Shared._FarHorizons.StarSystem;
+using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared._WG.CCVar;
@@ -22,6 +25,7 @@ using Content.Shared._WG.Planets;
 using Content.Shared._WG.Planets.Forecast;
 using Content.Shared.Paper;
 using Robust.Client.UserInterface;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Log;
@@ -89,6 +93,105 @@ public sealed class CathedralRisingTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>It hangs over a sector without a star system too, as that of a debug round, under a star nobody sees. Both are gone when it goes.</summary>
+    [Test]
+    public async Task HangsWhereThereIsNoStar()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var stars = server.System<StarSystemMapSystem>();
+        var map = await pair.CreateTestMap();
+        var at = new Vector2(0f, -24000f);
+        StarSystemMapComponent sector = default!;
+        EntityUid body = default;
+        await server.WaitPost(() =>
+        {
+            sector = server.EntMan.EnsureComponent<StarSystemMapComponent>(map.MapUid);
+            body = stars.WgAddPlanet((map.MapUid, sector), "WGPlanetCathedral", at);
+        });
+        await PlanetFixture.AttachViewer(pair, map.MapUid, new Vector2(60f, 60f));
+        await pair.RunTicksSync(30);
+
+        var seen = pair.Client.EntMan.GetComponent<StarSystemMapComponent>(pair.ToClientUid(map.MapUid));
+        Assert.That(seen.StarSystem?.Planets.Select(planet => planet.Position), Is.EqualTo(new[] { at }), "It has no sky to hang in.");
+        Assert.That(seen.StarSystem!.Star.Position.Length(), Is.GreaterThan(100000f), "A star has come into the sector with it.");
+        Assert.That(SharedStarSystemMapSystem.WgSystemOf(sector), Is.Not.Null, "A ship on its way in sees nothing of it.");
+
+        await server.WaitPost(() => stars.WgRemovePlanet((map.MapUid, sector), body, at));
+        await pair.RunTicksSync(30);
+        Assert.That(seen.StarSystem, Is.Null, "Something of it is left.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>It is heard all over its own pocket, louder the nearer, and aboard a ship in its orbit. In the sector nothing is while it is under.</summary>
+    [Test]
+    public async Task ItIsHeardFromItsSky()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await CathedralTestGround.NewRound(pair);
+        var server = pair.Server;
+        var client = pair.Client;
+        var em = server.EntMan;
+        await PlanetFixture.EnableFeature(pair);
+        var map = await pair.CreateTestMap();
+        EntityUid pocket = default, orbit = default, ground = default;
+        var (at, centre) = (Vector2.Zero, Vector2.Zero);
+        await server.WaitAssertion(() =>
+        {
+            var worlds = server.System<WGCathedralWorldSystem>();
+            server.System<StarSystemMapSystem>().SetSystem((map.MapUid, em.EnsureComponent<StarSystemMapComponent>(map.MapUid)), "WGSystemPallor");
+            server.System<WGLatticeSystem>().Setup(map.MapUid);
+            var world = worlds.OpenGate(map.MapUid, new Vector2(110000f, 0f));
+            Assert.That(worlds.EnsureGround(world), Is.True);
+            var body = world.Comp!.PocketBody!.Value;
+            var network = em.GetComponent<WGPlanetNetworkComponent>(world.Comp.Network!.Value);
+            (pocket, orbit, ground) = (em.GetComponent<TransformComponent>(body).MapUid!.Value, network.OrbitMap, network.GroundMap);
+            (at, centre) = (server.System<SharedTransformSystem>().GetWorldPosition(body), network.Centre);
+        });
+        var viewer = await PlanetFixture.AttachViewer(pair, map.MapUid, new Vector2(60f, 60f));
+
+        await Goes(map.MapUid, new Vector2(60f, 60f));
+        Assert.That(Afar(), Is.Null, "It is heard where it isn't.");
+        await Goes(pocket, at + new Vector2(0f, 700f));
+        Assert.That(Afar(), Is.EqualTo(new WGShardAfar(1f, true, true, true, false)));
+        await Goes(pocket, at + new Vector2(0f, 1800f));
+        Assert.That(Afar()!.Value.Near, Is.InRange(0.7f, 0.8f));
+        await Goes(pocket, at + new Vector2(0f, 9000f));
+        Assert.That(Afar()!.Value.Near, Is.EqualTo(0.6f), "It can't be heard as far as its gate.");
+
+        // Its wind goes out and comes in, and the bell is between them: one of the three is never long in coming.
+        await CathedralTestGround.Done(pair, IsBreathing, 15);
+        Assert.That(IsBreathing(), Is.True, "Its breath isn't heard.");
+        // Whoever is loose in its orbit falls.
+        var hull = await PlanetFixture.BuildHull(pair, em.GetComponent<TransformComponent>(orbit).MapID, centre + new Vector2(200f, 0f));
+        await Goes(hull, new Vector2(7.5f, 4.5f));
+        Assert.That(Afar()?.Near, Is.EqualTo(1f), "Nothing is heard aboard a ship in its orbit.");
+        await Goes(ground, centre + new Vector2(0.5f, 0.5f));
+        Assert.That(Afar(), Is.Null, "On the ground it is heard as from a ship.");
+        await pair.CleanReturnAsync();
+        return;
+
+        WGShardAfar? Afar() => client.System<WGCathedralSongSystem>().Afar;
+
+        async Task Goes(EntityUid to, Vector2 where)
+        {
+            await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(viewer, new EntityCoordinates(to, where)));
+            await pair.RunTicksSync(20);
+        }
+
+        bool IsBreathing()
+        {
+            var query = client.EntMan.AllEntityQueryEnumerator<AudioComponent>();
+            while (query.MoveNext(out var audio))
+            {
+                if (WGCathedralBreathSystem.Sounds.Any(sound => sound.Path == audio.FileName))
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>
     /// It tolls, rises, gives its place in the sector and sinks with whoever is on it, and clients' charts follow. A weather forecast computer
     /// tells of it only while it is up, or on the world itself.
@@ -120,7 +223,7 @@ public sealed class CathedralRisingTest
             pocketBody = world.Comp.PocketBody!.Value;
             pocketMap = em.GetComponent<TransformComponent>(pocketBody).MapUid!.Value;
             var sky = em.GetComponent<WGCathedralOrbitComponent>(pocketMap);
-            Assert.That(sky.Steeple, Is.True);
+            Assert.That(sky.Home, Is.True);
             Assert.That(sky.Burns, Is.False);
             Assert.That(em.HasComponent<WGCathedralOrbitComponent>(map.MapUid), Is.False);
             server.System<WGCathedralOrbitSystem>().SetChapel(2, WGChapelState.Broken, 0f);
@@ -157,8 +260,10 @@ public sealed class CathedralRisingTest
             em.DeleteEntity(page);
 
             // Four bells, a breath apart, and it is there at the last.
+            var chimes = Played(ChatSystem.DefaultAnnouncementSound);
             Assert.That(worlds.TollNow(), Is.True);
             Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Tolling));
+            Assert.That(Played("/Audio/_WG/Cathedral/Shard/notice.ogg"), Is.EqualTo(1), "Nothing is heard with the notice.");
             for (var bell = 1; bell <= 4; bell++)
             {
                 Assert.That(WGCathedralBreath.At(world.Comp.Next), Is.EqualTo(WGCathedralBreath.Stroke).Within(1e-3), "It moves off the stroke.");
@@ -168,6 +273,8 @@ public sealed class CathedralRisingTest
             }
 
             Assert.That(world.Comp.Phase, Is.EqualTo(WGCathedralPhase.Up));
+            Assert.That(Played("/Audio/_WG/Cathedral/Shard/arrives.ogg"), Is.EqualTo(1), "It comes without a sound.");
+            Assert.That(Played(ChatSystem.DefaultAnnouncementSound), Is.EqualTo(chimes), "It is announced as anything else is.");
             Assert.That(IsForecast(), Is.True, "It hangs in the sector and has no weather.");
             em.GetComponent<WGWeatherForecastConsoleComponent>(forecasts).Selected = em.GetNetEntity(world.Comp.Network);
             body = world.Comp.SectorBody!.Value;
@@ -208,7 +315,8 @@ public sealed class CathedralRisingTest
             Assert.That(seen.Burns, Is.True);
             Assert.That(seen.Until, Is.EqualTo(world.Comp.Sinks));
             Assert.That(under.Chapels, Is.EqualTo(seen.Chapels));
-            Assert.That(under.Goes, Is.EqualTo(world.Comp.Rose), "The world is still under its steeple in the pocket.");
+            Assert.That(under.Goes, Is.EqualTo(world.Comp.Rose), "The world still hangs in its pocket.");
+            Assert.That(seen.Home, Is.False);
         });
 
         // A ship that leaves orbit comes out where the world hangs now, and one that arrives keeps its bearing.
@@ -273,13 +381,19 @@ public sealed class CathedralRisingTest
                 worlds.Step(world, world.Comp.Next);
             Assert.That(world.Comp.Spot, Is.EqualTo(new Vector2(0f, -24000f)), "A chosen place that is clear is where it rises.");
 
-            // On the evening of no lamps its roads are dark from orbit too.
+            // On the evening of no lamps its villages are dark from orbit too.
             var feasts = server.System<WGCathedralFeastSystem>();
             feasts.Keep("WGFeastLampsOut");
-            Assert.That(em.GetComponent<WGCathedralOrbitComponent>(pocketMap).LampsOut, Is.True, "Its roads are lit.");
+            Assert.That(em.GetComponent<WGCathedralOrbitComponent>(pocketMap).LampsOut, Is.True, "Its villages are lit.");
             feasts.Keep(null);
             Assert.That(em.GetComponent<WGCathedralOrbitComponent>(pocketMap).LampsOut, Is.False);
         });
+
+        // What isn't heard on its ground isn't heard from its sky.
+        await Heard("WGFeastSilence", 0, false, false);
+        await Heard(null, 1 << (int) WGCathedralChapelKind.Belfry, true, false);
+        await Heard(null, 0b111111, false, false);
+        await Heard(null, 0, true, true);
 
         // Whoever is down there is told that it goes, with no transceiver to hear it by.
         var visitor = await PlanetFixture.AttachViewer(pair, network.GroundMap, network.Centre + new Vector2(0.5f, 0.5f));
@@ -309,6 +423,42 @@ public sealed class CathedralRisingTest
         });
         await pair.CleanReturnAsync();
         return;
+
+        // How many of a sound are playing.
+        int Played(string file)
+        {
+            var (count, query) = (0, em.AllEntityQueryEnumerator<AudioComponent>());
+            while (query.MoveNext(out var audio))
+            {
+                if (audio.FileName == file)
+                    count++;
+            }
+
+            return count;
+        }
+
+        // Whether both skies come to be sung in, and rung, on a feast and with these of its chapels gone.
+        async Task Heard(string? feast, int lapsed, bool sings, bool rings)
+        {
+            await server.WaitPost(() =>
+            {
+                server.System<WGCathedralFeastSystem>().Keep(feast);
+                em.GetComponent<WGCathedralLayerComponent>(network.GroundMap).Lapsed = (byte) lapsed;
+            });
+            await CathedralTestGround.Done(pair, () => IsSo(pocketMap) && IsSo(map.MapUid), 5);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(IsSo(pocketMap), Is.True, $"In its pocket, on {feast ?? "no feast"}, with {lapsed} gone.");
+                Assert.That(IsSo(map.MapUid), Is.True, $"In the sector, on {feast ?? "no feast"}, with {lapsed} gone.");
+            });
+            return;
+
+            bool IsSo(EntityUid sky)
+            {
+                var disc = em.GetComponent<WGCathedralOrbitComponent>(sky);
+                return disc.Sings == sings && disc.Rings == rings;
+            }
+        }
 
         // Whether the forecast computer names the world, or shows it.
         bool IsForecast()

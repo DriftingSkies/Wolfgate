@@ -140,6 +140,36 @@ public sealed class WGCathedralNaveTest
         Assert.That(many[(int) WGSongStem.Bass], Is.GreaterThan(few[(int) WGSongStem.Bass] * 1.5f));
     }
 
+    /// <summary>Round the world it is heard whole from near it, and from nowhere near a station. Its own pocket is never without it.</summary>
+    [Test]
+    public void ItIsHeardFromTheSky()
+    {
+        Assert.That(WGCathedralSong.Near(1000f, 0f, false), Is.EqualTo(1f));
+        Assert.That(WGCathedralSong.Near(4900f, 0f, false), Is.LessThan(0.01f), "A station can be that near.");
+        Assert.That(WGCathedralSong.Near(5000f, 1f, false), Is.GreaterThan(0.1f), "A full church carries no further.");
+        Assert.That(WGCathedralSong.Near(9000f, 1f, false), Is.Zero);
+        Assert.That(WGCathedralSong.Near(9000f, 0f, true), Is.GreaterThan(0.5f), "It can't be heard from the rift.");
+
+        var (least, most) = (Breath().Min(WGCathedralSong.Swell), Breath().Max(WGCathedralSong.Swell));
+        Assert.That(most, Is.EqualTo(1f).Within(0.01f));
+        Assert.That(least, Is.InRange(0.4f, 0.7f), "It falls silent between two breaths, or doesn't swell.");
+    }
+
+    /// <summary>On the world itself the whole of it from afar is never mixed in.</summary>
+    [Test]
+    public void TheSkyIsNotHeardOnTheGround()
+    {
+        Span<float> gains = stackalloc float[WGCathedralSong.Stems];
+        foreach (var place in Enum.GetValues<WGCathedralPlace>())
+        {
+            foreach (var alarm in new[] { false, true })
+            {
+                WGCathedralSong.Levels(gains, place, 1, 20f, 1f, WGChoirSides.None, alarm);
+                Assert.That(gains[(int) WGSongStem.Far], Is.Zero, $"{place}, alarm: {alarm}");
+            }
+        }
+    }
+
     /// <summary>It goes on while the server is late, when the clock steps back a little each tick, and starts over once a replay is wound.</summary>
     [Test]
     public void ItGoesOnWhileTheServerIsLate()
