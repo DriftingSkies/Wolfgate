@@ -43,9 +43,9 @@ public sealed class CathedralCrowdTest
         {
             gate = CathedralTestGround.Gate(watch.Ent, WGCathedralPhase.Up, null);
             Assert.That(world.Crowd(), Is.EqualTo(1), "The one visitor doesn't count.");
+            // He stays one of them: a stranger beside five dead would be in a cell before the second stroke.
             watch.Ent.EnsureComponent<WGChoirMemberComponent>(viewer);
             Assert.That(world.Crowd(), Is.Zero, "One of the Choir counts.");
-            watch.Ent.RemoveComponent<WGChoirMemberComponent>(viewer);
 
             CathedralTestGround.Crowd(watch.Ent, gate, 30);
             foreach (var man in men)
