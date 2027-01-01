@@ -26,7 +26,7 @@ wg-cathedral-cell-pry = There's a bolt across it.
 wg-cathedral-cell-bolted = You shoot the bolt. Nobody can open this door from the street now.
 wg-cathedral-cell-drawn = You draw the bolt.
 wg-cathedral-cell-bar-out = The bar comes out in your hand and the bolt slides back. You can open the door now.
-wg-cathedral-cell-drain-out = You climb out of a hole in the wall, somewhere far below in the dark.
+wg-cathedral-cell-drain-out = You climb out of a hole in the wall, down in the crypts.
 
 wg-cathedral-cell-examine-locked = [color=#e0a080]It's locked.[/color]
 wg-cathedral-cell-examine-sung = It's open.

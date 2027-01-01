@@ -1,5 +1,5 @@
 ent-WGCathedralLivingCandle = candle
-    .desc = Its flame leans to one side, though there is no wind.
+    .desc = Its flame leans to one side.
 ent-WGCathedralCandleTaken = { ent-WGCathedralLivingCandle }
     .desc = It burns for as long as somebody lives, and its flame leans towards them.
 
@@ -23,7 +23,7 @@ wg-cathedral-well-climb = Climb Down
 wg-cathedral-well-lid-on = Put the Lid On
 wg-cathedral-well-lid-off = Take the Lid Off
 wg-cathedral-well-in = You're hanging on the rope. Move to climb out.
-wg-cathedral-well-turned = The bell rings. The light is above you now, not below.
+wg-cathedral-well-turned = The bell rings. The light is above you now.
 
 wg-cathedral-road-same = You've passed this stone before. It's the same name.
 wg-cathedral-road-walk = Walk.
@@ -175,7 +175,7 @@ wg-cathedral-cartographer-blank = There's nothing on it. Look.
 wg-cathedral-chart-rest = A place in the Coda, at ({ $x }, { $y }). Beside it: "Calm."
 wg-cathedral-chart-rise = A place in the sector, at ({ $x }, { $y }). The ink is wet. Beside it: "Next."
 wg-cathedral-chart-relic = One line, from the crossroads to { $place }. Beside it: "{ $relic }."
-wg-cathedral-chart-out = One line, { $tiles } steps to the { $side }, and at the end of it a chapel with no roof. The line goes in at the door. It doesn't come out.
+wg-cathedral-chart-out = One line, { $tiles } steps to the { $side }, and at the end of it a chapel with no roof. The line goes in at the door and stops.
 wg-cathedral-chart-church = the church
 wg-cathedral-chart-chapel = the { $chapel }
 

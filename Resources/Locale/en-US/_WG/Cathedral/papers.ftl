@@ -38,7 +38,7 @@ wg-cathedral-page-open-6 = [head=3]Beds[/head]
     Slept in: none.
     Turned down for tonight: one, by the door.
 
-wg-cathedral-page-chart = Every star is where it should be, and there is one too many.
+wg-cathedral-page-chart = I've checked every star against the almanac. They're all there, and there's one extra.
 
 # Found papers. Each is in one hand, and each is found once.
 ent-WGCathedralPaperLetter = { ent-WGLostWorldsScrap }

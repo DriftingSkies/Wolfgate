@@ -22,7 +22,7 @@ wg-cathedral-world-sinks = It is leaving.
         [one] minute
        *[other] minutes
     }, and anyone still on it goes with it. After that the only way back is the rift deep in the Coda.
-wg-cathedral-world-skipped = The bells have stopped. Nothing came.
+wg-cathedral-world-skipped = The bells have stopped. It isn't coming after all.
 
 # What those on it are told, and a crew at its rift with nobody of the Choir flying.
 wg-cathedral-world-quiet = The singing has stopped.

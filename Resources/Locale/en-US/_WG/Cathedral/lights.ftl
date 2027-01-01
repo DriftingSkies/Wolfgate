@@ -1,7 +1,7 @@
 # Lamps, candles and stoves, what hangs on the walls, the hanging ships and the bells.
 
 ent-WGCathedralChandelier = chandelier
-    .desc = Forty candles on an iron ring, all leaning the same way.
+    .desc = Forty candles on an iron ring.
 ent-WGCathedralWallTorch = bulkhead lamp
     .desc = A plain ship's lamp, bolted to the wall.
 ent-WGCathedralWallTorchDead = dead lamp
@@ -45,7 +45,7 @@ ent-WGCathedralClockStopped = stopped clock
 ent-WGCathedralMirror = mirror
     .desc = It's hung a little too high for you.
 ent-WGCathedralNotice = notices
-    .desc = Lists of who sweeps, who sits up and who is expected. The last line of each one is blank.
+    .desc = Cleaning rotas and the night watch.
 ent-WGCathedralPegs = coat pegs
     .desc = Coats and scarves, all of them dry.
 ent-WGCathedralPegsBare = coat pegs
@@ -65,7 +65,7 @@ ent-WGCathedralGreatBell = great bell
 ent-WGCathedralFallenBell = great bell
     .desc = It's lying on its side and humming.
 ent-WGCathedralWatchBell = watch bell
-    .desc = A ship's bell. The name on it has been polished away.
+    .desc = An old ship's bell.
 ent-WGCathedralBellRope = bell chain
     .desc = It goes up through the ceiling, and it's pulled tight.
 ent-WGCathedralBellRopeEnd = bell chain

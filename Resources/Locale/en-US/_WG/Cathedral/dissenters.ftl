@@ -41,7 +41,7 @@ wg-cathedral-dissenter-come = Now? Like this? ... Yes. Yes. Don't run. I'll keep
 wg-cathedral-dissenter-ask-leave = We can't take you.
 wg-cathedral-dissenter-leave = No. No, that's all right. I've got the bread.
 wg-cathedral-dissenter-word = Don't. Don't say that here. They'll think you mean them.
-wg-cathedral-dissenter-hums = hums along with the others. It isn't quite the tune.
+wg-cathedral-dissenter-hums = hums along with the others, a bit off the tune.
 
 # Which way something is.
 wg-cathedral-side = { $side ->

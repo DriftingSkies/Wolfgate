@@ -52,43 +52,19 @@ than they should.
 
 NPC pilgrims to nobody in particular, every 20 to 60 seconds, and the same line all over the world in the same second.
 These don't count as something happening to anyone. Three in ten are lines this round's dead really said
-([Returned](Returned.md#murmurs)); these are the rest. A line isn't said twice within 10 minutes.
+([Returned](Returned.md#murmurs)). The rest are the 30 lines `wg-cathedral-road-1` and on in `voices.ftl`: ships, beds,
+bread, a sister who writes, a brother who is out looking. They are things people would say aloud, not sayings. A line
+isn't said twice within 10 minutes.
 
-- I had a ship. It's in the wall now. It's a good wall.
-- My hands stopped shaking on the second day.
-- They told us it would be quiet. It isn't quiet. It's in time.
-- I used to sleep beside the viewport.
-- There were nine of us aboard. There are nine of us on this road.
-- There are { $count } of us on this road. (Everybody within 15 tiles, you as well, and one more. It is the only line
-  whose words aren't the same all over the world. Everyone's number is right but for one.)
-- My sister writes to me. I'll read them when my eyes are open.
-- You'll want to walk slower. It's not far if you walk slower.
-- I don't remember deciding. I remember that it was decided.
-- Some evenings I miss being hungry.
-- My stone is by the third lamp. I pass it every day, and I nod.
-- The bread is always warm.
-- We were four days overdue. Then we weren't.
-- The captain is in the choir now. She has a lovely voice. She never sang aboard.
-- I kept the watch alone for a month. I never keep it alone now.
-- Everybody's here who was ever late.
-- It takes a while to stop counting. Then something else counts.
-- I had a word for this place, before I came to it.
-- Somebody wept here once. We all stood still until it was done.
-- I thought I'd left the stove on. There's no stove.
-- They've made my bed again. I haven't slept in it.
-- They were tired. They're at { $village }. (Only to a visitor, near where [somebody of theirs fell
-  asleep](People.md#whoever-falls-asleep-is-put-to-bed).)
-- The tune's not hard. You've been humming it since you landed.
-- My brother is out there looking for me. He'll be here soon.
-- I know where all of you are going to sit.
-- I couldn't tell you what's behind us. We've never turned round.
-- Mind, it's coming over. It's only the steeple. (Only 4 to 8 seconds before the hand is over you.)
-- It'll be over the Cells by now. They'll be asking. (Only while it is.)
-- You can walk with it, out by the villages. You have to step along.
-- Mind the ones who are waiting. (Only on the close.)
-- I stood out there a good while myself. You don't notice it.
-- She's always at the third lamp about now.
-- We used to play for matches. Now we just say who's won.
+A few are only said where they are true:
+
+| Line | When |
+|---|---|
+| There are { $count } of us on this road. | Everybody within 15 tiles, you as well, and one more. It is the only line whose words aren't the same all over the world. Everyone's number is right but for one |
+| They were tired. They're at { $village }. | To a visitor, near where [somebody of theirs fell asleep](People.md#whoever-falls-asleep-is-put-to-bed) |
+| Mind, it's coming over. It's only the steeple. | 4 to 8 seconds before the hand is over you |
+| It'll be over the Cells by now. They'll be asking. | While it is |
+| Mind the ones who are waiting. | On the close |
 
 ## By name
 
@@ -270,7 +246,7 @@ Plain, for people deciding what to do. Digits, no voice.
 | It is coming | **It is coming.** A world is rising out of the Coda, { $distance } km out, bearing { $bearing }. It gets here in 5 minutes and stays for { $stay }. { $feast } |
 | It is there | **It is here.** { $distance } km out, bearing { $bearing }. Any ship can enter its orbit and land. |
 | It will sink | **It is leaving.** It sinks in 5 minutes, and anyone still on it goes with it. After that the only way back is the rift deep in the Coda. |
-| It didn't come | The bells have stopped. Nothing came. |
+| It didn't come | The bells have stopped. It isn't coming after all. |
 | All six chapels gone | The singing has stopped. |
 | On the ground, a minute before | The bell doesn't stop. |
 | It sinks, to those on it | The sky goes black. |

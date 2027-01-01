@@ -1,13 +1,13 @@
 # Doors, gates, rails, bars and the stairs between floors.
 
 ent-WGCathedralHatch = door
-    .desc = A door from a ship's corridor, with the number filed off.
+    .desc = A door from a ship's corridor.
 ent-WGCathedralDoor = stone door
     .desc = Plain and well hung. It isn't locked.
 ent-WGCathedralHeavyDoor = heavy door
     .desc = Thick enough to keep the sound in.
 ent-WGCathedralStrongDoor = strongroom door
-    .desc = An airlock door with a wheel on it, used for a strongroom. The wheel turns.
+    .desc = An airlock door with a wheel on it, used for a strongroom.
 ent-WGCathedralBarGate = barred gate
     .desc = You can see through it.
 ent-WGCathedralBarDoor = barred door
