@@ -1,39 +1,6 @@
 # The Shard's beadles: its one garrison, whose squads walk the roads by the timetable (WGCathedralGarrisonSystem).
 # What they say is in Locale/en-US/_WG/Cathedral/news.ftl.
 
-# The same robe as everybody's, over boots, and a stave for the road.
-- type: entity
-  parent: BaseItem
-  id: WGCathedralStave
-  components:
-  - type: Sprite
-    sprite: _WG/Cathedral/Weapons/stave.rsi
-    state: icon
-  - type: Item
-    size: Large
-    sprite: _WG/Cathedral/Weapons/stave.rsi
-  - type: Appearance
-  - type: MeleeWeapon
-    wideAnimationRotation: 45
-    attackRate: 0.8
-    damage:
-      types:
-        Blunt: 18
-  - type: StaminaDamageOnHit
-    damage: 15
-  - type: Wieldable
-  - type: IncreaseDamageOnWield
-    damage:
-      types:
-        Blunt: 4
-  - type: UseDelay
-    delay: 1
-  - type: Tag
-    tags:
-    - WGCathedralHarmless
-  - type: StaticPrice
-    price: 15
-
 # The only white light on the roads. It never goes out, and dips a second before each volley.
 - type: entity
   parent: BaseItem
@@ -78,37 +45,49 @@
   - type: StaticPrice
     price: 50
 
-- type: startingGear
-  id: WGBeadleGearStave
-  equipment:
-    jumpsuit: ClothingUniformJumpsuitColorBlack
-    outerClothing: WGCathedralRobeSoot
-    head: WGCathedralHoodSoot
-    shoes: ClothingShoesColorBlack
-  inhand:
-  - WGCathedralStave
-
+# What each of them has on and carries is in beadle_gear.yml.
 - type: startingGear
   id: WGBeadleGearLantern
   equipment:
     jumpsuit: ClothingUniformJumpsuitColorBlack
-    outerClothing: WGCathedralRobeSoot
-    head: WGCathedralHoodSoot
-    shoes: ClothingShoesColorBlack
+    outerClothing: WGBeadlePlate
+    head: WGBeadleHelm
+    gloves: WGBeadleGauntlets
+    shoes: WGBeadleSabatons
   inhand:
-  - WGCathedralStave
+  - WGBeadleLongsword
   - WGBeadleLantern
+
+- type: startingGear
+  id: WGBeadleGearHalberd
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    outerClothing: WGBeadleCoat
+    head: WGCathedralHoodSoot
+    shoes: WGBeadleSabatons
+  inhand:
+  - WGBeadleHalberd
+
+- type: startingGear
+  id: WGBeadleGearGreatsword
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    outerClothing: WGBeadleCoat
+    head: WGCathedralHoodSoot
+    shoes: WGBeadleSabatons
+  inhand:
+  - WGBeadleGreatsword
 
 - type: startingGear
   id: WGBeadleGearLongGun
   equipment:
     jumpsuit: ClothingUniformJumpsuitColorBlack
-    outerClothing: WGCathedralRobeSoot
+    outerClothing: WGBeadleCoat
     head: WGCathedralHoodSoot
-    shoes: ClothingShoesColorBlack
+    shoes: WGBeadleSabatons
     back: WGCathedralLongGun
   inhand:
-  - WGCathedralStave
+  - WGBeadleMace
 
 # Their eyes are open, all the time. They envy nobody for it, and nobody envies them.
 - type: entity
@@ -140,7 +119,7 @@
   titles:
     WGCrewMarine: wg-cathedral-beadle
   loadouts:
-    WGCrewMarine: [ WGBeadleGearStave, WGBeadleGearLongGun ]
+    WGCrewMarine: [ WGBeadleGearHalberd, WGBeadleGearGreatsword, WGBeadleGearLongGun ]
 
 - type: Tag
   id: WGCathedralRobe

@@ -35,7 +35,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cathedral.News;
 
-/// <summary>The beadles. Squads walk the timetable until they meet or hear of somebody, then think for themselves. The dead aren't replaced.</summary>
+/// <summary>The beadles. Squads walk the timetable until they meet or hear of somebody, then think for themselves. Only a crowd has the dead replaced.</summary>
 public sealed partial class WGCathedralGarrisonSystem : EntitySystem
 {
     /// <summary>Squads in an empty round, and the players each further one takes. There are lines for 18.</summary>
@@ -60,9 +60,9 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
     private static readonly ProtoId<NpcFactionPrototype> Faction = "WGChoir";
     private static readonly EntProtoId Body = "WGMobBeadleBody";
 
-    /// <summary>What each of a squad carries: the lantern, staves, long guns.</summary>
+    /// <summary>What each of a squad carries: the lantern and a sword, a halberd, a long gun, a greatsword, a long gun.</summary>
     private static readonly ProtoId<StartingGearPrototype>[] Gear =
-        { "WGBeadleGearLantern", "WGBeadleGearStave", "WGBeadleGearLongGun", "WGBeadleGearStave", "WGBeadleGearLongGun" };
+        { "WGBeadleGearLantern", "WGBeadleGearHalberd", "WGBeadleGearLongGun", "WGBeadleGearGreatsword", "WGBeadleGearLongGun" };
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;

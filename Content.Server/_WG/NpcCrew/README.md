@@ -330,7 +330,8 @@ and `MobItemUse` (the `CrewBody` trait; no marker slots, so no numob weapon kit 
 elites treat their own wounds with carried or nearby medicine at most once a minute (`MobItemUse.Treats`/`TreatGap`,
 set from the skill), and any crewman picks a grenade up to throw. A crewman with no weapon in hand or slot picks up
 a loaded gun, else a melee weapon (numob's `WGNumobRearmCompound`); a weapon he picked up is drawn where it is held
-and holstered in the first slot that takes it, else a bag, else the floor.
+and holstered in the first slot that takes it, else a bag, else the floor. Drawing a better weapon puts away the one in
+his hand: in a bag, else in a free slot that takes it, else on the floor.
 
 `WGCrewRallySystem` turns a whole crew on whoever downs one of them, through `WGCrewSystem.AnswerAttack` with
 `stations: true` (the blow's wielder, else the downed man's

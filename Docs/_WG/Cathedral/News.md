@@ -93,7 +93,7 @@ nobody greets them, asks who walks or comes after them. What they do is heard al
 | No robe, walking | +3 | 10 s to a stranger, 23 s to hunted. 0 in the dark beyond 6 tiles: in [the hand](Laws.md#the-hand), or where [the lamps are out](People.md#the-lamplighter) |
 | **Standing still,** nothing in the hands | −2 to a pilgrim or a hound, +1 to a beadle | Robe or none, and −4 as ever in a robe with nothing amiss. A pilgrim whose eyes have just opened shuts them again in 10 s. A beadle comes to ask; hounds can't, so they lose interest |
 | Running | +12, robed or not | `InputMover.Sprinting`, moving, and by themselves. Whoever is carried, dragged or thrown neither walks nor runs. In line it counts as a walk where all of them hurry round [a ship](People.md#the-timetable) |
-| Weapon in hand | +17 | Any gun, any melee weapon of 10 damage or more. A stave or a lantern is fine |
+| Weapon in hand | +17 | Any gun, any melee weapon of 10 damage or more, a beadle's too. A lantern is fine |
 | Hardsuit or armour | +6 | |
 | Bleeding | +5 | |
 | At the wheel of something with an engine | +15 | [What you bring](Brought.md) |

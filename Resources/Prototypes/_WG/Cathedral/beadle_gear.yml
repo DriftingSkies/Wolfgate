@@ -1,0 +1,320 @@
+# What the beadles carry and wear (beadles.yml). Nothing else in the game hands it out, so it may be better than its like.
+# None of it slows anybody, as they have a timetable to keep, and none of it holds air.
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: WGBeadleWeaponBase
+  components:
+  - type: Sprite
+    state: icon
+  - type: MeleeWeapon
+    wideAnimationRotation: -135
+    damage:
+      types:
+        Blunt: 0
+  - type: Wieldable
+  - type: UseDelay
+    delay: 1
+  - type: DisarmMalus
+  - type: Appearance
+  - type: StaticPrice
+    price: 200
+  # One that was put by would be in every round from then on.
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist
+
+# Reaches a tile further than any sword.
+- type: entity
+  parent: WGBeadleWeaponBase
+  id: WGBeadleHalberd
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Weapons/halberd.rsi
+  - type: Item
+    size: Huge
+    sprite: _WG/Cathedral/Weapons/halberd.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Weapons/halberd.rsi
+    quickEquip: false
+    slots: [ back, suitStorage ]
+  - type: Sharp
+  - type: MeleeWeapon
+    attackRate: 0.95
+    range: 2.5
+    angle: 75
+    damage:
+      types:
+        Slash: 12
+        Piercing: 6
+    soundHit:
+      path: /Audio/Weapons/bladeslice.ogg
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Slash: 20
+        Piercing: 14
+
+# Slow, and takes everybody in front of it.
+- type: entity
+  parent: WGBeadleWeaponBase
+  id: WGBeadleGreatsword
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Weapons/greatsword.rsi
+  - type: Item
+    size: Huge
+    sprite: _WG/Cathedral/Weapons/greatsword.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Weapons/greatsword.rsi
+    quickEquip: false
+    slots: [ back, suitStorage ]
+  - type: Sharp
+  - type: MeleeWeapon
+    attackRate: 0.8
+    range: 1.9
+    angle: 120
+    damage:
+      types:
+        Slash: 20
+    soundHit:
+      path: /Audio/Weapons/bladeslice.ogg
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Slash: 42
+
+- type: entity
+  parent: WGBeadleWeaponBase
+  id: WGBeadleLongsword
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Weapons/longsword.rsi
+  - type: Item
+    size: Large
+    sprite: _WG/Cathedral/Weapons/longsword.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Weapons/longsword.rsi
+    quickEquip: false
+    slots: [ back, belt, suitStorage ]
+  - type: Sharp
+  - type: MeleeWeapon
+    attackRate: 1.5
+    range: 1.6
+    damage:
+      types:
+        Slash: 34
+    soundHit:
+      path: /Audio/Weapons/bladeslice.ogg
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Slash: 6
+
+# Wears down whoever it doesn't kill.
+- type: entity
+  parent: WGBeadleWeaponBase
+  id: WGBeadleMace
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Weapons/mace.rsi
+  - type: Item
+    size: Large
+    sprite: _WG/Cathedral/Weapons/mace.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Weapons/mace.rsi
+    quickEquip: false
+    slots: [ back, belt, suitStorage ]
+  - type: MeleeWeapon
+    attackRate: 1.1
+    damage:
+      types:
+        Blunt: 34
+        Structural: 15
+    soundHit:
+      path: /Audio/Weapons/smash.ogg
+  - type: StaminaDamageOnHit
+    damage: 25
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Blunt: 8
+
+# The one in front of a squad, from head to foot.
+- type: entity
+  parent: [ ClothingOuterBaseMedium, AllowSuitStorageClothing ]
+  id: WGBeadlePlate
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Armor/plate.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Armor/plate.rsi
+  - type: Armor
+    coverage: [ Torso, Arm, Leg ]
+    modifiers:
+      coefficients:
+        Blunt: 0.4
+        Slash: 0.25
+        Piercing: 0.35
+        Heat: 0.5
+        Caustic: 0.6
+  - type: ExplosionResistance
+    damageCoefficient: 0.6
+  - type: StaminaDamageResistance
+    coefficient: 0.3
+  - type: GroupExamine
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 800
+  - type: Butcherable
+    butcheringType: Knife
+    spawned:
+    - id: SheetSteel1
+      amount: 5
+  - type: StaticPrice
+    price: 300
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist
+
+- type: entity
+  parent: ClothingHeadBase
+  id: WGBeadleHelm
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Armor/helm.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Armor/helm.rsi
+  - type: Armor
+    coverage: [ Head ]
+    modifiers:
+      coefficients:
+        Blunt: 0.45
+        Slash: 0.3
+        Piercing: 0.4
+        Heat: 0.55
+        Caustic: 0.6
+  - type: IngestionBlocker
+  - type: IdentityBlocker
+  - type: HideLayerClothing
+    slots:
+    - Hair
+    - Snout
+    - HeadTop
+    - HeadSide
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 200
+  - type: Butcherable
+    butcheringType: Knife
+    spawned:
+    - id: SheetSteel1
+      amount: 1
+  - type: StaticPrice
+    price: 120
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist
+
+- type: entity
+  parent: ClothingHandsBase
+  id: WGBeadleGauntlets
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Armor/gauntlets.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Armor/gauntlets.rsi
+  - type: Armor
+    coverage: [ Hand ]
+    modifiers:
+      coefficients:
+        Blunt: 0.45
+        Slash: 0.3
+        Piercing: 0.4
+        Heat: 0.55
+        Caustic: 0.6
+  - type: FingerprintMask
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 100
+  - type: Butcherable
+    butcheringType: Knife
+    spawned:
+    - id: SheetSteel1
+      amount: 1
+  - type: StaticPrice
+    price: 60
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist
+
+- type: entity
+  parent: ClothingShoesBase
+  id: WGBeadleSabatons
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Armor/sabatons.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Armor/sabatons.rsi
+  - type: Armor
+    coverage: [ Foot ]
+    modifiers:
+      coefficients:
+        Blunt: 0.45
+        Slash: 0.3
+        Piercing: 0.4
+        Heat: 0.55
+        Caustic: 0.6
+  - type: ClothingSlowOnDamageModifier
+    modifier: 0.5
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 100
+  - type: Butcherable
+    butcheringType: Knife
+    spawned:
+    - id: SheetSteel1
+      amount: 1
+  - type: StaticPrice
+    price: 60
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist
+
+# The rest of a squad, under the hood everybody knows.
+- type: entity
+  parent: [ ClothingOuterBaseMedium, AllowSuitStorageClothing ]
+  id: WGBeadleCoat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Armor/coat_of_plates.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Armor/coat_of_plates.rsi
+  - type: Armor
+    coverage: [ Torso, Arm, Leg ]
+    modifiers:
+      coefficients:
+        Blunt: 0.5
+        Slash: 0.35
+        Piercing: 0.45
+        Heat: 0.65
+        Caustic: 0.8
+  - type: ExplosionResistance
+    damageCoefficient: 0.8
+  - type: StaminaDamageResistance
+    coefficient: 0.4
+  - type: GroupExamine
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 500
+  - type: Butcherable
+    butcheringType: Knife
+    spawned:
+    - id: SheetSteel1
+      amount: 3
+  - type: StaticPrice
+    price: 150
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist

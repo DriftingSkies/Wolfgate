@@ -23,7 +23,7 @@ explained. A visitor who has served aboard anything will recognise a stair.
 | Church windows | Cockpit canopies, leaded together | The same panes, with the sun behind them |
 | The nave's roof | A keel, upside down, the frames for ribs | The same |
 | Robes | Suit liners and rescue blankets, one band of reflective tape left at the hem | Their best clothes. A black suit for a beadle, with a flower in the lapel |
-| Beadles' staves | Handrail | Not there |
+| Beadles' weapons and plate | Iron | Not there |
 | Confessionals | Suit lockers in pairs | The same |
 | The shelves in the crypts | Avionics racks, with a recorder in every bay, still running ([Crypts](Crypts.md)) | The same shelves with nothing on them |
 
@@ -85,7 +85,7 @@ What must be told apart at 8 tiles in the dark, by outline alone:
 | Who | Outline |
 |---|---|
 | Pilgrim | A bell shape with a hood, a pale line at the hem, bare feet. No eyes, or two points when they open |
-| Beadle | The same but black, a stave a head taller than they are, two points always |
+| Beadle | The same but black, a blade or a barrel taller than they are, two points always. The one in front is all iron |
 | Someone in a robe who isn't one of them | Exactly a pilgrim, except for their shoes |
 | Hound | Low and long, no points, no sound |
 | Watcher | A kneeling block, head down. On the stroke, standing |

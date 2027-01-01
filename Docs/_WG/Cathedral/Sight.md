@@ -31,7 +31,7 @@ here. What differs is what each leaves out.
 | Cottages | Pieces of ships sunk in the ground, dark | Houses | **Sung:** a lit window means somebody is in there |
 | Pilgrims | Hoods, bare feet, shut eyes | People with faces, glad of the company | **As it is:** which of them is afraid ([People](People.md#dissenters)) |
 | Someone who has heard you | Two points of light in the hood | They have stopped smiling | |
-| Beadles | Hooded, an iron stave, open eyes | Stewards with a flower in the lapel | |
+| Beadles | Hooded and armed, open eyes. One in iron from head to foot | Stewards with a flower in the lapel | |
 | Hounds | What the Coda made of them | The pets they were | |
 | The pews | The dead, and the sleeping | A full house, singing | **Sung:** the lamps in the nave burn white as far as the plate with your name |
 | [The close](Land.md#the-close) | Bare ground, and pairs of hollows in it | Full of people, standing, with their backs to you. One for each name on the Wall | **Sung:** who they are. They turn round if you've been noticed |

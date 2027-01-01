@@ -210,7 +210,7 @@ without having looked.
 | What you hear | From how far | What it is |
 |---|---|---|
 | Bare feet, two steps a second, one sound for all of them | 14 tiles | A file, with its eyes shut |
-| An iron stave on stone, one tap every two seconds | 18 | A squad of beadles, walking. It never gets quicker |
+| Iron on stone, one tap every two seconds | 18 | A squad of beadles, walking. It never gets quicker |
 | A knock, wood on stone | 26 | A squad has set its lantern down and is standing. One knock for each squad |
 | A murmur that breaks off | 8 | One of them has heard you |
 | "Awake!", further off each time | 10 | The runner. It can still be caught |
@@ -340,7 +340,7 @@ And `Shard` has the rest:
 | `creak_1` to `creak_3` | 11 to 13 s | The hull, taking the strain |
 | `stone_up`, `stone_down`, 6 of each | 3 s | A stone lifting, and coming home. Grit, then nothing. Coming home, one soft knock |
 | `file`, `foot`, 8 of each | 1, 0.6 s | Bare feet on cinders: those of a file, and one pair |
-| `tap`, 3 | 1.6 s | A stave on stone. Iron. On the beat, never between |
+| `tap`, 3 | 1.6 s | The butt of a weapon on stone. Iron. On the beat, never between |
 | `lantern` | 1.7 s | A lantern set down. One knock and the bail falling over |
 | `larks` | 72 s | Skylarks. One take, the same every time |
 | `close` | 24 s | The crowd in the close. Hundreds of people outdoors, not speaking. No word, no laugh |

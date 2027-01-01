@@ -26,7 +26,7 @@ public sealed partial class WGOneRoomSystem
     /// <summary>Those at the table.</summary>
     private const int Company = 5;
 
-    /// <summary>Which of a squad come when it isn't laid: whoever has the lantern, and two with staves.</summary>
+    /// <summary>Which of a squad come when it isn't laid: whoever has the lantern, and the two without a gun.</summary>
     private static readonly int[] Ranks = { 0, 1, 3 };
 
     /// <summary>What a full breath in a seat costs.</summary>

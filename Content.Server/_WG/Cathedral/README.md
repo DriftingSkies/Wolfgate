@@ -45,7 +45,7 @@ servers on one database both write the first, and only the main one the second.
 Each `meta.json` and `attributions.yml` has its own source and licence. The sources below are CC BY-SA 3.0 unless noted.
 
 - **Paragon-Moon** (<https://github.com/Endless-Seas/Paragon-Moon>): most of the church's furniture, the ground, graves
-  and trees.
+  and trees, the beadles' weapons and armour.
 - **Meridian-Rift** (<https://github.com/Aphelion-Moon/Meridian-Rift>): robes, ash, lanterns, the ships' models. Art
   only, no code.
 - **DS13-2.0** (<https://github.com/DS-13-Dev-Team/DS13-2.0>): the great doors, pipes, hull and machines.
@@ -267,6 +267,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/WGCathedralTurns.cs`](WGCathedralTurns.cs)
 - [`Content.Server/_WG/Cathedral/World/StarSystemMapSystem.Cathedral.cs`](World/StarSystemMapSystem.Cathedral.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralCallerSystem.cs`](World/WGCathedralCallerSystem.cs)
+- [`Content.Server/_WG/Cathedral/World/WGCathedralCrowd.cs`](World/WGCathedralCrowd.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralOrbitSystem.cs`](World/WGCathedralOrbitSystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralWarningSystem.cs`](World/WGCathedralWarningSystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralWorldComponent.cs`](World/WGCathedralWorldComponent.cs)
@@ -441,6 +442,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralContractTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralContractTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralConvoyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralConvoyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCrashTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCrashTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCrowdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCrowdTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCryptsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCryptsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDissenterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDissenterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDoorwayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralDoorwayTest.cs)
@@ -497,6 +499,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 
 - [`Content.Tests/_WG/Cathedral/WGCathedralAgreementTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralAgreementTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralBreathTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralBreathTest.cs)
+- [`Content.Tests/_WG/Cathedral/WGCathedralCrowdTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralCrowdTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralEdgeTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralEdgeTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralFeastTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralFeastTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralMemoryTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralMemoryTest.cs)
@@ -520,6 +523,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/Cathedral/beadle_gear.yml`](../../../Resources/Prototypes/_WG/Cathedral/beadle_gear.yml)
 - [`Resources/Prototypes/_WG/Cathedral/beadles.yml`](../../../Resources/Prototypes/_WG/Cathedral/beadles.yml)
 - [`Resources/Prototypes/_WG/Cathedral/cathedral.yml`](../../../Resources/Prototypes/_WG/Cathedral/cathedral.yml)
 - [`Resources/Prototypes/_WG/Cathedral/crypts.yml`](../../../Resources/Prototypes/_WG/Cathedral/crypts.yml)
@@ -614,6 +618,11 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Resources/Textures/_WG/Cathedral/Altars/case.rsi/`](../../../Resources/Textures/_WG/Cathedral/Altars/case.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Altars/font.rsi/`](../../../Resources/Textures/_WG/Cathedral/Altars/font.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Altars/pulpit.rsi/`](../../../Resources/Textures/_WG/Cathedral/Altars/pulpit.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/coat_of_plates.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/coat_of_plates.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/gauntlets.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/gauntlets.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/helm.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/helm.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/plate.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/plate.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/sabatons.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/sabatons.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/eyes_open.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/eyes_open.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/feast.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/feast.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/feast_sung.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/feast_sung.rsi/)
@@ -828,6 +837,10 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Resources/Textures/_WG/Cathedral/Walls/plate.rsi/`](../../../Resources/Textures/_WG/Cathedral/Walls/plate.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Walls/rib.rsi/`](../../../Resources/Textures/_WG/Cathedral/Walls/rib.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Walls/smooth.rsi/`](../../../Resources/Textures/_WG/Cathedral/Walls/smooth.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/greatsword.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/greatsword.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/halberd.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/halberd.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/longsword.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/longsword.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/mace.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/mace.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Weapons/stave.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/stave.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Windows/dressed.rsi/`](../../../Resources/Textures/_WG/Cathedral/Windows/dressed.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Windows/hull.rsi/`](../../../Resources/Textures/_WG/Cathedral/Windows/hull.rsi/)
