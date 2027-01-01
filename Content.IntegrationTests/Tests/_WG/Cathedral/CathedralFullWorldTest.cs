@@ -172,11 +172,11 @@ public sealed class CathedralFullWorldTest
             other = ent.SpawnAttachedTo("MobHuman", ent.GetComponent<TransformComponent>(viewer).Coordinates);
             Assert.That(ent.System<SleepingSystem>().TrySleeping(viewer), Is.True);
         });
-        Assert.That(await watch.Until(() => ent.HasComponent<WGShardSleeperComponent>(viewer), 6), Is.True, "Nobody notices that they sleep.");
+        Assert.That(await watch.Until(() => ent.HasComponent<WGCathedralAsleepComponent>(viewer), 6), Is.True, "Nobody notices that they sleep.");
         await server.WaitAssertion(() =>
         {
             Assert.That(beds.DoorOf(viewer), Is.Null);
-            Assert.That(beds.PutToBed((viewer, ent.GetComponent<WGShardSleeperComponent>(viewer)), (watch.Ground, land), watch.Now), Is.True, "There is no bed for them.");
+            Assert.That(beds.PutToBed((viewer, ent.GetComponent<WGCathedralAsleepComponent>(viewer)), (watch.Ground, land), watch.Now), Is.True, "There is no bed for them.");
             var tucked = ent.GetComponent<WGTuckedInComponent>(viewer);
             Assert.That(ent.GetComponent<BuckleComponent>(viewer).BuckledTo, Is.EqualTo(tucked.Bed));
             Assert.That((watch.At(chair) - watch.At(viewer)).Length(), Is.LessThan(1.5f), "Their wheelchair isn't by the bed.");

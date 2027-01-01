@@ -6,7 +6,7 @@ public sealed partial class WGSleepersDoorComponent : Component;
 
 /// <summary>On somebody asleep on the Shard, or left standing by whoever played them.</summary>
 [RegisterComponent, Access(typeof(WGCathedralBedSystem), Other = AccessPermissions.ReadExecute)]
-public sealed partial class WGShardSleeperComponent : Component
+public sealed partial class WGCathedralAsleepComponent : Component
 {
     /// <summary>Since when they have been, or since they were last hurt.</summary>
     [ViewVariables]

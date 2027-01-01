@@ -117,7 +117,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
         var asleep = EntityQueryEnumerator<SleepingComponent, TransformComponent>();
         while (asleep.MoveNext(out var uid, out _, out var xform))
         {
-            if (_world.OnWorld(xform.MapUid) && !HasComp<WGShardSleeperComponent>(uid))
+            if (_world.OnWorld(xform.MapUid) && !HasComp<WGCathedralAsleepComponent>(uid))
                 Begin(uid, now);
         }
 
@@ -125,17 +125,17 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
         var left = EntityQueryEnumerator<WGPlaceKeptComponent, SSDIndicatorComponent, TransformComponent>();
         while (left.MoveNext(out var uid, out _, out var ssd, out var xform))
         {
-            if (ssd.IsSSD && _world.OnWorld(xform.MapUid) && !HasComp<WGShardSleeperComponent>(uid))
+            if (ssd.IsSSD && _world.OnWorld(xform.MapUid) && !HasComp<WGCathedralAsleepComponent>(uid))
                 Begin(uid, now);
         }
 
-        var all = EntityQueryEnumerator<WGShardSleeperComponent, TransformComponent>();
+        var all = EntityQueryEnumerator<WGCathedralAsleepComponent, TransformComponent>();
         while (all.MoveNext(out var uid, out var sleeper, out var xform))
         {
             if (!Sleeps(uid) || !_world.OnWorld(xform.MapUid))
             {
                 Woke((uid, sleeper), xform, now);
-                RemCompDeferred<WGShardSleeperComponent>(uid);
+                RemCompDeferred<WGCathedralAsleepComponent>(uid);
                 continue;
             }
 
@@ -150,12 +150,12 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
 
     private void Begin(EntityUid mob, TimeSpan now)
     {
-        var sleeper = AddComp<WGShardSleeperComponent>(mob);
+        var sleeper = AddComp<WGCathedralAsleepComponent>(mob);
         (sleeper.Since, sleeper.Fell) = (now, now);
         sleeper.Hurt = CompOrNull<DamageableComponent>(mob)?.TotalDamage.Float() ?? 0f;
     }
 
-    private void Woke(Entity<WGShardSleeperComponent> ent, TransformComponent xform, TimeSpan now)
+    private void Woke(Entity<WGCathedralAsleepComponent> ent, TransformComponent xform, TimeSpan now)
     {
         if (!HasComp<ActorComponent>(ent) || !_mobs.IsAlive(ent) || !_world.OnWorld(xform.MapUid))
             return;
@@ -179,7 +179,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
         if (!_world.TryGetGround(out var ground))
             return;
 
-        var all = EntityQueryEnumerator<WGShardSleeperComponent, WGPlaceKeptComponent>();
+        var all = EntityQueryEnumerator<WGCathedralAsleepComponent, WGPlaceKeptComponent>();
         while (all.MoveNext(out var uid, out var sleeper, out _))
         {
             if (now - sleeper.Since < After || !IsLeftOut(uid, ground.Value) || _eyes.On(uid))
@@ -210,7 +210,7 @@ public sealed partial class WGCathedralBedSystem : EntitySystem
     }
 
     /// <summary>Puts somebody into the nearest bed that is free, with all that is theirs. Nobody sees how.</summary>
-    public bool PutToBed(Entity<WGShardSleeperComponent> ent, Entity<WGCathedralLandComponent> ground, TimeSpan now)
+    public bool PutToBed(Entity<WGCathedralAsleepComponent> ent, Entity<WGCathedralLandComponent> ground, TimeSpan now)
     {
         var at = _transform.GetWorldPosition(ent);
         if (FreeBed(ground, at) is not { } found)
