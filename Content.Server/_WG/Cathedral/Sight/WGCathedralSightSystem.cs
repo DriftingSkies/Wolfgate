@@ -7,8 +7,11 @@ using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Examine;
+using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Systems;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -35,6 +38,9 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     [Dependency] private WGShutEyesSystem _eyes = default!;
 
     private readonly HashSet<EntityUid> _here = new();
+
+    /// <summary>Who has used the button in this round, whichever body they did it in.</summary>
+    private readonly HashSet<NetUserId> _used = new();
     private TimeSpan _next;
 
     /// <inheritdoc/>
@@ -44,6 +50,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         SubscribeLocalEvent<WGShutEyesComponent, WGCathedralShutEyesActionEvent>(OnAction);
         SubscribeLocalEvent<WGShutEyesComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGShutEyesComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _used.Clear());
     }
 
     private void OnShutdown(Entity<WGShutEyesComponent> ent, ref ComponentShutdown args)
@@ -78,7 +85,7 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
         foreach (var (session, mob) in _world.Visitors())
         {
             _here.Add(mob);
-            var eyes = Give(mob);
+            var eyes = Give(session, mob);
             if (eyes.Glimpses is { } until && now >= until)
             {
                 eyes.Glimpses = null;
@@ -114,13 +121,17 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
     }
 
     /// <summary>Lets somebody who has come shut their eyes. The Choir and the dead have them shut already.</summary>
-    private WGShutEyesComponent Give(EntityUid mob)
+    private WGShutEyesComponent Give(ICommonSession session, EntityUid mob)
     {
         var theirs = HasComp<GhostComponent>(mob) || _world.Belongs(mob);
+        var known = theirs || _used.Contains(session.UserId);
         var eyes = EnsureComp<WGShutEyesComponent>(mob);
-        if (eyes.Action == null)
+        if (eyes.Action == null || eyes.Known != known)
         {
-            _actions.AddAction(mob, ref eyes.Action, Action);
+            if (eyes.Action == null)
+                _actions.AddAction(mob, ref eyes.Action, Action);
+
+            eyes.Known = known;
             Dirty(mob, eyes);
         }
 
@@ -167,6 +178,10 @@ public sealed partial class WGCathedralSightSystem : EntitySystem
 
         args.Handled = true;
         ent.Comp.Glimpses = null;
+        ent.Comp.Known = true;
+        if (TryComp<ActorComponent>(ent, out var actor))
+            _used.Add(actor.PlayerSession.UserId);
+
         if (!ent.Comp.Shut && !ent.Comp.Theirs && !_drift.CanDrift(ent) && _timing.CurTime < ent.Comp.Rested)
         {
             _popup.PopupEntity(Loc.GetString("wg-cathedral-sight-rest"), ent, ent);

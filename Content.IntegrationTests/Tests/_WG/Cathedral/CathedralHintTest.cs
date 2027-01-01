@@ -55,8 +55,10 @@ public sealed class CathedralHintTest
             var loc = server.ResolveDependency<ILocalizationManager>();
             Assert.That(Enum.GetNames<WGCathedralHint>().Where(name => !loc.HasString($"wg-cathedral-hint-{name.ToLowerInvariant()}")), Is.Empty);
 
-            // Whoever comes by may take notice of them, which is another line's business.
+            // Whoever comes by may take notice of them, which is another line's business, and so is what they were told as they came.
+            hints.Forget();
             hints.Learn(viewer, WGCathedralHint.Heard);
+            hints.Learn(viewer, WGCathedralHint.Eyes);
             Assert.That(hints.Tell(viewer, WGCathedralHint.Ran), Is.True);
             Assert.That(hints.Knows(viewer, WGCathedralHint.Ran), Is.True);
             Assert.That(hints.Tell(viewer, WGCathedralHint.Armed), Is.False, "They are told two things at once.");

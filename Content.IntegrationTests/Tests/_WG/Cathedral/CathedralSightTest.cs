@@ -2,6 +2,8 @@
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Content.Client.Gameplay;
+using Content.Client.UserInterface.Systems.Actions.Widgets;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Sight;
@@ -13,6 +15,8 @@ using Content.Shared.Buckle;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Interaction;
+using Robust.Client.State;
+using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -36,6 +40,8 @@ public sealed class CathedralSightTest
         var sight = entMan.System<WGCathedralSightSystem>();
         var drift = entMan.System<WGDriftMindSystem>();
         var centre = entMan.GetComponent<WGCathedralLayerComponent>(ground).Centre;
+        // Without a round the client isn't in the game, and there is no bar for the button.
+        await pair.Client.WaitPost(() => pair.Client.ResolveDependency<IStateManager>().RequestStateChange<GameplayState>());
         var viewer = await PlanetFixture.AttachViewer(pair, ground, centre + new Vector2(0f, -66f));
         await PlanetFixture.RunWorldSeconds(pair, 2f);
         var started = 0f;
@@ -44,6 +50,8 @@ public sealed class CathedralSightTest
             Assert.That(entMan.TryGetComponent(viewer, out WGShutEyesComponent? eyes), Is.True);
             Assert.That(eyes!.Shut, Is.False);
             Assert.That(eyes.Action, Is.Not.Null);
+            Assert.That(eyes.Known, Is.False);
+            Assert.That(entMan.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Eyes), Is.True, "Nothing tells them to shut their eyes.");
             Assert.That(sight.Of(viewer), Is.Zero);
             entMan.System<BlindableSystem>().AdjustEyeDamage(viewer, (int) BlurryVisionComponent.MaxMagnitude);
             Assert.That(entMan.HasComponent<BlurryVisionComponent>(viewer), Is.True);
@@ -55,12 +63,15 @@ public sealed class CathedralSightTest
         {
             var actions = client.System<Content.Client.Actions.ActionsSystem>();
             var (id, comp) = actions.GetClientActions().Single(one => client.EntMan.GetComponent<MetaDataComponent>(one.Id).EntityPrototype?.ID == "WGActionCathedralShutEyes");
+            Assert.That(Glowing(), Is.EqualTo(new EntityUid?[] { id }), "Nothing points the button out.");
             actions.TriggerAction(id, comp);
         });
         await PlanetFixture.RunWorldSeconds(pair, 1f);
+        await client.WaitAssertion(() => Assert.That(Glowing(), Is.Empty, "The button goes on glowing."));
         await server.WaitAssertion(() =>
         {
             Assert.That(sight.IsShut(viewer), Is.True, "The button does nothing.");
+            Assert.That(entMan.GetComponent<WGShutEyesComponent>(viewer).Known, Is.True, "It goes on glowing.");
             Assert.That(sight.Of(viewer), Is.EqualTo(1f));
             Assert.That(entMan.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Shut), Is.True, "They shut their eyes and think nothing of it.");
             Assert.That(entMan.System<WGCathedralEyesSystem>().CanLook(viewer), Is.False, "What they see through shut eyes settles things.");
@@ -119,6 +130,14 @@ public sealed class CathedralSightTest
             Assert.That(entMan.GetComponent<BlindableComponent>(viewer).IsBlind, Is.True, "Whoever leaves with shut eyes sees without any.");
         });
         await pair.CleanReturnAsync();
+        return;
+
+        // What the buttons do that have the glow on them.
+        EntityUid?[] Glowing()
+        {
+            var bar = client.ResolveDependency<IUserInterfaceManager>().ActiveScreen!.GetWidget<ActionsBar>()!;
+            return bar.ActionsContainer.GetButtons().Where(button => button.Children.Any(child => child is Content.Client._WG.Cathedral.Sight.WGShutEyesGlow)).Select(button => button.ActionId).ToArray();
+        }
     }
 
     /// <summary>There is a door at the back of a chapel for whoever sees one. To anybody else it is wall.</summary>

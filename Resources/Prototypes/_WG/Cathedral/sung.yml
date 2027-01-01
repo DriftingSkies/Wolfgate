@@ -6,8 +6,8 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction
-    icon: Interface/Actions/eyeopen.png
-    iconOn: Interface/Actions/eyeclose.png
+    icon: { sprite: _WG/Cathedral/Interface/eyes.rsi, state: open }
+    iconOn: { sprite: _WG/Cathedral/Interface/eyes.rsi, state: shut }
     event: !type:WGCathedralShutEyesActionEvent
     useDelay: 1
     checkCanInteract: false
@@ -48,13 +48,17 @@
     WGFloorCathedralYard: *lawn
     WGFloorCathedralYardGrave: *lawn
     WGFloorCathedralClose: *lawn
-    # Swept pale stone.
-    WGFloorCathedralRoad: &road
-      sprite: /Textures/Tiles/Planet/Concrete/concrete.png
-    WGFloorCathedralVerge: *road
-    WGFloorCathedralPath:
-      sprite: /Textures/Tiles/Planet/Concrete/concrete_smooth.png
-      color: "#e8dcc0"
+    # Pale cobbles, swept clean, with gravel beside them.
+    WGFloorCathedralRoad:
+      sprite: /Textures/_WG/Cathedral/Sung/road.png
+      fringe:
+      - /Textures/_WG/Cathedral/Sung/road_edge_1.png
+      - /Textures/_WG/Cathedral/Sung/road_edge_2.png
+      - /Textures/_WG/Cathedral/Sung/road_edge_3.png
+      yields: true
+    WGFloorCathedralVerge: &gravel
+      sprite: /Textures/_WG/Cathedral/Sung/gravel.png
+    WGFloorCathedralPath: *gravel
     # Nothing. A blank the colour of paper, and nobody looks at it.
     WGFloorCathedralMarsh: &blank
       sprite: /Textures/Tiles/Planet/Concrete/concrete_smooth.png

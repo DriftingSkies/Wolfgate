@@ -37,6 +37,10 @@ public sealed partial class WGSungTile
     [DataField]
     public List<ResPath> Fringe = new();
 
+    /// <summary>It hangs over nothing that has a fringe of its own: grass grows over a road, and not the other way round.</summary>
+    [DataField]
+    public bool Yields;
+
     /// <summary>What grows there.</summary>
     [DataField]
     public List<SpriteSpecifier.Rsi> Grows = new();

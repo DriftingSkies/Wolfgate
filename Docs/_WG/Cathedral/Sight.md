@@ -6,9 +6,10 @@ Two of everything: the world as it is, and the world as it is sung. Law 3 of [th
 
 You land in a grey country. Black trees, cinders, hooded people walking past with their eyes shut.
 
-There is a new button by your other actions: Close Your Eyes. You press it, expecting the dark. The trees are in white
-blossom. There is barley where the ash was, and every window in the village is lit. The people on the road have faces,
-and they are in their best clothes. One of them turns to look at you, and she is delighted that you have come.
+There is a new button by your other actions, an eye in a brass ring, and it glows: Shut Your Eyes. You press it,
+expecting the dark. The trees are in white blossom. There is barley where the ash was, and every window in the village
+is lit. The people on the road have faces, and they are in their best clothes. One of them turns to look at you, and she
+is delighted that you have come.
 
 Your crew aren't there. Neither is the thing that was standing behind you.
 
@@ -24,7 +25,7 @@ here. What differs is what each leaves out.
 |---|---|---|---|
 | Ground | Ash, dead grass | Meadow, barley | |
 | Trees | Black, bare | In white blossom | |
-| Roads | Cinders between kerbs cut from hull plate | Swept pale stone | |
+| Roads | Cinders between kerbs cut from hull plate | Pale cobbles, swept, with gravel along them | |
 | Lamps | A ship's running lamp on a pipe | Lanterns with ribbons | **Sung:** the lamps on the way to the place kept for you burn white |
 | Headstones, as it opens | Torn up out of the ground | Paper lanterns let go, one after another | |
 | Cottages | Pieces of ships sunk in the ground, dark | Houses | **Sung:** a lit window means somebody is in there |
@@ -135,9 +136,12 @@ camera needs nothing new: the photographer's own client draws the picture. Contr
 whether their eyes are shut, and whether the song carries there. The server needs it only for sung doors and what they
 cost.
 
-- `WGShutEyesComponent { Shut }` on everyone who sets foot there, networked, with its own action. **Not**
+- `WGShutEyesComponent { Shut, Known }` on everyone who sets foot there, networked, with its own action. **Not**
   `EyeClosingComponent`: that makes them blind, and blindness puts the lights out, stops examining and has other systems
   give and take it. The action comes with the component and goes when they leave.
+- **Nobody should miss it.** A visitor's first line over their own head on the ground is "Shut your eyes.", and the
+  button has a gold glow (`WGShutEyesGlowSystem`) until they have pressed it once in the round (`Known`). Those who see
+  the world as it is sung anyway get neither.
 - Others see that somebody's eyes are shut: examine says so. To a beadle further than 6 tiles off, someone walking with
   shut eyes passes for a pilgrim, robe or none.
 - Anything that would blind them, does. Shut eyes help nobody who has been flashed.

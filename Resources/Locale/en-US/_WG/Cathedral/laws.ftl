@@ -27,6 +27,7 @@ wg-cathedral-hint-stroke = Everyone's stopped.
 wg-cathedral-hint-moved = You're the only one moving.
 wg-cathedral-hint-light = Your light's gone the colour of the lamps.
 wg-cathedral-hint-heard = That one heard you.
+wg-cathedral-hint-eyes = Shut your eyes.
 wg-cathedral-hint-shut = Oh.
 wg-cathedral-hint-close = They make room for you.
 wg-cathedral-hint-line = They walk like you do.

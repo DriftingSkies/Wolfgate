@@ -267,13 +267,15 @@ Plain, for people deciding what to do. Digits, no voice.
 
 | When | Text |
 |---|---|
-| It is coming | A world is rising out of the Coda { $distance } km out, bearing { $bearing }. It arrives in 5 minutes and stays { $stay }. It keeps the Feast of { $feast }: { $rule } |
-| It is there | The world is up, { $distance } km out, bearing { $bearing }. Any ship can enter its orbit. |
-| It will sink | The world sinks in 5 minutes. Leave now, or go with it. From there the way back is by the rift, in the deep Coda. |
+| It is coming | **It is coming.** A world is rising out of the Coda, { $distance } km out, bearing { $bearing }. It gets here in 5 minutes and stays for { $stay }. { $feast } |
+| It is there | **It is here.** { $distance } km out, bearing { $bearing }. Any ship can enter its orbit and land. |
+| It will sink | **It is leaving.** It sinks in 5 minutes, and anyone still on it goes with it. After that the only way back is the rift deep in the Coda. |
+| It didn't come | The bells have stopped. Nothing came. |
+| All six chapels gone | The singing has stopped. |
 | On the ground, a minute before | The bell doesn't stop. |
-| It sinks, to those on it | The sky goes out. |
-| At the helm, before entering its orbit | { $planet } is singing. It won't stay long, and it takes anyone still on it when it goes. |
-| At the rift, no Choir at the helm | It doesn't know the hand on your helm. |
+| It sinks, to those on it | The sky goes black. |
+| At the helm, before entering its orbit | The { $planet } comes and goes. Anyone still on it when it sinks goes down with it. |
+| At the rift, no Choir at the helm | The rift won't open for your pilot. It only opens for the Choir. |
 
 ## What you are told, once each
 
@@ -282,6 +284,7 @@ comes within 4 seconds of the last (`WGCathedralHintSystem`), and the Choir get 
 
 | When | Text |
 |---|---|
+| You first stand on the ground | Shut your eyes. |
 | Your first stroke with someone in sight | Everyone's stopped. |
 | Your torch turns | Your light's gone the colour of the lamps. |
 | You moved through one and were noticed | You're the only one moving. |
@@ -305,7 +308,7 @@ comes within 4 seconds of the last (`WGCathedralHintSystem`), and the Choir get 
 | All six chapels gone | It's stopped. |
 | Waking in a bed you didn't get into | You're in bed. Your boots are by the door. |
 | Waking from sleep, by the rising | You dreamt of a table laid for nine. You were the last to sit down. (One of five, `beds.ftl`.) |
-| Your things in the pigeonhole | Somebody has wiped it clean. |
+| Your things in the pigeonhole | It's been wiped clean. |
 
 ## Papers
 

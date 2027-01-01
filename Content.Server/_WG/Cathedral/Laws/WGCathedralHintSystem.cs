@@ -4,6 +4,7 @@ using Content.Server._WG.Cathedral.Sight;
 using Content.Server._WG.Cathedral.World;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Sight;
 using Content.Shared.Examine;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
@@ -26,6 +27,7 @@ public enum WGCathedralHint : byte
     Moved,
     Light,
     Heard,
+    Eyes,
     Shut,
     Close,
     Line,
@@ -105,8 +107,10 @@ public sealed partial class WGCathedralHintSystem : EntitySystem
         if (!TryComp<ActorComponent>(mob, out var actor) || _told.Contains((actor.PlayerSession.UserId, hint)))
             return false;
 
+        // Whoever has just shut their eyes has read the line that told them to.
         var (user, now) = (actor.PlayerSession.UserId, _timing.CurTime);
-        if (_last.TryGetValue(user, out var last) && now < last + Reads || _world.Belongs(mob) || HasComp<GhostComponent>(mob))
+        var reading = hint != WGCathedralHint.Shut && _last.TryGetValue(user, out var last) && now < last + Reads;
+        if (reading || _world.Belongs(mob) || HasComp<GhostComponent>(mob))
             return false;
 
         _told.Add((user, hint));
@@ -132,6 +136,10 @@ public sealed partial class WGCathedralHintSystem : EntitySystem
         {
             if (Transform(mob).MapUid != ground.Value.Owner || !_mobs.IsAlive(mob))
                 continue;
+
+            // Once they are off their ship. The button for it glows until they have used it.
+            if (Transform(mob).GridUid == ground.Value.Owner && CompOrNull<WGShutEyesComponent>(mob) is { Known: false, Quiet: false })
+                Tell(mob, WGCathedralHint.Eyes);
 
             if (stands && !Knows(mob, WGCathedralHint.Stroke) && !_sight.IsShut(mob) && SeesOneStand(mob, ground.Value))
                 Tell(mob, WGCathedralHint.Stroke);

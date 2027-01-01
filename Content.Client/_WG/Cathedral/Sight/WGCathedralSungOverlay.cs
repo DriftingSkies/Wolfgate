@@ -40,7 +40,7 @@ public sealed partial class WGCathedralSungOverlay : Overlay
     };
 
     /// <summary>A kind of tile, ready to be drawn.</summary>
-    private sealed record Ground(Texture Texture, int Variants, Color Color, Texture[] Fringe, Texture[] Grows, float Thick);
+    private sealed record Ground(Texture Texture, int Variants, Color Color, Texture[] Fringe, bool Yields, Texture[] Grows, float Thick);
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowEntities;
 
@@ -121,7 +121,7 @@ public sealed partial class WGCathedralSungOverlay : Overlay
             {
                 var (way, side) = Sides[i];
                 var next = tile + way;
-                if (!_laid.TryGetValue(next, out var other) || other.Ground.Texture == ground.Texture)
+                if (!_laid.TryGetValue(next, out var other) || other.Ground.Texture == ground.Texture || ground.Yields && other.Ground.Fringe.Length > 0)
                     continue;
 
                 var fringe = ground.Fringe[(int) (WGCathedralSight.Share(own.X * 4 + i, own.Y) * ground.Fringe.Length)];
@@ -160,7 +160,7 @@ public sealed partial class WGCathedralSungOverlay : Overlay
             var texture = _cache.GetResource<TextureResource>(tile.Sprite).Texture;
             var fringe = tile.Fringe.ConvertAll(path => _cache.GetResource<TextureResource>(path).Texture).ToArray();
             var grows = tile.Grows.ConvertAll(plant => sprites.Frame0(plant)).ToArray();
-            _grounds[_tiles[id].TileId] = new Ground(texture, texture.Width / Pixels, tile.Color, fringe, grows, tile.Thick);
+            _grounds[_tiles[id].TileId] = new Ground(texture, texture.Width / Pixels, tile.Color, fringe, tile.Yields, grows, tile.Thick);
         }
     }
 }

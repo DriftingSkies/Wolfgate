@@ -28,6 +28,10 @@ public sealed partial class WGShutEyesComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid? Action;
 
+    /// <summary>They have used the button before in this round, or never needed it: it has stopped glowing.</summary>
+    [DataField, AutoNetworkedField]
+    public bool Known;
+
     /// <summary>Where the place is that is kept for them, on the ground's map: their seat while they are in the nave, their grave anywhere else.</summary>
     [DataField, AutoNetworkedField]
     public Vector2? Place;

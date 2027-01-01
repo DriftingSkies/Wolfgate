@@ -12,7 +12,7 @@ explained. A visitor who has served aboard anything will recognise a stair.
 
 | On the world | It was | As it is sung |
 |---|---|---|
-| Kerbs along the roads | Hull plate on edge, scraps of a name still on it | Pale stone, like the road |
+| Kerbs along the roads | Hull plate on edge, scraps of a name still on it | Pale stone, like the cobbles between them |
 | Headstones | Plate cut square, name punched in with a drift | Paper lanterns at rest in the grass |
 | Cottages | A length of hull sunk to its waist, the airlock for a door | White boards and a lit window |
 | Wells | An airlock's inner hatch, lying on its back in the ground | The same |
