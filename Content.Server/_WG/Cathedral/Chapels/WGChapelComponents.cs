@@ -41,6 +41,9 @@ public sealed class WGCathedralChapel
     public readonly List<WGChapelPart> Parts = new();
     public readonly List<WGChapelPost> Posts = new();
 
+    /// <summary>Strokes on which somebody has looked at a cut part of it since the last one went.</summary>
+    public int Strokes;
+
     /// <summary>Its law held at the last stroke, and holds until the next.</summary>
     public bool Kept = true;
 

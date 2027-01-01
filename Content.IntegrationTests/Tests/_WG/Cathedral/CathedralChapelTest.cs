@@ -314,6 +314,73 @@ public sealed class CathedralChapelTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// With 60 people on the Shard a cut part goes on the second stroke in a row that somebody looks, and the masons mend two chapels at
+    /// once.
+    /// </summary>
+    [Test]
+    public async Task ACrowdTakesLonger()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var place = await Build(pair, 3);
+        var (belfry, cells) = (place.Of(Belfry), place.Of(Cells));
+        EntityUid gate = default, deck = default;
+        var spot = Vector2.Zero;
+        await server.WaitPost(() =>
+        {
+            gate = CathedralTestGround.Gate(place.Ent, WGCathedralPhase.Up, 60);
+            deck = belfry.Parts[0].Pieces[0].At.EntityId;
+            var (left, right, front) = (belfry.Parts[0].Pieces[0].At.Position, belfry.Parts[1].Pieces[0].At.Position, belfry.Parts[2].Pieces[0].At.Position);
+            spot = front - Vector2.Normalize(right - left) * 4f - Vector2.Normalize((left + right) / 2f - front) * 2f;
+        });
+        var viewer = await PlanetFixture.AttachViewer(pair, deck, spot);
+        await place.Until(60);
+        await server.WaitPost(() => Cut(belfry.Hung!.At.Position));
+        await place.Until(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(place.States(Belfry), Has.All.EqualTo(WGPartState.Through), "One goes on the first stroke.");
+            Assert.That(belfry.Strokes, Is.EqualTo(1));
+            Look(place, viewer, spot + (spot - belfry.Hung!.At.Position));
+        });
+
+        // Nobody looks at the next, and it all begins again.
+        await place.Until(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(place.States(Belfry), Has.All.EqualTo(WGPartState.Whole));
+            Assert.That(belfry.Strokes, Is.Zero, "The stroke before still counts.");
+            Cut(belfry.Hung!.At.Position);
+        });
+        await place.Until(1);
+        await server.WaitAssertion(() => Assert.That(place.States(Belfry), Has.All.EqualTo(WGPartState.Through)));
+        await place.Until(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(place.States(Belfry).Count(state => state == WGPartState.Gone), Is.EqualTo(1), "None goes on the second.");
+            Assert.That(belfry.Strokes, Is.Zero);
+
+            belfry.State = cells.State = WGChapelState.Broken;
+            CathedralTestGround.Crowd(place.Ent, gate, 25);
+            place.System.Work(place.Ground, place.Chapels, 60f);
+            Assert.That(new[] { belfry.Mended, cells.Mended }.Count(mended => mended > 0f), Is.EqualTo(1), "One gang is at two chapels.");
+            CathedralTestGround.Crowd(place.Ent, gate, 60);
+            place.System.Work(place.Ground, place.Chapels, 60f);
+            Assert.That(new[] { belfry.Mended, cells.Mended }, Has.All.GreaterThan(0f), "The other gangs do nothing.");
+            place.Ent.DeleteEntity(gate);
+        });
+        await pair.CleanReturnAsync();
+        return;
+
+        void Cut(Vector2 at)
+        {
+            foreach (var part in belfry.Parts)
+                place.Hit(part.Pieces[0].Uid!.Value, 80);
+            Look(place, viewer, at);
+        }
+    }
+
     /// <summary>One who is held by the arm lets go. The law stops with the next stroke, and is back with the next to come.</summary>
     [Test]
     public async Task AKeeperStopped()

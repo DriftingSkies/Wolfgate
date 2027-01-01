@@ -250,7 +250,8 @@ No one knows what they haven't seen, heard or been told, and pilgrims carry no r
 | Blast, burn, or land a ship by a road | Beadles come from the next roads too |
 
 **There is one garrison.** The world doesn't conjure more defenders the louder you are. It sends the ones it has to the
-loudest place, and fills the ranks again only while it is under. One loud crew meets all of them. Six crews at six
+loudest place, and fills the ranks again only while it is under, or if [a crowd](People.md#a-crowd) has come. One loud
+crew meets all of them. Six crews at six
 chapels meet a sixth each, and that is how the sector fights it. There are 25 parts to break in the six chapels, and a
 rising is 25 breaths, so no one crew can do it all.
 

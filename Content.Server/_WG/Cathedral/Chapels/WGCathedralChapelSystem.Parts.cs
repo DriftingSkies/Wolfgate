@@ -4,6 +4,7 @@ using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.Rooms;
+using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
 using Content.Shared.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
@@ -56,7 +57,8 @@ public sealed partial class WGCathedralChapelSystem
     [Dependency] private WGLastBlowSystem _blows = default!;
     [Dependency] private WGPenitentSystem _penitents = default!;
 
-    private readonly HashSet<WGCathedralChapel> _gave = new();
+    /// <summary>Chapels where this stroke has counted already.</summary>
+    private readonly HashSet<WGCathedralChapel> _counted = new();
     private bool _held;
     private TimeSpan _nextAsk;
 
@@ -184,12 +186,18 @@ public sealed partial class WGCathedralChapelSystem
         {
             _held = held;
             _nextAsk = now;
-            _gave.Clear();
-            foreach (var part in chapels.Chapels.SelectMany(chapel => chapel.Parts))
+            _counted.Clear();
+            foreach (var chapel in chapels.Chapels)
             {
-                if (!held && part.State == WGPartState.Through && part.Seen <= 0f)
-                    Heal(part);
-                part.Seen = 0f;
+                foreach (var part in chapel.Parts)
+                {
+                    if (!held && part.State == WGPartState.Through && part.Seen <= 0f)
+                        Heal(part);
+                    part.Seen = 0f;
+                }
+
+                if (!chapel.Parts.Exists(part => part.State == WGPartState.Through))
+                    chapel.Strokes = 0;
             }
         }
 
@@ -214,10 +222,20 @@ public sealed partial class WGCathedralChapelSystem
                 if (part.State != WGPartState.Through || !part.Pieces.Exists(piece => piece.Uid is { } uid && !TerminatingOrDeleted(uid) && _eyes.On(uid, near)))
                     continue;
 
-                // One gives on each stroke. The others stay cut for as long as somebody looks.
+                // One gives on each stroke, or after some of them if there is a crowd. The others stay cut for as long as somebody looks.
                 part.Seen += Asks;
-                if (part.Seen >= Looked && _gave.Add(chapel))
-                    Give(ground, chapel, part);
+                if (part.Seen < Looked || !_counted.Add(chapel))
+                    continue;
+
+                var left = WGCathedralCrowd.Strokes(_world.Crowd()) - ++chapel.Strokes;
+                if (left > 0)
+                {
+                    _popup.PopupCoordinates(Loc.GetString("wg-cathedral-part-shifts", ("left", left)), part.Pieces[0].At, PopupType.Large);
+                    continue;
+                }
+
+                chapel.Strokes = 0;
+                Give(ground, chapel, part);
             }
         }
     }
@@ -422,7 +440,7 @@ public sealed partial class WGCathedralChapelSystem
         Change(ground, chapel, chapel.State == WGChapelState.Broken ? WGChapelState.Stands : chapel.State);
     }
 
-    /// <summary>The masons work while the world is under, on one chapel at a time and the first that was broken first.</summary>
+    /// <summary>The masons work while the world is under, on the chapels that were broken first.</summary>
     private void Mend(Entity<WGCathedralLandComponent> ground, WGCathedralChapelsComponent chapels, float seconds)
     {
         if (_world.TryGetWorld(out var world) && world.Value.Comp.Phase == WGCathedralPhase.Under)
@@ -432,13 +450,13 @@ public sealed partial class WGCathedralChapelSystem
     /// <summary>Has the masons work for so many seconds.</summary>
     public void Work(Entity<WGCathedralLandComponent> ground, WGCathedralChapelsComponent chapels, float seconds)
     {
-        var broken = chapels.Chapels.Where(chapel => chapel.State == WGChapelState.Broken).MinBy(chapel => chapel.Broke);
-        if (broken == null)
-            return;
-
-        broken.Mended += seconds / Mending;
-        Scaffold(broken);
-        if (broken.Mended >= 1f)
-            Restore(ground, broken);
+        var broken = chapels.Chapels.Where(chapel => chapel.State == WGChapelState.Broken).OrderBy(chapel => chapel.Broke);
+        foreach (var chapel in broken.Take(WGCathedralCrowd.Gangs(_world.Online())).ToList())
+        {
+            chapel.Mended += seconds / Mending;
+            Scaffold(chapel);
+            if (chapel.Mended >= 1f)
+                Restore(ground, chapel);
+        }
     }
 }

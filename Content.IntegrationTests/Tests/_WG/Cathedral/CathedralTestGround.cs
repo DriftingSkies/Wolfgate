@@ -8,10 +8,12 @@ using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Procession;
+using Content.Server._WG.Cathedral.World;
 using Content.Server.GameTicking;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Procession;
+using Content.Shared._WG.Cathedral.World;
 using Content.Shared.GameTicking;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
@@ -57,6 +59,23 @@ public static class CathedralTestGround
             timing.TimeBase = began = (time + TimeSpan.FromSeconds(WGTimetableLine.Turn + second - timing.CurTime.TotalSeconds % WGTimetableLine.Turn), tick);
         });
         await pair.Client.WaitPost(() => pair.Client.ResolveDependency<IGameTiming>().TimeBase = began);
+    }
+
+    /// <summary>Stands in for the gate on the server's thread: the Shard stays in one phase, with so many people on it. To be deleted afterwards.</summary>
+    public static EntityUid Gate(IEntityManager ent, WGCathedralPhase phase, int? crowd)
+    {
+        var gate = ent.Spawn();
+        var world = ent.AddComponent<WGCathedralWorldComponent>(gate);
+        typeof(WGCathedralWorldComponent).GetField(nameof(WGCathedralWorldComponent.Phase))!.SetValue(world, phase);
+        typeof(WGCathedralWorldComponent).GetField(nameof(WGCathedralWorldComponent.Next))!.SetValue(world, TimeSpan.MaxValue);
+        Crowd(ent, gate, crowd);
+        return gate;
+    }
+
+    /// <summary>Has another number of people be on the Shard, or as many as there are.</summary>
+    public static void Crowd(IEntityManager ent, EntityUid gate, int? crowd)
+    {
+        typeof(WGCathedralWorldComponent).GetField(nameof(WGCathedralWorldComponent.Crowd))!.SetValue(ent.GetComponent<WGCathedralWorldComponent>(gate), crowd);
     }
 
     /// <summary>

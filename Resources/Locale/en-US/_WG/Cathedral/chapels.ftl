@@ -2,6 +2,11 @@
 
 wg-cathedral-part-through = You're through it, but it's still standing.
 wg-cathedral-part-gone = It gives way.
+# On a stroke, while so many people are about that one isn't enough.
+wg-cathedral-part-shifts = { $left ->
+    [one] It shifts, but it holds. 1 more bell.
+   *[other] It shifts, but it holds. { $left } more bells.
+}
 wg-cathedral-part-examine-through = [color=#e0a080]It's cut right through, but still standing.[/color]
 wg-cathedral-part-examine-healed = There isn't a mark on it. You were sure somebody had cut this.
 wg-cathedral-part-examine-begun = Somebody has started on it.

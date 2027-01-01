@@ -46,8 +46,8 @@ is an ordinary round.
 - **A name deleted or renamed:** the portrait keeps the name as text.
 - **The line that is kept** is one a player said aloud, 90 characters at most, after the chat filter. `wgcathedral
   memory` shows it with who said it, and `box clear <name>` takes it out.
-- **All six chapels broken:** masons mend in order, so four or five still are when it first rises. That is the reward
-  for a very good night.
+- **All six chapels broken:** with 25 players online or fewer four are still broken when it first rises. With more than
+  50 there are [masons enough](People.md#a-crowd) to have mended all of them.
 
 ## Tests
 

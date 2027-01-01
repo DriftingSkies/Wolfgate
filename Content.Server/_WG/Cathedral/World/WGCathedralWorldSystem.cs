@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Numerics;
 using Content.Server._FarHorizons.StarSystem;
 using Content.Server._WG.Cathedral.Land;
@@ -178,6 +179,21 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
             if (session.AttachedEntity is { } mob && Outside(mob) is var outside && OnWorld(Transform(outside).MapUid))
                 yield return (session, mob, outside);
         }
+    }
+
+    /// <summary>How many living players are on the Shard who aren't of the Choir.</summary>
+    public int Crowd()
+    {
+        if (TryGetWorld(out var world) && world.Value.Comp.Crowd is { } set)
+            return set;
+
+        return Present().Count(one => _mobs.IsAlive(one.Mob) && !Belongs(one.Mob));
+    }
+
+    /// <summary>How many players are online.</summary>
+    public int Online()
+    {
+        return TryGetWorld(out var world) && world.Value.Comp.Crowd is { } set ? set : _players.PlayerCount;
     }
 
     /// <summary>Somebody, or the vehicle they are in, whose inside is a map of its own.</summary>

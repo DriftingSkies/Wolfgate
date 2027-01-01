@@ -44,6 +44,10 @@ public sealed partial class WGCathedralWorldComponent : Component
     [ViewVariables]
     public Vector2? Spot;
 
+    /// <summary>Set to have the world act as if so many people were online and on it (<see cref="WGCathedralCrowd"/>).</summary>
+    [ViewVariables(VVAccess.ReadWrite)]
+    public int? Crowd;
+
     /// <summary>A spot somebody has chosen for its next rising: that, or the nearest to it that will do.</summary>
     [ViewVariables]
     public Vector2? Chosen;

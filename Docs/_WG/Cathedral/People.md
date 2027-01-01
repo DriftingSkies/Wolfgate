@@ -30,8 +30,9 @@ filled = share of pews with someone in them        patrols = what the evening's 
 ```
 
 At 175 players with half the pews filled: 18 squads, 90 beadles. With 40 on: 8 squads. With nobody on and empty pews: 4.
-It is looked at all the time, and a squad that has been mustered is never sent home. **Nobody is replaced while it is
-up.** Under, somebody new takes the line of one who is gone every 20 s, the beadles' and hounds' first.
+It is looked at all the time, and a squad that has been mustered is never sent home. Under, somebody new takes the line
+of one who is gone every 20 s, the beadles' and hounds' first. **While it is up nobody is replaced,** unless there is [a
+crowd](#a-crowd) on it.
 
 Those who walk the roads are 148 whatever the hour, since a line in a timetable costs nothing. The villagers are among
 them: some lines begin and end at a cottage.
@@ -298,7 +299,8 @@ suspicion.
 ### Masons
 
 Hardly anybody meets them. While the world is under their work goes on as a clock: 45 minutes to a chapel
-([Chapels](Chapels.md)), and a lamp is whole and lit again as soon as nobody is near it. A wall, a door or a window that
+([Chapels](Chapels.md)), as many chapels at a time as there are [gangs](#a-crowd), and a lamp is whole and lit again as
+soon as nobody is near it. A wall, a door or a window that
 is gone stays gone for the round.
 
 ## The garrison
@@ -339,12 +341,13 @@ is gone stays gone for the round.
 Each of them has a line in the timetable and gets a body as anyone on the road does, by `SpawnCrewman` with the profile
 `WGCrewProfileBeadle`. An NpcSquads squad of theirs is formed as they are first sent somewhere.
 
-**Beadles** carry a stave, and two in five a long gun. The one in front has a lantern, **the only white light on the
-roads** ([Laws](Laws.md#white-light)). It lights six tiles, so it comes onto a screen two seconds before they do. The
-staves tap the road every two seconds, all together, and are heard before that
-([Sound](Sound.md#from-past-the-edge-of-the-screen)). The robes are those of the Choir's crews (`WGCrewChoirHand`),
-whose own loadouts have only a pistol. They walk with their eyes open, the only ones who do, and aren't envied for it.
-They challenge before they strike ([News](News.md#the-challenge)).
+**Beadles** carry what is found nowhere else ([below](#what-they-carry)). The one in front is in plate, with a longsword
+and a lantern, **the only white light on the roads** ([Laws](Laws.md#white-light)). It lights six tiles, so it comes onto
+a screen two seconds before they do. Behind walk a halberd, a greatsword and two long guns, in hoods and coats of
+plates. They bring the butts of it all down on the road every two seconds, together, and are heard before that
+([Sound](Sound.md#from-past-the-edge-of-the-screen)). Here and in the code that is called the staves. They walk with
+their eyes open, the only ones who do, and aren't envied for it. They challenge before they strike
+([News](News.md#the-challenge)).
 
 A squad walks four and one, the one in front with the lantern. **They never run,** in a fight or after one. The hounds
 do that. Anyone who can still walk can get away from them, for as long as there is somewhere to go.
@@ -360,6 +363,24 @@ has found the time of it can cross open ground in front of twenty of them.
 - The gun is one of its own, `WGCathedralLongGun`, from `BaseWeaponSniper` with the wooden rifle's looks: one round at a
   time, 45 to somebody with no armour on. **Not `WeaponSniperMosin`,** which can be handed in for a bounty, and there
   would be 36 of them lying about. It sells for 50.
+
+### What they carry
+
+`beadle_gear.yml`. Nobody sells it, makes it or finds it anywhere else, so it is a little better than its like.
+
+| What | Who | In both hands |
+|---|---|---|
+| Halberd | One in five | 32 slash and 20 piercing, a swing a second, at 2.5 tiles |
+| Greatsword | One in five | 62 slash, 4 swings in 5 seconds, and everybody in front of it |
+| Longsword | The one in front | 40 slash, 3 swings in 2 seconds. 34 in one hand |
+| Mace | The two with the guns, slung on them once they have drawn | 42 blunt, and 25 off the stamina of whoever it hits |
+| Plate, with helm, gauntlets and sabatons | The one in front | Lets 25% of a cut through, 35% of a bullet, 40% of a blow |
+| Coat of plates, with sabatons | The other four | 35% of a cut, 45% of a bullet, 50% of a blow |
+
+- It slows nobody down. They have a timetable to keep.
+- It holds no air, so it is no use in space.
+- **It can't be put into a deposit box.** Whoever wants a set has to come and take one, every round.
+- It fits every species: the legs of those who walk on their toes, and a helm with room for a muzzle or a beak.
 
 **What they hear twice.** A shot's noise goes into the count at the place it was fired, and one breath later at half its
 size at the point across the world ([Laws](Laws.md#6-what-is-done-here-is-done-again)). They know no better and go
@@ -397,6 +418,25 @@ land about 30 damage a second and step out of the way of a volley. Tune towards 
   isn't worth a rule.
 - On a quiet server one crew can kill all 24 in its first ten minutes. That is allowed. The statues are still there, and
   the parts still take as long.
+
+### A crowd
+
+None of that holds for 60 people or more. Worked through in the same way, 150 of them have all six chapels down in under
+nine minutes, and more beadles or better ones change nothing: what takes the time is the stroke. So three things go by
+how many have come (`WGCathedralCrowd`), and on an ordinary evening none of them shows.
+
+| What | Goes by | 30 | 60 | 100 | 150 |
+|---|---|---|---|---|---|
+| Strokes a chapel has to be held for before [a part goes](Chapels.md#breaking) | One, and one more for every 50 on the Shard | 1 | 2 | 3 | 4 |
+| Dead squads that are back on each stroke while it is up | None for 30 on the Shard, then one more for every 20, 6 at most | 0 | 2 | 4 | 6 |
+| Chapels the masons mend at once | One for every 25 players online | 2 | 3 | 4 | 6 |
+
+With them 60 people take about 14 minutes over the six chapels, 100 about 15 and 150 about 20, out of the 30 it is up.
+
+- On the Shard means alive, on it or in a ship that stands on it, and not one of the Choir.
+- A squad comes back when all five of it are dead. It is on its round again where it would be by then, out of sight.
+- No more than 60 dead beadles lie about. After that the first who fell is taken away when nobody can see it.
+- `Crowd` on the world's `WGCathedralWorldComponent` has it act as if so many were there.
 
 ### Hounds
 
@@ -563,6 +603,8 @@ one at the altar of each chapel that was turned last round.
   everyone is where they were. A file steps in off the edge by the road the hand has just lain on, and has room for
   two more. A chapel's squad is home when the hand is on it. Hounds run four together. Stand anywhere by a road and
   people pass, and it is never empty for long.
+- `WGCathedralCrowdTest` (unit) and `CathedralCrowdTest`: what changes with how many have come, a dead squad is back on
+  the stroke, each of them carries his own, and a mace isn't dropped for a gun.
 - `CathedralTimetableTest`: they come out of nobody's sight and keep to their lines, one who is taken from their place
   goes back to it, and the server's cleanup leaves them be. Nobody walks the lines of the dead while the world is up,
   and somebody new does once it is under, the beadles' first.

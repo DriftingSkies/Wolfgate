@@ -63,6 +63,9 @@ breath comes round, everything on the world stands still, you look at the chain,
   eyes on those. One person alone can look for two seconds and turn round for the other two.
 - **More hands don't make it quicker.** One goes at a stroke, however many are through. What has gone stays gone, and
   another crew can come and finish it.
+- **A crowd makes it slower.** With 50 people on the Shard a part goes on the second stroke and not on the first, with
+  100 on the third, with 150 on the fourth ([People](People.md#a-crowd)). "It shifts, but it holds. 2 more bells."
+  Somebody has to look on every one of them. Once all that was cut is whole again, the count begins again.
 - **The bell needn't ring.** With the ringer sat on the floor, or somebody else on the rope, parts give at the same
   second in silence, and you have to know when. Nobody stands still for it either.
 - **There are 25 parts and a rising is 25 breaths.** Three to six to a chapel, which is three and a half to seven
@@ -90,13 +93,13 @@ on everyone seen near, and the sound carries over the whole world.
 - A part takes damage and has no `Destructible`: at `Strength` it is Through, with a popup and a sprite of its own.
 - From 68 to 72 s of each breath, by the clock and not by the bell, `WGCathedralChapelSystem` asks four times a second
   which of the parts that are Through have eyes on them ([Laws](Laws.md#what-nobody-saw)), and adds it up. The first to
-  come to two seconds is Gone. At 72 s the rest that were looked at at all stay Through, and those that weren't are
-  Whole again, damage and all.
+  come to two seconds is Gone, or has counted one of its strokes. At 72 s the rest that were looked at at all stay
+  Through, and those that weren't are Whole again, damage and all.
 
-**Mending** takes the masons 45 minutes of work under ([People](People.md)), six masons on one chapel, and twice that
-for two. The one broken first is mended first. As work goes on the chapel stands in scaffolding, and when it is done the
-parts are made again. If the world rises before then, it rises broken with the work part done. A chapel that only lost
-some of its parts has them back as soon as the world is under.
+**Mending** takes a gang of masons 45 minutes of work under ([People](People.md#masons)). There is a gang for every 25
+players online, and each has a chapel to itself. The one broken first is mended first. As work goes on the chapel stands
+in scaffolding, and when it is done the parts are made again. If the world rises before then, it rises broken with the
+work part done. A chapel that only lost some of its parts has them back as soon as the world is under.
 
 ## Turning
 
@@ -315,6 +318,7 @@ where to go.
 
 - `CathedralChapelTest`:
   - `ThereAreTwentyFive`: the six hang on 25 things between them, and each has its keepers and an altar.
+  - `ACrowdTakesLonger`: with 60 people there it takes two strokes in a row, and two chapels are mended at once.
   - `OneToAStroke`: cut chains go one to a stroke while a visitor looks, from close by if every lamp is out. With the
     last the bell falls, and the alarm and the stroke stop until it is mended.
   - `AKeeperStopped`: one who is held by the arm lets go. The law stops with the next stroke and is back with the next

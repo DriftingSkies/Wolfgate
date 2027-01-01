@@ -39,13 +39,21 @@ public sealed partial class WGTimetableComponent : Component
     [ViewVariables]
     public EntityUid?[] Bodies = Array.Empty<EntityUid?>();
 
-    /// <summary>Lines whose walker is dead or gone for good. Nobody takes their place until the world is under.</summary>
+    /// <summary>Lines whose walker is dead or gone for good. Nobody takes their place until the world is under, unless there is a crowd on it.</summary>
     [ViewVariables]
     public bool[] Gone = Array.Empty<bool>();
 
     /// <summary>When the next of those gets somebody new.</summary>
     [ViewVariables]
     public TimeSpan NextFill;
+
+    /// <summary>The last breath in which squads came back.</summary>
+    [ViewVariables]
+    public long Relieved;
+
+    /// <summary>Beadles who lie dead on the ground, those first who have lain longest.</summary>
+    [ViewVariables]
+    public readonly List<EntityUid> Lying = new();
 
     /// <summary>How many squads of beadles there are this round, those that have fallen among them.</summary>
     [ViewVariables]

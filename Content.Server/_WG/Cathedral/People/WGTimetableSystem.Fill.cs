@@ -1,17 +1,31 @@
+using System.Linq;
+using Content.Server._WG.Cathedral.World;
+using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.World;
 
 namespace Content.Server._WG.Cathedral.People;
 
-/// <summary>Somebody else walks the lines of the dead, once the world is under.</summary>
+/// <summary>Somebody else walks the lines of the dead once the world is under. While a crowd is on it, whole squads come back on each stroke.</summary>
 public sealed partial class WGTimetableSystem
 {
+    /// <summary>The beadles' dead who stay where they fell. One more, and the first of them is taken away.</summary>
+    public const int MostLying = 60;
+
+    /// <summary>How many of them, the first who fell, are looked at for one whom nobody sees.</summary>
+    private const int LooksAt = 10;
+
     /// <summary>How often one line gets somebody new.</summary>
     private static readonly TimeSpan FillsEvery = TimeSpan.FromSeconds(20);
 
     /// <summary>Beadles and hounds come first. Nobody takes the place of a visitor who has stayed.</summary>
     private void Fill(Entity<WGTimetableComponent> ground, TimeSpan now)
     {
-        if (now < ground.Comp.NextFill || !_world.TryGetWorld(out var world) || world.Value.Comp.Phase != WGCathedralPhase.Under)
+        if (!_world.TryGetWorld(out var world))
+            return;
+
+        if (world.Value.Comp.Phase == WGCathedralPhase.Up)
+            Relieve(ground, now);
+        if (now < ground.Comp.NextFill || world.Value.Comp.Phase != WGCathedralPhase.Under)
             return;
 
         ground.Comp.NextFill = now + FillsEvery;
@@ -23,6 +37,44 @@ public sealed partial class WGTimetableSystem
                 continue;
 
             (ground.Comp.Gone[line], ground.Comp.Bodies[line]) = (false, null);
+            return;
+        }
+    }
+
+    /// <summary>Has some of the squads that have fallen to the last walk their rounds again, each from wherever it would be by now.</summary>
+    private void Relieve(Entity<WGTimetableComponent> ground, TimeSpan now)
+    {
+        var breath = WGCathedralBreath.Count(now);
+        if (ground.Comp.Relieved == breath)
+            return;
+
+        ground.Comp.Relieved = breath;
+        var left = WGCathedralCrowd.Squads(_world.Crowd());
+        for (var squad = 0; squad < ground.Comp.Mustered && left > 0; squad++)
+        {
+            var first = ground.Comp.Table!.LineOf(squad);
+            if (ground.Comp.Sent.Contains(squad) || !Enumerable.Range(first, WGCathedralTimetable.SquadSize).All(line => ground.Comp.Gone[line]))
+                continue;
+
+            Array.Fill(ground.Comp.Gone, false, first, WGCathedralTimetable.SquadSize);
+            Array.Fill(ground.Comp.Bodies, null, first, WGCathedralTimetable.SquadSize);
+            left--;
+        }
+    }
+
+    /// <summary>Takes one of the beadles' dead away where nobody sees it, if there are too many.</summary>
+    private void Clear(Entity<WGTimetableComponent> ground)
+    {
+        var lying = ground.Comp.Lying;
+        // Some have got up again, and some were taken aboard a ship.
+        lying.RemoveAll(body => TerminatingOrDeleted(body) || !_mobs.IsDead(body) || Transform(body).GridUid != ground.Owner);
+        for (var i = 0; i < LooksAt && lying.Count > MostLying; i++)
+        {
+            if (!IsUnseen(ground, _transform.GetWorldPosition(lying[i])))
+                continue;
+
+            QueueDel(lying[i]);
+            lying.RemoveAt(i);
             return;
         }
     }
