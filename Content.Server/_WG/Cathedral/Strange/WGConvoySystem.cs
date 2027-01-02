@@ -235,7 +235,7 @@ public sealed partial class WGConvoySystem : EntitySystem
                 continue;
 
             _popup.PopupEntity(Loc.GetString("wg-cathedral-convoy-goes"), mob, mob, PopupType.Small);
-            _audio.PlayEntity(Goes, mob, mob);
+            _audio.PlayGlobal(Goes, mob);
         }
     }
 }

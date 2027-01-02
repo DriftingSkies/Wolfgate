@@ -30,6 +30,7 @@ using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -421,7 +422,8 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
     private void Hear(EntityUid precentor)
     {
         var at = Transform(precentor).Coordinates;
-        _audio.PlayPvs(Gives, at, AudioParams.Default.WithVolume(1f).WithMaxDistance(HeardNear * 1.5f));
+        // It is stereo, and can't come from a place.
+        _audio.PlayGlobal(Gives, Filter.Empty().AddInRange(_transform.ToMapCoordinates(at), HeardNear * 1.5f, entMan: EntityManager), true, AudioParams.Default.WithVolume(1f));
         _ash.Jump(at, WGAshJump.Falls, HeardNear);
         _garrison.Noise(_transform.GetWorldPosition(precentor), HandNoise);
     }

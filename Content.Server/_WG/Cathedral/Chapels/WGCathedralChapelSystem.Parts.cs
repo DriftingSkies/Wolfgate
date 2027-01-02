@@ -331,22 +331,22 @@ public sealed partial class WGCathedralChapelSystem
         QueueDel(uid);
     }
 
-    /// <summary>Plays a sound at a place, and faintly to everybody else on the world.</summary>
+    /// <summary>Plays a sound for everybody near a place, and faintly for everybody else on the world. It comes from no side: a part's is stereo.</summary>
     private void Sound(SoundSpecifier? sound, EntityCoordinates at, MapCoordinates place)
     {
         if (sound == null)
             return;
 
-        _audio.PlayPvs(sound, at, AudioParams.Default.WithVolume(2f).WithMaxDistance(HeardNear * 1.5f));
         _ash.Jump(at, WGAshJump.Falls, HeardNear);
-        var far = Filter.Empty();
+        var (near, far) = (Filter.Empty(), Filter.Empty());
         foreach (var (session, _, outside) in _world.Present())
         {
             var where = _transform.GetMapCoordinates(outside);
-            if (where.MapId != place.MapId || (where.Position - place.Position).Length() > HeardNear)
-                far.AddPlayer(session);
+            var isNear = where.MapId == place.MapId && (where.Position - place.Position).Length() <= HeardNear;
+            (isNear ? near : far).AddPlayer(session);
         }
 
+        _audio.PlayGlobal(sound, near, true, AudioParams.Default.WithVolume(2f));
         _audio.PlayGlobal(sound, far, true, AudioParams.Default.WithVolume(-5f));
     }
 

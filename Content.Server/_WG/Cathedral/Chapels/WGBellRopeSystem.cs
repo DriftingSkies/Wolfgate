@@ -11,6 +11,7 @@ using Content.Shared.Popups;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -43,8 +44,8 @@ public sealed partial class WGBellRopeComponent : Component
 /// </summary>
 public sealed partial class WGBellRopeSystem : EntitySystem
 {
-    /// <summary>Tiles from the chain within which somebody still has hold of it.</summary>
-    private const float Reach = 1.6f;
+    /// <summary>Tiles from the chain within which somebody still has hold of it, and within which it is heard to go.</summary>
+    private const float Reach = 1.6f, Heard = 15f;
 
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(0.5), Lasts = TimeSpan.FromSeconds(WGCathedralBreath.Lasts);
 
@@ -167,7 +168,8 @@ public sealed partial class WGBellRopeSystem : EntitySystem
 
             _gone.Add((proto, xform.Coordinates, xform.LocalRotation));
             _popup.PopupCoordinates(Loc.GetString("wg-cathedral-rope-gone"), xform.Coordinates, PopupType.Medium);
-            _audio.PlayPvs(rope.Goes, xform.Coordinates);
+            // It is stereo, and can't come from a place.
+            _audio.PlayGlobal(rope.Goes, Filter.Empty().AddInRange(_transform.GetMapCoordinates(uid, xform), Heard, entMan: EntityManager), true);
             QueueDel(uid);
         }
     }

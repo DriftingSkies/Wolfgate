@@ -16,7 +16,7 @@ namespace Content.Server._WG.Cathedral.Sight;
 /// <summary>Lets those through the doors in the Shard's walls who can see them, with what they ride and whoever they are pulling.</summary>
 public sealed partial class WGSungDoorSystem : EntitySystem
 {
-    private static readonly SoundSpecifier Through = new SoundPathSpecifier("/Audio/_WG/Fragments/seeing.ogg", AudioParams.Default.WithVolume(-14f).WithPitchScale(1.5f).WithMaxDistance(6f));
+    private static readonly SoundSpecifier Through = new SoundPathSpecifier("/Audio/_WG/Fragments/seeing.ogg", AudioParams.Default.WithVolume(-14f).WithPitchScale(1.5f));
 
     [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -83,7 +83,7 @@ public sealed partial class WGSungDoorSystem : EntitySystem
         }
 
         _drift.Add(args.User, WGCathedralSight.DoorCosts, WGDriftFlavour.Unmooring);
-        _audio.PlayEntity(Through, args.User, ent);
+        _audio.PlayGlobal(Through, args.User);
         return;
 
         // Nobody is left on the floor without their wheelchair.

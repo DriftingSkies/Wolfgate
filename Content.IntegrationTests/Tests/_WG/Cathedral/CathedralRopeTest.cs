@@ -94,6 +94,7 @@ public sealed class CathedralRopeTest
         await server.WaitAssertion(() =>
         {
             Assert.That(watch.Ent.AllEntities<WGBellRopeComponent>().Count(), Is.EqualTo(2), "The masons hung as many as went.");
+            Assert.That(CathedralTestGround.Misplaced(pair), Is.Empty);
             Assert.That(Rope().Comp.Pulled, Is.EqualTo(-1), "It is the old one.");
         });
         await pair.CleanReturnAsync();

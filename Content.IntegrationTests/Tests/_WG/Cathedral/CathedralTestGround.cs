@@ -17,6 +17,8 @@ using Content.Shared._WG.Cathedral.World;
 using Content.Shared.GameTicking;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
+using Robust.Shared.Audio.Components;
+using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -120,6 +122,23 @@ public static class CathedralTestGround
         var lines = beadle ? Enumerable.Range(pilgrims, WGCathedralTimetable.SquadSize * table.Mustered) : Enumerable.Range(0, pilgrims);
         var line = lines.Where(one => !table.Gone[one] && table.Bodies[one] == null).MinBy(one => (people.Where(table, one, now).At - place).LengthSquared());
         return people.Bring((ground, table), line, new EntityCoordinates(ground, at))!.Value;
+    }
+
+    /// <summary>The files of whatever is being heard from a place and is in stereo. A client can't place those, and a debug client stops at the first.</summary>
+    public static string[] Misplaced(TestPair pair)
+    {
+        var files = pair.Server.ResolveDependency<IResourceManager>();
+        return pair.Server.EntMan.AllEntities<AudioComponent>().Where(one => !one.Comp.Global).Select(one => one.Comp.FileName).Distinct()
+            .Where(file => file.EndsWith(".ogg") && Channels(file) != 1).ToArray();
+
+        // A Vorbis file begins with a packet of its type, its version and its channels.
+        int Channels(string file)
+        {
+            using var stream = files.ContentFileRead(file);
+            var head = new byte[64];
+            stream.ReadAtLeast(head, head.Length, false);
+            return head[head.AsSpan().IndexOf("\u0001vorbis"u8) + 11];
+        }
     }
 
     /// <summary>A lit icon of the Sultan's. From the next tick on the song doesn't carry to whatever is near it.</summary>

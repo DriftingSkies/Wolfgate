@@ -245,6 +245,7 @@ public sealed class CathedralChapelTest
         await server.WaitAssertion(() =>
         {
             Assert.That(place.States(Belfry).Count(state => state == WGPartState.Gone), Is.EqualTo(1), $"They went as {string.Join(", ", place.States(Belfry))}.");
+            Assert.That(CathedralTestGround.Misplaced(pair), Is.Empty);
             Assert.That(place.States(Belfry).Count(state => state == WGPartState.Through), Is.GreaterThan(0), "What was looked at is whole again.");
             Assert.That(belfry.State, Is.EqualTo(WGChapelState.Stands));
             Assert.That(place.Ent.GetComponent<WGCathedralLayerComponent>(place.Ground).Left(Belfry), Is.EqualTo(2f / 3f).Within(0.01f));
