@@ -30,7 +30,14 @@ public sealed partial class WGCathedralGarrisonSystem
     /// <summary>Tiles from which the lantern is heard as it is set down.</summary>
     private const float HeardFrom = 26f;
 
+    /// <summary>Tiles from the place within which a squad that was called goes straight in, and tiles between two that use one door.</summary>
+    private const float CalledNear = 40f, Abreast = 4f;
+
     private static readonly TimeSpan ShareEvery = TimeSpan.FromSeconds(5), LooksFor = TimeSpan.FromSeconds(60), LongestMarch = TimeSpan.FromSeconds(45);
+
+    /// <summary>What a squad that was called takes at the most to come, and how long it stands until all of it is there.</summary>
+    private static readonly TimeSpan CalledWithin = TimeSpan.FromSeconds(4), Gathers = TimeSpan.FromSeconds(2);
+
     private static readonly SoundSpecifier Knock = new SoundPathSpecifier("/Audio/_WG/Cathedral/Shard/lantern.ogg", AudioParams.Default.WithMaxDistance(HeardFrom).WithVolume(2f));
 
     /// <summary>Counts a noise that a squad may hear, and again at half strength across the world a breath later. 1 is a shot, 15 a blast.</summary>
@@ -119,14 +126,44 @@ public sealed partial class WGCathedralGarrisonSystem
 
             var wanted = Math.Min((int) MathF.Ceiling(noise.Amount / EachSquad), Math.Max(1, standing / 2))
                          - garrison.Squads.Count(squad => squad.Errand is { } errand && (errand.To - noise.At).Length() < Square * 1.5f);
-            foreach (var squad in garrison.Squads.Where(squad => IsFree(ground, squad))
-                         .Select(squad => (Squad: squad, Place: Place(ground, layer, squad, now)))
-                         .Where(pair => pair.Place != null)
-                         .OrderBy(pair => (pair.Place!.Value - noise.At).LengthSquared())
-                         .Take(Math.Max(0, wanted)).ToArray())
+            foreach (var squad in Nearest(ground, layer, garrison.Squads.Where(squad => IsFree(ground, squad)), noise.At, wanted, now))
             {
-                Send(ground, layer, squad.Squad, noise.At, false, now);
+                Send(ground, layer, squad, noise.At, false, now);
             }
+        }
+    }
+
+    /// <summary>So many of some squads that have anybody left, the nearest to a place first.</summary>
+    private WGBeadleSquad[] Nearest(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, IEnumerable<WGBeadleSquad> squads, Vector2 to, int count, TimeSpan now)
+    {
+        return squads.Select(squad => (Squad: squad, Place: Place(ground, layer, squad, now)))
+            .Where(pair => pair.Place != null)
+            .OrderBy(pair => (pair.Place!.Value - to).LengthSquared())
+            .Select(pair => pair.Squad)
+            .Take(Math.Max(0, count)).ToArray();
+    }
+
+    /// <summary>Calls squads to a place at once, in by a door if nobody looks there: those that are free, or on their way there. Returns how many come.</summary>
+    public int Call(Vector2 to, Vector2 door, int count)
+    {
+        if (!TryGet(out var ground, out var garrison) || !TryComp<WGCathedralLayerComponent>(ground, out var layer))
+            return 0;
+
+        var now = _timing.CurTime;
+        var called = Nearest(ground, layer, garrison.Squads.Where(squad => IsFree(ground, squad) || IsComing(squad)), to, count, now);
+        for (var i = 0; i < called.Length; i++)
+        {
+            // Three abreast, and the next three behind them.
+            var beside = new Vector2((i % 3 + 1) / 2 * (i % 3 == 1 ? -Abreast : Abreast), i / 3 * Abreast);
+            Send(ground, layer, called[i], to, true, now, door + beside);
+        }
+
+        return called.Length;
+
+        bool IsComing(WGBeadleSquad squad)
+        {
+            return squad is { Question: null, Leader: null, Taking: null, Errand: { Stage: WGErrandStage.March, Door: null } errand }
+                   && (errand.To - to).Length() < Square * 1.5f && Men(ground, squad).Count == 0;
         }
     }
 
@@ -214,12 +251,13 @@ public sealed partial class WGCathedralGarrisonSystem
         return SquadOf(beadle)?.Errand is { Told: true } errand && (errand.To - at).Length() < 16f;
     }
 
-    private void Send(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, WGBeadleSquad squad, Vector2 to, bool told, TimeSpan now)
+    private void Send(Entity<WGTimetableComponent> ground, WGCathedralLayerComponent layer, WGBeadleSquad squad, Vector2 to, bool told, TimeSpan now, Vector2? door = null)
     {
         if (Place(ground, layer, squad, now) is not { } from)
             return;
 
-        squad.Errand = new WGBeadleErrand { To = to, From = from, Told = told, Due = now + Time(from, to) };
+        squad.Errand = new WGBeadleErrand { To = to, From = from, Told = told, Door = door };
+        squad.Errand.Due = now + Time(squad.Errand);
         ground.Comp.Sent.Add(squad.Index);
         Log.Debug($"Squad {squad.Index} is sent from {from} to {to}.");
     }
@@ -228,6 +266,13 @@ public sealed partial class WGCathedralGarrisonSystem
     private static TimeSpan Time(Vector2 from, Vector2 to)
     {
         return TimeSpan.FromSeconds(Math.Max(0f, (to - from).Length() - ShortBy - 6f) * 1.2f / Pace);
+    }
+
+    /// <summary>What a squad takes until it comes, with nobody to see it on the way.</summary>
+    private static TimeSpan Time(WGBeadleErrand errand)
+    {
+        var march = Time(errand.From, errand.To);
+        return errand.Door != null && march > CalledWithin ? CalledWithin : march;
     }
 
     /// <summary>Takes a squad's errand a step further.</summary>
@@ -284,7 +329,7 @@ public sealed partial class WGCathedralGarrisonSystem
                 if ((At(men[0]) - errand.To).Length() > WGTimetableSystem.Far && men.All(man => _table.Nearest(At(man) - layer.Centre) > WGTimetableSystem.Far))
                 {
                     (errand.From, errand.Short) = (At(men[0]), null);
-                    errand.Due = now + Time(errand.From, errand.To);
+                    errand.Due = now + Time(errand);
                     Stow(ground, squad, men);
                     return;
                 }
@@ -301,7 +346,7 @@ public sealed partial class WGCathedralGarrisonSystem
 
                 errand.Stage = WGErrandStage.Stand;
                 var held = TimeSpan.FromSeconds(WGCathedralBreath.Length - WGCathedralBreath.Stroke);
-                errand.Due = WGCathedralBreath.NextStroke(now) + held;
+                errand.Due = errand.Door != null ? now + Gathers : WGCathedralBreath.NextStroke(now) + held;
                 _audio.PlayPvs(Knock, men[0]);
                 _ash.Jump(Transform(men[0]).Coordinates, WGAshJump.Knock, HeardFrom);
                 return;
@@ -341,7 +386,7 @@ public sealed partial class WGCathedralGarrisonSystem
     {
         var from = Middle(men);
         var way = from - errand.To;
-        var shortBy = errand.Search == null ? ShortBy : 1f;
+        var shortBy = errand.Search != null ? 1f : errand.Door != null && way.Length() < CalledNear ? CalledNear : ShortBy;
         var halt = way.Length() <= shortBy ? from : errand.To + Vector2.Normalize(way) * shortBy;
         var spot = _squads.Footing(ground, halt, from);
         errand.Short = _transform.ToMapCoordinates(spot).Position;
@@ -358,7 +403,7 @@ public sealed partial class WGCathedralGarrisonSystem
         {
             var way = errand.From - errand.To;
             var angle = way.LengthSquared() < 1f ? Angle.Zero : new Angle(way);
-            Vector2? spot = null;
+            var spot = errand.Door is { } door && _table.IsUnseen(door - layer.Centre) && _squads.IsClear(ground, door) ? door : (Vector2?) null;
             // All round and three deep, and as far out again if a crowd is there.
             for (var n = 0; n < 72 && spot == null; n++)
             {

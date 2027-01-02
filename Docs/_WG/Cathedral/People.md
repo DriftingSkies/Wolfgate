@@ -335,6 +335,8 @@ is gone stays gone for the round.
   get stronger with each, with nobody standing in it, and knows to the second when. In orders that is `Move` to the last
   clear cell on the way, and `Assault` as the stroke ends; looks for 60 s, then back to the post. A squad that meets
   somebody on the way fights where it is.
+- **The Precentor doesn't make a noise, it calls** ([below](#the-precentor)), and those who are called neither march nor
+  wait for the bell. A squad still on its way to the church is called as one with nothing to do.
 - One crew meets all of them. Six crews at six chapels meet a sixth each.
 - 30 of the congregation at most are awake at once; the rest stand up as those fall.
 
@@ -488,7 +490,7 @@ wherever that is, in whatever pose.
 A boss, in the church's choir. It has been conducting since before you came, and it never leaves the church.
 
 You see it from behind: a tall figure in white, arms up. Walk round it and you still see it from behind. It never speaks
-to you, only to the choir, and it doesn't stop on the stroke, because it is the one who gives it. When your part has the
+to you, only to its own, and it doesn't stop on the stroke, because it is the one who gives it. When your part has the
 tune it holds one open hand out behind it, toward you ([Sound](Sound.md#in-the-nave-they-look-at-you)).
 
 **It has two hands, and each leads one side.** The left hand has the pews to the left of the aisle, the right hand the
@@ -509,6 +511,11 @@ pews to the right. There are two sides to a choir, and they take it in turns.
 - **What it looks like.** On each stroke all of them stop where they are, arms out, a foot off the ground, some of them
   a tile from your face. You have to look past them, at its hands. In the aisles the statues walk on that stroke too,
   and in the second verse they get three times as many.
+- **It calls in the patrols.** "Beadles." Two squads as the fight begins, and one more at the end of each of the world's
+  strokes, with another for every 25 players on the Shard, for as long as there are squads with nobody to fight. They
+  are inside the great doors four seconds later, wherever their round had them, and come up the nave at once: nobody
+  who is called by the one who gives the stroke has to wait for it. If somebody looks at the doors they come in round
+  about instead.
 - **It teaches what it fights with.** A crew that has learnt on the road to stand still for the bell can stand up to the
   second verse with no cover at all.
 - **Each hand takes its voices with it.** With one gone, half of the song stops: the two parts that sat on that side.
@@ -615,6 +622,9 @@ one at the altar of each chapel that was turned last round.
   stands before it, and somebody lights it when the hand lies over the road.
 - `CathedralPrecentorTest`: whoever is heard in the nave is looked at, the third shot has them on their feet, first
   the one hand goes, then the other, then the robe, a stroke each and only while somebody looks. In the last verse it
-  is enough to come in on one's turn. The statues in the aisles are only stone between the nave's strokes.
+  is enough to come in on one's turn. The statues in the aisles are only stone between the nave's strokes. Two squads
+  are in the nave within seconds of the first blow, and another after the next of the world's strokes.
+- `PreyTest` (module Remade): what the Shard wakes takes a pilgrim for a friend, and leaves one who is down where they
+  are.
 - `CathedralChapelTest.AKeeperStopped` and `TheTwoInsideTheDoor`, `CathedralLawsTest` (the statues),
   `CathedralFolkTest` (their looks) and `CathedralLoadTest` ([Plan](Plan.md)).

@@ -33,6 +33,9 @@ public sealed class WGBeadleErrand
     /// <summary>Where they stand until the bell, once that has been chosen.</summary>
     public Vector2? Short;
 
+    /// <summary>Where they come into view if nobody looks there, for a squad that was called: it is there in seconds, and waits for no bell.</summary>
+    public Vector2? Door;
+
     /// <summary>They were told to search round about, and don't wait for any bell.</summary>
     public WGBeadleSearch? Search;
 }

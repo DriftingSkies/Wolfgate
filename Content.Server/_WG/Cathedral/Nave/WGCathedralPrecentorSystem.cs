@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Numerics;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
@@ -50,6 +51,12 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
 
     /// <summary>What a hand going counts for with the garrison, and tiles within which it is heard as something near.</summary>
     private const float HandNoise = 10f, HeardNear = 24f;
+
+    /// <summary>Squads it calls in as the fight begins and after each of the world's strokes, and players on the Shard for each one more.</summary>
+    private const int CallsFirst = 2, CallsAgain = 1, CrowdForOneMore = 25;
+
+    /// <summary>Where those it calls come in, just inside the great doors, and where they go: to the foot of the choir. From the church's middle.</summary>
+    private static readonly Vector2 Doors = new(0f, -31f), Foot = new(0f, 3f);
 
     /// <summary>How long the nave has to be empty for it to have both hands again.</summary>
     private static readonly TimeSpan Forgets = TimeSpan.FromMinutes(10);
@@ -249,6 +256,19 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
         SetVerse(precentor, WGVerse.First);
         _table.Say(precentor, Loc.GetString("wg-cathedral-precentor-again"));
         Rouse(nave, AtOnce(nave));
+        CallIn(nave, precentor, CallsFirst);
+    }
+
+    /// <summary>Has squads of beadles come up the nave, more of them against a crowd.</summary>
+    private void CallIn(Entity<WGCathedralNaveComponent> nave, Entity<WGPrecentorComponent> precentor, int squads)
+    {
+        if (!TryComp<WGCathedralLayerComponent>(nave, out var layer))
+            return;
+
+        var called = _garrison.Call(layer.Centre + Foot, layer.Centre + Doors, squads + _world.Crowd() / CrowdForOneMore);
+        if (called > 0)
+            _table.Say(precentor, Loc.GetString("wg-cathedral-precentor-calls"));
+        Log.Debug($"The Precentor calls in {called} squads.");
     }
 
     private void SetVerse(Entity<WGPrecentorComponent> precentor, WGVerse verse)
@@ -336,8 +356,12 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
         }
 
         // Only the world's own stroke has them up: the nave's others come too close together for anyone to stand on.
-        if (comp.Verse != WGVerse.Conducting && !comp.Ending && !comp.Gave && WGCathedralBreath.At(now) < 1)
+        if (comp.Verse == WGVerse.Conducting || comp.Ending || WGCathedralBreath.At(now) >= 1)
+            return;
+
+        if (!comp.Gave)
             Rouse(nave, (int) MathF.Ceiling(AtOnce(nave) * 2f / 3f));
+        CallIn(nave, precentor, CallsAgain);
     }
 
     /// <summary>A hand comes down empty, before somebody's eyes.</summary>
@@ -431,7 +455,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
 
             _caught.Add(mob);
             var away = _transform.GetWorldPosition(xform) - from;
-            _throwing.TryThrow(mob, (away == default ? -System.Numerics.Vector2.UnitY : System.Numerics.Vector2.Normalize(away)) * ThrownFar, ThrownHard);
+            _throwing.TryThrow(mob, (away == default ? -Vector2.UnitY : Vector2.Normalize(away)) * ThrownFar, ThrownHard);
             _drift.Add(mob, CaughtDrift, WGDriftFlavour.Unmooring);
             _popup.PopupEntity(Loc.GetString("wg-cathedral-precentor-thrown"), mob, mob, PopupType.LargeCaution);
         }

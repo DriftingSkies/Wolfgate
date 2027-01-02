@@ -44,6 +44,7 @@ wg-cathedral-pews-round-end-names = Among them: { $names }.
 # The Precentor speaks only to the choir.
 wg-cathedral-precentor-again = Again.
 wg-cathedral-precentor-beginning = From the beginning.
+wg-cathedral-precentor-calls = Beadles.
 wg-cathedral-precentor-name = There is a name inside the collar: [color=#d8b48c]{ $name }[/color].
 wg-cathedral-precentor-key = There's a key on its belt.
 wg-cathedral-precentor-take-key = Take Key

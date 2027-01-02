@@ -9,6 +9,7 @@ using Content.Server._WG.Cathedral;
 using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.News;
+using Content.Server._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
@@ -72,6 +73,33 @@ public sealed class CathedralPrecentorTest
             return up;
         }
 
+        /// <summary>The beadles who are in the nave, alive.</summary>
+        public List<EntityUid> Beadles()
+        {
+            var table = Ent.GetComponent<WGTimetableComponent>(Ground);
+            var transform = Ent.System<SharedTransformSystem>();
+            return table.Bodies.Skip(table.Table!.LineOf(0)).Take(table.Mustered * WGCathedralTimetable.SquadSize)
+                .Where(body => body is { } uid && Ent.EntityExists(uid) && Ent.System<MobStateSystem>().IsAlive(uid)
+                               && Ent.GetComponent<TransformComponent>(uid).MapUid == Ground && WGCathedralNave.Contains(transform.GetWorldPosition(uid) - Layer.Centre))
+                .Select(body => body!.Value).ToList();
+        }
+
+        /// <summary>A second at a time until something is so, for at most so long.</summary>
+        public async Task<bool> Wait(System.Func<bool> so, int seconds)
+        {
+            for (var second = 0; second < seconds; second++)
+            {
+                var done = false;
+                await Pair.Server.WaitPost(() => done = so());
+                if (done)
+                    return true;
+
+                await PlanetFixture.RunWorldSeconds(Pair, 1f);
+            }
+
+            return false;
+        }
+
         /// <summary>Nobody it wakes gets to whoever watches.</summary>
         public void Kill()
         {
@@ -80,11 +108,15 @@ public sealed class CathedralPrecentorTest
         }
     }
 
-    private static async Task<Nave> Build(TestPair pair, int seed)
+    private static async Task<Nave> Build(TestPair pair, int seed, bool patrols = false)
     {
         var (_, ground) = await CathedralWorldTest.Build(pair, seed);
         var entMan = pair.Server.EntMan;
         var layer = entMan.GetComponent<WGCathedralLayerComponent>(ground);
+        var table = entMan.GetComponent<WGTimetableComponent>(ground);
+        // There are fewer until the first people sit in the pews.
+        await CathedralTestGround.Done(pair, () => table.Mustered >= 5);
+        Assert.That(table.Mustered, Is.GreaterThanOrEqualTo(5), "No beadles were ever mustered.");
         // At the foot of the choir, to its left, with the whole of it in view.
         var viewer = await PlanetFixture.AttachViewer(pair, ground, layer.Centre + new Vector2(-2.5f, 3.5f));
         await PlanetFixture.RunWorldSeconds(pair, 1.5f);
@@ -94,6 +126,9 @@ public sealed class CathedralPrecentorTest
             // Whoever has got up may reach them before the test sees to it.
             entMan.System<SharedGodmodeSystem>().EnableGodmode(viewer);
             nave.Put(new Vector2(-2.5f, 3.5f));
+            // With nobody left to call in, nobody carries the visitor off before the fight is over.
+            if (!patrols)
+                System.Array.Fill(table.Gone, true, table.Table!.LineOf(0), WGCathedralTimetable.Squads * WGCathedralTimetable.SquadSize);
         });
         return nave;
     }
@@ -244,6 +279,45 @@ public sealed class CathedralPrecentorTest
             var blunt = server.ResolveDependency<IPrototypeManager>().Index<DamageTypePrototype>("Blunt");
             nave.Ent.System<DamageableSystem>().TryChangeDamage(statue, new DamageSpecifier(blunt, 8), origin: nave.Viewer);
             return (taken.TotalDamage - before).Float();
+        }
+    }
+
+    /// <summary>Two squads come up the nave as soon as it is struck, wherever they were, and another after the next of the world's strokes.</summary>
+    [Test]
+    public async Task ItCallsPatrolsIn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var nave = await Build(pair, 3, patrols: true);
+        var garrison = nave.Ent.GetComponent<WGCathedralGarrisonComponent>(nave.Ground);
+        await nave.Until(10);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(nave.Beadles(), Is.Empty);
+            nave.Hit(10f, nave.Viewer);
+            nave.Kill();
+            Assert.That(garrison.Squads.Count(squad => squad.Errand?.Door != null), Is.EqualTo(2), "It calls nobody.");
+        });
+        Assert.That(await nave.Wait(() => nave.Beadles().Count >= 2 * WGCathedralTimetable.SquadSize, 15), Is.True, $"They don't come: {nave.Beadles().Count} are there.");
+        Assert.That(await nave.Wait(() => nave.Beadles().Count(beadle => Away(beadle) < 12f) >= WGCathedralTimetable.SquadSize, 25), Is.True,
+            $"They stay by the doors: {string.Join(", ", nave.Beadles().Select(beadle => $"{Away(beadle):0}"))} tiles off.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(WGCathedralBreath.At(nave.Now), Is.LessThan(WGCathedralBreath.Stroke), "They wait for the bell.");
+            foreach (var beadle in nave.Beadles())
+                nave.Ent.System<MobStateSystem>().ChangeMobState(beadle, MobState.Dead);
+            nave.Put(new Vector2(-2.5f, 3.5f));
+        });
+
+        await nave.Until(1);
+        Assert.That(await nave.Wait(() => nave.Beadles().Count >= WGCathedralTimetable.SquadSize, 15), Is.True, "Nobody comes after the stroke.");
+        await pair.CleanReturnAsync();
+        return;
+
+        float Away(EntityUid beadle)
+        {
+            var transform = nave.Ent.System<SharedTransformSystem>();
+            return (transform.GetWorldPosition(beadle) - transform.GetWorldPosition(nave.Viewer)).Length();
         }
     }
 
