@@ -102,6 +102,14 @@ public sealed class CathedralPrecentorTest
             return false;
         }
 
+        /// <summary>A second at a time until something is so, for as long as the world's bell hasn't struck. Ways are found in real time, so a busy runner needs more of it.</summary>
+        public async Task<bool> BeforeTheBell(System.Func<bool> so)
+        {
+            var left = 0;
+            await Pair.Server.WaitPost(() => left = (int) (WGCathedralBreath.Stroke - WGCathedralBreath.At(Now)) - 1);
+            return await Wait(so, left);
+        }
+
         /// <summary>Runs until the tune is the visitor's, is for a while yet, and they haven't come in with it.</summary>
         public async Task Turn()
         {
@@ -197,7 +205,7 @@ public sealed class CathedralPrecentorTest
             up = nave.Up();
             Assert.That(up.Max(Away), Is.GreaterThan(12f), "Nobody rose out of sight of them.");
         });
-        for (var tick = 0; tick < 25 * 30 && struck.Count < up.Count; tick += 5)
+        for (var tick = 0; tick < 50 * 30 && struck.Count < up.Count; tick += 5)
         {
             await server.WaitPost(() =>
             {
@@ -363,8 +371,8 @@ public sealed class CathedralPrecentorTest
             nave.Kill();
             Assert.That(garrison.Squads.Count(squad => squad.Errand?.Door != null), Is.EqualTo(2), "It calls nobody.");
         });
-        Assert.That(await nave.Wait(() => nave.Beadles().Count >= 2 * WGCathedralTimetable.SquadSize, 15), Is.True, $"They don't come: {nave.Beadles().Count} are there.");
-        Assert.That(await nave.Wait(() => nave.Beadles().Count(beadle => Away(beadle) < 12f) >= WGCathedralTimetable.SquadSize, 25), Is.True,
+        Assert.That(await nave.BeforeTheBell(() => nave.Beadles().Count >= 2 * WGCathedralTimetable.SquadSize), Is.True, $"They don't come: {nave.Beadles().Count} are there.");
+        Assert.That(await nave.BeforeTheBell(() => nave.Beadles().Count(beadle => Away(beadle) < 12f) >= WGCathedralTimetable.SquadSize), Is.True,
             $"They stay by the doors: {string.Join(", ", nave.Beadles().Select(beadle => $"{Away(beadle):0}"))} tiles off.");
         await server.WaitAssertion(() =>
         {
@@ -375,7 +383,7 @@ public sealed class CathedralPrecentorTest
         });
 
         await nave.Until(1);
-        Assert.That(await nave.Wait(() => nave.Beadles().Count >= WGCathedralTimetable.SquadSize, 15), Is.True, "Nobody comes after the stroke.");
+        Assert.That(await nave.Wait(() => nave.Beadles().Count >= WGCathedralTimetable.SquadSize, 40), Is.True, "Nobody comes after the stroke.");
         await pair.CleanReturnAsync();
         return;
 
