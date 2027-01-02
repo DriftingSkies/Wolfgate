@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Numob;
 using Content.Server.NPC.HTN;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
@@ -18,8 +19,8 @@ public sealed partial class WGCathedralPrecentorSystem
 
     private static readonly Robust.Shared.Prototypes.EntProtoId Risen = "WGMobCongregant";
 
-    /// <summary>How long they walk back for, before they are simply there, and how long they remember whom they rose for.</summary>
-    private static readonly TimeSpan WalkFor = TimeSpan.FromSeconds(20), Remember = TimeSpan.FromSeconds(60);
+    /// <summary>How long they walk back for, before they are simply there, how long they remember whom they were told of, and how often they are told.</summary>
+    private static readonly TimeSpan WalkFor = TimeSpan.FromSeconds(20), Remember = TimeSpan.FromSeconds(60), Tells = TimeSpan.FromSeconds(3);
 
     private readonly List<Entity<WGRisenComponent>> _up = new();
 
@@ -50,14 +51,25 @@ public sealed partial class WGCathedralPrecentorSystem
             risen.Left = pew.Left;
             pew.Sitter!.Standing = uid;
             _pews.Up(seat, uid, WGFolkAs.Drawn);
-            Point(uid);
+        }
+    }
+
+    /// <summary>Tells those who are up where everybody in the nave is, over and over. Nobody sees from the back rows to the choir, and in the tick they rise they have no senses yet.</summary>
+    private void Lead(TimeSpan now)
+    {
+        foreach (var risen in AllUp())
+        {
+            if (now < risen.Comp.NextTold || risen.Comp.SitsBy != null || !HasComp<MobSensesComponent>(risen) || !_mobs.IsAlive(risen))
+                continue;
+
+            risen.Comp.NextTold = now + Tells;
+            Point(risen, now);
         }
     }
 
     /// <summary>Tells one of them of everybody in the nave.</summary>
-    private void Point(EntityUid risen)
+    private void Point(EntityUid risen, TimeSpan now)
     {
-        var now = _timing.CurTime;
         var here = EntityQueryEnumerator<WGNaveVisitorComponent, TransformComponent>();
         while (here.MoveNext(out var mob, out _, out var xform))
         {

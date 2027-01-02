@@ -515,6 +515,8 @@ tune it holds one open hand out behind it, toward you ([Sound](Sound.md#in-the-n
 
 **It has two hands, and each leads one side.** The left hand has the pews to the left of the aisle, the right hand the
 pews to the right. There are two sides to a choir, and they take it in turns.
+- **They go in together.** Whoever they hunt has them round about first, six tiles off. Then all four come at once: when
+  each has its place, and 3 s after they set out at the latest.
 
 | Phase | Begins | What it does |
 |---|---|---|
@@ -648,3 +650,5 @@ one at the altar of each chapel that was turned last round.
   are.
 - `CathedralChapelTest.AKeeperStopped` and `TheTwoInsideTheDoor`, `CathedralLawsTest` (the statues),
   `CathedralFolkTest` (their looks) and `CathedralLoadTest` ([Plan](Plan.md)).
+- **They are told where everybody in the nave is** every 3 s for as long as they are up. By themselves they see 10 tiles,
+  and the choir is 28 from the last rows.

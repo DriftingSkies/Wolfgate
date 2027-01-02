@@ -106,6 +106,10 @@ public sealed partial class WGRisenComponent : Component
     /// <summary>They are on their way back to their seat, and sit down there by this time wherever they have got to.</summary>
     [ViewVariables]
     public TimeSpan? SitsBy;
+
+    /// <summary>When they are next told where everybody in the nave is.</summary>
+    [ViewVariables]
+    public TimeSpan NextTold;
 }
 
 /// <summary>The slate in the porch: how many of the pews are filled, in chalk.</summary>

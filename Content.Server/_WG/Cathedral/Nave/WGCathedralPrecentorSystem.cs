@@ -305,6 +305,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
             LetGo(nave, precentor, now);
 
         nave.Comp.Held = held;
+        Lead(now);
         Listen(nave, now);
         Forget(nave, precentor, layer, now);
     }

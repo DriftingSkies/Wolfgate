@@ -186,4 +186,6 @@
   - type: MobPack
     minAllies: 2
     shadowRange: 6
+    # Whoever walks on is never ringed by all of them, and they don't wait for it.
+    shadowTime: 3
     tell: 0.6
