@@ -140,8 +140,9 @@ public sealed class CathedralCrowdTest
                 Assert.That(Enumerable.Range(0, 4).SelectMany(Squad).Distinct(), Is.EquivalentTo(all.Select(one => one.Id)), "Something isn't seen in the first four squads.");
                 for (var squad = -1; squad < WGCathedralTimetable.Squads; squad++)
                 {
-                    Assert.That(Squad(squad), Is.Unique, $"Two in squad {squad} are alike.");
-                    Assert.That(Squad(squad), Is.EqualTo(Squad(squad)));
+                    var has = Squad(squad);
+                    Assert.That(has, Is.Unique, $"Two in squad {squad} are alike.");
+                    Assert.That(Squad(squad), Is.EqualTo(has), $"Squad {squad} has something else the next time.");
                     Assert.That(rules.Lanterns, Does.Contain(garrison.Outfit(squad, 0)));
                 }
 
