@@ -1,4 +1,5 @@
 using Content.Shared._WG.Rests;
+using Content.Shared.Roles;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Cathedral;
@@ -113,4 +114,21 @@ public sealed partial class WGCathedralPrototype : IPrototype
     /// <summary>The share of crash starts that come down on it and not where they were to.</summary>
     [DataField]
     public float CrashStarts = 0.02f;
+
+    /// <summary>
+    /// What the five of a squad of beadles have on and carry: the one with the lantern, the one with a long weapon, the one with a heavy one, and the two
+    /// with guns. Each list is dealt out over the squads, so all that is in it comes up before any of it does again.
+    /// </summary>
+    [DataField(required: true)]
+    public List<ProtoId<StartingGearPrototype>> Lanterns = new();
+
+    [DataField(required: true)]
+    public List<ProtoId<StartingGearPrototype>> LongArms = new();
+
+    [DataField(required: true)]
+    public List<ProtoId<StartingGearPrototype>> HeavyArms = new();
+
+    /// <summary>Two at least, or the two of a squad would be alike.</summary>
+    [DataField(required: true)]
+    public List<ProtoId<StartingGearPrototype>> Guns = new();
 }

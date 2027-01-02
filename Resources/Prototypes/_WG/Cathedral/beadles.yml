@@ -45,49 +45,161 @@
   - type: StaticPrice
     price: 50
 
-# What each of them has on and carries is in beadle_gear.yml.
+# What each of them has on and carries is in beadle_gear.yml, and who of a squad gets which in cathedral.yml.
+# The first is what they all have. It isn't abstract, because in this kind the children would be too, and none would load.
 - type: startingGear
-  id: WGBeadleGearLantern
+  id: WGBeadleGear
   equipment:
     jumpsuit: ClothingUniformJumpsuitColorBlack
+    shoes: WGBeadleSabatons
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLantern
+  equipment:
     outerClothing: WGBeadlePlate
     head: WGBeadleHelm
     gloves: WGBeadleGauntlets
-    shoes: WGBeadleSabatons
   inhand:
-  - WGBeadleLongsword
+  - WGBeadleSword
   - WGBeadleLantern
 
 - type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLanternHammer
+  equipment:
+    outerClothing: WGBeadlePlate
+    head: WGBeadleGreatHelm
+    gloves: WGBeadleGauntlets
+  inhand:
+  - WGBeadleWarhammer
+  - WGBeadleLantern
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLanternStar
+  equipment:
+    outerClothing: WGBeadlePlate
+    head: WGBeadleGrilleHelm
+    gloves: WGBeadleGauntlets
+  inhand:
+  - WGBeadleMorningstar
+  - WGBeadleLantern
+
+- type: startingGear
+  parent: WGBeadleGear
   id: WGBeadleGearHalberd
   equipment:
-    jumpsuit: ClothingUniformJumpsuitColorBlack
     outerClothing: WGBeadleCoat
     head: WGCathedralHoodSoot
-    shoes: WGBeadleSabatons
   inhand:
   - WGBeadleHalberd
 
 - type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearSpear
+  equipment:
+    outerClothing: WGBeadleHauberk
+    head: WGBeadleKettleHat
+  inhand:
+  - WGBeadleSpear
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearBardiche
+  equipment:
+    outerClothing: WGBeadleCoat
+    head: WGBeadleSallet
+  inhand:
+  - WGBeadleBardiche
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearPoleaxe
+  equipment:
+    outerClothing: WGBeadleHalfPlate
+    head: WGBeadleSallet
+  inhand:
+  - WGBeadlePoleaxe
+
+- type: startingGear
+  parent: WGBeadleGear
   id: WGBeadleGearGreatsword
   equipment:
-    jumpsuit: ClothingUniformJumpsuitColorBlack
     outerClothing: WGBeadleCoat
     head: WGCathedralHoodSoot
-    shoes: WGBeadleSabatons
   inhand:
   - WGBeadleGreatsword
 
 - type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearMaul
+  equipment:
+    outerClothing: WGBeadleHalfPlate
+    head: WGBeadleGrilleHelm
+    gloves: WGBeadleGauntlets
+  inhand:
+  - WGBeadleMaul
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearGreataxe
+  equipment:
+    outerClothing: WGBeadleCoat
+    head: WGBeadleSallet
+  inhand:
+  - WGBeadleGreataxe
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearShield
+  equipment:
+    outerClothing: WGBeadleHalfPlate
+    head: WGBeadleGreatHelm
+    gloves: WGBeadleGauntlets
+  inhand:
+  - WGBeadleFlail
+  - WGBeadleShield
+
+- type: startingGear
+  parent: WGBeadleGear
   id: WGBeadleGearLongGun
   equipment:
-    jumpsuit: ClothingUniformJumpsuitColorBlack
     outerClothing: WGBeadleCoat
     head: WGCathedralHoodSoot
-    shoes: WGBeadleSabatons
     back: WGCathedralLongGun
   inhand:
   - WGBeadleMace
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLongGunHammer
+  equipment:
+    outerClothing: WGBeadleBrigandine
+    head: WGBeadleKettleHat
+    back: WGCathedralLongGun
+  inhand:
+  - WGBeadleWarhammer
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLongGunStar
+  equipment:
+    outerClothing: WGBeadleHauberk
+    head: WGCathedralHoodSoot
+    back: WGCathedralLongGun
+  inhand:
+  - WGBeadleMorningstar
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLongGunSword
+  equipment:
+    outerClothing: WGBeadleBrigandine
+    head: WGCathedralHoodSoot
+    back: WGCathedralLongGun
+  inhand:
+  - WGBeadleLongsword
 
 # Their eyes are open, all the time. They envy nobody for it, and nobody envies them.
 - type: entity
@@ -108,27 +220,6 @@
       components: [ Food, Drink, Cash ]
       tags: [ Candle, Flower ]
   - type: WGVolley
-
-- type: wgCrewProfile
-  id: WGCrewProfileBeadle
-  components:
-  - type: PressureImmunity
-  bodies:
-  - WGMobBeadleBody
-  skills: [ Regular ]
-  titles:
-    WGCrewMarine: wg-cathedral-beadle
-  loadouts:
-    WGCrewMarine: [ WGBeadleGearHalberd, WGBeadleGearGreatsword, WGBeadleGearLongGun ]
-
-- type: Tag
-  id: WGCathedralRobe
-
-- type: Tag
-  id: WGCathedralHood
-
-- type: Tag
-  id: WGCathedralHarmless
   # All of them go for whoever they hunt, however far that is from where they began, and nobody calls them off.
   - type: MobSquad
     hunters: 0
@@ -209,4 +300,37 @@
         min: 0.2
         max: 0.4
         breakOnClearShot: true
+
+- type: wgCrewProfile
+  id: WGCrewProfileBeadle
   traits: [ WGBeadleAdvances ]
+  components:
+  - type: PressureImmunity
+  bodies:
+  - WGMobBeadleBody
+  skills: [ Regular ]
+  titles:
+    WGCrewMarine: wg-cathedral-beadle
+  loadouts:
+    WGCrewMarine:
+    - WGBeadleGearHalberd
+    - WGBeadleGearSpear
+    - WGBeadleGearBardiche
+    - WGBeadleGearPoleaxe
+    - WGBeadleGearGreatsword
+    - WGBeadleGearMaul
+    - WGBeadleGearGreataxe
+    - WGBeadleGearShield
+    - WGBeadleGearLongGun
+    - WGBeadleGearLongGunHammer
+    - WGBeadleGearLongGunStar
+    - WGBeadleGearLongGunSword
+
+- type: Tag
+  id: WGCathedralRobe
+
+- type: Tag
+  id: WGCathedralHood
+
+- type: Tag
+  id: WGCathedralHarmless

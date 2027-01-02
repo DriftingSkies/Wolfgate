@@ -184,6 +184,7 @@ sources are listed in the module's [README](../../../Content.Server/_WG/Cathedra
 |---|---|
 | People | The game's own bodies, hair and clothes, put on in the client: the 48 of `folk.yml` for those who sit in the pews and stand in the close ([Pews](Pews.md#who-they-are)), and everyone on the roads. No picture of them is kept |
 | Robes and hoods | A monk's habit from Meridian-Rift and a deep hood from Paragon-Moon, in five dyes |
+| Capes, cloaks, hats, bags and staffs, and all that the beadles carry and wear | Paragon-Moon, in greys and blacks |
 | Headstones | Five stones from Adventure Time, RMC-14 and Coyote Bayou, in one grey |
 | Walls, great doors, pipes | DS13-2.0 |
 | Windows and airlocks | Meridian-Rift's shuttles |

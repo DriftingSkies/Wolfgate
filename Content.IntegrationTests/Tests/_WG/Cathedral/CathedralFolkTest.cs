@@ -1,14 +1,25 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Content.Client._WG.Cathedral.People;
+using Content.Client.Gameplay;
+using Content.Client.Verbs;
+using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared._WG.Cathedral.Sight;
+using Content.Shared.Examine;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
 using Robust.Client.GameObjects;
+using Robust.Client.State;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
@@ -70,6 +81,55 @@ public sealed class CathedralFolkTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// Whoever is drawn as they are sung is in the right-click menu by their own name, and a click on the picture is one on them. A picture of somebody
+    /// who isn't there has a name as well, and can't be clicked.
+    /// </summary>
+    [Test]
+    public async Task APictureIsWhoItShows()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var (server, client) = (pair.Server, pair.Client);
+        var (_, ground) = await CathedralWorldTest.Build(pair, 3);
+        // Without a round the client isn't in the game, and there is no menu.
+        await client.WaitPost(() => client.ResolveDependency<IStateManager>().RequestStateChange<GameplayState>());
+        var centre = server.EntMan.GetComponent<WGCathedralLayerComponent>(ground).Centre;
+        var viewer = await PlanetFixture.AttachViewer(pair, ground, centre + new Vector2(0.5f, -20.5f));
+        await PlanetFixture.RunWorldSeconds(pair, 2.5f);
+        await server.WaitPost(() => server.EntMan.EventBus.RaiseLocalEvent(viewer, new WGCathedralShutEyesActionEvent { Performer = viewer }));
+        await PlanetFixture.RunWorldSeconds(pair, 3f);
+
+        await client.WaitAssertion(() =>
+        {
+            var em = client.EntMan;
+            var transform = client.System<SharedTransformSystem>();
+            var pictures = client.System<WGStandInSystem>();
+            string Name(EntityUid uid) => em.GetComponent<MetaDataComponent>(uid).EntityName;
+            var all = em.AllEntities<WGStandInComponent>().ToArray();
+            Assert.That(all.Select(one => Name(one)), Is.Not.Empty.And.None.EqualTo("clientsideclone").And.None.Empty);
+
+            var at = transform.GetMapCoordinates(pair.ToClientUid(viewer));
+            var (picture, stand) = all.Where(one => one.Comp.Of != null && em.GetComponent<SpriteComponent>(one).Visible)
+                .MinBy(one => (transform.GetWorldPosition(one) - at.Position).LengthSquared());
+            Assert.That(stand, Is.Not.Null, "None of them is anybody.");
+            var who = stand!.Of!.Value;
+            Assert.That(Name(picture), Is.EqualTo(Identity.Name(who, em)));
+            Assert.That(pictures.Clicked(new[] { picture }), Is.EqualTo(new[] { who }));
+
+            // A client without a window has no view, and only what is in view is listed.
+            em.GetComponent<ExaminerComponent>(pair.ToClientUid(viewer)).SkipChecks = true;
+            var there = new MapCoordinates(transform.GetWorldPosition(picture), at.MapId);
+            Assert.That(client.System<VerbSystem>().TryGetEntityMenuEntities(there, out var menu), Is.True, "Nothing is in the menu.");
+            Assert.That(menu, Does.Contain(who).And.Not.Contain(picture));
+            Assert.That(menu!.Distinct().Count(), Is.EqualTo(menu!.Count), "Somebody is in it twice.");
+
+            // The seats that are taken in the song, and by nobody else.
+            var nobody = all.First(one => one.Comp.Of == null);
+            Assert.That(pictures.Clicked(new[] { nobody.Owner, who }), Is.EqualTo(new[] { who }), "A picture of nobody is in the way.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Whoever walks the roads is one of them as well, with the voice their seed says and in their own robe.</summary>
     [Test]
     public async Task WalkersAreFolk()
@@ -104,8 +164,28 @@ public sealed class CathedralFolkTest
                         Is.EqualTo(proto.Index(folk.Robe).Equipment["outerClothing"].Id), folk.ID);
                     server.EntMan.DeleteEntity(body);
                 }
+
+                // On the roads some of them have a hat, a bag or a staff as well, which they haven't got in a pew.
+                for (var i = 0; i < set.Folk.Count; i++)
+                {
+                    var folk = proto.Index(set.Folk[i]);
+                    var robe = proto.Index(folk.Robe);
+                    var road = folk.Road is { } also ? proto.Index(also) : null;
+                    var (walks, sits) = (Has(table.MakePilgrim(ground, i, map.GridCoords, number: i, walks: true)), Has(table.MakePilgrim(ground, i, map.GridCoords, number: i)));
+                    Assert.That(sits, Is.EquivalentTo(robe.Equipment.Values.Select(item => item.Id)), folk.ID);
+                    Assert.That(walks, Is.EquivalentTo(robe.Equipment.Where(item => road?.Equipment.ContainsKey(item.Key) != true).Select(item => item.Value.Id)
+                        .Concat(road?.Equipment.Values.Concat(road.Inhand).Select(item => item.Id) ?? [])), folk.ID);
+                }
             });
             server.EntMan.RemoveComponent<WGTimetableComponent>(map.MapUid);
+
+            // What somebody has on and in their hands. They are gone after it.
+            List<string> Has(EntityUid body)
+            {
+                var has = server.System<InventorySystem>().GetHandOrInventoryEntities(body).Select(item => server.EntMan.GetComponent<MetaDataComponent>(item).EntityPrototype!.ID).ToList();
+                server.EntMan.DeleteEntity(body);
+                return has;
+            }
         });
         await pair.CleanReturnAsync();
     }

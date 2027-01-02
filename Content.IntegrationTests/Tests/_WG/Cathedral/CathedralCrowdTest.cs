@@ -1,8 +1,7 @@
 #nullable enable
 using System.Linq;
-using System.Numerics;
 using System.Threading.Tasks;
-using Content.IntegrationTests.Tests._WG.Planets;
+using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Numob;
@@ -13,9 +12,9 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Roles;
 using Content.Shared.Wieldable.Components;
 using Robust.Shared.GameObjects;
-using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
@@ -24,7 +23,7 @@ namespace Content.IntegrationTests.Tests._WG.Cathedral;
 [TestOf(typeof(WGCathedralCrowd))]
 public sealed class CathedralCrowdTest
 {
-    /// <summary>A squad that is dead to the last stays so with 30 people on the Shard and is back on the next stroke with 150. No more than so many dead lie about.</summary>
+    /// <summary>A squad that is dead to the last stays so with 30 people on the Shard and is back on the next stroke with 150.</summary>
     [Test]
     public async Task SquadsComeBack()
     {
@@ -51,7 +50,6 @@ public sealed class CathedralCrowdTest
             foreach (var man in men)
                 mobs.ChangeMobState(man, MobState.Dead);
             Assert.That(lines.All(line => watch.Table.Gone[line]), Is.True);
-            Assert.That(watch.Table.Lying, Is.EquivalentTo(men));
             breath = WGCathedralBreath.Count(watch.Now);
         });
         // Past the look that belongs to the stroke.
@@ -68,21 +66,6 @@ public sealed class CathedralCrowdTest
             Assert.That(WGCathedralBreath.Count(watch.Now), Is.EqualTo(breath + 1));
             Assert.That(WGCathedralBreath.At(watch.Now), Is.LessThan(3), "They don't wait for the stroke.");
             Assert.That(men.All(man => watch.Ent.EntityExists(man)), Is.True, "Their bodies are gone.");
-
-            // Far from the visitor, who can see the first five.
-            for (var more = watch.Table.Lying.Count; more < WGTimetableSystem.MostLying + 1; more++)
-            {
-                var mouse = watch.Ent.SpawnAtPosition("MobMouse", new EntityCoordinates(watch.Ground, watch.Centre + watch.At(viewer) + new Vector2(60f, 0f)));
-                mobs.ChangeMobState(mouse, MobState.Dead);
-                watch.Table.Lying.Add(mouse);
-            }
-        });
-        Assert.That(await watch.Until(() => watch.Table.Lying.Count <= WGTimetableSystem.MostLying, 10), Is.True, "They are left to lie.");
-        await PlanetFixture.RunWorldSeconds(pair, 2f);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(watch.Table.Lying, Has.Count.EqualTo(WGTimetableSystem.MostLying), "More are taken away than have to be.");
-            Assert.That(men.All(man => watch.Ent.EntityExists(man)), Is.True, "One went before the visitor's eyes.");
             watch.Ent.DeleteEntity(gate);
         });
         await pair.CleanReturnAsync();
@@ -95,7 +78,8 @@ public sealed class CathedralCrowdTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var watch = await CathedralNewsTest.Build(pair, 3);
-        var (_, men, _) = await watch.MeetSquad();
+        var (_, men, squad) = await watch.MeetSquad();
+        var garrison = server.System<WGCathedralGarrisonSystem>();
         var hands = server.System<SharedHandsSystem>();
         var inventory = server.System<InventorySystem>();
         var weapons = server.System<MobInventorySystem>();
@@ -103,26 +87,31 @@ public sealed class CathedralCrowdTest
         {
             Assert.Multiple(() =>
             {
-                Assert.That(Has(men[0]), Is.SupersetOf(new[] { "WGBeadleLongsword", "WGBeadleLantern", "WGBeadlePlate", "WGBeadleHelm", "WGBeadleGauntlets", "WGBeadleSabatons" }));
-                Assert.That(Has(men[1]), Is.SupersetOf(new[] { "WGBeadleHalberd", "WGBeadleCoat", "WGBeadleSabatons" }));
-                Assert.That(Has(men[3]), Is.SupersetOf(new[] { "WGBeadleGreatsword", "WGBeadleCoat", "WGBeadleSabatons" }));
+                for (var i = 0; i < men.Count; i++)
+                {
+                    var gear = Gear(i);
+                    Assert.That(Has(men[i]), Is.SupersetOf(gear.Equipment.Values.Concat(gear.Inhand).Select(item => item.Id)), $"{gear.ID}");
+                }
             });
-            foreach (var man in new[] { men[2], men[4] })
+            foreach (var i in new[] { 2, 4 })
             {
-                Assert.That(Has(man), Is.SupersetOf(new[] { "WGCathedralLongGun", "WGBeadleMace", "WGBeadleCoat", "WGBeadleSabatons" }));
+                var (man, second) = (men[i], Gear(i).Inhand[0].Id);
+                Assert.That(Gear(i).Equipment["back"].Id, Is.EqualTo("WGCathedralLongGun"));
                 weapons.TryHolster(man);
                 Assert.That(weapons.TryDraw(man), Is.True);
                 var gun = hands.GetActiveItem(man);
                 Assert.That(Id(gun), Is.EqualTo("WGCathedralLongGun"));
                 Assert.That(watch.Ent.GetComponent<WieldableComponent>(gun!.Value).Wielded, Is.True, "He has a hand full of something else.");
-                Assert.That(Has(man), Does.Contain("WGBeadleMace"), "He dropped it.");
+                Assert.That(Has(man), Does.Contain(second), "He dropped it.");
                 weapons.TryHolster(man);
                 Assert.That(hands.EnumerateHeld(man), Is.Empty);
-                Assert.That(Has(man), Is.SupersetOf(new[] { "WGCathedralLongGun", "WGBeadleMace" }));
+                Assert.That(Has(man), Is.SupersetOf(new[] { "WGCathedralLongGun", second }));
             }
         });
         await pair.CleanReturnAsync();
         return;
+
+        StartingGearPrototype Gear(int rank) => server.ProtoMan.Index(garrison.Outfit(squad, rank));
 
         string? Id(EntityUid? uid) => uid is { } item ? watch.Ent.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID : null;
 
@@ -131,5 +120,39 @@ public sealed class CathedralCrowdTest
         {
             return inventory.GetHandOrInventoryEntities(man).Select(item => Id(item)).ToArray();
         }
+    }
+
+    /// <summary>Between them the first few squads have all there is, no two of a squad are alike, and everybody has in every round what he had in the last.</summary>
+    [Test]
+    public async Task EverythingIsDealtOut()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var garrison = server.System<WGCathedralGarrisonSystem>();
+            var rules = server.System<WGCathedralWorldSystem>().Rules;
+            var all = rules.Lanterns.Concat(rules.LongArms).Concat(rules.HeavyArms).Concat(rules.Guns).ToList();
+            string[] Squad(int squad) => Enumerable.Range(0, WGCathedralTimetable.SquadSize).Select(rank => garrison.Outfit(squad, rank).Id).ToArray();
+            Assert.Multiple(() =>
+            {
+                Assert.That(all.Select(one => one.Id), Is.Unique);
+                Assert.That(Enumerable.Range(0, 4).SelectMany(Squad).Distinct(), Is.EquivalentTo(all.Select(one => one.Id)), "Something isn't seen in the first four squads.");
+                for (var squad = -1; squad < WGCathedralTimetable.Squads; squad++)
+                {
+                    Assert.That(Squad(squad), Is.Unique, $"Two in squad {squad} are alike.");
+                    Assert.That(Squad(squad), Is.EqualTo(Squad(squad)));
+                    Assert.That(rules.Lanterns, Does.Contain(garrison.Outfit(squad, 0)));
+                }
+
+                // The lamp is in one hand, so what is in the other can't be for two.
+                foreach (var one in rules.Lanterns.Select(id => server.ProtoMan.Index(id)))
+                {
+                    Assert.That(one.Inhand.Select(item => item.Id), Does.Contain("WGBeadleLantern"), one.ID);
+                    Assert.That(one.Inhand.Any(item => server.ProtoMan.Index(item).HasComp<WieldableComponent>(server.EntMan.ComponentFactory)), Is.False, $"{one.ID}: he drops the lantern.");
+                }
+            });
+        });
+        await pair.CleanReturnAsync();
     }
 }

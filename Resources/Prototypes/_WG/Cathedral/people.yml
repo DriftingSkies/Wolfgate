@@ -101,6 +101,257 @@
   - type: Clothing
     sprite: _WG/Cathedral/Clothing/hood_soot.rsi
 
+# Over the shoulders, in another colour than the robe. They leave a tail and wings room.
+- type: entity
+  parent: ClothingNeckBase
+  id: WGPilgrimCape
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    layers:
+    - state: icon
+      color: "#a19dae"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#a19dae"
+
+- type: entity
+  parent: WGPilgrimCape
+  id: WGPilgrimCapePeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    layers:
+    - state: icon
+      color: "#977a64"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#977a64"
+
+- type: entity
+  parent: WGPilgrimCape
+  id: WGPilgrimCapeClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    layers:
+    - state: icon
+      color: "#a48478"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#a48478"
+
+- type: entity
+  parent: WGPilgrimCape
+  id: WGPilgrimCapeWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    layers:
+    - state: icon
+      color: "#b8ae95"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#b8ae95"
+
+# Down to the hem of the robe, for those with nothing behind them that would come through it.
+- type: entity
+  parent: ClothingNeckBase
+  id: WGPilgrimCloak
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    layers:
+    - state: icon
+      color: "#b6b2c5"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#b6b2c5"
+
+- type: entity
+  parent: WGPilgrimCloak
+  id: WGPilgrimCloakPeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    layers:
+    - state: icon
+      color: "#aa8a70"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#aa8a70"
+
+- type: entity
+  parent: WGPilgrimCloak
+  id: WGPilgrimCloakClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    layers:
+    - state: icon
+      color: "#c7a091"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#c7a091"
+
+- type: entity
+  parent: WGPilgrimCloak
+  id: WGPilgrimCloakWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    layers:
+    - state: icon
+      color: "#c4ba9f"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#c4ba9f"
+
+# The hood is under it, as nobody here lets anyone see their face.
+- type: entity
+  parent: WGCathedralHood
+  id: WGPilgrimHat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+    clothingVisuals:
+      head:
+      - sprite: _WG/Cathedral/Clothing/hood_ash.rsi
+        state: equipped-HELMET
+      - state: equipped-HELMET
+
+- type: entity
+  parent: WGPilgrimHat
+  id: WGPilgrimHatPeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+    clothingVisuals:
+      head:
+      - sprite: _WG/Cathedral/Clothing/hood_peat.rsi
+        state: equipped-HELMET
+      - state: equipped-HELMET
+
+- type: entity
+  parent: WGPilgrimHat
+  id: WGPilgrimHatClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+    clothingVisuals:
+      head:
+      - sprite: _WG/Cathedral/Clothing/hood_clay.rsi
+        state: equipped-HELMET
+      - state: equipped-HELMET
+
+- type: entity
+  parent: WGPilgrimHat
+  id: WGPilgrimHatWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+    clothingVisuals:
+      head:
+      - sprite: _WG/Cathedral/Clothing/hood_wool.rsi
+        state: equipped-HELMET
+      - state: equipped-HELMET
+
+# Hardly anything fits into either. They hold what somebody takes on a walk that never ends.
+- type: entity
+  parent: ClothingBackpack
+  id: WGPilgrimSatchel
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/satchel.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/satchel.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,3,1
+
+- type: entity
+  parent: ClothingBackpack
+  id: WGPilgrimBundle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/bundle.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/bundle.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,4,1
+
+# To lean on. Nobody on the Shard takes it for a weapon, whoever has it.
+- type: entity
+  parent: BaseItem
+  id: WGPilgrimStaff
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Weapons/staff.rsi
+    state: icon
+  - type: Item
+    size: Huge
+    sprite: _WG/Cathedral/Weapons/staff.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Weapons/staff.rsi
+    quickEquip: false
+    slots: [ back ]
+  - type: MeleeWeapon
+    wideAnimationRotation: -135
+    range: 1.8
+    damage:
+      types:
+        Blunt: 6
+    soundHit:
+      collection: MetalThud
+  - type: Wieldable
+  - type: UseDelay
+    delay: 1
+  - type: Appearance
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Blunt: 5
+  - type: StaticPrice
+    price: 15
+  - type: Tag
+    tags:
+    - WGCathedralHarmless
+
 - type: startingGear
   id: WGPilgrimGearAsh
   equipment:
@@ -124,6 +375,116 @@
   equipment:
     outerClothing: WGCathedralRobeWool
     head: WGCathedralHoodWool
+
+- type: startingGear
+  parent: WGPilgrimGearAsh
+  id: WGPilgrimGearAshCape
+  equipment:
+    neck: WGPilgrimCapeWool
+
+- type: startingGear
+  parent: WGPilgrimGearAsh
+  id: WGPilgrimGearAshCloak
+  equipment:
+    neck: WGPilgrimCloakPeat
+
+- type: startingGear
+  parent: WGPilgrimGearPeat
+  id: WGPilgrimGearPeatCape
+  equipment:
+    neck: WGPilgrimCapeClay
+
+- type: startingGear
+  parent: WGPilgrimGearPeat
+  id: WGPilgrimGearPeatCloak
+  equipment:
+    neck: WGPilgrimCloak
+
+- type: startingGear
+  parent: WGPilgrimGearClay
+  id: WGPilgrimGearClayCape
+  equipment:
+    neck: WGPilgrimCape
+
+- type: startingGear
+  parent: WGPilgrimGearClay
+  id: WGPilgrimGearClayCloak
+  equipment:
+    neck: WGPilgrimCloakWool
+
+- type: startingGear
+  parent: WGPilgrimGearWool
+  id: WGPilgrimGearWoolCape
+  equipment:
+    neck: WGPilgrimCapePeat
+
+- type: startingGear
+  parent: WGPilgrimGearWool
+  id: WGPilgrimGearWoolCloak
+  equipment:
+    neck: WGPilgrimCloakClay
+
+# What some of them have with them on the roads and leave behind when they sit down (WGFolk, road).
+- type: startingGear
+  id: WGPilgrimRoadStaff
+  inhand:
+  - WGPilgrimStaff
+
+- type: startingGear
+  id: WGPilgrimRoadSatchel
+  equipment:
+    back: WGPilgrimSatchel
+  storage:
+    back:
+    - Candle
+
+- type: startingGear
+  id: WGPilgrimRoadBundle
+  equipment:
+    back: WGPilgrimBundle
+  storage:
+    back:
+    - FoodBreadPlainSlice
+
+- type: startingGear
+  parent: [ WGPilgrimRoadBundle, WGPilgrimRoadStaff ]
+  id: WGPilgrimRoadBundleStaff
+
+- type: startingGear
+  id: WGPilgrimRoadHatAsh
+  equipment:
+    head: WGPilgrimHat
+
+- type: startingGear
+  id: WGPilgrimRoadHatPeat
+  equipment:
+    head: WGPilgrimHatPeat
+
+- type: startingGear
+  id: WGPilgrimRoadHatClay
+  equipment:
+    head: WGPilgrimHatClay
+
+- type: startingGear
+  id: WGPilgrimRoadHatWool
+  equipment:
+    head: WGPilgrimHatWool
+
+- type: startingGear
+  parent: [ WGPilgrimRoadHatAsh, WGPilgrimRoadStaff ]
+  id: WGPilgrimRoadHatAshStaff
+
+- type: startingGear
+  parent: [ WGPilgrimRoadHatPeat, WGPilgrimRoadSatchel ]
+  id: WGPilgrimRoadHatPeatSatchel
+
+- type: startingGear
+  parent: [ WGPilgrimRoadHatClay, WGPilgrimRoadStaff ]
+  id: WGPilgrimRoadHatClayStaff
+
+- type: startingGear
+  parent: [ WGPilgrimRoadHatWool, WGPilgrimRoadBundle ]
+  id: WGPilgrimRoadHatWoolBundle
 
 # What somebody who came back as one of the Choir has besides the robe. No shoes: nobody here wears any.
 - type: startingGear

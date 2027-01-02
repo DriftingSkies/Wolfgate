@@ -45,7 +45,11 @@ sits beside, behind or before them is another, and no two neighbours share both 
 - **They are drawn as the game draws anybody.** `WGFolkSystem` dresses a body on the client once, with the clothes'
   own prototypes, and everyone with that number wears a copy. No picture of a person is kept as a file.
 - **As it is,** all of them are shaved, washed white in the face, and in a robe and hood of undyed cloth: ash, clay,
-  peat or wool. Soot is the beadles'.
+  peat or wool. Soot is the beadles'. 17 of them have a cape over it in another of the four, and 10 a cloak down to the
+  hem. Only people and dwarves have a cloak, since a tail would come through it, and moths have neither.
+- **On the roads** half of them have something with them as well (`road` of `wgFolk`): a staff, a satchel with a candle
+  in it, a bundle with a slice of bread, or a hat over the hood. In the nave they don't. A staff is no weapon to anybody
+  here, whoever carries it.
 - **As it is sung,** the same person sits in the same seat in their best, with their own hair and colours. Empty seats
   have theirs too: that is who is still to come.
 - **They sit as players sit.** Facing up the screen the back of the bench is drawn over them. Facing the other three

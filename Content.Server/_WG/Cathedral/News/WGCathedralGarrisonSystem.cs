@@ -60,10 +60,6 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
     private static readonly ProtoId<NpcFactionPrototype> Faction = "WGChoir";
     private static readonly EntProtoId Body = "WGMobBeadleBody";
 
-    /// <summary>What each of a squad carries: the lantern and a sword, a halberd, a long gun, a greatsword, a long gun.</summary>
-    private static readonly ProtoId<StartingGearPrototype>[] Gear =
-        { "WGBeadleGearLantern", "WGBeadleGearHalberd", "WGBeadleGearLongGun", "WGBeadleGearGreatsword", "WGBeadleGearLongGun" };
-
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private MetaDataSystem _meta = default!;
@@ -91,17 +87,17 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
 
     /// <inheritdoc/>
     public override void Initialize()
-        SubscribeLocalEvent<WGTimetableWalkerComponent, MobNearMissEvent>(OnShotAt);
     {
         base.Initialize();
         SubscribeLocalEvent<WGBeadleBodyEvent>(OnBody);
         SubscribeLocalEvent<WGPlanetHopCompletedEvent>(OnLanded);
+        SubscribeLocalEvent<WGTimetableWalkerComponent, MobNearMissEvent>(OnShotAt);
     }
 
     /// <summary>A beadle, made the first time anybody comes near one's line.</summary>
     private void OnBody(ref WGBeadleBodyEvent args)
     {
-        if (_crew.SpawnCrewman(Role, args.At, string.Empty, Gear[args.Rank], Body, null, Profile) is not { } uid)
+        if (_crew.SpawnCrewman(Role, args.At, string.Empty, Outfit(args.Squad, args.Rank), Body, null, Profile) is not { } uid)
             return;
 
         args.Body = uid;
@@ -121,6 +117,29 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
         crew.InfiniteAmmo = true;
         crew.CallsForHelp = false;
         _crew.Apply((uid, crew));
+    }
+
+    /// <summary>What one of a squad has on and carries, by his place in it. It is the same man in every round, so he has the same things.</summary>
+    public ProtoId<StartingGearPrototype> Outfit(int squad, int rank)
+    {
+        var rules = _world.Rules;
+        return rank switch
+        {
+            0 => Deal(rules.Lanterns, squad, rank),
+            1 => Deal(rules.LongArms, squad, rank),
+            3 => Deal(rules.HeavyArms, squad, rank),
+            // The first of the two with guns is third in the squad, and the other is last.
+            _ => Deal(rules.Guns, squad, 2, rank == 2 ? 0 : 1),
+        };
+    }
+
+    /// <summary>One of some things for a squad, dealt like cards: in as many squads as there are things each comes once. <paramref name="next"/> is for whoever in it gets another.</summary>
+    private static T Deal<T>(List<T> things, int squad, int seed, int next = 0)
+    {
+        squad = Math.Max(squad, 0);
+        var order = Enumerable.Range(0, things.Count).ToArray();
+        new Random(squad / things.Count * 5 + seed).Shuffle(order);
+        return things[order[(squad + next) % things.Count]];
     }
 
     /// <inheritdoc/>
@@ -158,6 +177,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
         if (squad.Order is { } gone && !HasComp<WGSquadComponent>(gone))
             squad.Order = null;
 
+        Meet(ground, squad, men, now);
         // Whoever was asked may have gone where nobody can ask them again.
         if (squad.Question is { } question && (!HasComp<WGCathedralVisitorComponent>(question.Visitor) || now > question.Until + StillOpen))
             squad.Question = null;
@@ -177,7 +197,6 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
         if (GoWith(ground, squad, men, now) || Takes(ground, layer, squad, men, now) || WalksBeside(ground, squad, men, now))
             return;
 
-        Meet(ground, squad, men, now);
         if (squad.Order == null)
         {
             if (!men.TrueForAll(KeepsUp))

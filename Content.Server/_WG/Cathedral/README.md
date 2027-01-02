@@ -11,12 +11,12 @@ is sung. Only a ship with one of the Choir at the helm gets in by the rift; any 
 **For admins.** It needs `wg.planet_networks`. `wg.cathedral.enabled` turns the Shard alone off, and `wgcathedral off`
 does the same until the server restarts: nothing rises by itself, and from the next round on there is no rift. `gate`
 and `rise` still work then. The rest of the command is `status`, `build`, `sink [minutes]`, `feast [id|none]`, `alarm
-[off]`, `memory [clear]`, `box clear <name>`, `book [clear]`, `wall remove <name>`, `walk`, `fold [on|off]` and `goto
-[place [number]|x y]` (`WGCathedralCommand.cs`).
+[off]`, `memory [clear]`, `box clear <name>`, `book [clear]`, `wall remove <name>`, `walk`, `fold [on|off]`, `castaway`
+and `goto [place [number]|x y]` (`WGCathedralCommand.cs`).
 
 | Folder | What is in it |
 |---|---|
-| `World` | The gate, rising and sinking, the warnings, the look from orbit |
+| `World` | The gate, rising and sinking, the warnings, the look from orbit, the crash starts that come down here |
 | `Land` | The plan of the world, and what stands on it |
 | `Laws` | The breath, the stroke, the hand, eyes, the place kept for each visitor |
 | `People` | The pilgrims' timetable, where only those near somebody have a body, and the congregation |
@@ -45,7 +45,7 @@ servers on one database both write the first, and only the main one the second.
 Each `meta.json` and `attributions.yml` has its own source and licence. The sources below are CC BY-SA 3.0 unless noted.
 
 - **Paragon-Moon** (<https://github.com/Endless-Seas/Paragon-Moon>): most of the church's furniture, the ground, graves
-  and trees, the beadles' weapons and armour.
+  and trees, the beadles' weapons and armour, and the pilgrims' capes, cloaks, hats, bags and staffs.
 - **Meridian-Rift** (<https://github.com/Aphelion-Moon/Meridian-Rift>): robes, ash, lanterns, the ships' models. Art
   only, no code.
 - **DS13-2.0** (<https://github.com/DS-13-Dev-Team/DS13-2.0>): the great doors, pipes, hull and machines.
@@ -142,10 +142,12 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/Music/WGMusicComponents.cs`](Music/WGMusicComponents.cs)
 - [`Content.Server/_WG/Cathedral/Nave/WGCathedralNaveComponents.cs`](Nave/WGCathedralNaveComponents.cs)
 - [`Content.Server/_WG/Cathedral/Nave/WGCathedralPewSystem.cs`](Nave/WGCathedralPewSystem.cs)
+- [`Content.Server/_WG/Cathedral/Nave/WGCathedralPewSystem.Hum.cs`](Nave/WGCathedralPewSystem.Hum.cs)
 - [`Content.Server/_WG/Cathedral/Nave/WGCathedralPewSystem.Kept.cs`](Nave/WGCathedralPewSystem.Kept.cs)
 - [`Content.Server/_WG/Cathedral/Nave/WGCathedralPewSystem.Taken.cs`](Nave/WGCathedralPewSystem.Taken.cs)
 - [`Content.Server/_WG/Cathedral/Nave/WGCathedralPrecentorSystem.Crowd.cs`](Nave/WGCathedralPrecentorSystem.Crowd.cs)
 - [`Content.Server/_WG/Cathedral/Nave/WGCathedralPrecentorSystem.cs`](Nave/WGCathedralPrecentorSystem.cs)
+- [`Content.Server/_WG/Cathedral/Nave/WGCathedralPrecentorSystem.Hummed.cs`](Nave/WGCathedralPrecentorSystem.Hummed.cs)
 - [`Content.Server/_WG/Cathedral/Nave/WGCathedralPrecentorSystem.Woken.cs`](Nave/WGCathedralPrecentorSystem.Woken.cs)
 - [`Content.Server/_WG/Cathedral/News/ExplosionSystem.Cathedral.cs`](News/ExplosionSystem.Cathedral.cs)
 - [`Content.Server/_WG/Cathedral/News/PointingSystem.Mobs.cs`](News/PointingSystem.Mobs.cs)
@@ -156,6 +158,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/News/WGCathedralGarrisonSystem.cs`](News/WGCathedralGarrisonSystem.cs)
 - [`Content.Server/_WG/Cathedral/News/WGCathedralGarrisonSystem.Errands.cs`](News/WGCathedralGarrisonSystem.Errands.cs)
 - [`Content.Server/_WG/Cathedral/News/WGCathedralGarrisonSystem.Landed.cs`](News/WGCathedralGarrisonSystem.Landed.cs)
+- [`Content.Server/_WG/Cathedral/News/WGCathedralGarrisonSystem.Met.cs`](News/WGCathedralGarrisonSystem.Met.cs)
 - [`Content.Server/_WG/Cathedral/News/WGCathedralGarrisonSystem.Orders.cs`](News/WGCathedralGarrisonSystem.Orders.cs)
 - [`Content.Server/_WG/Cathedral/News/WGCathedralGarrisonSystem.Prisoners.cs`](News/WGCathedralGarrisonSystem.Prisoners.cs)
 - [`Content.Server/_WG/Cathedral/News/WGCathedralGarrisonSystem.Search.cs`](News/WGCathedralGarrisonSystem.Search.cs)
@@ -177,6 +180,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/News/WGVolleySystem.cs`](News/WGVolleySystem.cs)
 - [`Content.Server/_WG/Cathedral/News/WGWatcherComponent.cs`](News/WGWatcherComponent.cs)
 - [`Content.Server/_WG/Cathedral/People/WGCallSystem.cs`](People/WGCallSystem.cs)
+- [`Content.Server/_WG/Cathedral/People/WGCathedralRemainsSystem.cs`](People/WGCathedralRemainsSystem.cs)
 - [`Content.Server/_WG/Cathedral/People/WGCathedralTimetable.cs`](People/WGCathedralTimetable.cs)
 - [`Content.Server/_WG/Cathedral/People/WGLaidStraightSystem.cs`](People/WGLaidStraightSystem.cs)
 - [`Content.Server/_WG/Cathedral/People/WGLongWalkSystem.cs`](People/WGLongWalkSystem.cs)
@@ -267,6 +271,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/WGCathedralTurns.cs`](WGCathedralTurns.cs)
 - [`Content.Server/_WG/Cathedral/World/StarSystemMapSystem.Cathedral.cs`](World/StarSystemMapSystem.Cathedral.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralCallerSystem.cs`](World/WGCathedralCallerSystem.cs)
+- [`Content.Server/_WG/Cathedral/World/WGCathedralCastawaySystem.cs`](World/WGCathedralCastawaySystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralCrowd.cs`](World/WGCathedralCrowd.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralOrbitSystem.cs`](World/WGCathedralOrbitSystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralWarningSystem.cs`](World/WGCathedralWarningSystem.cs)
@@ -371,6 +376,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Client/_WG/Cathedral/Land/WGLooseShelfSystem.cs`](../../../Content.Client/_WG/Cathedral/Land/WGLooseShelfSystem.cs)
 - [`Content.Client/_WG/Cathedral/Land/WGPulledOutSystem.cs`](../../../Content.Client/_WG/Cathedral/Land/WGPulledOutSystem.cs)
 - [`Content.Client/_WG/Cathedral/Laws/WGAgreedLightSystem.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGAgreedLightSystem.cs)
+- [`Content.Client/_WG/Cathedral/Laws/WGAshPuffs.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGAshPuffs.cs)
 - [`Content.Client/_WG/Cathedral/Laws/WGCathedralAshSystem.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGCathedralAshSystem.cs)
 - [`Content.Client/_WG/Cathedral/Laws/WGCathedralBreathSystem.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGCathedralBreathSystem.cs)
 - [`Content.Client/_WG/Cathedral/Laws/WGCathedralOverlays.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGCathedralOverlays.cs)
@@ -379,6 +385,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Client/_WG/Cathedral/Laws/WGPastTheEdgeSystem.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGPastTheEdgeSystem.cs)
 - [`Content.Client/_WG/Cathedral/Laws/WGShardLightSystem.cs`](../../../Content.Client/_WG/Cathedral/Laws/WGShardLightSystem.cs)
 - [`Content.Client/_WG/Cathedral/Nave/WGCathedralNaveSystem.cs`](../../../Content.Client/_WG/Cathedral/Nave/WGCathedralNaveSystem.cs)
+- [`Content.Client/_WG/Cathedral/Nave/WGHumGlowSystem.cs`](../../../Content.Client/_WG/Cathedral/Nave/WGHumGlowSystem.cs)
 - [`Content.Client/_WG/Cathedral/People/WGFolkSystem.cs`](../../../Content.Client/_WG/Cathedral/People/WGFolkSystem.cs)
 - [`Content.Client/_WG/Cathedral/People/WGFolkSystem.Making.cs`](../../../Content.Client/_WG/Cathedral/People/WGFolkSystem.Making.cs)
 - [`Content.Client/_WG/Cathedral/People/WGFolkSystem.Rows.cs`](../../../Content.Client/_WG/Cathedral/People/WGFolkSystem.Rows.cs)
@@ -386,6 +393,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Client/_WG/Cathedral/People/WGOwnFigureSystem.cs`](../../../Content.Client/_WG/Cathedral/People/WGOwnFigureSystem.cs)
 - [`Content.Client/_WG/Cathedral/People/WGPilgrimStepsSystem.cs`](../../../Content.Client/_WG/Cathedral/People/WGPilgrimStepsSystem.cs)
 - [`Content.Client/_WG/Cathedral/People/WGPilgrimVisualsSystem.cs`](../../../Content.Client/_WG/Cathedral/People/WGPilgrimVisualsSystem.cs)
+- [`Content.Client/_WG/Cathedral/People/WGStandInSystem.cs`](../../../Content.Client/_WG/Cathedral/People/WGStandInSystem.cs)
 - [`Content.Client/_WG/Cathedral/Prisoners/WGCellDoorSystem.cs`](../../../Content.Client/_WG/Cathedral/Prisoners/WGCellDoorSystem.cs)
 - [`Content.Client/_WG/Cathedral/Procession/WGCathedralHymnSystem.cs`](../../../Content.Client/_WG/Cathedral/Procession/WGCathedralHymnSystem.cs)
 - [`Content.Client/_WG/Cathedral/Relics/WGConductingSystem.cs`](../../../Content.Client/_WG/Cathedral/Relics/WGConductingSystem.cs)
@@ -394,6 +402,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Client/_WG/Cathedral/Returned/WGCathedralReturnWindow.xaml.cs`](../../../Content.Client/_WG/Cathedral/Returned/WGCathedralReturnWindow.xaml.cs)
 - [`Content.Client/_WG/Cathedral/Rooms/WGNamelessIconsSystem.cs`](../../../Content.Client/_WG/Cathedral/Rooms/WGNamelessIconsSystem.cs)
 - [`Content.Client/_WG/Cathedral/Rooms/WGReliquaryCaseSystem.cs`](../../../Content.Client/_WG/Cathedral/Rooms/WGReliquaryCaseSystem.cs)
+- [`Content.Client/_WG/Cathedral/Sight/WGButtonGlow.cs`](../../../Content.Client/_WG/Cathedral/Sight/WGButtonGlow.cs)
 - [`Content.Client/_WG/Cathedral/Sight/WGCathedralCloseLabelOverlay.cs`](../../../Content.Client/_WG/Cathedral/Sight/WGCathedralCloseLabelOverlay.cs)
 - [`Content.Client/_WG/Cathedral/Sight/WGCathedralCloseOverlay.cs`](../../../Content.Client/_WG/Cathedral/Sight/WGCathedralCloseOverlay.cs)
 - [`Content.Client/_WG/Cathedral/Sight/WGCathedralCloseSystem.cs`](../../../Content.Client/_WG/Cathedral/Sight/WGCathedralCloseSystem.cs)
@@ -431,6 +440,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralBroughtTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralBroughtTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCallTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCallTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCartographerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCartographerTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCastawayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCastawayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCellTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralCellTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralChapelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralChapelTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralChoirTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralChoirTest.cs)
@@ -475,12 +485,14 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralQuietTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralQuietTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRelicTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRelicTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralReliquaryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralReliquaryTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRemainsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRemainsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralReturnedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralReturnedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRiftTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRiftTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRisingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRisingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRoomsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRoomsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRopeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralRopeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralSightTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralSightTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralSquadFightTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralSquadFightTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralSteepleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralSteepleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralStrangeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralStrangeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cathedral/CathedralStrokeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cathedral/CathedralStrokeTest.cs)
@@ -497,6 +509,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 
 ### Unit tests
 
+- [`Content.Tests/_WG/Cathedral/WGAshPuffsTest.cs`](../../../Content.Tests/_WG/Cathedral/WGAshPuffsTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralAgreementTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralAgreementTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralBreathTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralBreathTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralCrowdTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralCrowdTest.cs)
@@ -618,14 +631,25 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Resources/Textures/_WG/Cathedral/Altars/case.rsi/`](../../../Resources/Textures/_WG/Cathedral/Altars/case.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Altars/font.rsi/`](../../../Resources/Textures/_WG/Cathedral/Altars/font.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Altars/pulpit.rsi/`](../../../Resources/Textures/_WG/Cathedral/Altars/pulpit.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/brigandine.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/brigandine.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Armor/coat_of_plates.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/coat_of_plates.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Armor/gauntlets.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/gauntlets.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/great_helm.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/great_helm.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/grille_helm.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/grille_helm.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/half_plate.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/half_plate.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/hauberk.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/hauberk.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Armor/helm.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/helm.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/kettle_hat.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/kettle_hat.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Armor/plate.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/plate.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Armor/sabatons.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/sabatons.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Armor/sallet.rsi/`](../../../Resources/Textures/_WG/Cathedral/Armor/sallet.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Clothing/bundle.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/bundle.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Clothing/cape.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/cape.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Clothing/cloak.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/cloak.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/eyes_open.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/eyes_open.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/feast.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/feast.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/feast_sung.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/feast_sung.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Clothing/hat.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/hat.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/hood_ash.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/hood_ash.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/hood_clay.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/hood_clay.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/hood_peat.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/hood_peat.rsi/)
@@ -636,6 +660,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Resources/Textures/_WG/Cathedral/Clothing/robe_peat.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/robe_peat.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/robe_soot.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/robe_soot.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Clothing/robe_wool.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/robe_wool.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Clothing/satchel.rsi/`](../../../Resources/Textures/_WG/Cathedral/Clothing/satchel.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Dead/bier.rsi/`](../../../Resources/Textures/_WG/Cathedral/Dead/bier.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Dead/coffin.rsi/`](../../../Resources/Textures/_WG/Cathedral/Dead/coffin.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Dead/drawer.rsi/`](../../../Resources/Textures/_WG/Cathedral/Dead/drawer.rsi/)
@@ -691,6 +716,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Resources/Textures/_WG/Cathedral/Furniture/table.rsi/`](../../../Resources/Textures/_WG/Cathedral/Furniture/table.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Furniture/table_stone.rsi/`](../../../Resources/Textures/_WG/Cathedral/Furniture/table_stone.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Interface/eyes.rsi/`](../../../Resources/Textures/_WG/Cathedral/Interface/eyes.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Interface/hum.rsi/`](../../../Resources/Textures/_WG/Cathedral/Interface/hum.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Land/ash_tree.rsi/`](../../../Resources/Textures/_WG/Cathedral/Land/ash_tree.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Land/brush.rsi/`](../../../Resources/Textures/_WG/Cathedral/Land/brush.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Land/dead_tree.rsi/`](../../../Resources/Textures/_WG/Cathedral/Land/dead_tree.rsi/)
@@ -838,11 +864,22 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Resources/Textures/_WG/Cathedral/Walls/plate.rsi/`](../../../Resources/Textures/_WG/Cathedral/Walls/plate.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Walls/rib.rsi/`](../../../Resources/Textures/_WG/Cathedral/Walls/rib.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Walls/smooth.rsi/`](../../../Resources/Textures/_WG/Cathedral/Walls/smooth.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/bardiche.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/bardiche.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/flail.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/flail.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/greataxe.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/greataxe.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Weapons/greatsword.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/greatsword.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Weapons/halberd.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/halberd.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Weapons/longsword.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/longsword.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Weapons/mace.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/mace.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/maul.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/maul.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/morningstar.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/morningstar.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/poleaxe.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/poleaxe.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/shield.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/shield.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/spear.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/spear.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/staff.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/staff.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Weapons/stave.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/stave.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/sword.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/sword.rsi/)
+- [`Resources/Textures/_WG/Cathedral/Weapons/warhammer.rsi/`](../../../Resources/Textures/_WG/Cathedral/Weapons/warhammer.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Windows/dressed.rsi/`](../../../Resources/Textures/_WG/Cathedral/Windows/dressed.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Windows/hull.rsi/`](../../../Resources/Textures/_WG/Cathedral/Windows/hull.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Windows/louvre.rsi/`](../../../Resources/Textures/_WG/Cathedral/Windows/louvre.rsi/)
@@ -1062,10 +1099,12 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
   - the planet is named here, for its shader
   - the Shard is drawn by its own system, which keeps it in view from far off
 - [`Content.Client/_FarHorizons/StarSystem/StarSystemMapSystem.cs`](../../../Content.Client/_FarHorizons/StarSystem/StarSystemMapSystem.cs): with the planets added mid-round
+- [`Content.Client/Gameplay/GameplayStateBase.cs`](../../../Content.Client/Gameplay/GameplayStateBase.cs): a click on the picture of somebody who is drawn as they are sung is a click on them
 - [`Content.Client/GPS/UI/HandheldGpsStatusControl.cs`](../../../Content.Client/GPS/UI/HandheldGpsStatusControl.cs): on the Shard it has no minus sign, so two places straight across from each other read the same
 - [`Content.Client/RoundEnd/RoundEndSummaryWindow.cs`](../../../Content.Client/RoundEnd/RoundEndSummaryWindow.cs): long lines wrap, such as the names of those in the pews
 - [`Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml`](../../../Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml): coming back on the Shard, shown only when it has room
 - [`Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml.cs`](../../../Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml.cs): the time left until there is a way back on the Shard
+- [`Content.Client/Verbs/VerbSystem.cs`](../../../Content.Client/Verbs/VerbSystem.cs): whoever is drawn as they are sung is listed, and not the picture of them
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - the Wall of Names
   - what the Shard remembers of a round

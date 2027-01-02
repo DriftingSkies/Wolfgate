@@ -41,6 +41,7 @@ using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Preferences;
+using Content.Shared.Roles;
 using Content.Shared.SSDIndicator;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
@@ -369,7 +370,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
         }
         else if (squad < 0)
         {
-            body = MakePilgrim(ground, table.Lines[line].Seed, at);
+            body = MakePilgrim(ground, table.Lines[line].Seed, at, walks: true);
         }
         else if (WGCathedralTimetable.IsPack(squad))
         {
@@ -398,12 +399,15 @@ public sealed partial class WGTimetableSystem : EntitySystem
         return body;
     }
 
-    /// <summary>One of the Shard's people, the same for the same seed. <paramref name="number"/> picks which of the folk instead of the seed.</summary>
-    public EntityUid MakePilgrim(Entity<WGTimetableComponent> ground, int seed, EntityCoordinates at, EntProtoId? proto = null, int? number = null)
+    /// <summary>
+    /// One of the Shard's people, the same for the same seed. <paramref name="number"/> picks which of the folk instead of the seed. Whoever
+    /// <paramref name="walks"/> has what they take on the road with them.
+    /// </summary>
+    public EntityUid MakePilgrim(Entity<WGTimetableComponent> ground, int seed, EntityCoordinates at, EntProtoId? proto = null, int? number = null, bool walks = false)
     {
         var body = SpawnAttachedTo(proto ?? ground.Comp.Body, at);
         Lighten(body);
-        Dress(body, seed, ground.Comp, number);
+        Dress(body, seed, ground.Comp, number, walks);
         return body;
     }
 
@@ -448,7 +452,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
     /// <summary>The sex of whoever has a seed, whether or not there is a body yet.</summary>
     public static Sex SexOf(int seed) => Looks(seed).Next(2) == 0 ? Sex.Male : Sex.Female;
 
-    private void Dress(EntityUid body, int seed, WGTimetableComponent table, int? number)
+    private void Dress(EntityUid body, int seed, WGTimetableComponent table, int? number, bool walks)
     {
         if (!_proto.TryIndex(table.Folk, out var set) || set.Folk.Count == 0)
             return;
@@ -463,11 +467,44 @@ public sealed partial class WGTimetableSystem : EntitySystem
         }
 
         _humanoid.LoadProfile(body, WGFolk.Shaved(Profile(set, who)).WithAge(random.Next(22, 71)));
-        _gear.EquipStartingGear(body, _proto.Index(set.Folk[who]).Robe);
+        var wears = _proto.Index(set.Folk[who]);
+        _gear.EquipStartingGear(body, walks && _proto.TryIndex(wears.Road, out var road) ? new Together(_proto.Index(wears.Robe), road) : _proto.Index(wears.Robe));
 
         var folk = EnsureComp<WGFolkComponent>(body);
         (folk.Set, folk.As, folk.Number) = (table.Folk, WGFolkAs.Body, who);
         Dirty(body, folk);
+    }
+
+    /// <summary>Two sets of gear as one. Where both have something for the same place, the second's goes there.</summary>
+    private sealed class Together : IEquipmentLoadout
+    {
+        public Dictionary<string, EntProtoId> Equipment { get; set; }
+        public List<EntProtoId> Inhand { get; set; }
+        public Dictionary<string, List<EntProtoId>> Storage { get; set; }
+
+        public Together(IEquipmentLoadout first, IEquipmentLoadout second)
+        {
+            Equipment = new Dictionary<string, EntProtoId>(first.Equipment);
+            Storage = new Dictionary<string, List<EntProtoId>>(first.Storage);
+            Inhand = first.Inhand.Concat(second.Inhand).ToList();
+            foreach (var (slot, item) in second.Equipment)
+            {
+                Equipment[slot] = item;
+            }
+
+            foreach (var (slot, items) in second.Storage)
+            {
+                Storage[slot] = items;
+            }
+        }
+    }
+
+    /// <summary>Whether somebody holds just what they set out with.</summary>
+    private bool HoldsOwn(EntityUid body)
+    {
+        var own = CompOrNull<WGFolkComponent>(body) is { } folk && _proto.TryIndex(folk.Set, out var set) && folk.Number >= 0 && folk.Number < set.Folk.Count
+                  && _proto.TryIndex(_proto.Index(set.Folk[folk.Number]).Road, out var road) ? road.Inhand : new List<EntProtoId>();
+        return _hands.EnumerateHeld(body).Select(held => Prototype(held)?.ID).SequenceEqual(own.Select(item => item.Id));
     }
 
     private HumanoidCharacterProfile Profile(WGFolkSetPrototype set, int who)
@@ -501,7 +538,7 @@ public sealed partial class WGTimetableSystem : EntitySystem
                && CompOrNull<DamageableComponent>(body)?.TotalDamage == FixedPoint2.Zero
                && CompOrNull<WGWatcherComponent>(body) is not { Known.Count: > 0 }
                && CompOrNull<MindContainerComponent>(body)?.HasMind != true
-               && !_hands.EnumerateHeld(body).Any()
+               && HoldsOwn(body)
                && _inventory.TryGetSlotEntity(body, "outerClothing", out _) && _inventory.TryGetSlotEntity(body, "head", out _);
     }
 

@@ -363,16 +363,29 @@ is gone stays gone for the round.
 Each of them has a line in the timetable and gets a body as anyone on the road does, by `SpawnCrewman` with the profile
 `WGCrewProfileBeadle`. An NpcSquads squad of theirs is formed as they are first sent somewhere.
 
-**Beadles** carry what is found nowhere else ([below](#what-they-carry)). The one in front is in plate, with a longsword
-and a lantern, **the only white light on the roads** ([Laws](Laws.md#white-light)). It lights six tiles, so it comes onto
-a screen two seconds before they do. Behind walk a halberd, a greatsword and two long guns, in hoods and coats of
-plates. They bring the butts of it all down on the road every two seconds, together, and are heard before that
+**Beadles** carry what is found nowhere else ([below](#what-they-carry)). The one in front is in plate, with a one-handed
+weapon and a lantern, **the only white light on the roads** ([Laws](Laws.md#white-light)). It lights six tiles, so it
+comes onto a screen two seconds before they do. Behind walk one with a long weapon, one with a heavy one and two with
+guns. They bring the butts of it all down on the road every two seconds, together, and are heard before that
 ([Sound](Sound.md#from-past-the-edge-of-the-screen)). Here and in the code that is called the staves. They walk with
 their eyes open, the only ones who do, and aren't envied for it. They challenge before they strike
 ([News](News.md#the-challenge)).
 
 A squad walks four and one, the one in front with the lantern. **They never run,** in a fight or after one. The hounds
 do that. Anyone who can still walk can get away from them, for as long as there is somewhere to go.
+
+**They walk straight at whoever it is,** all five. Those with a blade come up and strike. Those with a gun stand as long
+as they have a clear shot, take it with the volley, and come closer when they haven't. None of them takes cover, waits
+for a turn or goes round.
+
+- That is the trait `WGBeadleAdvances` of their profile, in place of how a crewman fights. What holds a crewman back is
+  switched off on `WGMobBeadleBody`: the leash to where the fight began, one hunter to an enemy, the call to rally.
+- As crew they kept to cover: a blade stayed behind a stone from anybody with a gun who was more than 6 tiles off, and
+  in 20 s two guns fired once between them. Now all three blades are on somebody 8 tiles off within 4 s, and the guns
+  fire eight times.
+- **Whoever has a shield comes on behind it** ([`MobShield`](../Numob/README.md)): it is up while he is further off than
+  2.6 tiles and sees whoever it is, and down to strike. Shots from the front go into it. Whoever gets round him, or
+  tires him out, has him open.
 
 **They fire together.** One volley every 4 seconds by the world's clock, all of them on the world on the same tick, and
 not a shot between. The lantern dips a second before. Behind a stone when it dips, up when it has gone by: a crew that
@@ -393,28 +406,46 @@ has found the time of it can cross open ground in front of twenty of them.
 
 `beadle_gear.yml`. Nobody sells it, makes it or finds it anywhere else, so it is a little better than its like.
 
-**They walk straight at whoever it is,** all five. Those with a blade come up and strike. Those with a gun stand as long
-as they have a clear shot, take it with the volley, and come closer when they haven't. None of them takes cover, waits
-for a turn or goes round.
+**No two squads look the same.** Each place in a squad has a list of outfits (`lanterns`, `longArms`, `heavyArms` and
+`guns` of [`wgCathedral`](../../../Resources/Prototypes/_WG/Cathedral/cathedral.yml), the outfits themselves in
+`beadles.yml`), dealt out like cards: four squads have all of them between them, and the two gunners of a squad are never
+alike. The same man has the same things in every round.
 
-- That is the trait `WGBeadleAdvances` of their profile, in place of how a crewman fights. What holds a crewman back is
-  switched off on `WGMobBeadleBody`: the leash to where the fight began, one hunter to an enemy, the call to rally.
-- As crew they kept to cover: a blade stayed behind a stone from anybody with a gun who was more than 6 tiles off, and
-  in 20 s two guns fired once between them. Now all three blades are on somebody 8 tiles off within 4 s, and the guns
-  fire eight times.
-- **Whoever has a shield comes on behind it** ([`MobShield`](../Numob/README.md)): it is up while he is further off than
-  2.6 tiles and sees whoever it is, and down to strike. Shots from the front go into it. Whoever gets round him, or
-  tires him out, has him open.
+| Who | Has one of |
+|---|---|
+| The one in front, in plate | Sword and helm. Warhammer and great helm. Morningstar and barred helm |
+| The long weapon | Halberd, in a coat and hood. Spear, in a hauberk and kettle hat. Bardiche, in a coat and sallet. Poleaxe, in half plate and sallet |
+| The heavy one | Greatsword, in a coat and hood. Maul, in half plate and barred helm. Greataxe, in a coat and sallet. Flail and shield, in half plate and great helm |
+| The two with guns, for when somebody is on top of them | Mace, in a coat and hood. Warhammer, in a brigandine and kettle hat. Morningstar, in a hauberk and hood. Longsword, in a brigandine and hood |
 
-| What | Who | In both hands |
+All of them come to about the same in a second, near 50, so it is the way one fights that changes and not how hard a
+squad is:
+
+| Weapon | A blow | Swings a second | Reach | And |
+|---|---|---|---|---|
+| Halberd | 32 slash, 20 piercing | 0.95 | 2.5 | |
+| Spear | 47 piercing | 1.1 | 2.8 | One at a time. 10% past armour |
+| Bardiche | 58 slash | 0.85 | 2.2 | Everybody in front |
+| Poleaxe | 30 blunt, 18 piercing | 1 | 2.3 | 20% past armour |
+| Greatsword | 62 slash | 0.8 | 1.9 | Everybody in front |
+| Maul | 62 blunt | 0.7 | 1.8 | 40 stamina, and 70 to doors and walls |
+| Greataxe | 62 slash | 0.75 | 1.9 | 35 to doors and walls |
+| Flail, one hand | 28 blunt, 8 piercing | 1.15 | 1.7 | 15 stamina, and twice as hard on a guard |
+| Sword, one hand | 34 slash | 1.5 | 1.5 | |
+| Warhammer, one hand | 24 blunt, 12 piercing | 1.15 | 1.5 | 25% past armour |
+| Morningstar, one hand | 22 blunt, 18 piercing | 1.1 | 1.5 | 12 stamina |
+| Longsword | 40 slash | 1.5 | 1.6 | 34 in one hand |
+| Mace | 42 blunt | 1.1 | 1.5 | 25 stamina. 34 in one hand |
+
+| Armour | Of a cut, a bullet and a blow it lets through | Covers |
 |---|---|---|
-| Halberd | One in five | 32 slash and 20 piercing, a swing a second, at 2.5 tiles |
-| Greatsword | One in five | 62 slash, 4 swings in 5 seconds, and everybody in front of it |
-| Longsword | The one in front | 40 slash, 3 swings in 2 seconds. 34 in one hand |
-| Mace | The two with the guns, slung on them once they have drawn | 42 blunt, and 25 off the stamina of whoever it hits |
-| Plate, with helm, gauntlets and sabatons | The one in front | Lets 25% of a cut through, 35% of a bullet, 40% of a blow |
-| Coat of plates, with sabatons | The other four | 35% of a cut, 45% of a bullet, 50% of a blow |
+| Plate | 25%, 35%, 40% | All but the head |
+| Half plate | 30%, 40%, 45% | Body and arms |
+| Coat of plates | 35%, 45%, 50% | All but the head |
+| Brigandine | 40%, 45%, 50% | Body and arms |
+| Hauberk | 30%, 55%, 65% | All but the head |
 
+- What goes with a lantern is for one hand, or he would drop the one to take the other in both.
 - It slows nobody down. They have a timetable to keep.
 - It holds no air, so it is no use in space.
 - **It can't be put into a deposit box.** Whoever wants a set has to come and take one, every round.
@@ -468,6 +499,7 @@ how many have come (`WGCathedralCrowd`), and on an ordinary evening none of them
 | Strokes a chapel has to be held for before [a part goes](Chapels.md#breaking) | One, and one more for every 50 on the Shard | 1 | 2 | 3 | 4 |
 | Dead squads that are back on each stroke while it is up | None for 30 on the Shard, then one more for every 20, 6 at most | 0 | 2 | 4 | 6 |
 | Chapels the masons mend at once | One for every 25 players online | 2 | 3 | 4 | 6 |
+| Dead who got up in the Charnel House and walk about at once, at most | 12 for 30 on the Shard, then one more for every 5 | 12 | 18 | 26 | 36 |
 
 With them 60 people take about 14 minutes over the six chapels, 100 about 15 and 150 about 20, out of the 30 it is up.
 
@@ -483,6 +515,8 @@ this round gives its name to the next hound, and the rest come from a list ([Voi
 
 - Four to a pack. They run without a sound and in step, and their feet land together.
 - They stop on the stroke in mid-stride, all four.
+- **They go in together.** Whoever they hunt has them round about first, six tiles off. Then all four come at once: when
+  each has its place, and 3 s after they set out at the latest.
 - **A stranger is looked at, by all four, and that is all they do.** They never ask. Stand still for them with nothing
   in your hands and not bleeding, and in a quarter of a minute they go on. Walk about in front of them and they don't.
 - **Say a hound's name within 10 tiles of it, aloud, and it stops,** sits, and looks at whoever said it for 10 s. Once
@@ -499,7 +533,6 @@ in plate armour, stone, or something with wings.
 
 **They move only on the stroke.** While everyone alive on the world stands still, they stand up and walk: 4 tiles in the
 four seconds, by the straightest way, toward the nearest visitor they can see within 10. Then they are stone again,
-| Dead who got up in the Charnel House and walk about at once, at most | 12 for 30 on the Shard, then one more for every 5 | 12 | 18 | 26 | 36 |
 wherever that is, in whatever pose.
 
 - **What it means:** the four seconds in which nobody else can hurt you are the four in which they come. One bell more
@@ -532,8 +565,6 @@ tune it holds one open hand out behind it, toward you ([Sound](Sound.md#in-the-n
 
 **It has two hands, and each leads one side.** The left hand has the pews to the left of the aisle, the right hand the
 pews to the right. There are two sides to a choir, and they take it in turns.
-- **They go in together.** Whoever they hunt has them round about first, six tiles off. Then all four come at once: when
-  each has its place, and 3 s after they set out at the latest.
 
 | Phase | Begins | What it does |
 |---|---|---|
@@ -603,6 +634,8 @@ people as [in the chapels](#what-a-fight-should-come-to). Tune towards it.
 - **The pews decide it.** That is what they are for, and it is why somebody should go through the nave with [the
   icon](Procession.md), or carry bodies out of it, before anybody shoots. With no fighters left on the world and ten
   people in the pews, one person can do it alone. With 20 or 30 it takes two, and with 50 it takes three.
+- **These were worked out when a hum only counted in the last verse.** It counts in all three now, so whoever hums does
+  better than this. Shooting is as it was.
 - **Humming is worth most to the fewest.** With 50 in the pews, three people against 25 fighters get to the end one time
   in four by shooting, and nearly one in two if one of them hums. Four people against 50 fighters: one in seven, and one
   in three. For five or more it makes next to no difference, but for what they see.
@@ -619,6 +652,12 @@ everything it does falls on a stroke. `WGPrecentorComponent` has the verse, whic
 - **The hands.** Damage to it is cancelled and counted for the hand on the side it came from, half to each if nobody
   knows. So it has no health of its own for a gun to find. On a stroke, whichever has had enough gives once somebody has
   looked at it for 2 s, one to a stroke. If nobody looked, it is whole again.
+- **The hums** (`WGCathedralPrecentorSystem.Hummed.cs`). `WGHummedEvent` is raised for a hum on one's turn. In the first
+  two verses it marks a hand (`LeftSoothed`, `RightSoothed`), which gives as the next stroke begins, and in the last one
+  it starts the close. `WGCathedralNave.Offers` says which hand it has for somebody, here and for the picture of it.
+- **The button** is `WGActionCathedralHum`, given by `WGCathedralPewSystem.Hum` to whoever is in the nave and taken again
+  as they leave. Its cooldown runs to `WGCathedralBreath.NextTurn`. `WGHumGlowSystem` is the glow. The emote does the
+  same as the button.
 - **Its back.** The sprite has one direction and `noRot: true`, so it is drawn for the viewer's screen and not for the
   way it faces. Each sleeve is a layer, up or hanging.
 - **The nave's own stroke.** In the second verse there are three strokes to a breath in the nave, the last 4 s of each
@@ -628,6 +667,8 @@ everything it does falls on a stroke. `WGPrecentorComponent` has the verse, whic
   before it, as they do for the world's.
 - **How many stand up** is worked out as each verse begins: one in six of those who sit there, 20 at most, and two
   thirds of that again after each of the world's strokes, 30 up at once at most.
+- **They are told where everybody in the nave is** every 3 s for as long as they are up. By themselves they see 10 tiles,
+  and the choir is 28 from the last rows.
 - **It forgets nothing in a hurry.** Only 10 minutes with nobody in the nave give it both hands back.
 
 ## Dissenters
@@ -635,8 +676,6 @@ everything it does falls on a stroke. `WGPrecentorComponent` has the verse, whic
 Pilgrims who want to leave. One in each crypt passage, behind a loose panel, one on the roads who hums out of tune, and
 one at the altar of each chapel that was turned last round.
 
-- **These were worked out when a hum only counted in the last verse.** It counts in all three now, so whoever hums does
-  better than this. Shooting is as it was.
 - `WGStranger` with a dialogue (`WGStrangerDialoguePrototype`), started by the visitor or by them if someone unhunted
   comes within 3 tiles.
 - They will hide up to 4 people in their cell (nobody searches it), tell one of: the way through the passage, the torn
@@ -653,12 +692,6 @@ one at the altar of each chapel that was turned last round.
 - Where they live the song doesn't carry ([Laws](Laws.md#where-the-song-doesnt-carry)), and their marks show the way
   there to those who look at the ground ([Sight](Sight.md#marks)).
 - **Someone set free by the exchange** ([Strange](Strange.md#the-exchange)) is one of these in every way that matters.
-- **The hums** (`WGCathedralPrecentorSystem.Hummed.cs`). `WGHummedEvent` is raised for a hum on one's turn. In the first
-  two verses it marks a hand (`LeftSoothed`, `RightSoothed`), which gives as the next stroke begins, and in the last one
-  it starts the close. `WGCathedralNave.Offers` says which hand it has for somebody, here and for the picture of it.
-- **The button** is `WGActionCathedralHum`, given by `WGCathedralPewSystem.Hum` to whoever is in the nave and taken again
-  as they leave. Its cooldown runs to `WGCathedralBreath.NextTurn`. `WGHumGlowSystem` is the glow. The emote does the
-  same as the button.
   So is a pilgrim who has been played [their own recorder](Crypts.md#what-they-are-for). Two of the six passages'
   dissenters know which shelf one of those stands on.
 - They live where they do to be near the shelves. They come down to listen.
@@ -670,7 +703,14 @@ one at the altar of each chapel that was turned last round.
   two more. A chapel's squad is home when the hand is on it. Hounds run four together. Stand anywhere by a road and
   people pass, and it is never empty for long.
 - `WGCathedralCrowdTest` (unit) and `CathedralCrowdTest`: what changes with how many have come, a dead squad is back on
-  the stroke, each of them carries his own, and a mace isn't dropped for a gun.
+  the stroke, each of them carries his own, four squads have all the outfits between them, and nothing is dropped for a
+  gun.
+- `CathedralSquadFightTest`: all five of a squad go for whoever it hunts and fire past each other, a shield is up on the
+  way and down to strike, and the lantern stays in its hand. One that is fired at from further off than it can see comes
+  without the bell, and so does one that stands waiting near by.
+- `CathedralRemainsTest`: a dead squad lies there while a visitor is by, and is gone with its gear and the blood once
+  they have left. A player's body, a thing somebody picked up and one that wasn't the squad's stay. Who got up from a
+  pilgrim goes once nobody is near, and who got up from a player doesn't.
 - `CathedralTimetableTest`: they come out of nobody's sight and keep to their lines, one who is taken from their place
   goes back to it, and the server's cleanup leaves them be. Nobody walks the lines of the dead while the world is up,
   and somebody new does once it is under, the beadles' first.
@@ -689,5 +729,3 @@ one at the altar of each chapel that was turned last round.
   are.
 - `CathedralChapelTest.AKeeperStopped` and `TheTwoInsideTheDoor`, `CathedralLawsTest` (the statues),
   `CathedralFolkTest` (their looks) and `CathedralLoadTest` ([Plan](Plan.md)).
-- **They are told where everybody in the nave is** every 3 s for as long as they are up. By themselves they see 10 tiles,
-  and the choir is 28 from the last rows.

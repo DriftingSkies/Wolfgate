@@ -19,6 +19,10 @@ public sealed partial class WGFolkPrototype : IPrototype
     [DataField(required: true)]
     public ProtoId<StartingGearPrototype> Robe;
 
+    /// <summary>What they have with them besides when they walk the roads. It goes where the robe and hood would be, if it is for the same place.</summary>
+    [DataField]
+    public ProtoId<StartingGearPrototype>? Road;
+
     /// <summary>Their best, as it is sung.</summary>
     [DataField(required: true)]
     public ProtoId<StartingGearPrototype> Best;

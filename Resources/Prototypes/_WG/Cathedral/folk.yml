@@ -1,5 +1,5 @@
-# The 48 people of the Shard (WGFolk): their looks, the robe they wear as it is, their best as it is sung, and what they worked
-# in. A seat in the nave has a number, and so has everybody, so whoever gets up from a seat is who sat in it. The order in
+# The 48 people of the Shard (WGFolk): their looks, the robe they wear as it is and what they take on the road, their best as it is sung, and
+# what they worked in. A seat in the nave has a number, and so has everybody, so whoever gets up from a seat is who sat in it. The order in
 # WGFolkShard counts: people 1, 2, 6 to 11 and 14 places apart sit or stand near each other, and shouldn't look alike.
 # Keep to markings of 32 by 32, to colours no brighter than these, and hair to a tone that can be told from the skin.
 
@@ -24,7 +24,7 @@
 - type: wgFolk
   id: WGFolk00
   profile: WGFolk00
-  robe: WGPilgrimGearAsh
+  robe: WGPilgrimGearAshCape
   best: WGFolkBestBlueDress
   work: WGFolkWorkEngineering
 
@@ -44,7 +44,8 @@
 - type: wgFolk
   id: WGFolk01
   profile: WGFolk01
-  robe: WGPilgrimGearWool
+  robe: WGPilgrimGearWoolCloak
+  road: WGPilgrimRoadHatWool
   best: WGFolkBestSuit
   work: WGFolkWorkHydro
   lift: 1
@@ -69,6 +70,7 @@
   id: WGFolk02
   profile: WGFolk02
   robe: WGPilgrimGearClay
+  road: WGPilgrimRoadStaff
   best: WGFolkBestCurator
   work: WGFolkWorkChef
 
@@ -93,7 +95,7 @@
 - type: wgFolk
   id: WGFolk03
   profile: WGFolk03
-  robe: WGPilgrimGearClay
+  robe: WGPilgrimGearClayCape
   best: WGFolkBestWhiteDress
   work: WGFolkWorkParamedic
   lift: 2
@@ -142,6 +144,7 @@
   id: WGFolk05
   profile: WGFolk05
   robe: WGPilgrimGearWool
+  road: WGPilgrimRoadBundle
   best: WGFolkBestBlueSuit
   work: WGFolkWorkLibrarian
   bow: 2
@@ -165,7 +168,7 @@
 - type: wgFolk
   id: WGFolk06
   profile: WGFolk06
-  robe: WGPilgrimGearClay
+  robe: WGPilgrimGearClayCape
   best: WGFolkBestWaistcoat
   work: WGFolkWorkSecurity
   lift: 2
@@ -192,6 +195,7 @@
   id: WGFolk07
   profile: WGFolk07
   robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadStaff
   best: WGFolkBestGreenDress
   work: WGFolkWorkCargotech
   lift: 1
@@ -217,7 +221,8 @@
 - type: wgFolk
   id: WGFolk08
   profile: WGFolk08
-  robe: WGPilgrimGearPeat
+  robe: WGPilgrimGearPeatCape
+  road: WGPilgrimRoadHatPeatSatchel
   best: WGFolkBestGreySkirt
   work: WGFolkWorkJanitor
 
@@ -241,6 +246,7 @@
   id: WGFolk09
   profile: WGFolk09
   robe: WGPilgrimGearWool
+  road: WGPilgrimRoadSatchel
   best: WGFolkBestGreySuit
   work: WGFolkWorkMedical
   bow: 2
@@ -261,7 +267,7 @@
 - type: wgFolk
   id: WGFolk10
   profile: WGFolk10
-  robe: WGPilgrimGearPeat
+  robe: WGPilgrimGearPeatCloak
   best: WGFolkBestBlackDress
   work: WGFolkWorkOveralls
   lift: 1
@@ -287,7 +293,7 @@
 - type: wgFolk
   id: WGFolk11
   profile: WGFolk11
-  robe: WGPilgrimGearWool
+  robe: WGPilgrimGearWoolCape
   best: WGFolkBestDarkSuit
   work: WGFolkWorkScientist
   lift: 1
@@ -312,6 +318,7 @@
   id: WGFolk12
   profile: WGFolk12
   robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadHatAsh
   best: WGFolkBestFlannel
   work: WGFolkWorkEngineering
   lift: 2
@@ -332,7 +339,7 @@
 - type: wgFolk
   id: WGFolk13
   profile: WGFolk13
-  robe: WGPilgrimGearPeat
+  robe: WGPilgrimGearPeatCape
   best: WGFolkBestBlueDress
   work: WGFolkWorkHydro
   lift: 2
@@ -355,6 +362,7 @@
   id: WGFolk14
   profile: WGFolk14
   robe: WGPilgrimGearClay
+  road: WGPilgrimRoadHatClayStaff
   best: WGFolkBestSuit
   work: WGFolkWorkChef
   lift: 1
@@ -375,7 +383,7 @@
 - type: wgFolk
   id: WGFolk15
   profile: WGFolk15
-  robe: WGPilgrimGearAsh
+  robe: WGPilgrimGearAshCloak
   best: WGFolkBestWhiteDress
   work: WGFolkWorkParamedic
   lift: 1
@@ -402,7 +410,7 @@
 - type: wgFolk
   id: WGFolk16
   profile: WGFolk16
-  robe: WGPilgrimGearPeat
+  robe: WGPilgrimGearPeatCape
   best: WGFolkBestCurator
   work: WGFolkWorkSalvage
 
@@ -423,6 +431,7 @@
   id: WGFolk17
   profile: WGFolk17
   robe: WGPilgrimGearWool
+  road: WGPilgrimRoadHatWoolBundle
   best: WGFolkBestBlueSuit
   work: WGFolkWorkLibrarian
   lift: 2
@@ -443,7 +452,8 @@
 - type: wgFolk
   id: WGFolk18
   profile: WGFolk18
-  robe: WGPilgrimGearClay
+  robe: WGPilgrimGearClayCloak
+  road: WGPilgrimRoadStaff
   best: WGFolkBestWaistcoat
   work: WGFolkWorkSecurity
   lift: 2
@@ -469,7 +479,7 @@
 - type: wgFolk
   id: WGFolk19
   profile: WGFolk19
-  robe: WGPilgrimGearClay
+  robe: WGPilgrimGearClayCape
   best: WGFolkBestYellowDress
   work: WGFolkWorkCargotech
 
@@ -493,6 +503,7 @@
   id: WGFolk20
   profile: WGFolk20
   robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadStaff
   best: WGFolkBestGreySuit
   work: WGFolkWorkJanitor
   bare: true
@@ -513,7 +524,7 @@
 - type: wgFolk
   id: WGFolk21
   profile: WGFolk21
-  robe: WGPilgrimGearWool
+  robe: WGPilgrimGearWoolCloak
   best: WGFolkBestGreenDress
   work: WGFolkWorkMedical
 
@@ -539,6 +550,7 @@
   id: WGFolk22
   profile: WGFolk22
   robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadStaff
   best: WGFolkBestDarkSuit
   work: WGFolkWorkOveralls
   lift: 2
@@ -559,7 +571,7 @@
 - type: wgFolk
   id: WGFolk23
   profile: WGFolk23
-  robe: WGPilgrimGearClay
+  robe: WGPilgrimGearClayCape
   best: WGFolkBestFlannel
   work: WGFolkWorkScientist
   lift: 2
@@ -585,7 +597,7 @@
 - type: wgFolk
   id: WGFolk24
   profile: WGFolk24
-  robe: WGPilgrimGearWool
+  robe: WGPilgrimGearWoolCape
   best: WGFolkBestSuit
   work: WGFolkWorkEngineering
 
@@ -609,6 +621,7 @@
   id: WGFolk25
   profile: WGFolk25
   robe: WGPilgrimGearWool
+  road: WGPilgrimRoadStaff
   best: WGFolkBestCurator
   work: WGFolkWorkHydro
   bare: true
@@ -630,7 +643,8 @@
 - type: wgFolk
   id: WGFolk26
   profile: WGFolk26
-  robe: WGPilgrimGearAsh
+  robe: WGPilgrimGearAshCloak
+  road: WGPilgrimRoadStaff
   best: WGFolkBestGreySkirt
   work: WGFolkWorkChef
   bow: 2
@@ -652,6 +666,7 @@
   id: WGFolk27
   profile: WGFolk27
   robe: WGPilgrimGearClay
+  road: WGPilgrimRoadHatClay
   best: WGFolkBestBlackDress
   work: WGFolkWorkParamedic
   lift: 1
@@ -676,7 +691,7 @@
 - type: wgFolk
   id: WGFolk28
   profile: WGFolk28
-  robe: WGPilgrimGearWool
+  robe: WGPilgrimGearWoolCape
   best: WGFolkBestBlueSuit
   work: WGFolkWorkSalvage
   lift: 2
@@ -703,6 +718,7 @@
   id: WGFolk29
   profile: WGFolk29
   robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadSatchel
   best: WGFolkBestWaistcoat
   work: WGFolkWorkLibrarian
 
@@ -723,6 +739,7 @@
   id: WGFolk30
   profile: WGFolk30
   robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadHatAshStaff
   best: WGFolkBestBlueDress
   work: WGFolkWorkSecurity
 
@@ -745,7 +762,7 @@
 - type: wgFolk
   id: WGFolk31
   profile: WGFolk31
-  robe: WGPilgrimGearAsh
+  robe: WGPilgrimGearAshCape
   best: WGFolkBestWhiteDress
   work: WGFolkWorkCargotech
   lift: 1
@@ -771,6 +788,7 @@
   id: WGFolk32
   profile: WGFolk32
   robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadHatPeat
   best: WGFolkBestYellowDress
   work: WGFolkWorkJanitor
 
@@ -790,7 +808,7 @@
 - type: wgFolk
   id: WGFolk33
   profile: WGFolk33
-  robe: WGPilgrimGearPeat
+  robe: WGPilgrimGearPeatCloak
   best: WGFolkBestGreenDress
   work: WGFolkWorkMedical
 
@@ -815,7 +833,7 @@
 - type: wgFolk
   id: WGFolk34
   profile: WGFolk34
-  robe: WGPilgrimGearClay
+  robe: WGPilgrimGearClayCape
   best: WGFolkBestGreySuit
   work: WGFolkWorkOveralls
   lift: 2
@@ -842,6 +860,7 @@
   id: WGFolk35
   profile: WGFolk35
   robe: WGPilgrimGearClay
+  road: WGPilgrimRoadBundleStaff
   best: WGFolkBestDarkSuit
   work: WGFolkWorkScientist
   lift: 1
@@ -865,7 +884,7 @@
 - type: wgFolk
   id: WGFolk36
   profile: WGFolk36
-  robe: WGPilgrimGearPeat
+  robe: WGPilgrimGearPeatCape
   best: WGFolkBestGreySkirt
   work: WGFolkWorkEngineering
   bow: 1
@@ -889,6 +908,7 @@
   id: WGFolk37
   profile: WGFolk37
   robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadBundleStaff
   best: WGFolkBestFlannel
   work: WGFolkWorkHydro
   bow: 2
@@ -909,7 +929,7 @@
 - type: wgFolk
   id: WGFolk38
   profile: WGFolk38
-  robe: WGPilgrimGearClay
+  robe: WGPilgrimGearClayCloak
   best: WGFolkBestSuit
   work: WGFolkWorkChef
   lift: 2
@@ -932,6 +952,7 @@
   id: WGFolk39
   profile: WGFolk39
   robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadSatchel
   best: WGFolkBestBlackDress
   work: WGFolkWorkParamedic
   lift: 2
@@ -957,7 +978,7 @@
 - type: wgFolk
   id: WGFolk40
   profile: WGFolk40
-  robe: WGPilgrimGearWool
+  robe: WGPilgrimGearWoolCape
   best: WGFolkBestBlueDress
   work: WGFolkWorkSalvage
 
@@ -977,7 +998,7 @@
 - type: wgFolk
   id: WGFolk41
   profile: WGFolk41
-  robe: WGPilgrimGearWool
+  robe: WGPilgrimGearWoolCloak
   best: WGFolkBestCurator
   work: WGFolkWorkLibrarian
   lift: 1
@@ -999,6 +1020,7 @@
   id: WGFolk42
   profile: WGFolk42
   robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadHatPeatSatchel
   best: WGFolkBestBlueSuit
   work: WGFolkWorkSecurity
   lift: 2
@@ -1019,7 +1041,8 @@
 - type: wgFolk
   id: WGFolk43
   profile: WGFolk43
-  robe: WGPilgrimGearAsh
+  robe: WGPilgrimGearAshCape
+  road: WGPilgrimRoadHatAsh
   best: WGFolkBestWhiteDress
   work: WGFolkWorkCargotech
 
@@ -1040,6 +1063,7 @@
   id: WGFolk44
   profile: WGFolk44
   robe: WGPilgrimGearWool
+  road: WGPilgrimRoadHatWool
   best: WGFolkBestWaistcoat
   work: WGFolkWorkJanitor
   lift: 1
@@ -1066,6 +1090,7 @@
   id: WGFolk45
   profile: WGFolk45
   robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadBundle
   best: WGFolkBestGreySuit
   work: WGFolkWorkMedical
   bow: 1
@@ -1086,7 +1111,8 @@
 - type: wgFolk
   id: WGFolk46
   profile: WGFolk46
-  robe: WGPilgrimGearPeat
+  robe: WGPilgrimGearPeatCloak
+  road: WGPilgrimRoadStaff
   best: WGFolkBestDarkSuit
   work: WGFolkWorkOveralls
 
@@ -1106,7 +1132,7 @@
 - type: wgFolk
   id: WGFolk47
   profile: WGFolk47
-  robe: WGPilgrimGearClay
+  robe: WGPilgrimGearClayCape
   best: WGFolkBestFlannel
   work: WGFolkWorkScientist
   lift: 2

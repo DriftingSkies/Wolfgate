@@ -243,12 +243,12 @@ to somebody with a gun going off beside them as to somebody with the sound off.
 | Three hard blows | Every light turns red ([News](News.md)) |
 | A shot done again across the world | The ash jumps there too, with nobody near it |
 
-- **The hounds raise none.**
-- **Where there is no ash:** in the crypts dust comes off the vault, in the church out of the joints of the floor. In
 - **On your screen it is a wisp,** less than half as wide and half as thick, and it lies under everybody's feet. There you
   see for yourself what made the sound.
 - **A fight doesn't pile it up.** No more than 8 puffs are up at once, and no two within four tiles of each other on the
   screen. At full size for every shot within 60 tiles it hid the people who were fighting.
+- **The hounds raise none.**
+- **Where there is no ash:** in the crypts dust comes off the vault, in the church out of the joints of the floor. In
   the marsh it is rings on the water. With your eyes shut something goes through the barley.
 - **Lamps Out and Ashes:** you can't see as far as the edge of the screen, so it comes up at the end of what you can
   see.
@@ -305,11 +305,11 @@ throat a long way back. On the stroke not even that.
   it is read on the ground, and nothing else is read in the sky.
 - **A volume in the code counts double.** The engine takes `AudioParams.Volume` as `10^(v / 10)`, so -6 is 12 decibels
   less. And no source is ever louder than its file: whatever has to carry has to be recorded loud.
-- **Steps:** the Shard's people have a silent `FootstepModifier`, and each client plays one sound for all who walk near
-  it (`WGPilgrimStepsSystem`). A visitor's own go through `WGFootfallSystem`, which the mover asks: louder on the
 - **Most of the recordings are in stereo,** and a client can't place those: it plays them as loud from everywhere, and a
   debug client stops at the first. So one that belongs to a place, like a part of a chapel going, is played to whoever is
   near enough (`PlayGlobal`). Only what is in mono comes from its place.
+- **Steps:** the Shard's people have a silent `FootstepModifier`, and each client plays one sound for all who walk near
+  it (`WGPilgrimStepsSystem`). A visitor's own go through `WGFootfallSystem`, which the mover asks: louder on the
   stroke, and held back to the beat.
 - **Past the edge of the screen** is also past what the server sends: 12 and a half tiles. So a client can't work out a
   tap at 18 from who is there. `WGPastTheEdgeSystem` on the server tells it where the staves are half a second before
@@ -411,10 +411,10 @@ And `Shard` has the rest:
   the server is late.
 - `CathedralRisingTest`: notices and the arrival have sounds of their own, and its sky is silent when its ground is.
 - `CathedralPrecentorTest.ByJoiningIn` and `CathedralPewTest.APlaceKept`: what coming in on one's turn does.
-- `CathedralEdgeTest`: staves are told of before every tap and not on the stroke, a pack is called by a name one of
-  its hounds has, and with enough Drift a step waits for the beat.
 - `CathedralPrecentorTest.ByForce`, `CathedralChapelTest.OneToAStroke` and `CathedralRopeTest`: nothing in stereo is
   played from a place (`CathedralTestGround.Misplaced`).
+- `CathedralEdgeTest`: staves are told of before every tap and not on the stroke, a pack is called by a name one of
+  its hounds has, and with enough Drift a step waits for the beat.
 - `WGPastTheEdgeTest` (unit): words at the edge of the screen are never behind the menu, the chat or each other.
 - `CodaSongPrototypeTest` (`Tests/_WG/CodaSong`): the stems of a piece are there and as long as each other.
 - On two real clients side by side: stop, listen, compare the bar. Then walk from the field to the nave in one go and

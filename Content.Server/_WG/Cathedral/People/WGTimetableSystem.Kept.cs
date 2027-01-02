@@ -325,7 +325,7 @@ public sealed partial class WGTimetableSystem
             seed += ground.Comp.Table.Lines.Length;
         }
 
-        var body = MakePilgrim(ground, seed, at);
+        var body = MakePilgrim(ground, seed, at, walks: true);
         if (who == null)
             return body;
 
