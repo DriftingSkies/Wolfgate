@@ -11,27 +11,19 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.Cathedral.Laws;
 
-/// <summary>Ash rises where there is a sound. Sounds from off screen show at the edge they come from.</summary>
+/// <summary>Ash rises where there is a sound. Sounds from off screen show at the edge they come from; on the screen it is a wisp underfoot.</summary>
 public sealed partial class WGCathedralAshSystem : EntitySystem
 {
-    /// <summary>The most puffs drawn at once.</summary>
-    private const int Most = 24;
-
+    [Dependency] private IEyeManager _eyes = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IOverlayManager _overlays = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
-    public readonly List<Puff> Puffs = new();
+    /// <summary>The ash that is up.</summary>
+    public readonly WGAshPuffs Ash = new();
 
     /// <summary>When all the ash in the air last began to drop.</summary>
     public TimeSpan Fell { get; private set; } = TimeSpan.FromHours(-1);
-
-    /// <summary>A place where ash rises. Size is 1 for a tap and 2 for a knock; Low is one seen at the screen's edge; Start is in real time.</summary>
-    public readonly record struct Puff(MapCoordinates At, float Size, bool Low, TimeSpan Start)
-    {
-        /// <summary>Seconds it takes to settle.</summary>
-        public float Life => Low ? 0.7f : 0.5f * Size;
-    }
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -61,20 +53,13 @@ public sealed partial class WGCathedralAshSystem : EntitySystem
     /// <summary>Has the ash come up somewhere.</summary>
     public void Jump(MapCoordinates at, float size, bool low = false)
     {
-        var now = _timing.RealTime;
-        Puffs.RemoveAll(puff => (now - puff.Start).TotalSeconds > puff.Life);
-        if (Puffs.Count < Most)
-            Puffs.Add(new Puff(at, size, low, now));
+        var eye = _eyes.CurrentEye;
+        var half = _eyes.GetWorldViewbounds().Box.Size / 2f;
+        Ash.Jump(at, size, low, _timing.RealTime, place => WGAshPuffs.Show(eye.Rotation.RotateVec(place.Position - eye.Position.Position), half, out _));
     }
 
     /// <summary>Takes the ash that is up along with somebody who is put down elsewhere.</summary>
-    public void Carry(Vector2 by)
-    {
-        for (var i = 0; i < Puffs.Count; i++)
-        {
-            Puffs[i] = Puffs[i] with { At = Puffs[i].At.Offset(by) };
-        }
-    }
+    public void Carry(Vector2 by) => Ash.Carry(by);
 }
 
 /// <summary>Draws the ash as it comes up and settles.</summary>
@@ -82,6 +67,9 @@ public sealed partial class WGCathedralAshOverlay : Overlay
 {
     /// <summary>How solid a puff is at its thickest, and tiles short of the edge of the screen at which it stands.</summary>
     private const float Thick = 0.36f, Inside = 0.9f;
+
+    /// <summary>How much of a puff's size and thickness there is on the screen, where anybody sees for themselves what it was.</summary>
+    private const float Wisp = 0.45f, Thin = 0.5f;
 
     /// <summary>The clouds a puff is made of, and the corners of each.</summary>
     private const int Clouds = 7, Corners = 14;
@@ -95,7 +83,8 @@ public sealed partial class WGCathedralAshOverlay : Overlay
 
     private readonly DrawVertexUV2DColor[] _fan = new DrawVertexUV2DColor[Corners + 2];
 
-    public override OverlaySpace Space => OverlaySpace.WorldSpace;
+    /// <summary>What is on the screen lies under everybody's feet, and what comes from past its edge over everything.</summary>
+    public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowEntities | OverlaySpace.WorldSpace;
 
     public WGCathedralAshOverlay()
     {
@@ -106,7 +95,7 @@ public sealed partial class WGCathedralAshOverlay : Overlay
     /// <inheritdoc/>
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        return args.Viewport.Eye != null && _entities.System<WGCathedralAshSystem>().Puffs.Count > 0
+        return args.Viewport.Eye != null && _entities.System<WGCathedralAshSystem>().Ash.Up.Count > 0
                && _entities.HasComponent<WGCathedralLayerComponent>(args.MapUid);
     }
 
@@ -122,30 +111,28 @@ public sealed partial class WGCathedralAshOverlay : Overlay
         var centre = eye.Position.Position;
         var half = args.WorldBounds.Box.Size / 2f - new Vector2(Inside, Inside);
         var now = _timing.RealTime;
-        foreach (var puff in _entities.System<WGCathedralAshSystem>().Puffs)
+        var under = args.Space == OverlaySpace.WorldSpaceBelowEntities;
+        foreach (var puff in _entities.System<WGCathedralAshSystem>().Ash.Up)
         {
             var age = (float) (now - puff.Start).TotalSeconds / puff.Life;
             if (puff.At.MapId != args.MapId || age is < 0f or >= 1f)
                 continue;
 
-            // As it lies on the screen.
-            var off = eye.Rotation.RotateVec(puff.At.Position - centre);
-            var past = Math.Max(Math.Abs(off.X) / half.X, Math.Abs(off.Y) / half.Y);
-            if (past > 1f)
-                off /= past;
-            else if (puff.Low)
+            var off = WGAshPuffs.Show(eye.Rotation.RotateVec(puff.At.Position - centre), half, out var past);
+            if (past == under || !past && puff.Low)
                 continue;
 
+            var size = puff.Size * (past ? 1f : Wisp);
             var seed = (int) (puff.Start.TotalMilliseconds % 9973);
             for (var i = 0; i < Clouds; i++)
             {
                 var a = Share(seed + i * 31);
                 var b = Share(seed + i * 57 + 11);
-                var wide = puff.Size * (0.7f + 0.6f * b);
-                var side = (i / (Clouds - 1f) - 0.5f) * 4f * puff.Size + (a - 0.5f) * 0.6f;
-                var rise = still || puff.Low ? 0f : MathF.Sqrt(age) * (0.35f + 0.65f * a) * puff.Size;
+                var wide = size * (0.7f + 0.6f * b);
+                var side = (i / (Clouds - 1f) - 0.5f) * 4f * size + (a - 0.5f) * 0.6f;
+                var rise = still || puff.Low ? 0f : MathF.Sqrt(age) * (0.35f + 0.65f * a) * size;
                 var middle = Math.Abs(i / (Clouds - 1f) - 0.5f) * 2f;
-                var alpha = Thick * (puff.Low ? 0.6f : 1f) * (1f - 0.55f * middle) * MathF.Min(1f, age * 8f) * (1f - age) * (1f - age * 0.3f);
+                var alpha = Thick * (!past ? Thin : puff.Low ? 0.6f : 1f) * (1f - 0.55f * middle) * MathF.Min(1f, age * 8f) * (1f - age) * (1f - age * 0.3f);
                 Cloud(args.WorldHandle, centre + turn.RotateVec(off + new Vector2(side, rise)), turn, new Vector2(wide, wide * 0.55f) * (0.7f + 0.5f * age), colour.WithAlpha(alpha));
             }
         }

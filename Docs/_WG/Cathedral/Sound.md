@@ -233,7 +233,8 @@ to somebody with a gun going off beside them as to somebody with the sound off.
 | Heard | Seen |
 |---|---|
 | A tap | One puff off the ground, five tiles wide, gone in half a second |
-| A knock | One twice as wide, that takes a second to settle |
+| A knock, or a shot | One twice as wide, that takes a second to settle |
+| More of them from the same place | A low haze along that edge, until it has been quiet there for 8 seconds |
 | Feet in file | A low haze that keeps coming up along that edge, until they are on your screen |
 | A chapel losing a part | All the ash that hangs in front of you drops straight down, everywhere on the world at once |
 | Words: "Awake!", a dog's name, your own | The words, small, at that edge, as they would stand over a head |
@@ -242,6 +243,10 @@ to somebody with a gun going off beside them as to somebody with the sound off.
 
 - **The hounds raise none.**
 - **Where there is no ash:** in the crypts dust comes off the vault, in the church out of the joints of the floor. In
+- **On your screen it is a wisp,** less than half as wide and half as thick, and it lies under everybody's feet. There you
+  see for yourself what made the sound.
+- **A fight doesn't pile it up.** No more than 8 puffs are up at once, and no two within four tiles of each other on the
+  screen. At full size for every shot within 60 tiles it hid the people who were fighting.
   the marsh it is rings on the water. With your eyes shut something goes through the barley.
 - **Lamps Out and Ashes:** you can't see as far as the edge of the screen, so it comes up at the end of what you can
   see.

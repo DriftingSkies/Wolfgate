@@ -19,7 +19,8 @@ public sealed partial class WGCathedralAshSystem : EntitySystem
     private const float Square = 8f;
     private const int Remembered = 128;
 
-    private static readonly TimeSpan Between = TimeSpan.FromSeconds(0.5);
+    /// <summary>As long as the ash is up after a knock.</summary>
+    private static readonly TimeSpan Between = TimeSpan.FromSeconds(1);
 
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
