@@ -129,3 +129,84 @@
 
 - type: Tag
   id: WGCathedralHarmless
+  # All of them go for whoever they hunt, however far that is from where they began, and nobody calls them off.
+  - type: MobSquad
+    hunters: 0
+    rallies: false
+  - type: MobLeash
+    range: 0
+  # What they fire passes through their own, so they fire past them.
+  - type: MobAim
+    lastAmmoFocus: 0
+    shootsPastAllies: true
+
+# How they fight: whoever has a shot stands and takes it with the volley, and the others walk straight up to whoever it
+# is, behind a shield if they have one. None of them takes cover, waits for a turn or goes round.
+- type: mobTrait
+  id: WGBeadleAdvances
+  layer: Ability
+  components:
+  - type: MobShield
+  slots:
+    WGNumobSlotCombat: [ WGBeadleCombatCompound ]
+
+- type: htnCompound
+  id: WGBeadleCombatCompound
+  branches:
+  - preconditions:
+    - !type:MobReloadPrecondition
+    tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobReloadCompound
+  - preconditions:
+    - !type:MobGunReadyPrecondition
+    - !type:MobTargetVisiblePrecondition
+      clearShot: true
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:MobPickTargetOperator
+    - !type:HTNPrimitiveTask
+      preconditions:
+      - !type:KeyExistsPrecondition
+        key: Target
+      operator: !type:GunOperator
+        targetKey: Target
+        requireLOS: true
+  - preconditions:
+    - !type:MobHasGunPrecondition
+      invert: true
+    - !type:MobTargetVisiblePrecondition
+      within: 2
+    tasks:
+    # One that can't get there waits a moment before it tries again.
+    - !type:HTNPrimitiveTask
+      operator: !type:MobHoldOnFailOperator
+        wait: 2
+    - !type:HTNPrimitiveTask
+      operator: !type:MobPickTargetOperator
+    - !type:HTNCompoundTask
+      task: WGNumobBeforeMeleeCompound
+  # Out of sight: to where they were last.
+  - preconditions:
+    - !type:MobInContactPrecondition
+      sensedOnly: true
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:MobHoldOnFailOperator
+        wait: 2
+    - !type:HTNPrimitiveTask
+      operator: !type:MobPickTargetOperator
+    - !type:HTNPrimitiveTask
+      operator: !type:MoveToOperator
+        pathfindInPlanning: true
+        removeKeyOnFinish: false
+        targetKey: TargetCoordinates
+        pathfindKey: TargetPathfind
+        stopOnLineOfSight: true
+        rangeKey: MeleeRange
+    - !type:HTNPrimitiveTask
+      operator: !type:MobWaitOperator
+        min: 0.2
+        max: 0.4
+        breakOnClearShot: true
+  traits: [ WGBeadleAdvances ]

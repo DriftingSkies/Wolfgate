@@ -91,6 +91,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
 
     /// <inheritdoc/>
     public override void Initialize()
+        SubscribeLocalEvent<WGTimetableWalkerComponent, MobNearMissEvent>(OnShotAt);
     {
         base.Initialize();
         SubscribeLocalEvent<WGBeadleBodyEvent>(OnBody);
@@ -176,6 +177,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
         if (GoWith(ground, squad, men, now) || Takes(ground, layer, squad, men, now) || WalksBeside(ground, squad, men, now))
             return;
 
+        Meet(ground, squad, men, now);
         if (squad.Order == null)
         {
             if (!men.TrueForAll(KeepsUp))

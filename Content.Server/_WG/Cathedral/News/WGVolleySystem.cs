@@ -1,5 +1,6 @@
 using Content.Server._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Timing;
 
@@ -25,7 +26,16 @@ public sealed partial class WGVolleySystem : EntitySystem
     private void OnShot(Entity<WGVolleyComponent> ent, ref ShotAttemptedEvent args)
     {
         var now = _timing.CurTime;
-        if (!WGVolley.Now(now) || _stroke.HeldAt(ent))
-            args.Cancel();
+        if (WGVolley.Now(now) && !_stroke.HeldAt(ent))
+            return;
+
+        args.Cancel();
+        // Ready as the next one begins, or the gun is tried again when that is over.
+        var (gun, next) = (args.Used, WGVolley.Next(now));
+        if (gun.Comp.NextFire >= next)
+            return;
+
+        gun.Comp.NextFire = next;
+        DirtyField(gun, gun.Comp, nameof(GunComponent.NextFire));
     }
 }

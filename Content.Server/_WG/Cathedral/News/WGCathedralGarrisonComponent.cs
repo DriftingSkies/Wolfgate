@@ -112,6 +112,9 @@ public sealed class WGBeadleSquad
     public Vector2 HymnAt;
     public TimeSpan NextWord;
 
+    /// <summary>When it last saw somebody it hunts, or was hurt or shot at by them; null once that is over.</summary>
+    public TimeSpan? Met;
+
     /// <summary>When something last troubled them, and when they next look for somebody who is down.</summary>
     public TimeSpan Troubled, NextTake;
 

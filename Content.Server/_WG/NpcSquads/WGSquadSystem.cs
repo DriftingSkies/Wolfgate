@@ -70,7 +70,7 @@ public sealed partial class WGSquadSystem : EntitySystem
             // What one man sees the squad knows, and nobody else.
             crew.Group = $"squad-{squad.Owner.Id}";
             // He goes where the squad sends him and holds there; the squad, not each man, decides to go after anyone.
-            crew.Pursues = false;
+            crew.Pursues = squad.Comp.Pursues;
             _crew.Apply((uid, crew));
         }
 
@@ -78,6 +78,20 @@ public sealed partial class WGSquadSystem : EntitySystem
         {
             htn.RootTask = new HTNCompoundTask { Task = RootTask };
             _htn.Replan(htn);
+        }
+    }
+
+    /// <summary>Has a squad's men go after an enemy who is out of sight, or stay where the squad has them.</summary>
+    public void SetPursues(Entity<WGSquadComponent> squad, bool pursues)
+    {
+        if (squad.Comp.Pursues == pursues)
+            return;
+
+        squad.Comp.Pursues = pursues;
+        foreach (var uid in squad.Comp.Members)
+        {
+            if (TryComp<WGCrewComponent>(uid, out var crew))
+                crew.Pursues = pursues;
         }
     }
 

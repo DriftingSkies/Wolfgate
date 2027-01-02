@@ -284,6 +284,9 @@ public sealed partial class WGCathedralGarrisonSystem
             return;
         }
 
+        if (GoesInEarly(ground, squad, errand, now))
+            return;
+
         men = Men(ground, squad);
         switch (errand.Stage)
         {
@@ -352,10 +355,7 @@ public sealed partial class WGCathedralGarrisonSystem
                 return;
 
             case WGErrandStage.Stand when now >= errand.Due:
-                errand.Stage = WGErrandStage.In;
-                errand.Due = now + LooksFor;
-                if (TryComp<WGSquadComponent>(squad.Order, out var order))
-                    _squads.Command((squad.Order.Value, order), WGSquadOrder.Assault, _squads.Footing(ground, errand.To, Middle(men)), new List<EntityCoordinates>());
+                GoIn(ground, squad, errand, now);
                 return;
 
             case WGErrandStage.In when now >= errand.Due && !men.Any(man => _senses.InContact(man)):

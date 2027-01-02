@@ -384,6 +384,8 @@ source commit or PR. Code AGPL-3.0, no assets.
 - [`Content.Server/_WG/Numob/MobSensesSystem.Perception.cs`](MobSensesSystem.Perception.cs)
 - [`Content.Server/_WG/Numob/MobSensesSystem.Refresh.cs`](MobSensesSystem.Refresh.cs)
 - [`Content.Server/_WG/Numob/MobSensesSystem.Stimuli.cs`](MobSensesSystem.Stimuli.cs)
+- [`Content.Server/_WG/Numob/MobShieldComponent.cs`](MobShieldComponent.cs)
+- [`Content.Server/_WG/Numob/MobShieldSystem.cs`](MobShieldSystem.cs)
 - [`Content.Server/_WG/Numob/MobSpareSystem.cs`](MobSpareSystem.cs)
 - [`Content.Server/_WG/Numob/MobSpotSystem.cs`](MobSpotSystem.cs)
 - [`Content.Server/_WG/Numob/MobSquadComponent.cs`](MobSquadComponent.cs)

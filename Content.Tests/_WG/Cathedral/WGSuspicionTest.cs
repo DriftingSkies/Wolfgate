@@ -103,6 +103,9 @@ public sealed class WGSuspicionTest
         {
             Assert.That(WGVolley.Now(TimeSpan.FromSeconds(400.1)));
             Assert.That(WGVolley.Now(TimeSpan.FromSeconds(401)), Is.False);
+            Assert.That(WGVolley.Next(TimeSpan.FromSeconds(401)), Is.EqualTo(TimeSpan.FromSeconds(404)));
+            Assert.That(WGVolley.Next(TimeSpan.FromSeconds(400)), Is.EqualTo(TimeSpan.FromSeconds(404)));
+            Assert.That(WGVolley.Now(WGVolley.Next(TimeSpan.FromSeconds(403.9))));
             Assert.That(WGVolley.Lantern(TimeSpan.FromSeconds(403.5)), Is.LessThan(0.5f));
             Assert.That(WGVolley.Lantern(TimeSpan.FromSeconds(401)), Is.EqualTo(1f));
         });

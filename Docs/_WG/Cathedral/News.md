@@ -242,7 +242,8 @@ This must not be a stealth level with a failure state. Loud is a plan:
 - **The dark comes round to every road** once in seven minutes, and lies across the close as it does.
 - **They stop for the bell and you needn't.** Four seconds in every breath to reload, cross, or be gone.
 - **They come in on the bell too** ([People](People.md#the-garrison)). Each squad sets its lantern down with a knock,
-  just out of sight, and stands. You can count the knocks, and you know when. Be gone by then, or be ready.
+  just out of sight, and stands. You can count the knocks, and you know when. Be gone by then, or be ready. Shoot at one
+  and it comes at once, and so do those that stand round the same place.
 - **They never run, and they fire together,** every four seconds. You can walk away from any of it but the hounds.
 - **Every shot is heard again** across the world a breath later ([Laws](Laws.md#6-what-is-done-here-is-done-again)).
   Fire at one side, then attack the other.

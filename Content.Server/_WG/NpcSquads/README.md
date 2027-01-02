@@ -32,7 +32,8 @@ objective, or, ordered with `together`, only once every man is.
 
 A man sent somewhere (`WGSquadMemberComponent.MoveOrder`) goes at once, ahead of his own fight: `WGSquadCompound`
 puts that move before the crew's plan (`WGSquadMoveOperator`). A man in a squad does not go off after an enemy by
-himself (`Pursues` off); the squad decides that.
+himself; the squad decides that. One with `Pursues` on (`WGSquadSystem.SetPursues`) lets its men go, as the Shard's
+beadles do once they have met somebody.
 
 **Voices** (`WGSquadSystem.Voice.cs`). The men say what is happening as it happens, and answer each other: contact
 (with the bearing), a stranger who is a player, fire from nowhere, a hit and the man next to him, a man down by name,

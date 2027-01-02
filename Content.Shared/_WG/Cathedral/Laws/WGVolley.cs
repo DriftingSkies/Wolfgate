@@ -11,6 +11,9 @@ public static class WGVolley
     /// <summary>Whether they may fire.</summary>
     public static bool Now(TimeSpan now) => now.TotalSeconds % Every < Lasts;
 
+    /// <summary>When the next volley begins.</summary>
+    public static TimeSpan Next(TimeSpan now) => TimeSpan.FromSeconds((Math.Floor(now.TotalSeconds / Every) + 1) * Every);
+
     /// <summary>How bright a lantern burns, 0 to 1.</summary>
     public static float Lantern(TimeSpan now)
     {

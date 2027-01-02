@@ -333,8 +333,12 @@ is gone stays gone for the round.
   them walk in together. Eleven tiles is just past the edge of a screen, and a lantern on the ground lights nine. So a
   crew that has made a noise hears the knocks, two, three, five of them, and sees white light come in over the edge and
   get stronger with each, with nobody standing in it, and knows to the second when. In orders that is `Move` to the last
-  clear cell on the way, and `Assault` as the stroke ends; looks for 60 s, then back to the post. A squad that meets
-  somebody on the way fights where it is.
+  clear cell on the way, and `Move` to the place itself as the stroke ends; they look for 60 s, then go back to the post.
+- **The bell is for those who have only heard.** A squad that sees whoever it hunts, or that they hit or shoot past, goes
+  after them at once and stays after them out of sight (`WGCathedralGarrisonSystem.Met`): until it has had nobody in mind
+  for 8 s, or a minute after it last met them. If it was on its way somewhere it goes in without the bell, and so does
+  every squad that stands waiting for a place within 32 tiles of it. Without this rule they stood where they were with
+  their weapons up while somebody fired at them from 12 tiles off.
 - **The Precentor doesn't make a noise, it calls** ([below](#the-precentor)), and those who are called neither march nor
   wait for the bell. A squad still on its way to the church is called as one with nothing to do.
 - One crew meets all of them. Six crews at six chapels meet a sixth each.
@@ -358,8 +362,11 @@ do that. Anyone who can still walk can get away from them, for as long as there 
 not a shot between. The lantern dips a second before. Behind a stone when it dips, up when it has gone by: a crew that
 has found the time of it can cross open ground in front of twenty of them.
 
-- `WGVolleySystem` refuses every shot of theirs outside a quarter of a second in each four. They aim as any crewman of
-  their skill does, with no `hitGap`, or the first to hit would make the rest miss.
+- `WGVolleySystem` refuses every shot of theirs outside a quarter of a second in each four, and has the gun ready again
+  as the next begins. They aim as any crewman of their skill does, with no `hitGap`, or the first to hit would make the
+  rest miss.
+- **They fire past each other.** A crewman's rounds go through his own anyway, so one of theirs in the way is no reason
+  to wait (`shootsPastAllies` of [`MobAim`](../Numob/README.md)).
 - They never run because `WGCathedralGarrisonSystem` gives them no pace to run at: 2.4 tiles a second in a fight, and up
   to 3.4 in step, to make good a delay.
 - The gun is one of its own, `WGCathedralLongGun`, from `BaseWeaponSniper` with the wooden rifle's looks: one round at a
@@ -369,6 +376,19 @@ has found the time of it can cross open ground in front of twenty of them.
 ### What they carry
 
 `beadle_gear.yml`. Nobody sells it, makes it or finds it anywhere else, so it is a little better than its like.
+
+**They walk straight at whoever it is,** all five. Those with a blade come up and strike. Those with a gun stand as long
+as they have a clear shot, take it with the volley, and come closer when they haven't. None of them takes cover, waits
+for a turn or goes round.
+
+- That is the trait `WGBeadleAdvances` of their profile, in place of how a crewman fights. What holds a crewman back is
+  switched off on `WGMobBeadleBody`: the leash to where the fight began, one hunter to an enemy, the call to rally.
+- As crew they kept to cover: a blade stayed behind a stone from anybody with a gun who was more than 6 tiles off, and
+  in 20 s two guns fired once between them. Now all three blades are on somebody 8 tiles off within 4 s, and the guns
+  fire eight times.
+- **Whoever has a shield comes on behind it** ([`MobShield`](../Numob/README.md)): it is up while he is further off than
+  2.6 tiles and sees whoever it is, and down to strike. Shots from the front go into it. Whoever gets round him, or
+  tires him out, has him open.
 
 | What | Who | In both hands |
 |---|---|---|
