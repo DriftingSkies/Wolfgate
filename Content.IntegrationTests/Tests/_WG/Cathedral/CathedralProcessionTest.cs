@@ -11,7 +11,6 @@ using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Procession;
 using Content.Server._WG.Numob;
-using Content.Server._WG.Remade.Conversion;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
@@ -329,7 +328,6 @@ public sealed class CathedralProcessionTest
         await server.WaitPost(() =>
         {
             remade = entMan.SpawnAttachedTo("WGRemadeSlasher", new EntityCoordinates(watch.Ground, watch.Centre + watch.At(viewer) + new Vector2(-3f, 0f)));
-            entMan.EnsureComponent<WGRemadeComponent>(remade);
         });
         Assert.That(await watch.Until(() => (watch.At(remade) - watch.At(viewer)).Length() >= WGCathedralProcessionSystem.Truce, 15), Is.True,
             $"It comes up to them: {watch.Doing(remade, viewer)}.");

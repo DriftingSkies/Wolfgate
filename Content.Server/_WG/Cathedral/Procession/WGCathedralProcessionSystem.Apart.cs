@@ -1,7 +1,7 @@
 using System.Numerics;
 using Content.Server._WG.NpcSquads;
 using Content.Server._WG.Numob;
-using Content.Server._WG.Remade.Conversion;
+using Content.Server._WG.Remade.Holds;
 
 namespace Content.Server._WG.Cathedral.Procession;
 
@@ -24,7 +24,8 @@ public sealed partial class WGCathedralProcessionSystem
         if (_hymns.Count == 0)
             return;
 
-        var remade = EntityQueryEnumerator<WGRemadeComponent, TransformComponent>();
+        // Those that the Shard itself wakes answer to no Monolith, and aren't marked as the others are.
+        var remade = EntityQueryEnumerator<WGRemadeFeederComponent, TransformComponent>();
         while (remade.MoveNext(out var uid, out _, out var xform))
         {
             if (xform.MapUid is not { } map || !_world.OnWorld(map) || !_mobs.IsAlive(uid)
@@ -44,7 +45,7 @@ public sealed partial class WGCathedralProcessionSystem
 
     private void OnJudge(ref MobJudgeHostileEvent args)
     {
-        if (HasComp<WGRemadeComponent>(args.Mob) && _world.OnWorld(Transform(args.Mob).MapUid) && Spares(args.Target))
+        if (HasComp<WGRemadeFeederComponent>(args.Mob) && _world.OnWorld(Transform(args.Mob).MapUid) && Spares(args.Target))
             args.Rule(MobVerdict.Hold);
     }
 }

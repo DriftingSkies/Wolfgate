@@ -17,6 +17,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.NPC;
+using Content.Shared.NPC.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Stunnable;
@@ -41,6 +42,7 @@ public sealed partial class WGAbilitySystem : EntitySystem
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
+    [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedCameraRecoilSystem _recoil = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
@@ -366,7 +368,7 @@ public sealed partial class WGAbilitySystem : EntitySystem
         return _stun.TryKnockdown(uid, TimeSpan.FromSeconds(seconds), true);
     }
 
-    /// <summary>Living things within range of the mob that aren't Remade, nearest first not guaranteed.</summary>
+    /// <summary>Living things within range of the mob that are neither Remade nor their friends, nearest first not guaranteed.</summary>
     public List<EntityUid> Prey(EntityUid around, float range)
     {
         var result = new List<EntityUid>();
@@ -375,7 +377,7 @@ public sealed partial class WGAbilitySystem : EntitySystem
         foreach (var mob in _mobs)
         {
             if (mob.Owner != around && !HasComp<WGRemadeComponent>(mob) && !HasComp<WGRemadeAbilitiesComponent>(mob) &&
-                !HasComp<MechComponent>(mob) && !HasComp<MechPilotComponent>(mob) && !IsDead(mob))
+                !HasComp<MechComponent>(mob) && !HasComp<MechPilotComponent>(mob) && !IsDead(mob) && !_factions.IsEntityFriendly(around, mob.Owner))
                 result.Add(mob);
         }
 
