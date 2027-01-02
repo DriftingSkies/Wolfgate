@@ -303,6 +303,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - EMP trigger guard
   - the tick and entities of the EMP trigger guard in HandleEmpTrigger
   - one pulse per entity per tick; a trigger-on-collide round fired once per body it overlapped
+- [`Content.Server/EntityEffects/Effects/FlashReactionEffect.cs`](../../Content.Server/EntityEffects/Effects/FlashReactionEffect.cs): a few hundredths of a unit round down to no range at all, which a debug build stops at
 - [`Content.Server/Explosion/EntitySystems/ExplosionGridTileFlood.cs`](../../Content.Server/Explosion/EntitySystems/ExplosionGridTileFlood.cs)
   - a freed tile is never scheduled earlier than the current iteration.
   - a blocker never clears earlier than the current iteration.

@@ -583,6 +583,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/TerrainLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TerrainLoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/TerrainUnloadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TerrainUnloadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/ThrustAmbienceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/ThrustAmbienceTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/TransitDebrisTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TransitDebrisTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/TransitOrphanTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TransitOrphanTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/UnchartedWorldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/UnchartedWorldTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/WeatherAudioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/WeatherAudioTest.cs)
@@ -946,6 +947,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
   - atmospheric efficiency and continuous power demand.
   - severed engines retain their last firing command while powered.
   - preserve upgraded rating across atmosphere transitions.
+- [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Activation.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Activation.cs): while a client applies a state, the server has already taken the thing out of the gap
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs)
   - lift and transit hold a hull, not the tile at its origin; one with none there sank.
   - a roof one layer down is something to stand on, not to drop through.
