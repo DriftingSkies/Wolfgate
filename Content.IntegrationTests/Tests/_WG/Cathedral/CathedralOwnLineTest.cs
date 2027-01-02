@@ -76,6 +76,8 @@ public sealed class CathedralOwnLineTest
             }
 
             Assert.That(figure.Figure, Is.Not.Null, "Nobody is to be seen on it.");
+            Assert.That(client.EntMan.AllEntities<WGStandInComponent>().Select(one => client.EntMan.GetComponent<MetaDataComponent>(one).EntityName),
+                Does.Contain(ent.GetComponent<MetaDataComponent>(viewer).EntityName), "It isn't called what they are.");
             Assert.That((figure.Figure!.Value.At - At(line).At).Length(), Is.LessThan(1f));
             Assert.That(figure.Figure.Value.Amount, Is.GreaterThan(0.5f));
             Assert.That(ent.GetComponent<WGCathedralVisitorComponent>(viewer).Conduct & WGConduct.InLine, Is.EqualTo(WGConduct.None));

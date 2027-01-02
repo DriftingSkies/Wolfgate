@@ -6,6 +6,7 @@ using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Cathedral.Sight;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -50,6 +51,9 @@ public sealed partial class WGFolkSystem : EntitySystem
     /// <summary>Whose best is worn by those who have stayed.</summary>
     private static readonly ProtoId<WGFolkSetPrototype> Shard = "WGFolkShard";
 
+    /// <summary>What those are called who are only there as it is sung, in a pew and elsewhere.</summary>
+    private static readonly EntProtoId InAPew = "WGCathedralCongregant", Elsewhere = "WGMobPilgrim";
+
     [Dependency] private BodyRigSystem _rigs = default!;
     [Dependency] private IEyeManager _eyes = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -61,6 +65,7 @@ public sealed partial class WGFolkSystem : EntitySystem
     [Dependency] private StationSpawningSystem _spawning = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
     [Dependency] private WGPilgrimVisualsSystem _pilgrims = default!;
+    [Dependency] private WGStandInSystem _pictures = default!;
 
     private readonly Dictionary<EntityUid, Worn> _worn = new();
     private readonly Dictionary<(EntityUid Grid, Vector2i Tile), (Worn Worn, int Depth)> _seats = new();
@@ -89,6 +94,7 @@ public sealed partial class WGFolkSystem : EntitySystem
         /// <summary>How far they have turned, and who they are in the song.</summary>
         public float At;
         public EntityUid? Figure;
+        public WGStandInComponent? Stand;
         public Made? Best;
 
         /// <summary>The side of them that is drawn, for one with a body of their own making.</summary>
@@ -164,6 +170,9 @@ public sealed partial class WGFolkSystem : EntitySystem
 
             var worn = Wears((uid, folk), xform);
             Sing(uid, worn, !folk.Away && Sees(uid), true, sprite.DrawDepth, xform, step);
+            // Until it turns out that somebody sits there.
+            if (worn.Figure != null && worn.Stand is { } stand)
+                stand.Of = null;
             _seats[(xform.ParentUid, Tile(xform))] = (worn, sprite.DrawDepth);
             if (worn.Figure != null)
                 _sitting.Add((uid, worn.Number, _transform.GetWorldPosition(xform)));
@@ -229,6 +238,8 @@ public sealed partial class WGFolkSystem : EntitySystem
             // The seat has them in the song already.
             depth = seat.Depth;
             worn.At = seat.Worn.At;
+            if (seat.Worn.Figure != null && seat.Worn.Stand is { } stand)
+                stand.Of = uid;
         }
         else
         {
@@ -284,6 +295,7 @@ public sealed partial class WGFolkSystem : EntitySystem
             Dress((up, drawn), made);
             Round(drawn, worn);
             (worn.Figure, worn.Best, worn.At, worn.Side) = (up, made, 0f, -1);
+            worn.Stand = Call(up, owner);
         }
 
         var figure = worn.Figure.Value;
@@ -320,6 +332,22 @@ public sealed partial class WGFolkSystem : EntitySystem
         if (worn.Look != WGLook.Ahead)
             sprite.DirectionOverride = faces.GetOpposite();
         Place((figure, sprite), best, seated, depth, sits ? Moved(xform) : Vector2.Zero);
+    }
+
+    /// <summary>Gives a figure the name of whoever it is, and has it stand in for them if they are there.</summary>
+    private WGStandInComponent Call(EntityUid figure, EntityUid owner)
+    {
+        var who = CompOrNull<WGFolkComponent>(owner)?.As switch
+        {
+            WGFolkAs.Seat => InAPew,
+            WGFolkAs.Minds => Elsewhere,
+            _ => (EntProtoId?) null,
+        };
+        if (who is not { } nobody)
+            return _pictures.Stand(figure, owner, Identity.Name(owner, EntityManager), MetaData(owner).EntityDescription);
+
+        var proto = _proto.Index(nobody);
+        return _pictures.Stand(figure, null, proto.Name, proto.Description);
     }
 
     /// <summary>In the song they turn round as they are, to look over the backs of the pews.</summary>

@@ -36,6 +36,7 @@ public sealed partial class WGOwnFigureSystem : EntitySystem
     [Dependency] private SpriteSystem _sprites = default!;
     [Dependency] private WGCathedralSightSystem _sight = default!;
     [Dependency] private WGFolkSystem _folk = default!;
+    [Dependency] private WGStandInSystem _pictures = default!;
 
     private WGTimetableLine? _line;
     private (EntityUid Whose, WGWayPoint[] Way)? _of;
@@ -96,6 +97,7 @@ public sealed partial class WGOwnFigureSystem : EntitySystem
             }
 
             _sprites.SetDrawDepth((figure, sprite), (int) DrawDepth.Mobs);
+            _pictures.Stand(figure, null, Name(me), MetaData(me).EntityDescription);
         }
 
         _at += Math.Clamp((sung ? 1f : 0f) - _at, -frameTime / Turns, frameTime / Turns);

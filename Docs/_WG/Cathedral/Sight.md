@@ -185,6 +185,10 @@ song at all, and the colour of its light.
   other that draws something of the world: the stones, the hand, the ash, the hollows in the close.
 - **Examine** goes by what you see. A thing that is only sung isn't in the list of things under the mouse for someone
   who can't see it, and the other way about.
+- **A picture is whoever it shows** (`WGStandInSystem`). Those with a number have their own sprite hidden while they are
+  drawn as they are sung, and a hidden sprite can't be clicked. So a click on the picture is a click on them, and the
+  right-click menu has them in its place. A picture of somebody who is only there as it is sung has a name there too, and
+  lets a click through.
 
 ## What must never differ
 
