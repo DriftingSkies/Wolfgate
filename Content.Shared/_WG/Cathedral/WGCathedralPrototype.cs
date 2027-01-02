@@ -98,4 +98,15 @@ public sealed partial class WGCathedralPrototype : IPrototype
     /// <summary>Deaths this near one another count as one place, which it rises nearest to.</summary>
     [DataField]
     public float DeathsTogether = 3000f;
+
+    /// <summary>How long the dead of its own people lie where nobody sees them, with what fell from them and what was spilt, and the most of them that do.</summary>
+    [DataField]
+    public TimeSpan DeadLie = TimeSpan.FromMinutes(8);
+
+    [DataField]
+    public int MostDead = 60;
+
+    /// <summary>How long one who got up from them walks about with no visitor near.</summary>
+    [DataField]
+    public TimeSpan RisenRoam = TimeSpan.FromMinutes(2);
 }

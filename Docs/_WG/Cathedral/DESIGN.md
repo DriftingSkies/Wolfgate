@@ -211,7 +211,8 @@ Nothing on the world runs by itself. The bell rings because someone climbs the t
 A dissenter brought home alive pays, and tells the crew one true thing about the world: when it comes up or sinks, where
 it rises next, or which feast it keeps then.
 
-The dead lie where they fell. If the Charnel House stands they rise there.
+The dead lie where they fell. If the Charnel House stands they rise there. The Shard's own are gone [after a
+while](People.md#what-is-left-of-them-goes), and nobody sees them go.
 
 ### Players who died
 

@@ -51,10 +51,6 @@ public sealed partial class WGTimetableComponent : Component
     [ViewVariables]
     public long Relieved;
 
-    /// <summary>Beadles who lie dead on the ground, those first who have lain longest.</summary>
-    [ViewVariables]
-    public readonly List<EntityUid> Lying = new();
-
     /// <summary>How many squads of beadles there are this round, those that have fallen among them.</summary>
     [ViewVariables]
     public int Mustered;

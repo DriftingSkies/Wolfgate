@@ -155,7 +155,6 @@ public sealed partial class WGTimetableSystem : EntitySystem
             {
                 table.NextLook = now + LookEvery;
                 Fill((uid, table), now);
-                Clear((uid, table));
                 MindShips((uid, table), layer);
                 Look((uid, table), layer, now);
                 Murmur((uid, table), layer, now);
@@ -587,8 +586,6 @@ public sealed partial class WGTimetableSystem : EntitySystem
         {
             table.Gone[ent.Comp.Line] = true;
             table.Bodies[ent.Comp.Line] = null;
-            if (table.Table?.SquadOf(ent.Comp.Line) is >= 0 and < WGCathedralTimetable.Squads)
-                table.Lying.Add(ent);
         }
 
         RemCompDeferred<WGTimetableWalkerComponent>(ent);

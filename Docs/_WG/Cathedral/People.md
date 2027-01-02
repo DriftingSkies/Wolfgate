@@ -11,7 +11,7 @@ Who lives on the world and what they do all day. What they notice and whom they 
 | Pilgrims on the road | `WGMobPilgrim`, any species, robe and hood | Asleep, until they are disturbed ([The timetable](#the-timetable)) | 148 in the timetable, bodies only for those near somebody |
 | Beadles | NpcCrew crewmen, `WGCrewProfileBeadle` | NpcSquads, five to a squad | 20 to 90 |
 | Hounds | `WGMobCathedralHound` | Family `WGCathedralHounds` | 2 packs of 4 |
-| Risen | Remade of the congregation and the Charnel House | The Remade's own | As many as lie dead, 6 to a stroke at most |
+| Risen | Remade of the congregation and the Charnel House | The Remade's own | As many as lie dead, 6 to a stroke and [12 about](#a-crowd) at most |
 | [Keepers](#the-keepers): ringer, blowers (2), washer, houndmaster, turnkey, shipwright | Pilgrim bodies with a job | Pilgrims' family, one job each | 7 |
 | [Lamplighters](#the-lamplighter) | Whoever is nearest on the road | The same | 2 at most, from the timetable |
 | [Masons](#masons) | None | None: a clock | Nobody meets them, but for the two who [measure a ship](Strange.md#the-measured-ship) |
@@ -250,6 +250,22 @@ crew coming back for one of theirs will find them tidied. Whoever is dragged awa
 again (`WGLaidStraightSystem`). Nobody fetches a body while the world is up; a visitor's is in a pew once it has sunk
 ([Pews](Pews.md#filling-and-emptying)).
 
+### What is left of them goes
+
+The Shard's own dead don't pile up. They lie where they fell for 8 minutes, and then they go where nobody can see it: on
+nobody's screen, or as the bell strikes, where nobody looks at them. What fell from them goes too, and whatever was
+spilt, in a building as on the road (`WGCathedralRemainsSystem`).
+
+- It is for pilgrims, beadles, hounds and the Remade there. **The body of a player stays,** and so does that of anybody
+  a player has been. So do a keeper's, a hound's that is with somebody, and a relic.
+- What somebody has picked up is theirs and stays. What was put on a body and wasn't its own is left where it lay.
+- While somebody drags it, while it is aboard a ship, on a bed, in a bag or under the shroud, a body doesn't go. The
+  8 minutes begin again after that.
+- No more than 60 lie about. After that the first who fell go sooner, and as little seen.
+- One of them who got up again in the [Charnel House](Chapels.md#charnel-house) walks about for as long as a visitor is
+  within 40 tiles, and for 2 minutes more.
+- The times and the 60 are in the Shard's prototype (`DeadLie`, `MostDead`, `RisenRoam`).
+
 ### Whoever falls asleep is put to bed
 
 It is for a visitor who lies down to sleep out here, and for one whose player has gone and left them standing in the
@@ -444,7 +460,7 @@ land about 30 damage a second and step out of the way of a volley. Tune towards 
 ### A crowd
 
 None of that holds for 60 people or more. Worked through in the same way, 150 of them have all six chapels down in under
-nine minutes, and more beadles or better ones change nothing: what takes the time is the stroke. So three things go by
+nine minutes, and more beadles or better ones change nothing: what takes the time is the stroke. So four things go by
 how many have come (`WGCathedralCrowd`), and on an ordinary evening none of them shows.
 
 | What | Goes by | 30 | 60 | 100 | 150 |
@@ -457,7 +473,7 @@ With them 60 people take about 14 minutes over the six chapels, 100 about 15 and
 
 - On the Shard means alive, on it or in a ship that stands on it, and not one of the Choir.
 - A squad comes back when all five of it are dead. It is on its round again where it would be by then, out of sight.
-- No more than 60 dead beadles lie about. After that the first who fell is taken away when nobody can see it.
+- Their dead are [taken away](#what-is-left-of-them-goes) after a while.
 - `Crowd` on the world's `WGCathedralWorldComponent` has it act as if so many were there.
 
 ### Hounds
@@ -483,6 +499,7 @@ in plate armour, stone, or something with wings.
 
 **They move only on the stroke.** While everyone alive on the world stands still, they stand up and walk: 4 tiles in the
 four seconds, by the straightest way, toward the nearest visitor they can see within 10. Then they are stone again,
+| Dead who got up in the Charnel House and walk about at once, at most | 12 for 30 on the Shard, then one more for every 5 | 12 | 18 | 26 | 36 |
 wherever that is, in whatever pose.
 
 - **What it means:** the four seconds in which nobody else can hurt you are the four in which they come. One bell more

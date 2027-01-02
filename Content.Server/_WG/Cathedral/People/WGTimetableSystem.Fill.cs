@@ -8,12 +8,6 @@ namespace Content.Server._WG.Cathedral.People;
 /// <summary>Somebody else walks the lines of the dead once the world is under. While a crowd is on it, whole squads come back on each stroke.</summary>
 public sealed partial class WGTimetableSystem
 {
-    /// <summary>The beadles' dead who stay where they fell. One more, and the first of them is taken away.</summary>
-    public const int MostLying = 60;
-
-    /// <summary>How many of them, the first who fell, are looked at for one whom nobody sees.</summary>
-    private const int LooksAt = 10;
-
     /// <summary>How often one line gets somebody new.</summary>
     private static readonly TimeSpan FillsEvery = TimeSpan.FromSeconds(20);
 
@@ -59,23 +53,6 @@ public sealed partial class WGTimetableSystem
             Array.Fill(ground.Comp.Gone, false, first, WGCathedralTimetable.SquadSize);
             Array.Fill(ground.Comp.Bodies, null, first, WGCathedralTimetable.SquadSize);
             left--;
-        }
-    }
-
-    /// <summary>Takes one of the beadles' dead away where nobody sees it, if there are too many.</summary>
-    private void Clear(Entity<WGTimetableComponent> ground)
-    {
-        var lying = ground.Comp.Lying;
-        // Some have got up again, and some were taken aboard a ship.
-        lying.RemoveAll(body => TerminatingOrDeleted(body) || !_mobs.IsDead(body) || Transform(body).GridUid != ground.Owner);
-        for (var i = 0; i < LooksAt && lying.Count > MostLying; i++)
-        {
-            if (!IsUnseen(ground, _transform.GetWorldPosition(lying[i])))
-                continue;
-
-            QueueDel(lying[i]);
-            lying.RemoveAt(i);
-            return;
         }
     }
 

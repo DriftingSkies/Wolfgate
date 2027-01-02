@@ -227,6 +227,8 @@ between them. They were cut clean across. You can see her bunks from the side.
 - What is shut away doesn't get up: in a body bag, a locker, a pew. After one stroke in there they stay down for good,
   also once they are taken out. Nor does anybody get up who was dead when they were brought, or who was made dead, like
   the pilot of [the ship at the Mirror Dock](Strange.md#the-mirror-dock).
+- Once 12 of them walk about nobody else gets up until some are gone, more in [a crowd](People.md#a-crowd). One who was of
+  the Shard's own goes [when nobody is near](People.md#what-is-left-of-them-goes).
 - Where the song doesn't carry nobody gets up either: in the marsh, by a relay, beside the Sultan's hymn. They do on the
   first stroke after it reaches them again.
 - Bodies carried there also fill pews ([Pews](Pews.md)).

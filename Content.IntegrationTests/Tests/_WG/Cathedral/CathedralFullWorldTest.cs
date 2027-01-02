@@ -18,6 +18,7 @@ using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Slipway;
 using Content.Server._WG.Cathedral.Strange;
+using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Numob;
@@ -494,6 +495,7 @@ public sealed class CathedralFullWorldTest
         Assert.That(await watch.Until(() => chapels.Has(WGCathedralChapelKind.CharnelHouse), 150), Is.True, "Nobody washes them.");
         Assert.That(await watch.Until(() => chapels.Has(WGCathedralChapelKind.OrganLoft), 150), Is.True, "Nobody is at the bellows.");
         EntityUid nobodys = default, somebodys = default, seated = default, made = default, mind = default, icon = default;
+        var others = new List<EntityUid>();
         await server.WaitPost(() => (nobodys, somebodys, seated) = (Body("MobHuman"), Body("MobHuman"), Body("MobHuman")));
         await watch.Pair.RunTicksSync(2);
         await server.WaitAssertion(() =>
@@ -521,8 +523,23 @@ public sealed class CathedralFullWorldTest
                 Assert.That(OnTheRadio(), Is.EqualTo(words), "The organ is on the radio beside the hymn as well.");
             });
             ent.DeleteEntity(icon);
+            // As many as there may be for a few people.
+            for (var i = 0; i < WGCathedralCrowd.Risen(ent.System<WGCathedralWorldSystem>().Crowd()); i++)
+            {
+                others.Add(Body("MobMouse"));
+                ent.AddComponent<WGCathedralRemainsComponent>(others[i]);
+            }
         });
-        await watch.Pair.RunTicksSync(3);
+        await PlanetFixture.RunWorldSeconds(watch.Pair, 2.5f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ent.System<WGCathedralRemainsSystem>().Up, Is.GreaterThanOrEqualTo(others.Count));
+            Stroke(70);
+            Assert.That(GetsUp(nobodys), Is.False, "There is no end to them.");
+            foreach (var one in others)
+                ent.DeleteEntity(one);
+        });
+        await PlanetFixture.RunWorldSeconds(watch.Pair, 2.5f);
         await server.WaitAssertion(() =>
         {
             Stroke(70);

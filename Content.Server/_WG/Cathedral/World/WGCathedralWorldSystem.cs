@@ -70,6 +70,9 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
     /// <summary>Whether it gets its gate and rises by itself, or only by an admin's hand.</summary>
     public bool Enabled => _config.GetCVar(WGCathedralCVars.Enabled);
 
+    /// <summary>How the round's Shard behaves; as the usual one does while it has no gate.</summary>
+    public WGCathedralPrototype Rules => _proto.Index(TryGetWorld(out var world) ? world.Value.Comp.Cathedral : Shard);
+
     /// <inheritdoc/>
     public override void Initialize()
     {

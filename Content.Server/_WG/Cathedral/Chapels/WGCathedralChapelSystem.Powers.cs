@@ -1,6 +1,7 @@
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.World;
 using Content.Server._NF.Radio;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Remade.Conversion;
@@ -38,6 +39,7 @@ public sealed partial class WGCathedralChapelSystem
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private WGCathedralAlarmSystem _alarm = default!;
+    [Dependency] private WGCathedralRemainsSystem _remains = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
     [Dependency] private WGRemadeConversionSystem _remade = default!;
     [Dependency] private WGTimetableSystem _table = default!;
@@ -100,12 +102,12 @@ public sealed partial class WGCathedralChapelSystem
     }
 
     /// <summary>
-    /// Whoever has lain dead through a whole breath gets up on the stroke, as something else, if the song carries to them. Shut away over a stroke, they stay
-    /// down for good.
+    /// Whoever has lain dead through a whole breath gets up on the stroke, as something else, if the song carries to them and there aren't too many of them
+    /// about. Shut away over a stroke, they stay down for good.
     /// </summary>
     private void Raise(TimeSpan now)
     {
-        var risen = 0;
+        var (risen, most) = (0, Math.Min(MostRise, WGCathedralCrowd.Risen(_world.Crowd()) - _remains.Up));
         foreach (var (body, fell) in new Dictionary<EntityUid, TimeSpan>(_fell))
         {
             if (TerminatingOrDeleted(body) || !_mobs.IsDead(body) || _containers.IsEntityInContainer(body))
@@ -114,7 +116,7 @@ public sealed partial class WGCathedralChapelSystem
                 continue;
             }
 
-            if (risen >= MostRise || now - fell < Lies || !Has(WGCathedralChapelKind.CharnelHouse)
+            if (risen >= most || now - fell < Lies || !Has(WGCathedralChapelKind.CharnelHouse)
                 || !_world.OnWorld(Transform(body).MapUid) || !IsLeft(body) || _quiet.IsQuiet(body))
                 continue;
 
