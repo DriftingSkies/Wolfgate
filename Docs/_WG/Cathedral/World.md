@@ -161,9 +161,13 @@ under. It is the only way in by the front door for a crew with nobody of the Cho
 
 - **Nobody is told.** They board a ship that falls toward some other planet, and get the usual three minutes. Then the
   clouds open on this one, and 4 s later her own PA says that the world below isn't the one on the chart.
-- **She falls well out,** half to four fifths of the way to the edge, on whichever of 60 places has least of the plan
-  within reach of her hull and 8 tiles more. Trees don't count. So she comes down in the open country between two roads,
-  where people will have heard her.
+- **She falls well out,** half to four fifths of the way to the edge, in the open country between two roads, where people
+  will have heard her.
+- **She is in nobody's way there** (`WGCastawayGround`). A falling ship glides some 15 tiles the way she faces, breaks as
+  she comes down, and her pieces slide up to 22 tiles further and 13 to either side. All of that has to be open ground.
+  Of 2,000 places the first is taken that has nothing but trees on it, or else the one with least. A footpath counts for
+  little. A road counts for more, and so does the Convoy's way, or the Convoy would stand behind her until the round
+  ends. What somebody built or lies buried in counts most, with any ship that is on the ground already.
 - **The way home** is a repaired wreck, another crew's ship, or the [torn chapel](Rooms.md). Any ship may leave by the
   rift.
 - **If the Shard isn't ready she falls where she was going.** As a round begins it has no gate yet and no ground. Its
@@ -177,9 +181,11 @@ under. It is the only way in by the front door for a crew with nobody of the Cho
 
 ## Tests
 
-- `CathedralCastawayTest`: one that is bound for the Shard has its ground made, comes down there clear of what the plan
-  has, and crashes where she was going if the ground isn't ready. One that isn't bound for it never does. An admin can
-  send the one that waits, or the next.
+- `CathedralCastawayTest`: one that is bound for the Shard has its ground made, and crashes where she was going if it
+  isn't ready. Every piece of her comes to rest on the ground that was picked. One that isn't bound for it never falls
+  there. An admin can send the one that waits, or the next.
+- `WGCastawayGroundTest` (unit): on the ground that is picked nobody built anything, and no road or Convoy goes there,
+  whichever way she faces. A second one doesn't fall on the first.
 - `CathedralWorldTest.TheShardStands`: the network builds, and every layer and the crypts are the Choir's own. The
   ground, the church, the steeple and the crypts are where the plan has them.
 - `CathedralCrashTest.ACrashSparesTheChurch`: a ship that falls on a chapel goes through its walls. The church's hold,

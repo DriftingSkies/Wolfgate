@@ -1,11 +1,11 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral;
-using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Planets;
@@ -15,6 +15,7 @@ using Content.Server._WG.RoundSetup;
 using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._WG.Cathedral;
 using Content.Shared._WG.CCVar;
+using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -31,13 +32,13 @@ public sealed class CathedralCastawayTest
     private const int First = 19201, Second = 19202, Third = 19203;
 
     /// <summary>
-    /// No crash start is ever prepared over the Shard, and few are bound for it. One that is has its ground made, comes down there whole, clear of what the
-    /// plan has, and is told so. One that falls before the ground has formed crashes where she was going, and so does one that isn't bound for it.
+    /// No crash start is ever prepared over the Shard, and few are bound for it. One that is has its ground made, and all of her comes to rest on the part
+    /// of it that was picked for her. One that falls before the ground has formed crashes where she was going, and so does one that isn't bound for it.
     /// </summary>
     [Test]
     public async Task SomeComeDownOnIt()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         await CathedralTestGround.NewRound(pair);
         var server = pair.Server;
         var em = server.EntMan;
@@ -83,15 +84,14 @@ public sealed class CathedralCastawayTest
             await server.WaitAssertion(() => Assert.That(worlds.GroundReady(world), Is.True, "Its ground never forms."));
             Assert.That(await FallsFrom(pair, other), Is.EqualTo(layers[^1]), "Every one of them falls on it.");
             Assert.That(await FallsFrom(pair, bound), Is.EqualTo(network.OrbitMap), "She falls where she was going.");
+            Box2 open = default;
             await server.WaitAssertion(() =>
             {
                 var bounds = server.System<WGPlanetBoundsSystem>();
                 Assert.That(bounds.IsHullInside(bound), Is.True);
-                var land = em.GetComponent<WGCathedralLandComponent>(network.GroundMap);
-                var below = bounds.HullCentre(bound).Floored() - land.Origin;
-                Assert.That(below.Length, Is.InRange(50, 120), "That is no field.");
-                Assert.That(land.Plan!.Cells.TryGetValue(below, out var cell) && cell is not (WGCathedralCell.Tree or WGCathedralCell.Sapling or WGCathedralCell.Reeds
-                    or WGCathedralCell.Track or WGCathedralCell.Rut), Is.False, $"She comes down on a {cell}.");
+                var needs = WGCastawayGround.Needs(bounds.HullCentre(bound), em.GetComponent<MapGridComponent>(bound).LocalAABB.Size,
+                    server.System<TransformSystem>().GetWorldRotation(bound).ToWorldVec());
+                open = new Box2(needs.Min(at => at.X), needs.Min(at => at.Y), needs.Max(at => at.X), needs.Max(at => at.Y));
             });
 
             var landed = EntityUid.Invalid;
@@ -102,6 +102,18 @@ public sealed class CathedralCastawayTest
                 return landed.IsValid();
             }, 30);
             Assert.That(landed.IsValid(), Is.True, "She never comes down.");
+
+            // The ground that is picked for her is only of use if that is where she lies in the end.
+            await CathedralTestGround.Done(pair, () => !Pieces().Any(em.HasComponent<WGSkidComponent>), 15);
+            await server.WaitAssertion(() =>
+            {
+                var bounds = server.System<WGPlanetBoundsSystem>();
+                Assert.That(Pieces().Count(), Is.GreaterThan(0));
+                foreach (var piece in Pieces())
+                {
+                    Assert.That(open.Enlarged(3f).Contains(bounds.HullCentre(piece)), Is.True, $"{em.ToPrettyString(piece)} lies at {bounds.HullCentre(piece)}, and not in {open}.");
+                }
+            });
         }
         finally
         {
@@ -115,6 +127,11 @@ public sealed class CathedralCastawayTest
         await PlanetFixture.Teardown(pair, layers);
         await pair.CleanReturnAsync();
         return;
+
+        IEnumerable<EntityUid> Pieces()
+        {
+            return em.AllEntities<WGCrashScenarioComponent>().Where(one => one.Comp.LobbyId == Second && !em.Deleted(one.Owner)).Select(one => one.Owner);
+        }
 
         EntityUid Prepare(int lobby)
         {
@@ -149,7 +166,7 @@ public sealed class CathedralCastawayTest
     [Test]
     public async Task AnAdminSendsOne()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         await CathedralTestGround.NewRound(pair);
         var server = pair.Server;
         var em = server.EntMan;

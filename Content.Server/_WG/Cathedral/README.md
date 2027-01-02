@@ -270,6 +270,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Content.Server/_WG/Cathedral/WGCathedralSystem.Vigil.cs`](WGCathedralSystem.Vigil.cs)
 - [`Content.Server/_WG/Cathedral/WGCathedralTurns.cs`](WGCathedralTurns.cs)
 - [`Content.Server/_WG/Cathedral/World/StarSystemMapSystem.Cathedral.cs`](World/StarSystemMapSystem.Cathedral.cs)
+- [`Content.Server/_WG/Cathedral/World/WGCastawayGround.cs`](World/WGCastawayGround.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralCallerSystem.cs`](World/WGCathedralCallerSystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralCastawaySystem.cs`](World/WGCathedralCastawaySystem.cs)
 - [`Content.Server/_WG/Cathedral/World/WGCathedralCrowd.cs`](World/WGCathedralCrowd.cs)
@@ -510,6 +511,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 ### Unit tests
 
 - [`Content.Tests/_WG/Cathedral/WGAshPuffsTest.cs`](../../../Content.Tests/_WG/Cathedral/WGAshPuffsTest.cs)
+- [`Content.Tests/_WG/Cathedral/WGCastawayGroundTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCastawayGroundTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralAgreementTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralAgreementTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralBreathTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralBreathTest.cs)
 - [`Content.Tests/_WG/Cathedral/WGCathedralCrowdTest.cs`](../../../Content.Tests/_WG/Cathedral/WGCathedralCrowdTest.cs)
