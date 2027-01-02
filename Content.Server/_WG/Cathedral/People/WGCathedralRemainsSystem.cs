@@ -301,7 +301,8 @@ public sealed partial class WGCathedralRemainsSystem : EntitySystem
         return made >= born && made <= born + Slack;
     }
 
-    private void Mark(EntityUid uid)
+    /// <summary>Has something go a while after it came to lie there, if nobody has picked it up by then.</summary>
+    public void Mark(EntityUid uid)
     {
         EnsureComp<WGCathedralRemainsComponent>(uid).Since = _timing.CurTime;
     }

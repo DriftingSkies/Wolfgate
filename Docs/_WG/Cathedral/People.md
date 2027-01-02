@@ -303,7 +303,8 @@ suspicion.
 - **Somebody comes to light them.** When [the hand](Laws.md#the-hand) next lies over the road, a breath after the first
   went out at the least, whoever is nearest steps out of their line with a light on a pole, eyes open, and goes from
   lamp to lamp. Stand in front of them or take them by the arm for 3 s, or give them something, and they sit down by the
-  road for a minute. The rest of the lamps then wait for the hand to come round again.
+  road for a minute. With a staff in the other hand they put the pole down for what they are given. The rest of the
+  lamps then wait for the hand to come round again.
 - **Four in a row make a stretch of road dark** (`WGRoadLampSystem`). To open eyes it is the same as the hand. A squad
   whose round leads there, round a ship or not, stands at the edge of it and looks in until its round comes back that
   way, and a chapel's squad can't get home. One that has been sent for goes in all the same, and so do hounds.

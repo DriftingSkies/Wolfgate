@@ -8,6 +8,7 @@ using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Land;
 using Content.Server._WG.Cathedral.News;
 using Content.Server._WG.Cathedral.People;
+using Content.Server._WG.Cathedral.Steeple;
 using Content.Server._WG.Numob;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
@@ -219,18 +220,27 @@ public sealed class CathedralLampTest
         await server.WaitAssertion(() =>
         {
             lighter = road.Lighter!.Value;
-            Assert.That(ent.System<SharedHandsSystem>().EnumerateHeld(lighter).Any(), Is.True, "They have nothing to light them with.");
+            Assert.That(ent.System<SharedHandsSystem>().EnumerateHeld(lighter).Any(ent.HasComponent<WGChandlerPoleComponent>), Is.True, "They have nothing to light them with.");
             Assert.That(ent.GetComponent<WGPilgrimComponent>(lighter).EyesOpen, Is.True);
         });
 
-        // Given something in the middle of it they sit down, and leave the rest.
+        // Given something in the middle of it they sit down, and leave the rest. Whoever has a staff as well puts the pole down for it.
         Assert.That(await watch.Until(() => road.Row.Any(one => !Out(watch, one.Lamp)), 30), Is.True, "They light nothing.");
         await server.WaitAssertion(() =>
         {
-            var candle = ent.SpawnAttachedTo("Candle", ent.GetComponent<TransformComponent>(lighter).Coordinates);
+            var hands = ent.System<SharedHandsSystem>();
+            var at = ent.GetComponent<TransformComponent>(lighter).Coordinates;
+            if (hands.TryGetEmptyHand(lighter, out _))
+                Assert.That(hands.TryPickupAnyHand(lighter, ent.SpawnAttachedTo("WGPilgrimStaff", at), checkActionBlocker: false), Is.True);
+            var pole = hands.EnumerateHeld(lighter).Single(ent.HasComponent<WGChandlerPoleComponent>);
+
+            var candle = ent.SpawnAttachedTo("Candle", at);
             var offer = new MobOfferEvent(lighter, lighter, candle);
             ent.EventBus.RaiseEvent(EventSource.Local, ref offer);
-            Assert.That(offer.Handled, Is.True);
+            Assert.That(offer.Handled, Is.True, "They don't take it.");
+            Assert.That(hands.EnumerateHeld(lighter), Does.Contain(candle));
+            Assert.That(ent.GetComponent<TransformComponent>(pole).ParentUid, Is.EqualTo(watch.Ground), "They keep hold of the pole.");
+            Assert.That(ent.HasComponent<WGCathedralRemainsComponent>(pole), Is.True, "It would lie there for good.");
             Assert.That(ent.GetComponent<WGPilgrimComponent>(lighter).Kneeling, Is.True, "They go on with it.");
         });
         var left = 0;

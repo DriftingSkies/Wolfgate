@@ -50,6 +50,7 @@ public sealed partial class WGRoadLampSystem : IMobJob
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private RotateToFaceSystem _face = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private WGCathedralRemainsSystem _remains = default!;
     [Dependency] private WGCathedralStrokeSystem _stroke = default!;
     [Dependency] private WGSquadSystem _squads = default!;
 
@@ -84,12 +85,21 @@ public sealed partial class WGRoadLampSystem : IMobJob
             var lighter = EnsureComp<WGRoadLighterComponent>(uid);
             lighter.Road = road.Road.Index;
             var pole = SpawnAttachedTo(lamps.Pole, Transform(uid).Coordinates);
-            if (_hands.TryPickupAnyHand(uid, pole, checkActionBlocker: false))
-                lighter.Pole = pole;
-            else
+            if (!TakeUp((uid, lighter), pole))
                 QueueDel(pole);
             Log.Debug($"{ToPrettyString(uid)} goes to light the lamps of road {road.Road.Index}.");
         }
+    }
+
+    /// <summary>Puts the pole into a lamplighter's hand. Where they let go of it, it doesn't lie for good.</summary>
+    private bool TakeUp(Entity<WGRoadLighterComponent> ent, EntityUid pole)
+    {
+        if (!_hands.TryPickupAnyHand(ent, pole, checkActionBlocker: false))
+            return false;
+
+        ent.Comp.Pole = pole;
+        _remains.Mark(pole);
+        return true;
     }
 
     /// <summary>Every lamplighter on their round.</summary>
@@ -227,11 +237,19 @@ public sealed partial class WGRoadLampSystem : IMobJob
         RemCompDeferred<WGRoadLighterComponent>(ent);
     }
 
-    /// <summary>Something put into their hand does as well as standing in their way.</summary>
+    /// <summary>Something put into their hand does as well as standing in their way. With a staff in the other they put the pole down for it.</summary>
     private void OnOffer(ref MobOfferEvent args)
     {
-        if (args.Handled || !TryComp<WGRoadLighterComponent>(args.Mob, out var lighter) || lighter.Sits != null || !_hands.TryPickupAnyHand(args.Mob, args.Item))
+        if (args.Handled || !TryComp<WGRoadLighterComponent>(args.Mob, out var lighter) || lighter.Sits != null)
             return;
+
+        var down = !_hands.TryGetEmptyHand(args.Mob, out _) && lighter.Pole is { } pole && _hands.TryDrop(args.Mob, pole, checkActionBlocker: false);
+        if (!_hands.TryPickupAnyHand(args.Mob, args.Item))
+        {
+            if (down)
+                TakeUp((args.Mob, lighter), lighter.Pole!.Value);
+            return;
+        }
 
         args.Handled = true;
         Stop((args.Mob, lighter), _timing.CurTime);
