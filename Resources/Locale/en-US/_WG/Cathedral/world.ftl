@@ -27,3 +27,6 @@ wg-cathedral-world-left = You have { $minutes } { $minutes ->
 wg-cathedral-world-knell = The bell doesn't stop.
 wg-cathedral-world-gone = The sky goes black.
 wg-cathedral-world-refused = The rift won't open for your pilot. It only opens for the Choir.
+
+# What her own PA tells the crew of a crash start that comes down on the Shard.
+wg-cathedral-castaway = Position lost. The world below isn't { $planet }.

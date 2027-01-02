@@ -137,8 +137,8 @@ Its own document: [Orbit](Orbit.md).
 ## Edge cases
 
 - **Forming takes minutes.** A world of this size is the slowest thing in the module, so it is begun early: when the
-  first ship comes through the rift, or when the bells of a rising begin, whichever is first ([Rising](Rising.md)). A
-  ship that reaches its orbit before it is done sees the usual forming bar.
+  first ship comes through the rift, when the bells of a rising begin ([Rising](Rising.md)) or when [a castaway](#castaways)
+  is on her way, whichever is first. A ship that reaches its orbit before it is done sees the usual forming bar.
 - **`wg.planet_networks` or `wg.cathedral.enabled` off:** no gate is placed, so there is no world, no rift and no
   rising, and `TryGetWorld` is false.
 - **Ships land anywhere open.** That is wanted. Trees and graves are crushed as on any world.
@@ -154,8 +154,32 @@ Its own document: [Orbit](Orbit.md).
   them have no such luck. A ship that slides into a wall is turned back by it (`WgPloughThroughWalls`); one that falls
   across it lies across it. It also spares warheads and signal beacons under a crash, on every world.
 
+## Castaways
+
+One crash start in fifty (`CrashStarts` in the `wgCathedral` prototype) comes down here, whether the world is up or
+under. It is the only way in by the front door for a crew with nobody of the Choir.
+
+- **Nobody is told.** They board a ship that falls toward some other planet, and get the usual three minutes. Then the
+  clouds open on this one, and 4 s later her own PA says that the world below isn't the one on the chart.
+- **She falls well out,** half to four fifths of the way to the edge, on whichever of 60 places has least of the plan
+  within reach of her hull and 8 tiles more. Trees don't count. So she comes down in the open country between two roads,
+  where people will have heard her.
+- **The way home** is a repaired wreck, another crew's ship, or the [torn chapel](Rooms.md). Any ship may leave by the
+  rift.
+- **If the Shard isn't ready she falls where she was going.** As a round begins it has no gate yet and no ground. Its
+  ground is begun as soon as the gate stands, and takes about a minute.
+- No crash start is ever prepared over it (`WGCrashScenarioSystem.CanCrashOn`), or those made while it is up would fall
+  on it as often as on any planet.
+- **Admins:** `wgcathedral castaway` has every crash start that is still in orbit fall here, or the next one.
+- **Build:** `WGCathedralCastawaySystem`. The crash start tells of itself twice, as `WGCrashPreparedEvent` and, when she
+  is let go, as `WGCrashEntryEvent`. At the second one she is moved from the other world's orbit into this one's, and
+  every piece of her by as much.
+
 ## Tests
 
+- `CathedralCastawayTest`: one that is bound for the Shard has its ground made, comes down there clear of what the plan
+  has, and crashes where she was going if the ground isn't ready. One that isn't bound for it never does. An admin can
+  send the one that waits, or the next.
 - `CathedralWorldTest.TheShardStands`: the network builds, and every layer and the crypts are the Choir's own. The
   ground, the church, the steeple and the crypts are where the plan has them.
 - `CathedralCrashTest.ACrashSparesTheChurch`: a ship that falls on a chapel goes through its walls. The church's hold,

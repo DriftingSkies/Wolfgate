@@ -109,4 +109,8 @@ public sealed partial class WGCathedralPrototype : IPrototype
     /// <summary>How long one who got up from them walks about with no visitor near.</summary>
     [DataField]
     public TimeSpan RisenRoam = TimeSpan.FromMinutes(2);
+
+    /// <summary>The share of crash starts that come down on it and not where they were to.</summary>
+    [DataField]
+    public float CrashStarts = 0.02f;
 }

@@ -31,7 +31,7 @@ namespace Content.Server._WG.Cathedral;
 [AdminCommand(AdminFlags.Fun)]
 public sealed partial class WGCathedralCommand : LocalizedEntityCommands
 {
-    private static readonly string[] Actions = { "status", "build", "goto", "gate", "rise", "sink", "feast", "alarm", "memory", "box", "book", "walk", "wall", "fold", "on", "off" };
+    private static readonly string[] Actions = { "status", "build", "goto", "gate", "rise", "sink", "feast", "alarm", "memory", "box", "book", "walk", "wall", "fold", "castaway", "on", "off" };
 
     /// <summary>Outside the great doors, from the middle of the church.</summary>
     private static readonly Vector2 Doors = new(0.5f, -51.5f);
@@ -51,6 +51,7 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCathedralAlarmSystem _alarm = default!;
+    [Dependency] private WGCathedralCastawaySystem _castaways = default!;
     [Dependency] private WGOpenBookSystem _book = default!;
     [Dependency] private WGCathedralFeastSystem _feasts = default!;
     [Dependency] private WGCathedralMemorySystem _memory = default!;
@@ -206,6 +207,10 @@ public sealed partial class WGCathedralCommand : LocalizedEntityCommands
                 break;
             case "goto":
                 Go(shell, args);
+                break;
+            case "castaway":
+                _castaways.Bind();
+                shell.WriteLine(Loc.GetString("cmd-wgcathedral-castaway"));
                 break;
             case "rise":
                 Rise(shell, world, args);

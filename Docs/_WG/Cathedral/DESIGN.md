@@ -23,6 +23,7 @@ be tuned in the prototypes. Drift, the bands and the anchors are explained in `D
 
 - **Decided:** it is the Choir's base, behind its own rift, from the start of the round.
 - **Decided:** only a ship with a Choir member at the helm can go in by the rift. Any ship can leave by it.
+- **Decided:** now and then, and very rarely, a crash start comes down on it ([World](World.md#castaways)).
 - **Decided:** it rises into the sector from time to time, as a Monolith fragment does, then goes back.
 - **Decided:** whoever is on it when it sinks goes with it. The rift is their way home.
 - **Decided:** it punishes haste and violence, and it is still a thing the whole sector can fight.
