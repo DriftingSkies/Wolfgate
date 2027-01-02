@@ -48,7 +48,7 @@ public sealed class CathedralCastawayTest
         var crashes = server.System<WGCrashScenarioSystem>();
         var rules = server.ProtoMan.Index<WGCathedralPrototype>("WGCathedral");
         var (share, enabled) = (rules.CrashStarts, server.CfgMan.GetCVar(WGCathedralCVars.Enabled));
-        Entity<WGCathedralWorldComponent> world = default;
+        Entity<WGCathedralWorldComponent> world = new(default, default!);
         EntityUid early = default, bound = default, other = default;
         WGPlanetNetworkComponent network = default!;
         try
@@ -161,7 +161,7 @@ public sealed class CathedralCastawayTest
         var rules = server.ProtoMan.Index<WGCathedralPrototype>("WGCathedral");
         var castaways = server.System<WGCathedralCastawaySystem>();
         var share = rules.CrashStarts;
-        Entity<WGCathedralWorldComponent> world = default;
+        Entity<WGCathedralWorldComponent> world = new(default, default!);
         try
         {
             await server.WaitAssertion(() =>
