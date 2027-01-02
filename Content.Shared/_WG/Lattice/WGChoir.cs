@@ -14,11 +14,11 @@ public sealed partial class WGChoirMemberComponent : Component
     [DataField]
     public ProtoId<FactionIconPrototype> StatusIcon = "WGChoirFaction";
 
-    /// <summary>When they died, while they lie dead. Server only.</summary>
+    /// <summary>When they fell, while they lie dead or too hurt to wake by themselves. Server only.</summary>
     [ViewVariables]
-    public TimeSpan? DiedAt;
+    public TimeSpan? FellAt;
 
-    /// <summary>When the song next tries to raise them, while they lie dead. Server only.</summary>
+    /// <summary>When the song next tries to raise them, while they lie there. Server only.</summary>
     [ViewVariables]
     public TimeSpan NextRise;
 
@@ -26,9 +26,13 @@ public sealed partial class WGChoirMemberComponent : Component
     [ViewVariables]
     public bool Stirred;
 
-    /// <summary>Whether their player, out as a ghost, has been asked to come back since this death. Server only.</summary>
+    /// <summary>Whether their player, out as a ghost, has been asked to come back since this fall. Server only.</summary>
     [ViewVariables]
     public bool Asked;
+
+    /// <summary>What their player was last told about getting up, since this fall. Server only.</summary>
+    [ViewVariables]
+    public string? Told;
 
     /// <summary>Whether the body could be revived before joining healed it, put back when they leave. Server only.</summary>
     [ViewVariables]

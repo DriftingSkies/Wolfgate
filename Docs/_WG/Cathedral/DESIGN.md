@@ -287,8 +287,8 @@ Anywhere else, answering the song is a coin toss: half join the Choir, and half 
 a player come back from the dead. It holds on the ground, in the crypts and in orbit, under or up. The question they are
 asked says so, in place of the usual warning.
 
-**Decided:** a member who dies never turns Remade, here or anywhere. After a minute the song gets them up, badly hurt,
-or whole if they are on this world. Taking the head, destroying the body or cutting the song out stops it.
+**Decided:** a member who dies never turns Remade, here or anywhere. A minute after they fall, dead or too badly hurt to
+wake, the song gets them up, badly hurt, or whole if they are on this world. Taking the head, destroying the body or cutting the song out stops it.
 
 **Prisoners.** The Lattice's rule stands: no player is converted against their will. A prisoner is offered the song and
 may refuse it. Every cell can be broken out of, and NPC prisoners do join.

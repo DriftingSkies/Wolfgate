@@ -234,7 +234,7 @@ public sealed partial class WGCathedralProcessionSystem : EntitySystem
                 continue;
 
             // The song can't get to a body that hears this.
-            if (_mobs.IsDead(uid))
+            if (_choir.HasFallen(uid))
                 _choir.HoldDown((uid, member));
             else if (_world.OnWorld(Transform(uid).MapUid) && HasComp<ActorComponent>(uid))
                 EnsureComp<WGHymnSlowedComponent>(uid);

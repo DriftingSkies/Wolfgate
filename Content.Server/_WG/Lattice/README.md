@@ -270,11 +270,11 @@ coin toss, then half join and half die where they stand and rise as Remade, with
 protects loses the offer when the toss goes against it. On a map with `WGChoirHomeComponent`, the Choir's own world, there
 is no toss: everyone who answers joins, and the dialogs say so.
 
-Members are `Unrevivable`, and never turn Remade (`WGRemadeConversionSystem.CanConvert` refuses them). The song gets
-them up itself (`WGChoirSystem.Rising.cs`): the body hums at 45 s and rises at 60 s, healed and then laid with injuries
+Members are `Unrevivable`, and never turn Remade (`WGRemadeConversionSystem.CanConvert` refuses them). Once they die, or
+lie too badly hurt to wake by themselves, the song gets them up (`WGChoirSystem.Rising.cs`): the body hums at 45 s and rises at 60 s, healed and then laid with injuries
 worth 0.95 of its Dead threshold (`RiseInjury`), half of it lost blood, or whole on the Choir's own world. Handcuffs stay
-on (`RejuvenateEvent.WGFreeCuffs`). There is no limit to how often. A player still in the body rises with it; one out as a ghost is asked once per death, and a no leaves the body
-dead; with nobody to come back it waits. It never happens to a body with no brain left in it, so taking the head,
+on (`RejuvenateEvent.WGFreeCuffs`). There is no limit to how often. A player still in the body rises with it; one out as a ghost is asked once per fall, and a no leaves the body
+as it is; with nobody to come back it waits. It never happens to a body with no brain left in it, so taking the head,
 destroying the body or cutting the song out ends it.
 
 Members show a white C on red (`WGChoirFaction`) to ghosts, admins and each other, carry the `WGMindRoleChoir`

@@ -13,21 +13,24 @@ What a player of the Choir can do. The song's own rules live in the Lattice modu
 
 ### How a member gets up
 
-- They die. At 45 s the body hums, for anyone near. At 60 s they rise.
+- They fall: they die, or lie too badly hurt to wake by themselves (`WGChoirSystem.HasFallen`). Under Wolfmed most
+  who are beaten down never die of it, and would lie there for good. A faint doesn't count, nor does being put under.
+- A line in chat says when they'll get up, or what stops it: a lost head, or something that keeps the song away.
+- At 45 s the body hums, for anyone near. At 60 s they rise.
 - Away from home they rise with injuries worth 0.95 of what would kill their kind, half of it lost blood. A human stands
   up with about 96 damage and 62% blood, pale, on their feet, and stays that way: it doesn't kill them again by itself.
   Bodies without wounds, such as a cyborg's, get 0.9 of what would put them down.
 - At home they rise whole.
 - There is no limit to how often. Handcuffs stay on.
-- A player still in the body rises with it. One who has gone out as a ghost is asked once for each death, and a no
-  leaves the body dead. With nobody to come back, it waits, trying every 5 s.
+- A player still in the body rises with it. One who has gone out as a ghost is asked once for each fall, and a no
+  leaves the body as it is. With nobody to come back, it waits, trying every 5 s.
 - Their fall isn't a death to the Wall of Names, and their gear never goes to the Reliquary.
 
 **What stops it:** taking the head, destroying the body, or cutting the song out (surgery, 70%; the other 30% die on the
 table still Choir, and get up). **What holds it off,** for as long as it lasts (`StaysDead`, `HoldDown`): a cell of the
 turned Cells, or a bier of the turned Charnel House ([Chapels](Chapels.md)); the Sultan's hymn within 18 m, and a minute
-more once it stops ([Procession](Procession.md)); the Shroud ([Relics](Relics.md)). Cuffed and locked up they get up all
-the same, but cuffed and locked up.
+more once it stops ([Procession](Procession.md)); the Shroud ([Relics](Relics.md)); a drug or gas that keeps somebody
+still alive under, as a surgeon's does. Cuffed and locked up they get up all the same, but cuffed and locked up.
 
 Medicine still can't revive a member. While they are Choir the song is the only thing that does.
 

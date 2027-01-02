@@ -6,14 +6,19 @@ using Content.Server._WG.Lattice;
 using Content.Server._WG.Remade.Conversion;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Ghost;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared._WG.Lattice;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Life;
+using Content.Shared._WG.Wolfmed.Reagents;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Cuffs;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Standing;
 using Content.Shared.Traits.Assorted;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
@@ -177,8 +182,8 @@ public sealed class WGChoirTest
             Assert.That(mobState.IsDead(mob), Is.True, "the fixture never died.");
             Assert.That(entities.System<WGRemadeConversionSystem>().TryStartConversion(mob), Is.False,
                 "a dead member can still be turned Remade.");
-            Assert.That(member.DiedAt, Is.Not.Null, "the song didn't notice the death.");
-            Assert.That(member.NextRise - member.DiedAt, Is.EqualTo(WGChoirSystem.RiseAfter));
+            Assert.That(member.FellAt, Is.Not.Null, "the song didn't notice the death.");
+            Assert.That(member.NextRise - member.FellAt, Is.EqualTo(WGChoirSystem.RiseAfter));
             member.NextRise = timing.CurTime;
         });
         await pair.RunSeconds(1f);
@@ -211,6 +216,122 @@ public sealed class WGChoirTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A member too hurt to wake gets up as well. Under Wolfmed most of these never die, and would lie there for good.</summary>
+    [Test]
+    public async Task TooHurtToWakeTheyStillRise([Values("Blunt", "Slash", "Piercing", "blood")] string way)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.ResolveDependency<IEntityManager>();
+        var choir = entities.System<WGChoirSystem>();
+        var mobState = entities.System<MobStateSystem>();
+        var standing = entities.System<StandingStateSystem>();
+        var scenario = new WolfmedScenario(entities);
+
+        EntityUid mob = default;
+        await server.WaitPost(() =>
+        {
+            scenario.SetAir(map.MapUid, true);
+            mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var minds = entities.System<Content.Shared.Mind.SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId), mob);
+            choir.Join(mob);
+        });
+        await pair.RunSeconds(1f);
+        await server.WaitPost(() => KnockOut(scenario, mob, way));
+        await pair.RunSeconds(1f);
+
+        var member = entities.GetComponent<WGChoirMemberComponent>(mob);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(mobState.IsDead(mob), Is.False, "they died at once, which is the other test.");
+            Assert.That(scenario.State(mob), Is.EqualTo(WolfmedConsciousness.Unconscious), "the fixture isn't hurt enough.");
+            Assert.That(member.FellAt, Is.Not.Null, "the song doesn't count somebody who can't wake.");
+            Assert.That(member.Told, Is.EqualTo("wg-choir-fell"), "nobody told them they will get up.");
+            member.NextRise = server.ResolveDependency<IGameTiming>().CurTime;
+        });
+        await pair.RunSeconds(1f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(mobState.IsAlive(mob), Is.True, "a member too hurt to wake never got up.");
+            Assert.That(scenario.Vitals(mob).TraumaLocked, Is.False, "the wounds that kept them down are still there.");
+        });
+
+        // Up, on their feet, and still so a while later.
+        await pair.RunSeconds(20f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(scenario.State(mob), Is.EqualTo(WolfmedConsciousness.Up), scenario.Analyzer(mob));
+            Assert.That(standing.IsDown(mob), Is.False, "they rose and can't stand.");
+            Assert.That(member.FellAt, Is.Null, "the song still counts them as fallen.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A faint passes, and a drug or gas is somebody's doing, such as the surgeon's who cuts the song out. None of them starts the clock.</summary>
+    [Test]
+    public async Task FaintsAndAnaestheticsAreNoFall()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.ResolveDependency<IEntityManager>();
+        var choir = entities.System<WGChoirSystem>();
+        var scenario = new WolfmedScenario(entities);
+
+        EntityUid faint = default, drugged = default, gassed = default;
+        await server.WaitPost(() =>
+        {
+            scenario.SetAir(map.MapUid, true);
+            faint = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            drugged = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            gassed = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            entities.System<WolfmedPainReliefSystem>().AddDose(drugged, "overdose", WolfmedPainReliefTier.Strong, 0f, TimeSpan.FromSeconds(600), 1.5f);
+        });
+        await pair.RunSeconds(22f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(scenario.Consciousness.StartHeadBlow(faint), Is.True);
+            KnockOut(scenario, gassed, "Blunt");
+            foreach (var mob in new[] { faint, drugged, gassed })
+            {
+                scenario.Consciousness.Refresh(mob);
+                Assert.That(scenario.State(mob), Is.EqualTo(WolfmedConsciousness.Unconscious), $"{scenario.Vitals(mob).Cause}");
+            }
+
+            Assert.That(choir.HasFallen(faint), Is.False, "a faint counts as a fall.");
+            Assert.That(choir.HasFallen(drugged), Is.False, "a sedated patient counts as fallen.");
+            Assert.That(choir.HasFallen(gassed), Is.True, "the fixture isn't hurt enough.");
+            entities.System<SleepingSystem>().TrySleeping(gassed);
+            Assert.That(choir.HasFallen(gassed), Is.False, "a patient put to sleep counts as fallen.");
+
+            scenario.Life.Kill(gassed);
+            Assert.That(choir.HasFallen(gassed), Is.True, "a dead patient doesn't.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Hurts somebody so much that they lie unconscious for good, all over the body as a fight does.</summary>
+    private static void KnockOut(WolfmedScenario scenario, EntityUid mob, string way)
+    {
+        if (way == "blood")
+        {
+            scenario.SetBlood(mob, 0.01f);
+            return;
+        }
+
+        TargetBodyPart[] parts = [TargetBodyPart.Torso, TargetBodyPart.LeftArm, TargetBodyPart.RightLeg, TargetBodyPart.Torso, TargetBodyPart.Head, TargetBodyPart.LeftLeg, TargetBodyPart.Torso, TargetBodyPart.RightArm];
+        for (var i = 0; i < 20; i++)
+        {
+            scenario.Entities.System<DamageableSystem>().TryChangeDamage(mob, WolfmedScenario.Spec(way, 25f), ignoreResistances: true, targetPart: parts[i % parts.Length]);
+        }
+
+        scenario.Consciousness.Refresh(mob);
     }
 
     /// <summary>A member whose head is gone, or whose player is, stays dead; both would keep the song trying.</summary>

@@ -4,11 +4,13 @@ using Content.Server._WG.Cathedral.Chapels;
 using Content.Server._WG.Cathedral.Prisoners;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Wolfmed.Life;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.Lattice;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Life;
 using Content.Shared.Damage;
 using Content.Shared.Database;
@@ -24,7 +26,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Lattice;
 
-/// <summary>Dead Choir members get up after a minute, hurt, or whole on the Shard. Losing the head, the body or the song stops it.</summary>
+/// <summary>Choir members who die, or are too hurt to wake, get up after a minute, hurt, or whole on the Shard. Losing the head, the body or the song stops it.</summary>
 public sealed partial class WGChoirSystem
 {
     [Dependency] private DamageableSystem _damageable = default!;
@@ -34,7 +36,7 @@ public sealed partial class WGChoirSystem
 
     private const string UnrevivableReason = "wg-choir-unrevivable";
 
-    /// <summary>How long a dead member lies before the song gets them up.</summary>
+    /// <summary>How long a fallen member lies before the song gets them up.</summary>
     public static readonly TimeSpan RiseAfter = TimeSpan.FromSeconds(60);
 
     /// <summary>How long before rising the body stirs, for anyone near to see.</summary>
@@ -65,18 +67,41 @@ public sealed partial class WGChoirSystem
         return HasComp<WGChoirHomeComponent>(Transform(uid).MapUid);
     }
 
-    /// <summary>Whether a dead member can't get up: no head or brain left on the body, or it is kept, under the Shroud, in a turned cell or on a turned bier.</summary>
-    public bool StaysDead(EntityUid uid)
+    /// <summary>Whether somebody lies dead, or too hurt to wake by themselves. A faint passes, and drugs or gas are somebody's doing.</summary>
+    public bool HasFallen(EntityUid uid)
     {
-        return HasComp<WGShroudedComponent>(uid) || HasComp<WGCathedralPrisonerComponent>(uid) || HasComp<WGKeptDeadComponent>(uid)
-               || _life.OwnsDeath(uid) && (!_life.HasBrain(uid) || LostHead(uid));
+        if (_mobState.IsDead(uid))
+            return true;
+
+        // Under Wolfmed a body with enough wounds lies unconscious for good, and may never die of them.
+        return _mobState.IsCritical(uid) && !HasComp<SleepingComponent>(uid)
+               && (!TryComp<WolfmedConsciousnessComponent>(uid, out var vitals) || vitals.Cause != WolfmedCause.Sedation && !WolfmedCauses.IsFaint(vitals.Cause));
     }
 
-    /// <summary>Whether a dead member's player is online, and could still be raised in their own body or be asked back to it.</summary>
+    /// <summary>Whether a fallen member can't get up: no head or brain left on the body, or it is kept, under the Shroud, in a turned cell or on a turned bier.</summary>
+    public bool StaysDead(EntityUid uid)
+    {
+        return HasComp<WGShroudedComponent>(uid) || HasComp<WGCathedralPrisonerComponent>(uid) || HasComp<WGKeptDeadComponent>(uid) || Headless(uid);
+    }
+
+    /// <summary>Whether a fallen member's player is online, and could still be raised in their own body or be asked back to it.</summary>
     public bool MayRise(EntityUid uid)
     {
-        return !TerminatingOrDeleted(uid) && TryComp<WGChoirMemberComponent>(uid, out var member) && _mobState.IsDead(uid) && !member.Asked && !StaysDead(uid)
-               && _rising.FindMind(uid) is { } mindId && TryComp<MindComponent>(mindId, out var mind) && _player.TryGetSessionById(mind.UserId, out _);
+        return !TerminatingOrDeleted(uid) && TryComp<WGChoirMemberComponent>(uid, out var member) && HasFallen(uid) && !member.Asked && !StaysDead(uid)
+               && FindSession(uid, out _, out _) != null;
+    }
+
+    /// <summary>The online player a body belongs to, in it or out as its ghost, and their mind.</summary>
+    private ICommonSession? FindSession(EntityUid uid, out EntityUid mindId, out MindComponent? mind)
+    {
+        mindId = _rising.FindMind(uid) ?? default;
+        return TryComp(mindId, out mind) && _player.TryGetSessionById(mind.UserId, out var session) ? session : null;
+    }
+
+    /// <summary>Whether a body with a brain of its own kind has lost it, or the head it sat in.</summary>
+    private bool Headless(EntityUid uid)
+    {
+        return _life.OwnsDeath(uid) && (!_life.HasBrain(uid) || LostHead(uid));
     }
 
     /// <summary>Whether a body that is made with a head has none on it.</summary>
@@ -94,42 +119,73 @@ public sealed partial class WGChoirSystem
         return place;
     }
 
-    /// <summary>Keeps a dead member down: their time starts again from now.</summary>
+    /// <summary>Keeps a fallen member down: their time starts again from now.</summary>
     public void HoldDown(Entity<WGChoirMemberComponent> ent)
     {
         ent.Comp.NextRise = _timing.CurTime + RiseAfter;
         ent.Comp.Stirred = false;
+        if (ent.Comp.FellAt != null)
+            TellFallen(ent, true);
     }
 
-    /// <summary>Counts each dead member's time down, stirs the body, and raises it.</summary>
+    /// <summary>Tells a fallen member's player when the song gets them up, or why it can't. Once for each answer.</summary>
+    private void TellFallen(Entity<WGChoirMemberComponent> ent, bool kept)
+    {
+        var message = Headless(ent) ? "wg-choir-fell-headless" : kept ? "wg-choir-fell-kept" : "wg-choir-fell";
+        if (ent.Comp.Told == message || (FindSession(ent, out _, out _) ?? FindLost(ent)) is not { } session)
+            return;
+
+        ent.Comp.Told = message;
+        Tell(session, Loc.GetString(message, ("seconds", Math.Ceiling((ent.Comp.NextRise - _timing.CurTime).TotalSeconds))));
+    }
+
+    /// <summary>The online player whose head came off a body and took them with it.</summary>
+    private ICommonSession? FindLost(EntityUid uid)
+    {
+        var body = GetNetEntity(uid);
+        var minds = EntityQueryEnumerator<MindComponent>();
+        while (minds.MoveNext(out var mind))
+        {
+            if (mind.OriginalOwnedEntity == body && mind.OwnedEntity is { } owned && !HasComp<MobStateComponent>(owned)
+                && _player.TryGetSessionById(mind.UserId, out var session))
+                return session;
+        }
+
+        return null;
+    }
+
+    /// <summary>Counts each fallen member's time down, stirs the body, and raises it.</summary>
     private void UpdateFallen(TimeSpan now)
     {
         _fallen.Clear();
         var members = EntityQueryEnumerator<WGChoirMemberComponent>();
         while (members.MoveNext(out var uid, out var member))
         {
-            if (!_mobState.IsDead(uid))
+            if (!HasFallen(uid))
             {
-                member.DiedAt = null;
+                member.FellAt = null;
                 continue;
             }
 
-            if (member.DiedAt == null)
+            if (member.FellAt == null)
             {
-                member.DiedAt = now;
+                member.FellAt = now;
                 member.NextRise = now + RiseAfter;
                 member.Stirred = false;
                 member.Asked = false;
+                member.Told = null;
             }
 
-            if (now >= member.NextRise || !member.Stirred && now >= member.NextRise - StirBefore)
+            if (member.FellAt == now || now >= member.NextRise || !member.Stirred && now >= member.NextRise - StirBefore)
                 _fallen.Add((uid, member));
         }
 
         // Raising one changes its components, so it waits until the query is done.
         foreach (var ent in _fallen)
         {
-            if (now >= ent.Comp.NextRise)
+            if (ent.Comp.FellAt == now)
+                TellFallen(ent, StaysDead(ent));
+            else if (now >= ent.Comp.NextRise)
                 TryRise(ent, now);
             else
                 Stir(ent);
@@ -147,13 +203,16 @@ public sealed partial class WGChoirSystem
     private void TryRise(Entity<WGChoirMemberComponent> ent, TimeSpan now)
     {
         ent.Comp.NextRise = now + RiseRetry;
-        if (StaysDead(ent)
-            || _rising.FindMind(ent) is not { } mindId
-            || !TryComp<MindComponent>(mindId, out var mind)
-            || !_player.TryGetSessionById(mind.UserId, out var session))
+        if (StaysDead(ent))
+        {
+            TellFallen(ent, true);
+            return;
+        }
+
+        if (FindSession(ent, out var mindId, out var mind) is not { } session)
             return;
 
-        if (mind.CurrentEntity == ent.Owner)
+        if (mind?.CurrentEntity == ent.Owner)
         {
             Rise(ent);
             return;
@@ -178,7 +237,7 @@ public sealed partial class WGChoirSystem
             if (!accepted
                 || TerminatingOrDeleted(body)
                 || !TryComp<WGChoirMemberComponent>(body, out var member)
-                || !_mobState.IsDead(body))
+                || !HasFallen(body))
                 return;
 
             // They said yes while something keeps them down. They are asked again once it doesn't.
@@ -202,7 +261,7 @@ public sealed partial class WGChoirSystem
         }), session);
     }
 
-    /// <summary>Gets a dead member up: whole at home, badly hurt anywhere else.</summary>
+    /// <summary>Gets a fallen member up: whole at home, badly hurt anywhere else.</summary>
     public void Rise(Entity<WGChoirMemberComponent> ent)
     {
         var home = AtHome(ent);
@@ -211,7 +270,7 @@ public sealed partial class WGChoirSystem
         if (!home)
             Injure(ent);
 
-        ent.Comp.DiedAt = null;
+        ent.Comp.FellAt = null;
         _popup.PopupEntity(Loc.GetString("wg-choir-rise-others", ("body", ent.Owner)), ent, Filter.PvsExcept(ent), true, PopupType.LargeCaution);
         _popup.PopupEntity(Loc.GetString(home ? "wg-choir-rise-self-home" : "wg-choir-rise-self"), ent, ent, PopupType.LargeCaution);
         _adminLog.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(ent):player} was raised by the Choir's song{(home ? " on its own world" : "")}");

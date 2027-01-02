@@ -159,15 +159,14 @@ public sealed partial class WGChoirSystem : EntitySystem
         }
     }
 
-    /// <summary>How many members players still control, counting the dead who will get up.</summary>
+    /// <summary>How many members players still control, counting the fallen who will get up.</summary>
     public int Members()
     {
         var count = 0;
         var query = EntityQueryEnumerator<WGChoirMemberComponent>();
         while (query.MoveNext(out var uid, out _))
         {
-            var dead = _mobState.IsDead(uid);
-            if (_player.TryGetSessionByEntity(uid, out _) ? !dead || !StaysDead(uid) : dead && MayRise(uid))
+            if (_player.TryGetSessionByEntity(uid, out _) ? !_mobState.IsDead(uid) || !StaysDead(uid) : MayRise(uid))
                 count++;
         }
 
