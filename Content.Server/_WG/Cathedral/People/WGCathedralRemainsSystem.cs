@@ -23,6 +23,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Storage;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
@@ -179,13 +180,31 @@ public sealed partial class WGCathedralRemainsSystem : EntitySystem
         return CompOrNull<PullableComponent>(uid)?.BeingPulled == true || HasComp<WGKeptDeadComponent>(uid) || HasComp<WGShroudedComponent>(uid);
     }
 
-    /// <summary>What one of them had that was never theirs stays where they lay.</summary>
-    private void LeaveOthers(EntityUid body)
+    /// <summary>What was on one of them, or in a bag of theirs, and was never theirs stays where they lay.</summary>
+    private void LeaveOthers(EntityUid left)
     {
-        foreach (var item in _inventory.GetHandOrInventoryEntities(body).ToArray())
+        Empty(left, left);
+        foreach (var item in _inventory.GetHandOrInventoryEntities(left).ToArray())
         {
-            if (!HasComp<WGCathedralRemainsComponent>(item) && !HasComp<VirtualItemComponent>(item))
-                _transform.DropNextTo(item, body);
+            if (HasComp<WGCathedralRemainsComponent>(item))
+                Empty(item, left);
+            else if (!HasComp<VirtualItemComponent>(item))
+                _transform.DropNextTo(item, left);
+        }
+    }
+
+    /// <summary>Takes what a bag wasn't made with out of it, and out of any bag in there.</summary>
+    private void Empty(EntityUid bag, EntityUid at)
+    {
+        if (!TryComp<StorageComponent>(bag, out var storage))
+            return;
+
+        foreach (var item in storage.Container.ContainedEntities.ToArray())
+        {
+            if (IsOf(bag, item))
+                Empty(item, at);
+            else
+                _transform.DropNextTo(item, at);
         }
     }
 

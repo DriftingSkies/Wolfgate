@@ -18,6 +18,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -31,7 +32,7 @@ public sealed class CathedralRemainsTest
 {
     /// <summary>
     /// A squad that has fallen lies there for as long as a visitor is by, and is gone with its gear and what was spilt once nobody has it on their screen.
-    /// What a visitor has picked up stays, and so does what wasn't the squad's, and the body of a player.
+    /// What a visitor has picked up or put into somebody's bag stays, and so does what wasn't the squad's, and the body of a player.
     /// </summary>
     [Test]
     public async Task TheDeadGo()
@@ -46,6 +47,7 @@ public sealed class CathedralRemainsTest
         var (viewer, men, _) = await watch.MeetSquad();
         var gear = new List<EntityUid>();
         var (taken, strange, player, puddle) = (EntityUid.Invalid, EntityUid.Invalid, EntityUid.Invalid, EntityUid.Invalid);
+        var (bag, stashed) = (EntityUid.Invalid, EntityUid.Invalid);
         var fell = TimeSpan.Zero;
         try
         {
@@ -59,6 +61,11 @@ public sealed class CathedralRemainsTest
                 taken = hands.EnumerateHeld(men[1]).First();
                 strange = em.SpawnAtPosition("Crowbar", em.GetComponent<TransformComponent>(men[0]).Coordinates);
                 Assert.That(em.System<InventorySystem>().TryEquip(men[0], strange, "pocket1", silent: true, force: true), Is.True, "He has no pocket.");
+                // A pilgrim with a bag, who falls among them.
+                men.Add(em.SpawnAtPosition("WGMobPilgrim", em.GetComponent<TransformComponent>(men[0]).Coordinates));
+                bag = em.SpawnAtPosition("WGPilgrimSatchel", em.GetComponent<TransformComponent>(men[0]).Coordinates);
+                Assert.That(em.System<InventorySystem>().TryEquip(men[^1], bag, "back", silent: true, force: true), Is.True, "They can't carry a bag.");
+                gear.Add(bag);
 
                 var mobs = em.System<MobStateSystem>();
                 foreach (var man in men)
@@ -79,7 +86,12 @@ public sealed class CathedralRemainsTest
                 em.System<SharedTransformSystem>().DropNextTo(taken, viewer);
             });
             await pair.RunTicksSync(2);
-            await server.WaitAssertion(() => Assert.That(hands.TryPickupAnyHand(viewer, taken, checkActionBlocker: false), Is.True, "He can't take it up."));
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(hands.TryPickupAnyHand(viewer, taken, checkActionBlocker: false), Is.True, "He can't take it up.");
+                stashed = em.SpawnAtPosition("Crowbar", em.GetComponent<TransformComponent>(men[0]).Coordinates);
+                Assert.That(em.System<SharedStorageSystem>().Insert(bag, stashed, out _, playSound: false), Is.True, "It doesn't fit into the bag.");
+            });
             await PlanetFixture.RunWorldSeconds(pair, 1f);
             await server.WaitAssertion(() =>
             {
@@ -99,8 +111,9 @@ public sealed class CathedralRemainsTest
                 $"They are left to lie: {string.Join(", ", men.Concat(gear).Append(puddle).Where(em.EntityExists).Select(one => em.ToPrettyString(one)))}.");
             await server.WaitAssertion(() =>
             {
-                Assert.That(new[] { taken, strange, player }, Has.All.Matches<EntityUid>(em.EntityExists), "Something went that wasn't theirs.");
-                Assert.That(em.GetComponent<TransformComponent>(strange).ParentUid, Is.EqualTo(watch.Ground), "It isn't where he lay.");
+                Assert.That(new[] { taken, strange, stashed, player }, Has.All.Matches<EntityUid>(em.EntityExists), "Something went that wasn't theirs.");
+                Assert.That(new[] { strange, stashed }, Has.All.Matches<EntityUid>(one => em.GetComponent<TransformComponent>(one).ParentUid == watch.Ground),
+                    "It isn't where they lay.");
 
                 // No more than so many, however short a while they have been dead.
                 (rules.DeadLie, rules.MostDead) = (TimeSpan.FromHours(1), 4);

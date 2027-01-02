@@ -258,7 +258,8 @@ spilt, in a building as on the road (`WGCathedralRemainsSystem`).
 
 - It is for pilgrims, beadles, hounds and the Remade there. **The body of a player stays,** and so does that of anybody
   a player has been. So do a keeper's, a hound's that is with somebody, and a relic.
-- What somebody has picked up is theirs and stays. What was put on a body and wasn't its own is left where it lay.
+- What somebody has picked up is theirs and stays. What was put on a body, or into a bag of its, and wasn't its own is
+  left where it lay.
 - While somebody drags it, while it is aboard a ship, on a bed, in a bag or under the shroud, a body doesn't go. The
   8 minutes begin again after that.
 - No more than 60 lie about. After that the first who fell go sooner, and as little seen.
