@@ -7,6 +7,7 @@ using Content.Client._WG.WolfWeather;
 using Content.Client.Audio;
 using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.World;
 using Content.Shared.CCVar;
 using Content.Shared.Light.Components;
@@ -86,6 +87,9 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
 
     /// <summary>How often this player has heard the bell.</summary>
     private int _strokes;
+
+    /// <summary>The last of the nave's own strokes that this player has heard the bell for.</summary>
+    private long _third;
 
     private EntityUid? _map;
     private float _volume = 1f;
@@ -174,8 +178,10 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
             shadow.Alpha = layer.Still ? 0f : ShadowAlpha * Math.Abs(side) * world * (1f - _marsh);
         }
 
-        Light(map.Value, layer, open, now);
-        Sound(layer, now, feast?.Mute == true || _hymn.Hers > 0.5f);
+        // While one hand does the work of two the nave has strokes of its own. They are heard and seen to come as the world's are.
+        var quick = layer is { Quick: true, Ground: true } && WGCathedralNave.Contains(out_);
+        Light(map.Value, layer, open, quick, now);
+        Sound(layer, now, quick, feast?.Mute == true || _hymn.Hers > 0.5f);
     }
 
     /// <summary>The wind in the marsh, which goes any way it likes.</summary>
@@ -187,7 +193,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     }
 
     /// <summary>Brings the light from below up and down, and turns the gap in every lamp's light to where the hand lies.</summary>
-    private void Light(EntityUid map, WGCathedralLayerComponent layer, float open, TimeSpan now)
+    private void Light(EntityUid map, WGCathedralLayerComponent layer, float open, bool quick, TimeSpan now)
     {
         if (!layer.Keeps(WGCathedralChapelKind.CharnelHouse))
             open = 0f;
@@ -217,6 +223,8 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
         var dip = layer.Keeps(WGCathedralChapelKind.Belfry) ? WGCathedralBreath.Lamps(WGCathedralBreath.At(now)) : 1f;
         if (layer.Rung is { } rung && (now - rung).TotalSeconds is var since and >= 0 and < WGCathedralBreath.Lasts + 1)
             dip = Math.Min(dip, WGCathedralBreath.Lamps((WGCathedralBreath.Stroke + since) % WGCathedralBreath.Length));
+        if (quick)
+            dip = Math.Min(dip, WGCathedralBreath.Lamps(WGCathedralNave.Into(now)));
         var lamps = EntityQueryEnumerator<WGHandLampComponent, PointLightComponent, TransformComponent>();
         while (lamps.MoveNext(out var uid, out var lamp, out var light, out var xform))
         {
@@ -255,7 +263,7 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
     }
 
     /// <summary>Starts each sound of the breath at its time; for whoever comes in the middle of one, in the middle.</summary>
-    private void Sound(WGCathedralLayerComponent layer, TimeSpan now, bool mute)
+    private void Sound(WGCathedralLayerComponent layer, TimeSpan now, bool quick, bool mute)
     {
         for (var i = 0; i < Sounds.Length; i++)
         {
@@ -272,12 +280,20 @@ public sealed partial class WGCathedralBreathSystem : EntitySystem
                 Play(layer, i, by, into);
         }
 
+        var last = Sounds.Length - 1;
+        var third = (long) Math.Floor(now.TotalSeconds / WGCathedralNave.Third);
+        if (quick && third != _third && WGCathedralNave.Held(now))
+        {
+            _third = third;
+            if (!mute && !WGCathedralBreath.Held(WGCathedralBreath.At(now)))
+                Play(layer, last, WGCathedralChapelKind.Belfry, WGCathedralNave.Into(now) - WGCathedralBreath.Stroke);
+        }
+
         // Somebody has rung by hand, which can be at any time.
         if (layer.Rung is not { } rung || rung == _rung || now < rung)
             return;
 
         _rung = rung;
-        var last = Sounds.Length - 1;
         var ago = (now - rung).TotalSeconds;
         if (!mute && ago < Sounds[last].Length)
             Play(layer, last, WGCathedralChapelKind.Belfry, ago);

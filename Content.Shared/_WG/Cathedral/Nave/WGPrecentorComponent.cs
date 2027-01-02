@@ -34,6 +34,13 @@ public sealed partial class WGPrecentorComponent : Component
     [DataField, AutoNetworkedField]
     public bool RightGone;
 
+    /// <summary>Which hands somebody has hummed to. They stay held out, and give at the next stroke whether anybody looks or not.</summary>
+    [DataField, AutoNetworkedField]
+    public bool LeftSoothed;
+
+    [DataField, AutoNetworkedField]
+    public bool RightSoothed;
+
     /// <summary>Whose robe it was, before it was this.</summary>
     [DataField]
     public string Name = string.Empty;
@@ -58,6 +65,10 @@ public sealed partial class WGPrecentorComponent : Component
     [ViewVariables]
     public bool Gave;
 
+    /// <summary>What gave in this stroke had been hummed to: nobody is called for it.</summary>
+    [ViewVariables]
+    public bool Calm;
+
     /// <summary>Somebody has come in on their turn in the last verse: it falls by itself at the next stroke.</summary>
     [ViewVariables]
     public bool Ending;
@@ -68,4 +79,7 @@ public sealed partial class WGPrecentorComponent : Component
 
     /// <summary>What a hand has had, as the fight is seen from the pews.</summary>
     public bool Gone(bool left) => left ? LeftGone : RightGone;
+
+    /// <summary>Whether there is nothing left to do about a hand: it has given, or will at the next stroke.</summary>
+    public bool Done(bool left) => Gone(left) || (left ? LeftSoothed : RightSoothed);
 }

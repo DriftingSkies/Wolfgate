@@ -136,7 +136,7 @@ public sealed class CathedralSightTest
         EntityUid?[] Glowing()
         {
             var bar = client.ResolveDependency<IUserInterfaceManager>().ActiveScreen!.GetWidget<ActionsBar>()!;
-            return bar.ActionsContainer.GetButtons().Where(button => button.Children.Any(child => child is Content.Client._WG.Cathedral.Sight.WGShutEyesGlow)).Select(button => button.ActionId).ToArray();
+            return bar.ActionsContainer.GetButtons().Where(button => button.Children.Any(child => child is Content.Client._WG.Cathedral.Sight.WGButtonGlow)).Select(button => button.ActionId).ToArray();
         }
     }
 

@@ -2,6 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.Cathedral.Sight;
+using Content.Client.Gameplay;
+using Content.Client.UserInterface.Systems.Actions.Widgets;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cathedral.Dissenters;
 using Content.Server._WG.Cathedral.Laws;
@@ -14,10 +17,13 @@ using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Lattice;
+using Content.Shared.Actions;
 using Content.Shared.Buckle;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Robust.Client.State;
+using Robust.Client.UserInterface;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -187,6 +193,8 @@ public sealed class CathedralPewTest
         var pews = entMan.System<WGCathedralPewSystem>();
         var (_, ground) = await CathedralWorldTest.Build(pair, 4);
         var layer = entMan.GetComponent<WGCathedralLayerComponent>(ground);
+        // Without a round the client isn't in the game, and there is no bar for the button.
+        await pair.Client.WaitPost(() => pair.Client.ResolveDependency<IStateManager>().RequestStateChange<GameplayState>());
         var viewer = await PlanetFixture.AttachViewer(pair, ground, layer.Centre + new Vector2(0.5f, -20.5f));
         await PlanetFixture.RunWorldSeconds(pair, 2.5f);
 
@@ -225,17 +233,41 @@ public sealed class CathedralPewTest
 
             entMan.System<ChatSystem>().TryEmoteWithChat(viewer, "WGHum", ignoreActionBlocker: true);
             Assert.That(entMan.GetComponent<WGNaveVisitorComponent>(viewer).Hummed, Is.Not.EqualTo(WGCathedralBreath.Count(timing.CurTime)));
+            Assert.That(Button().Comp.Cooldown!.Value.End, Is.EqualTo(WGCathedralBreath.NextTurn(part, timing.CurTime).From), "Their button doesn't count down to their turn.");
         });
 
         await PlanetFixture.RunWorldSeconds(pair, wait + 1f);
+        await pair.Client.WaitAssertion(() => Assert.That(Glows(), Is.True, "Nothing points the button out on their turn."));
         await server.WaitAssertion(() =>
         {
             Assert.That(WGCathedralBreath.Turn(timing.CurTime), Is.EqualTo(part));
             Assert.That(entMan.System<WGCathedralHintSystem>().Knows(viewer, WGCathedralHint.Part), Is.True, "Nobody lets them know.");
-            entMan.System<ChatSystem>().TryEmoteWithChat(viewer, "WGHum", ignoreActionBlocker: true);
+            var (uid, action) = Button();
+            entMan.System<SharedActionsSystem>().PerformAction(viewer, null, uid, action, action.BaseEvent, timing.CurTime, false);
             Assert.That(entMan.GetComponent<WGNaveVisitorComponent>(viewer).Hummed, Is.EqualTo(WGCathedralBreath.Count(timing.CurTime)), "They come in, and nobody hears.");
         });
 
+        await PlanetFixture.RunWorldSeconds(pair, 1.5f);
+        await pair.Client.WaitAssertion(() => Assert.That(Glows(), Is.False, "It wants them to do it twice."));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Button().Comp.Cooldown!.Value.End, Is.GreaterThan(timing.CurTime + System.TimeSpan.FromSeconds(2)), "It is ready for a turn that they have had.");
+            entMan.System<SharedTransformSystem>().SetCoordinates(viewer, new EntityCoordinates(ground, layer.Centre + new Vector2(0.5f, -60f)));
+        });
+        await PlanetFixture.RunWorldSeconds(pair, 1.5f);
+        await server.WaitAssertion(() => Assert.That(Buttons(), Is.Empty, "They take it out of the church with them."));
         await pair.CleanReturnAsync();
+        return;
+
+        IEnumerable<(EntityUid Id, BaseActionComponent Comp)> Buttons() => entMan.System<SharedActionsSystem>().GetActions(viewer).Where(one => one.Comp.BaseEvent is WGCathedralHumActionEvent);
+
+        (EntityUid Id, BaseActionComponent Comp) Button() => Buttons().Single();
+
+        bool Glows()
+        {
+            var bar = pair.Client.ResolveDependency<IUserInterfaceManager>().ActiveScreen!.GetWidget<ActionsBar>()!;
+            return bar.ActionsContainer.GetButtons().Any(button => button.Children.Any(child => child is WGButtonGlow)
+                && pair.Client.EntMan.GetComponent<InstantActionComponent>(button.ActionId!.Value).Event is WGCathedralHumActionEvent);
+        }
     }
 }

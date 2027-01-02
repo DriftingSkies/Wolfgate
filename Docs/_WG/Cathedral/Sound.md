@@ -101,7 +101,8 @@ front again, and somebody else takes up the tune.
 - **With four of a crew in the nave** they turn from one of you to the next as the breath goes round, and each of you
   hears the hole just as they look at you.
 - **Those in front of you** turn as far as a neck goes, and wait like that.
-- **Hum,** and they turn back at once, together. It is an emote like any other. It is a right answer as well
+- **Hum,** and they turn back at once, together. It is an emote like any other, and in the nave there is a button for it
+  that counts down to your turn and glows while it is. It is a right answer as well
   ([Laws](Laws.md#5-there-is-a-part-where-you-join-in)): 30 suspicion off with everyone in earshot, 4 Drift for you,
   once in a breath.
 - **Don't,** and none of them minds. They will look again next breath. It isn't suspicion, and it never becomes any.
@@ -113,8 +114,9 @@ front again, and somebody else takes up the tune.
   whoever has heard a noise looks at you with their eyes open, and doesn't look away when the tune moves on.
 - Past 90 Drift they don't look. There is nothing to wait for. A crewmate can see from that who is that far gone.
 - With two who lack the same part, each head turns to the nearer.
-- **In the Precentor's last verse** nobody sings either, and the heads still turn. Hum then, and it is over
-  ([People](People.md#the-precentor)). It is the only time anyone hears them finish.
+- **While the Precentor fights** the heads turn as well, and a hum on your turn takes one of its hands
+  ([People](People.md#the-precentor)). In its last verse nobody sings, and they still turn. Hum then, and it is over. It
+  is the only time anyone hears them finish.
 - **On the Feast of Silence** nobody sings, and there is nothing to hear all evening. The heads turn at the same moments
   as on any other night, and wait.
 

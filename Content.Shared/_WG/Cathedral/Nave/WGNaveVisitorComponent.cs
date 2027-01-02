@@ -1,4 +1,5 @@
 using Content.Shared._WG.Cathedral.Laws;
+using Content.Shared.Actions;
 using Robust.Shared.GameStates;
 
 namespace Content.Shared._WG.Cathedral.Nave;
@@ -24,4 +25,18 @@ public sealed partial class WGNaveVisitorComponent : Component
 
     [DataField, AutoNetworkedField]
     public TimeSpan Until;
+
+    /// <summary>Their button to come in with, and when it is next ready.</summary>
+    [ViewVariables]
+    public EntityUid? Action;
+
+    [ViewVariables]
+    public TimeSpan Ready;
+
+    /// <summary>The breath in which they were last told that the Precentor waits for them.</summary>
+    [ViewVariables]
+    public long Cued = -1;
 }
+
+/// <summary>Raised on somebody in the nave who hums with the button for it.</summary>
+public sealed partial class WGCathedralHumActionEvent : InstantActionEvent;

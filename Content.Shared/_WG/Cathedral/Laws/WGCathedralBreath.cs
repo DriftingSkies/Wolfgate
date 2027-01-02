@@ -29,6 +29,12 @@ public static class WGCathedralBreath
     /// <summary>Seconds before the stroke at which the lamps dip, how long that takes and how long to come back after it, and the share of their light that is left.</summary>
     private const double Dips = 0.5, Dipping = 0.25, Rising = 0.5, Dipped = 0.55;
 
+    /// <summary>Seconds for which a part has the tune, and those before the first of them in a breath that is sung backwards.</summary>
+    private const double Sings = 16, Rests = 4;
+
+    /// <summary>Who has the tune after whom, as it is sung out.</summary>
+    private static readonly WGSongPart[] Order = { WGSongPart.Tenor, WGSongPart.Alto, WGSongPart.Bass, WGSongPart.Soprano };
+
     /// <summary>Breaths the hand takes to go once round, one for each chapel.</summary>
     public const int Round = 6;
 
@@ -108,28 +114,21 @@ public static class WGCathedralBreath
     /// <summary>Whose turn it is to have the tune. The even breath is sung out and the odd one backwards.</summary>
     public static WGSongPart? Turn(TimeSpan now)
     {
-        var t = At(now);
-        if (Count(now) % 2 == 0)
-        {
-            return t switch
-            {
-                < 16 => WGSongPart.Tenor,
-                < 32 => WGSongPart.Alto,
-                < 48 => WGSongPart.Bass,
-                < 64 => WGSongPart.Soprano,
-                _ => null,
-            };
-        }
+        var back = Count(now) % 2 != 0;
+        var turn = (int) Math.Floor((At(now) - (back ? Rests : 0)) / Sings);
+        return turn < 0 || turn >= Order.Length ? null : Order[back ? Order.Length - 1 - turn : turn];
+    }
 
-        return t switch
+    /// <summary>From when until when a part has the tune: now, if it does, or else the next time.</summary>
+    public static (TimeSpan From, TimeSpan To) NextTurn(WGSongPart part, TimeSpan now)
+    {
+        var place = Array.IndexOf(Order, part);
+        for (var breath = Count(now);; breath++)
         {
-            < 4 => null,
-            < 20 => WGSongPart.Soprano,
-            < 36 => WGSongPart.Bass,
-            < 52 => WGSongPart.Alto,
-            < 68 => WGSongPart.Tenor,
-            _ => null,
-        };
+            var from = breath * Length + (breath % 2 != 0 ? Rests + (Order.Length - 1 - place) * Sings : place * Sings);
+            if (now < TimeSpan.FromSeconds(from + Sings))
+                return (TimeSpan.FromSeconds(from), TimeSpan.FromSeconds(from + Sings));
+        }
     }
 
     /// <summary>The bearing of the steeple's shadow in radians: over chapel <c>n % 6</c> while breath n is held. With no bell it doesn't rest.</summary>

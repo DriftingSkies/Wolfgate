@@ -78,18 +78,21 @@ public sealed partial class WGCathedralNaveSystem : EntitySystem
         }
     }
 
-    /// <summary>Both arms are up until one is held out behind it, to whoever has the next part, or lowered at a noise; an empty sleeve hangs.</summary>
+    /// <summary>
+    /// Both arms are up until one is held out behind it, to whoever has the next part, or lowered at a noise. One that was hummed to stays out,
+    /// and an empty sleeve hangs.
+    /// </summary>
     private void Conduct(TimeSpan now)
     {
         var all = EntityQueryEnumerator<WGPrecentorComponent, SpriteComponent, TransformComponent>();
         while (all.MoveNext(out var uid, out var precentor, out var sprite, out var xform))
         {
             var at = _transform.GetWorldPosition(xform);
-            var look = WGCathedralNave.Look(at, _visitors, now, 0f);
+            var offers = WGCathedralNave.Offers(WGCathedralNave.Look(at, _visitors, now, 0f), precentor.Done(true), precentor.Done(false));
             var lowers = precentor.Verse == WGVerse.Conducting ? WGCathedralNave.Lowers(at, _visitors, now) : WGLook.Ahead;
             var body = (uid, sprite);
-            _sprites.LayerSetRsiState(body, WGPrecentorLayer.Left, precentor.LeftGone || lowers == WGLook.Left ? "left_hang" : look == WGLook.Left ? "left_out" : "left_up");
-            _sprites.LayerSetRsiState(body, WGPrecentorLayer.Right, precentor.RightGone || lowers == WGLook.Right ? "right_hang" : look == WGLook.Right ? "right_out" : "right_up");
+            _sprites.LayerSetRsiState(body, WGPrecentorLayer.Left, precentor.LeftGone || lowers == WGLook.Left ? "left_hang" : precentor.LeftSoothed || offers == WGLook.Left ? "left_out" : "left_up");
+            _sprites.LayerSetRsiState(body, WGPrecentorLayer.Right, precentor.RightGone || lowers == WGLook.Right ? "right_hang" : precentor.RightSoothed || offers == WGLook.Right ? "right_out" : "right_up");
             _sprites.LayerSetRsiState(body, WGPrecentorLayer.Robe, precentor.Verse == WGVerse.Last ? "turned" : "robe");
         }
     }

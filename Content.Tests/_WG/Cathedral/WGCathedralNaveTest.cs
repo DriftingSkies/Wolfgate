@@ -34,6 +34,32 @@ public sealed class WGCathedralNaveTest
         }
     }
 
+    /// <summary>A bell and the lamps go by this: at each of its strokes the nave is where the world is at the world's.</summary>
+    [Test]
+    public void ItsStrokesAreLikeTheWorlds()
+    {
+        foreach (var now in Breath())
+        {
+            Assert.That(WGCathedralNave.Into(now), Is.InRange(0, WGCathedralBreath.Length));
+            Assert.That(WGCathedralBreath.Held(WGCathedralNave.Into(now)), Is.EqualTo(WGCathedralNave.Held(now)), $"It is wrong about {now}.");
+        }
+    }
+
+    /// <summary>It has the hand on your side for you, until that one is seen to.</summary>
+    [TestCase(WGLook.Left, false, false, WGLook.Left)]
+    [TestCase(WGLook.Right, false, false, WGLook.Right)]
+    [TestCase(WGLook.Left, true, false, WGLook.Right)]
+    [TestCase(WGLook.Right, true, false, WGLook.Right)]
+    [TestCase(WGLook.Left, false, true, WGLook.Left)]
+    [TestCase(WGLook.Right, false, true, WGLook.Left)]
+    [TestCase(WGLook.Left, true, true, WGLook.Ahead)]
+    [TestCase(WGLook.Right, true, true, WGLook.Ahead)]
+    [TestCase(WGLook.Ahead, true, false, WGLook.Ahead)]
+    public void ItOffersTheHandThatIsLeft(WGLook side, bool left, bool right, WGLook hand)
+    {
+        Assert.That(WGCathedralNave.Offers(side, left, right), Is.EqualTo(hand));
+    }
+
     /// <summary>They turn to whoever has the part that comes now, for as long as it lasts, and to nobody else.</summary>
     [TestCase(-5f, WGLook.Left)]
     [TestCase(5f, WGLook.Right)]

@@ -14,11 +14,13 @@ using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Cathedral.Laws;
 using Content.Shared._WG.Cathedral.Nave;
 using Content.Shared._WG.Cathedral.People;
+using Content.Shared.Actions;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -27,7 +29,7 @@ using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.Cathedral;
 
-/// <summary>The fight in the nave: one hand a stroke, only while watched, and two ways to end it.</summary>
+/// <summary>The fight in the nave: one hand a stroke, for blows while somebody looks or for a hum, and two ways to end it.</summary>
 [TestFixture]
 [TestOf(typeof(WGCathedralPrecentorSystem))]
 public sealed class CathedralPrecentorTest
@@ -100,6 +102,31 @@ public sealed class CathedralPrecentorTest
             return false;
         }
 
+        /// <summary>Runs until the tune is the visitor's, is for a while yet, and they haven't come in with it.</summary>
+        public async Task Turn()
+        {
+            var wait = 0.0;
+            await Pair.Server.WaitPost(() =>
+            {
+                var part = Ent.GetComponent<WGCathedralPlaceComponent>(Viewer).Part!.Value;
+                var (from, to) = WGCathedralBreath.NextTurn(part, Now);
+                var hummed = from <= Now && Ent.GetComponent<WGCathedralVisitorComponent>(Viewer).Hummed == WGCathedralBreath.Count(Now);
+                if (hummed || (to - Now).TotalSeconds < 5)
+                    from = WGCathedralBreath.NextTurn(part, to).From;
+                wait = System.Math.Max(0, (from - Now).TotalSeconds) + 1.5;
+            });
+            await PlanetFixture.RunWorldSeconds(Pair, (float) wait);
+        }
+
+        /// <summary>The visitor hums with their button for it.</summary>
+        public void Hum()
+        {
+            var actions = Ent.System<SharedActionsSystem>();
+            var (uid, action) = actions.GetActions(Viewer).Single(one => one.Comp.BaseEvent is WGCathedralHumActionEvent);
+            Assert.That(action.Cooldown?.End ?? Now, Is.LessThanOrEqualTo(Now), "The button isn't ready on their turn.");
+            actions.PerformAction(Viewer, null, uid, action, action.BaseEvent, Now, false);
+        }
+
         /// <summary>Nobody it wakes gets to whoever watches.</summary>
         public void Kill()
         {
@@ -133,7 +160,10 @@ public sealed class CathedralPrecentorTest
         return nave;
     }
 
-    /// <summary>Whoever is heard in the nave is looked at for a while, by as many as heard them. The third shot has them on their feet.</summary>
+    /// <summary>
+    /// Whoever is heard in the nave is looked at for a while, by as many as heard them. The third shot has them on their feet, and they come for whoever is
+    /// there from wherever they sat.
+    /// </summary>
     [Test]
     public async Task TheyHear()
     {
@@ -157,10 +187,44 @@ public sealed class CathedralPrecentorTest
             }
 
             Assert.That(nave.Precentor.Verse, Is.EqualTo(WGVerse.First), "They sleep through anything.");
-            Assert.That(nave.Up(), Is.Not.Empty);
+        });
+
+        var up = new List<EntityUid>();
+        var ready = new Dictionary<EntityUid, System.TimeSpan>();
+        var struck = new HashSet<EntityUid>();
+        await server.WaitAssertion(() =>
+        {
+            up = nave.Up();
+            Assert.That(up.Max(Away), Is.GreaterThan(12f), "Nobody rose out of sight of them.");
+        });
+        for (var tick = 0; tick < 25 * 30 && struck.Count < up.Count; tick += 5)
+        {
+            await server.WaitPost(() =>
+            {
+                foreach (var risen in up)
+                {
+                    var next = nave.Ent.GetComponent<MeleeWeaponComponent>(risen).NextAttack;
+                    if (ready.TryGetValue(risen, out var was) && next > was && Away(risen) < 2.6f)
+                        struck.Add(risen);
+                    ready[risen] = next;
+                }
+            });
+            await pair.RunTicksSync(5);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(struck, Has.Count.EqualTo(up.Count), $"They don't all come: {string.Join(", ", up.Select(risen => $"{Away(risen):0}"))} tiles off.");
             nave.Kill();
         });
         await pair.CleanReturnAsync();
+        return;
+
+        float Away(EntityUid risen)
+        {
+            var transform = nave.Ent.System<SharedTransformSystem>();
+            return (transform.GetWorldPosition(risen) - transform.GetWorldPosition(nave.Viewer)).Length();
+        }
     }
 
     /// <summary>First the one hand, then the other, then the robe, a stroke each. What nobody looks at was never touched.</summary>
@@ -213,6 +277,7 @@ public sealed class CathedralPrecentorTest
         await server.WaitAssertion(() =>
         {
             Assert.That(nave.Precentor.LeftGone, Is.True, "It never gives.");
+            Assert.That(CathedralTestGround.Misplaced(pair), Is.Empty);
             Assert.That(nave.Precentor.RightGone, Is.False);
             Assert.That(nave.Precentor.Verse, Is.EqualTo(WGVerse.Second));
             Assert.That(nave.Layer.Silent, Is.EqualTo(WGChoirSides.Left));
@@ -321,48 +386,87 @@ public sealed class CathedralPrecentorTest
         }
     }
 
-    /// <summary>In the last verse it is enough to come in on one's turn.</summary>
+    /// <summary>Three times it is enough to come in on one's turn. Nobody has struck it or has to look, and it calls nobody in for it.</summary>
     [Test]
     public async Task ByJoiningIn()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var nave = await Build(pair, 4);
-        await nave.Until(WGCathedralBreath.Stroke - 2);
+        await nave.Until(10);
+        await server.WaitAssertion(() =>
+        {
+            nave.Hit(10f, nave.Viewer);
+            Assert.That(nave.Precentor.Verse, Is.EqualTo(WGVerse.First));
+            Assert.That(Sides(), Is.EquivalentTo(new[] { true, false }), "They don't stand up on both sides.");
+        });
+
+        // The hand on their side stays held out to them, and whoever it leads goes back.
+        await nave.Turn();
+        await server.WaitAssertion(() =>
+        {
+            nave.Hum();
+            Assert.That(nave.Precentor.LeftSoothed, Is.True, "They come in, and nothing comes of it.");
+            Assert.That(nave.Precentor.RightSoothed, Is.False, "One hum is enough for both.");
+            Assert.That(nave.Precentor.LeftGone, Is.False, "It gives before the stroke.");
+            foreach (var up in nave.Up())
+            {
+                var risen = nave.Ent.GetComponent<WGRisenComponent>(up);
+                Assert.That(risen.SitsBy != null, Is.EqualTo(risen.Left), "The wrong side goes back to their seats.");
+            }
+        });
+        Assert.That(await nave.Wait(() => !Sides().Contains(true), 25), Is.True, "They never sit down.");
         await server.WaitPost(() =>
         {
-            nave.Hit(nave.Precentor.Strength, nave.Viewer);
             nave.Kill();
+            // Nobody looks.
+            nave.Put(new Vector2(0.5f, -60f));
         });
-        await nave.Until(2);
-        await server.WaitPost(() =>
+
+        Assert.That(await nave.Wait(() => nave.Precentor.LeftGone, 70), Is.True, "It waits for somebody to look.");
+        await server.WaitAssertion(() =>
         {
-            Assert.That(nave.Precentor.LeftGone, Is.True);
+            Assert.That(nave.Precentor.Verse, Is.EqualTo(WGVerse.Second));
+            Assert.That(nave.Precentor.Calm, Is.True);
+            Assert.That(nave.Precentor.RightGone, Is.False);
+            Assert.That(nave.Layer.Silent, Is.EqualTo(WGChoirSides.Left));
             nave.Kill();
-            nave.Put(new Vector2(3.5f, 3.5f));
-            nave.Hit(nave.Precentor.Strength, nave.Viewer);
+            nave.Put(new Vector2(-2.5f, 3.5f));
         });
-        await nave.Until(WGCathedralNave.Third - 0.5, WGCathedralNave.Third);
-        var wait = 0f;
+
+        // It has only the other one now, and holds that out to them wherever they stand.
+        await PlanetFixture.RunWorldSeconds(pair, 6f);
+        await nave.Turn();
+        await server.WaitAssertion(() =>
+        {
+            nave.Kill();
+            nave.Hum();
+            Assert.That(nave.Precentor.RightSoothed, Is.True, "It doesn't hear whoever stands on the other side.");
+            Assert.That(nave.Precentor.RightGone, Is.False, "It gives before the next stroke.");
+        });
+        Assert.That(await nave.Wait(() => nave.Precentor.RightGone, 26), Is.True, "It waits for more than the nave's next stroke.");
         await server.WaitAssertion(() =>
         {
             Assert.That(nave.Precentor.Verse, Is.EqualTo(WGVerse.Last));
             nave.Kill();
-            var part = nave.Ent.GetComponent<WGCathedralPlaceComponent>(nave.Viewer).Part;
-            while (WGCathedralBreath.Turn(nave.Now + System.TimeSpan.FromSeconds(wait)) != part)
-                wait += 0.5f;
         });
-        await PlanetFixture.RunWorldSeconds(pair, wait + 1f);
+
+        await PlanetFixture.RunWorldSeconds(pair, 6f);
+        await nave.Turn();
         await server.WaitAssertion(() =>
         {
             nave.Kill();
-            nave.Ent.System<Content.Server.Chat.Systems.ChatSystem>().TryEmoteWithChat(nave.Viewer, "WGHum", ignoreActionBlocker: true);
-            Assert.That(nave.Precentor.Ending, Is.True, "They come in, and nothing comes of it.");
+            nave.Hum();
+            Assert.That(nave.Precentor.Ending, Is.True, "They come in at the end, and nothing comes of it.");
             Assert.That(nave.Layer.Closes(nave.Now), Is.True);
             Assert.That(nave.Comp.Successor, Is.EqualTo(nave.Ent.GetComponent<MetaDataComponent>(nave.Viewer).EntityName));
         });
-        await nave.Until(WGCathedralBreath.Stroke + 1.5);
-        await server.WaitAssertion(() => Assert.That(nave.Comp.Precentor, Is.Null, "It doesn't leave at the next stroke."));
+        Assert.That(await nave.Wait(() => nave.Comp.Precentor == null, 74), Is.True, "It doesn't leave at the next stroke.");
+        await server.WaitAssertion(() => Assert.That(WGCathedralBreath.At(nave.Now), Is.GreaterThanOrEqualTo(WGCathedralBreath.Stroke), "It leaves before the world's stroke."));
         await pair.CleanReturnAsync();
+        return;
+
+        // On which sides somebody is up who hasn't been sent back.
+        bool[] Sides() => nave.Up().Where(up => nave.Ent.System<MobStateSystem>().IsAlive(up)).Select(up => nave.Ent.GetComponent<WGRisenComponent>(up).Left).Distinct().ToArray();
     }
 }

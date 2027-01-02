@@ -205,7 +205,7 @@ Nothing on the world runs by itself. The bell rings because someone climbs the t
 | Beadles | Patrol the lit roads in squads with their eyes open, ask who walks, and answer calls | Nobody comes |
 | Watchers | Statues that walk only while everyone else stands still | They stand where they are |
 | Masons | Mend the church and rebuild broken chapels while the world is under | What is broken stays broken |
-| Precentor | Conducts the congregation from the choir, a hand to each side. A boss that gives one hand at a stroke and can be ended by a hum | The congregation fights as a crowd, not as one |
+| Precentor | Conducts the congregation from the choir, a hand to each side. A boss that gives one hand at a stroke, for blows or for a hum on your turn | The congregation fights as a crowd, not as one |
 | Dissenters | A few pilgrims who want to leave. They hide people in the crypts and know the way | Nobody helps you |
 
 A dissenter brought home alive pays, and tells the crew one true thing about the world: when it comes up or sinks, where

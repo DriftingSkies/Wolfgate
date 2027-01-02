@@ -46,6 +46,13 @@ public static class WGCathedralNave
         return WGCathedralBreath.At(now) % Third >= Third - Lasts;
     }
 
+    /// <summary>How far into a breath it would be if each of the nave's own strokes were the world's: from its beginning after one, and to its end before the next.</summary>
+    public static double Into(TimeSpan now)
+    {
+        var at = WGCathedralBreath.At(now) % Third;
+        return at < Third / 2 ? at : at + WGCathedralBreath.Length - Third;
+    }
+
     /// <summary>Which way somebody in the pews looks: at whoever has the next part, until they come in with it.</summary>
     public static WGLook Look(Vector2 seat, IReadOnlyList<WGNaveVisitor> visitors, TimeSpan now, float late)
     {
@@ -108,6 +115,17 @@ public static class WGCathedralNave
         }
 
         return side;
+    }
+
+    /// <summary>Which hand the Precentor has for whoever stands on one side: that one, or the other once that one is seen to. Ahead if there is none.</summary>
+    public static WGLook Offers(WGLook side, bool leftDone, bool rightDone)
+    {
+        return side switch
+        {
+            WGLook.Left when leftDone => rightDone ? WGLook.Ahead : WGLook.Right,
+            WGLook.Right when rightDone => leftDone ? WGLook.Ahead : WGLook.Left,
+            _ => side,
+        };
     }
 
     /// <summary>Which way to turn for something. Straight in front of them there is nothing to turn for.</summary>

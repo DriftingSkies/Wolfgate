@@ -3,6 +3,9 @@
 wg-cathedral-emote-hum = Hum
 wg-cathedral-emote-hums = hums.
 
+ent-WGActionCathedralHum = Hum
+    .desc = Hum your part of the song. The button is ready when it's your turn.
+
 ent-WGCathedralCongregant = one of the congregation
     .desc = Sitting up straight with their eyes shut, singing.
 ent-WGCathedralPewCandle = candle
@@ -50,6 +53,16 @@ wg-cathedral-precentor-key = There's a key on its belt.
 wg-cathedral-precentor-take-key = Take Key
 wg-cathedral-precentor-key-taken = You have the key. Nobody saw.
 wg-cathedral-precentor-key-seen = You have the key, and they saw you take it.
+wg-cathedral-precentor-hands = { $hands ->
+    [0] Both its sleeves are empty.
+    [1] It has one hand left.
+   *[other] It has both its hands.
+}
+wg-cathedral-precentor-hum = When it holds a hand out to you, hum.
+wg-cathedral-precentor-hum-last = When they all turn to you, hum.
+wg-cathedral-precentor-your-turn = It's your turn. Hum.
+wg-cathedral-precentor-heard = It heard you. That hand comes down on the next bell.
+wg-cathedral-precentor-heard-last = It heard you. It leaves on the next bell.
 wg-cathedral-precentor-hand = A sleeve comes down empty.
 wg-cathedral-precentor-turns = It turns round. The hood is empty.
 wg-cathedral-precentor-falls = The robe drops to the floor with nobody in it.

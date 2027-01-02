@@ -21,6 +21,18 @@
     - hums along
     - sings along
 
+# For whoever is in the nave. It is ready while the tune is theirs.
+- type: entity
+  id: WGActionCathedralHum
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: { sprite: _WG/Cathedral/Interface/hum.rsi, state: hum }
+    event: !type:WGCathedralHumActionEvent
+    useDelay: 1
+    checkCanInteract: false
+    temporary: true
+
 # A seat that somebody has answered for.
 - type: entity
   parent: WGCodaCandle

@@ -542,32 +542,43 @@ pews to the right. There are two sides to a choir, and they take it in turns.
 | Second verse | The first hand gives | That sleeve comes down empty. Everyone who is up from its side turns round, walks back to their seat through whatever is going on, and sits. "Again." The hand that is left does the work of two, three times as fast: in the nave the stroke comes every 24 s. On the four seconds of each, everyone there who isn't behind a column **or standing still** is thrown and gets 25 Drift |
 | Last verse | The second hand gives | "From the beginning." The nave is as it was: everyone is back in their seat, whole, those you killed among them, and the first verse starts over with both sleeves empty. Then it turns round. There is nobody in the hood |
 
-- **A hand gives as everything does here:** on the stroke, one at a stroke, once it has had 800 damage and somebody has
-  looked at the Precentor for two of the four seconds ([Chapels](Chapels.md)). Until then nothing shows, and what it
-  gets over 800 is lost. If nobody looks it has both hands again, and always did. Which hand you hit depends on which
-  side of it you stand.
-- **So nobody is quick.** It takes two minutes from the first shot, whether five people came or ten.
+- **There are two ways to take a hand, and a crew can use both.** Each gives one at a stroke.
+  - **Hurt it.** A hand gives as everything does here: once it has had 800 damage and somebody has looked at the
+    Precentor for two of the four seconds ([Chapels](Chapels.md)). Until then nothing shows, and what it gets over 800
+    is lost. If nobody looks it has both hands again, and always did. Which hand you hit depends on which side of it you
+    stand.
+  - **Hum on your turn.** The hand it holds out to you stays out, and everyone it leads stops where they are, turns
+    round and goes back to their seat. On the next stroke it comes down empty, with no damage done and nobody looking.
+    It makes no noise that the garrison hears, and no squad is called at that stroke. If the hand on your side is gone
+    already it has the other one for you.
+- **So nobody is quick.** It takes two minutes from the first shot, whether five people came or ten. With nothing but
+  hums it takes about two as well, and three and a half for somebody by themselves, whose turn comes once in a breath.
 - **What it looks like.** On each stroke all of them stop where they are, arms out, a foot off the ground, some of them
   a tile from your face. You have to look past them, at its hands. In the aisles the statues walk on that stroke too,
   and in the second verse they get three times as many.
 - **It calls in the patrols.** "Beadles." Two squads as the fight begins, and one more at the end of each of the world's
-  strokes, with another for every 25 players on the Shard, for as long as there are squads with nobody to fight. They
-  are inside the great doors four seconds later, wherever their round had them, and come up the nave at once: nobody
-  who is called by the one who gives the stroke has to wait for it. If somebody looks at the doors they come in round
-  about instead.
+  strokes but one that a hum has answered, with another for every 25 players on the Shard, for as long as there are
+  squads with nobody to fight. They are inside the great doors four seconds later, wherever their round had them, and
+  come up the nave at once: nobody who is called by the one who gives the stroke has to wait for it. If somebody looks
+  at the doors they come in round about instead.
 - **It teaches what it fights with.** A crew that has learnt on the road to stand still for the bell can stand up to the
   second verse with no cover at all.
 - **Each hand takes its voices with it.** With one gone, half of the song stops: the two parts that sat on that side.
   With both gone nobody sings. The last verse is fought in silence.
-- **There are two ends to the last verse.** The robe gives as the hands did: 800, on the stroke. Or this. Nobody is
-  singing, but [the heads still turn](Sound.md#in-the-nave-they-look-at-you), at the same moments as ever, to whoever
+- **There are two ends to the last verse as well.** The robe gives as the hands did: 800, on the stroke. Or this. Nobody
+  is singing, but [the heads still turn](Sound.md#in-the-nave-they-look-at-you), at the same moments as ever, to whoever
   has the next part. When they turn to you, hum. All who are up let their arms fall, go back and sit down. The rest come
   in under you, and they sing the last chord, the one that is always left to the bell. While it lasts the nave has the
-  light it has [as it is sung](Sight.md), warm to the corners, and everyone sees it with their eyes open. On the next
-  stroke the robe falls by itself. Nobody says any of this. But whoever has stood in the nave for one breath has been
-  asked for exactly this.
-- **What humming costs:** 25 Drift, and the next one has your name. It is made under the ground out of the oldest name
-  in the pews, unless somebody else gave the last beat. When the world comes up again you can go and look. It is
+  light it has [as it is sung](Sight.md), warm to the corners, and everyone sees it with their eyes open. On the world's
+  next stroke the robe falls by itself.
+- **How a crew finds out that it can be hummed to.** Nobody did from the heads and the hand alone. So:
+  - Everyone in the nave has a **Hum** button. It counts down to their turn, and glows for the 16 s that it is.
+  - In the fight a line comes up over your own head each time it is your turn, and one over the Precentor when it has
+    heard you, with what happens on the next bell.
+  - Examining it says how many hands it has left, and when to hum.
+  - The guidebook has both ways.
+- **What the last hum costs:** 25 Drift, and the next one has your name. It is made under the ground out of the oldest
+  name in the pews, unless somebody else gave the last beat. When the world comes up again you can go and look. It is
   conducting, from behind, and examining it tells you who it is.
 - Its robe is empty all the way down. What is left on the floor is a robe and a baton made from a ship's aerial, once a
   round [one of its hands](Relics.md), and the key of the Reliquary, unless somebody has had it off its belt already.
@@ -613,7 +624,8 @@ everything it does falls on a stroke. `WGPrecentorComponent` has the verse, whic
 - **The nave's own stroke.** In the second verse there are three strokes to a breath in the nave, the last 4 s of each
   third, and every third one is the world's own. The ground's layer says so (`Quick`), and beadles, congregation,
   statues and hands all ask `WGCathedralStrokeSystem.HeldAt`. Whoever moves on one, after the first 0.75 s and with
-  nothing between, is thrown and gets 25 Drift.
+  nothing between, is thrown and gets 25 Drift. Whoever is in the nave hears the bell for each, and sees the lamps dip
+  before it, as they do for the world's.
 - **How many stand up** is worked out as each verse begins: one in six of those who sit there, 20 at most, and two
   thirds of that again after each of the world's strokes, 30 up at once at most.
 - **It forgets nothing in a hurry.** Only 10 minutes with nobody in the nave give it both hands back.
@@ -623,6 +635,8 @@ everything it does falls on a stroke. `WGPrecentorComponent` has the verse, whic
 Pilgrims who want to leave. One in each crypt passage, behind a loose panel, one on the roads who hums out of tune, and
 one at the altar of each chapel that was turned last round.
 
+- **These were worked out when a hum only counted in the last verse.** It counts in all three now, so whoever hums does
+  better than this. Shooting is as it was.
 - `WGStranger` with a dialogue (`WGStrangerDialoguePrototype`), started by the visitor or by them if someone unhunted
   comes within 3 tiles.
 - They will hide up to 4 people in their cell (nobody searches it), tell one of: the way through the passage, the torn
@@ -639,6 +653,12 @@ one at the altar of each chapel that was turned last round.
 - Where they live the song doesn't carry ([Laws](Laws.md#where-the-song-doesnt-carry)), and their marks show the way
   there to those who look at the ground ([Sight](Sight.md#marks)).
 - **Someone set free by the exchange** ([Strange](Strange.md#the-exchange)) is one of these in every way that matters.
+- **The hums** (`WGCathedralPrecentorSystem.Hummed.cs`). `WGHummedEvent` is raised for a hum on one's turn. In the first
+  two verses it marks a hand (`LeftSoothed`, `RightSoothed`), which gives as the next stroke begins, and in the last one
+  it starts the close. `WGCathedralNave.Offers` says which hand it has for somebody, here and for the picture of it.
+- **The button** is `WGActionCathedralHum`, given by `WGCathedralPewSystem.Hum` to whoever is in the nave and taken again
+  as they leave. Its cooldown runs to `WGCathedralBreath.NextTurn`. `WGHumGlowSystem` is the glow. The emote does the
+  same as the button.
   So is a pilgrim who has been played [their own recorder](Crypts.md#what-they-are-for). Two of the six passages'
   dissenters know which shelf one of those stands on.
 - They live where they do to be near the shelves. They come down to listen.
@@ -660,9 +680,11 @@ one at the altar of each chapel that was turned last round.
 - `CathedralLampTest`: four lamps out make a stretch dark, something comes up there for whoever is in it, a squad
   stands before it, and somebody lights it when the hand lies over the road.
 - `CathedralPrecentorTest`: whoever is heard in the nave is looked at, the third shot has them on their feet, first
-  the one hand goes, then the other, then the robe, a stroke each and only while somebody looks. In the last verse it
-  is enough to come in on one's turn. The statues in the aisles are only stone between the nave's strokes. Two squads
-  are in the nave within seconds of the first blow, and another after the next of the world's strokes.
+  the one hand goes, then the other, then the robe, a stroke each and only while somebody looks. It is enough to come in
+  on one's turn, once for each hand and once for the robe, and nobody has to look. The statues in the aisles are only
+  stone between the nave's strokes. Two squads are in the nave within seconds of the first blow, and another after the
+  next of the world's strokes.
+- `CathedralPewTest.APlaceKept`: the button counts down to one's turn, glows on it, and is gone outside the church.
 - `PreyTest` (module Remade): what the Shard wakes takes a pilgrim for a friend, and leaves one who is down where they
   are.
 - `CathedralChapelTest.AKeeperStopped` and `TheTwoInsideTheDoor`, `CathedralLawsTest` (the statues),

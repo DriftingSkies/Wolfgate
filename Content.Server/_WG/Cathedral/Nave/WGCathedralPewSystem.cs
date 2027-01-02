@@ -108,6 +108,7 @@ public sealed partial class WGCathedralPewSystem : EntitySystem
         SubscribeLocalEvent<WGSeatedComponent, WGPewShakeDoAfterEvent>(OnShaken);
         SubscribeLocalEvent<WGSeatedComponent, EntityTerminatingEvent>(OnSitterGone);
         InitializeKept();
+        InitializeHum();
     }
 
     /// <inheritdoc/>

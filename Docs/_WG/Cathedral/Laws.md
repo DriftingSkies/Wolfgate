@@ -93,7 +93,7 @@ Whoever moves during it is the only thing moving.
   at every other moment. In those four seconds, while everyone alive stands still, they walk
   ([People](People.md#the-watchers)).
 - **The Precentor doesn't stop.** It is the one giving the beat. When it has one hand left it gives it three times as
-  fast ([People](People.md#the-precentor)).
+  fast in the nave, and the bell is heard there for each ([People](People.md#the-precentor)).
 
 ### 3. They walk with their eyes shut
 

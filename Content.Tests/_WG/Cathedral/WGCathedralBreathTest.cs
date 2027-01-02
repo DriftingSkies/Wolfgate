@@ -97,6 +97,26 @@ public sealed class WGCathedralBreathTest
         }
     }
 
+    /// <summary>The button to hum with goes by this: it is either now or the very next time that the part has the tune.</summary>
+    [Test]
+    public void TheNextTurn([Values] WGSongPart part)
+    {
+        for (var second = 0; second < 72 * 3; second++)
+        {
+            var now = At(second);
+            var (from, to) = WGCathedralBreath.NextTurn(part, now);
+            Assert.That(to - from, Is.EqualTo(At(16)));
+            Assert.That(from <= now, Is.EqualTo(WGCathedralBreath.Turn(now) == part), $"It is wrong about {second} s.");
+            Assert.That(WGCathedralBreath.Turn(from), Is.EqualTo(part));
+            Assert.That(WGCathedralBreath.Turn(to - At(0.1)), Is.EqualTo(part));
+            Assert.That(WGCathedralBreath.Turn(to), Is.Not.EqualTo(part));
+            for (var before = now; before < from; before += At(1))
+            {
+                Assert.That(WGCathedralBreath.Turn(before), Is.Not.EqualTo(part), $"It leaves out a turn after {second} s.");
+            }
+        }
+    }
+
     [Test]
     public void TheHandKeepsTime()
     {

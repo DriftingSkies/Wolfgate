@@ -38,14 +38,14 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Cathedral.Nave;
 
-/// <summary>The Precentor and the fight in the nave. A hand can be hurt only on a stroke and while somebody looks, one a stroke.</summary>
+/// <summary>The Precentor and the fight in the nave. A hand gives only on a stroke, one a stroke: for blows while somebody looks, or for a hum.</summary>
 public sealed partial class WGCathedralPrecentorSystem : EntitySystem
 {
     /// <summary>Seconds of a stroke that somebody has to look at it, and between two looks to see if they do.</summary>
     private const float Looked = 2f, Asks = 0.25f;
 
-    /// <summary>What the nave's own stroke costs whoever is caught moving in it, and what coming in at the end costs.</summary>
-    private const float CaughtDrift = 25f, HummedDrift = 25f;
+    /// <summary>What the nave's own stroke costs whoever is caught moving in it.</summary>
+    private const float CaughtDrift = 25f;
 
     /// <summary>Seconds into the nave's stroke before anybody is thrown, tiles a second that count as moving, and how they are thrown.</summary>
     private const float Grace = 0.75f, Moving = 0.6f, ThrownFar = 5f, ThrownHard = 9f;
@@ -216,6 +216,10 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
             args.PushMarkup(Loc.GetString("wg-cathedral-precentor-name", ("name", FormattedMessage.EscapeText(ent.Comp.Name))));
         if (!ent.Comp.KeyTaken)
             args.PushMarkup(Loc.GetString("wg-cathedral-precentor-key"));
+        if (ent.Comp.Verse != WGVerse.Conducting)
+            args.PushMarkup(Loc.GetString("wg-cathedral-precentor-hands", ("hands", (ent.Comp.LeftGone ? 0 : 1) + (ent.Comp.RightGone ? 0 : 1))));
+        if (HasComp<WGNaveVisitorComponent>(args.Examiner) && !ent.Comp.Ending)
+            args.PushMarkup(Loc.GetString(ent.Comp.Verse == WGVerse.Last ? "wg-cathedral-precentor-hum-last" : "wg-cathedral-precentor-hum"));
     }
 
     private void OnVerbs(Entity<WGPrecentorComponent> ent, ref GetVerbsEvent<InteractionVerb> args)
@@ -297,6 +301,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
             precentor.Comp.Gave = false;
             nave.Comp.NextLook = now;
             _caught.Clear();
+            Answer(nave, precentor);
         }
 
         if (held)
@@ -307,7 +312,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
 
         nave.Comp.Held = held;
         Lead(now);
-        Listen(nave, now);
+        Listen(nave, precentor, now);
         Forget(nave, precentor, layer, now);
     }
 
@@ -363,7 +368,8 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
 
         if (!comp.Gave)
             Rouse(nave, (int) MathF.Ceiling(AtOnce(nave) * 2f / 3f));
-        CallIn(nave, precentor, CallsAgain);
+        if (!comp.Calm)
+            CallIn(nave, precentor, CallsAgain);
     }
 
     /// <summary>A hand comes down empty, before somebody's eyes.</summary>
@@ -418,14 +424,15 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
         RaiseLocalEvent(ref ev);
     }
 
-    /// <summary>Everyone near hears it see, and the garrison hears that something is wrong.</summary>
-    private void Hear(EntityUid precentor)
+    /// <summary>Everyone near hears it see, and the garrison hears that something is wrong, unless it was hummed to.</summary>
+    private void Hear(Entity<WGPrecentorComponent> precentor)
     {
         var at = Transform(precentor).Coordinates;
         // It is stereo, and can't come from a place.
         _audio.PlayGlobal(Gives, Filter.Empty().AddInRange(_transform.ToMapCoordinates(at), HeardNear * 1.5f, entMan: EntityManager), true, AudioParams.Default.WithVolume(1f));
         _ash.Jump(at, WGAshJump.Falls, HeardNear);
-        _garrison.Noise(_transform.GetWorldPosition(precentor), HandNoise);
+        if (!precentor.Comp.Calm && !precentor.Comp.Ending)
+            _garrison.Noise(_transform.GetWorldPosition(precentor), HandNoise);
     }
 
     /// <summary>Which sides of the choir don't sing, and whether the nave has three strokes to a breath.</summary>
@@ -464,26 +471,6 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
         }
     }
 
-    /// <summary>Somebody comes in on their turn, when nobody else sings. It is all that was ever asked of them.</summary>
-    private void OnHummed(ref WGHummedEvent args)
-    {
-        if (!TryGet(out var nave, out var precentor) || precentor.Comp.Verse != WGVerse.Last || precentor.Comp.Ending
-            || !HasComp<WGNaveVisitorComponent>(args.Mob))
-            return;
-
-        precentor.Comp.Ending = true;
-        nave.Comp.Successor = Name(args.Mob);
-        _drift.Add(args.Mob, HummedDrift, WGDriftFlavour.Unmooring);
-        SendBack(null);
-        var now = _timing.CurTime;
-        var layers = EntityQueryEnumerator<WGCathedralLayerComponent>();
-        while (layers.MoveNext(out var uid, out var layer))
-        {
-            layer.Close = now;
-            Dirty(uid, layer);
-        }
-    }
-
     /// <summary>With nobody there for long enough it conducts again, with both its hands.</summary>
     private void Forget(Entity<WGCathedralNaveComponent> nave, Entity<WGPrecentorComponent> precentor, WGCathedralLayerComponent layer, TimeSpan now)
     {
@@ -508,7 +495,7 @@ public sealed partial class WGCathedralPrecentorSystem : EntitySystem
     private void Whole(Entity<WGCathedralNaveComponent> nave, Entity<WGPrecentorComponent> precentor)
     {
         var comp = precentor.Comp;
-        comp.LeftGone = comp.RightGone = comp.Ending = comp.Gave = false;
+        comp.LeftGone = comp.RightGone = comp.LeftSoothed = comp.RightSoothed = comp.Ending = comp.Gave = comp.Calm = false;
         comp.Left = comp.Right = comp.Robe = comp.Seen = 0f;
         nave.Comp.Successor = null;
         SeatAll(nave);

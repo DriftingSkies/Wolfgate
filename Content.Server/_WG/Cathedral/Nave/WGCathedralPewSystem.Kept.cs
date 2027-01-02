@@ -80,7 +80,7 @@ public sealed partial class WGCathedralPewSystem
                 continue;
 
             _here.Add(mob);
-            Listen(mob);
+            Listen(mob, now);
             Prompt(mob, now);
             KeepFor(nave.Value, mob);
         }
@@ -105,20 +105,25 @@ public sealed partial class WGCathedralPewSystem
         }
     }
 
-    /// <summary>Lets everyone know which part somebody in the nave has, so that all see the heads turn to them.</summary>
-    private void Listen(EntityUid mob)
+    /// <summary>Lets everyone know which part somebody in the nave has, so that all see the heads turn to them, and gives them the button for it.</summary>
+    private void Listen(EntityUid mob, TimeSpan now)
     {
         if (CompOrNull<WGCathedralPlaceComponent>(mob)?.Part is not { } part)
             return;
 
-        var visitor = EnsureComp<WGNaveVisitorComponent>(mob);
-        var whole = (CompOrNull<WGDriftComponent>(mob)?.Mind ?? 0f) >= Whole;
-        if (visitor.Part == part && visitor.Whole == whole)
-            return;
+        // They may have been in here a moment ago, and have come in with their part then.
+        if (!EnsureComp<WGNaveVisitorComponent>(mob, out var visitor))
+            visitor.Hummed = CompOrNull<WGCathedralVisitorComponent>(mob)?.Hummed ?? -1;
 
-        visitor.Part = part;
-        visitor.Whole = whole;
-        Dirty(mob, visitor);
+        var whole = (CompOrNull<WGDriftComponent>(mob)?.Mind ?? 0f) >= Whole;
+        if (visitor.Part != part || visitor.Whole != whole)
+        {
+            visitor.Part = part;
+            visitor.Whole = whole;
+            Dirty(mob, visitor);
+        }
+
+        Ready((mob, visitor), now);
     }
 
     /// <summary>The first time that the tune comes to somebody's part, whoever sits nearest lets them know.</summary>

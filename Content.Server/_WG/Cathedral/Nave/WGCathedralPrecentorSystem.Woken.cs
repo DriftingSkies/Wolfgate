@@ -42,8 +42,8 @@ public sealed partial class WGCathedralPrecentorSystem
         Begin(nave, precentor);
     }
 
-    /// <summary>Lets the noise die away, and has whoever runs be heard.</summary>
-    private void Listen(Entity<WGCathedralNaveComponent> nave, TimeSpan now)
+    /// <summary>Lets the noise die away, has whoever runs be heard, and tells whoever it waits for that it does.</summary>
+    private void Listen(Entity<WGCathedralNaveComponent> nave, WGPrecentorComponent precentor, TimeSpan now)
     {
         if (now < nave.Comp.NextListen)
             return;
@@ -55,6 +55,8 @@ public sealed partial class WGCathedralPrecentorSystem
         {
             if ((known.Conduct & WGConduct.Runs) != 0 && !known.Quiet)
                 Open((uid, visitor), Runs, RunsFor);
+
+            Cue(precentor, (uid, visitor), now);
         }
     }
 
