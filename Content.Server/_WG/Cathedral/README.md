@@ -737,6 +737,7 @@ Each `meta.json` and `attributions.yml` has its own source and licence. The sour
 - [`Resources/Textures/_WG/Cathedral/Roof/vent.rsi/`](../../../Resources/Textures/_WG/Cathedral/Roof/vent.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Shaders/cathedral_world.swsl`](../../../Resources/Textures/_WG/Cathedral/Shaders/cathedral_world.swsl)
 - [`Resources/Textures/_WG/Cathedral/Shaders/kneel.swsl`](../../../Resources/Textures/_WG/Cathedral/Shaders/kneel.swsl)
+- [`Resources/Textures/_WG/Cathedral/Shaders/lighthouse_sea.swsl`](../../../Resources/Textures/_WG/Cathedral/Shaders/lighthouse_sea.swsl)
 - [`Resources/Textures/_WG/Cathedral/Ship/conduit.rsi/`](../../../Resources/Textures/_WG/Cathedral/Ship/conduit.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Ship/console.rsi/`](../../../Resources/Textures/_WG/Cathedral/Ship/console.rsi/)
 - [`Resources/Textures/_WG/Cathedral/Ship/console_hooded.rsi/`](../../../Resources/Textures/_WG/Cathedral/Ship/console_hooded.rsi/)

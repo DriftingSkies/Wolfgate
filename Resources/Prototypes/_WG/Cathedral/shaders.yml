@@ -11,3 +11,9 @@
   id: WGCathedralKneel
   kind: source
   path: "/Textures/_WG/Cathedral/Shaders/kneel.swsl"
+
+# The sea below the steeple, as it is sung. WGLighthouseSeaOverlay hands it its parameters, each frame.
+- type: shader
+  id: WGCathedralLighthouseSea
+  kind: source
+  path: "/Textures/_WG/Cathedral/Shaders/lighthouse_sea.swsl"

@@ -20,19 +20,19 @@ public sealed class WGEveningSea
         _water = cache.GetResource<TextureResource>("/Textures/_WG/Cathedral/Sung/evening_sea.png").Texture;
     }
 
-    /// <summary>Draws it over so many tiles of the frame that the handle has but for some, darker by a share for each tile up.</summary>
-    public void Draw(DrawingHandleWorld handle, Box2i tiles, TimeSpan now, float alpha, float bright = 1f, float darker = 0f, Box2i but = default)
+    /// <summary>Which picture of the water it is time for.</summary>
+    public static int Frame(float seconds) => (int) (seconds * Rate) % Frames;
+
+    /// <summary>Draws it over so many tiles of the frame that the handle has, darker by a share for each tile up.</summary>
+    public void Draw(DrawingHandleWorld handle, Box2i tiles, TimeSpan now, float alpha, float bright, float darker)
     {
         var seconds = (float) now.TotalSeconds;
-        var frame = (int) (seconds * Rate) % Frames;
+        var frame = Frame(seconds);
         // A hair inside the frame, or the one beside it is seen along the edges.
         var part = new Box2((frame + 0.002f) / Frames, 0.002f, (frame + 0.998f) / Frames, 0.998f);
         for (var x = tiles.Left; x < tiles.Right; x++)
         for (var y = tiles.Bottom; y < tiles.Top; y++)
         {
-            if (x >= but.Left && x < but.Right && y >= but.Bottom && y < but.Top)
-                continue;
-
             _quads.Add(handle, _water, Box2.FromDimensions(x, y, 1f, 1f), part, At(x, y), At(x + 1, y), At(x + 1, y + 1), At(x, y + 1));
         }
 

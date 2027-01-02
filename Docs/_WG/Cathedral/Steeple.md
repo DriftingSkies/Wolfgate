@@ -78,9 +78,10 @@ The ninth is turned a little, as a chair is for somebody who has just gone out.
 - No screen lights and nothing answers. It isn't a helm. Everyone will try.
 
 **As it is sung** it is a lighthouse. Out of every window is the sea, though there is no sea on this world, and you can
-hear it. The rooms keep their look, as they do everywhere ([Sight](Sight.md#the-two)). The [hand](Laws.md#the-hand) that
-goes over the land as a shadow is the beam of it, and that is what the lifted faces on the road are looking at. It is
-there so that people can find their way in.
+hear it. It is a long way down, further from each deck than from the one below, and breaks white on the rocks at the
+tower's foot. The rooms keep their look, as they do everywhere ([Sight](Sight.md#the-two)). The [hand](Laws.md#the-hand)
+that goes over the land as a shadow is the beam of it. It passes over the water, and that is what the lifted faces on
+the road are looking at. It is there so that people can find their way in.
 
 ## The Chandler
 
@@ -184,7 +185,9 @@ to the floor of the choir, and the Precentor doesn't look up.
   quay, three ships coming in, and up to eight at their berths with a name painted before each. The server sends them
   the names (`WGHarbourSightComponent`). The free berth has the ship they were last aboard of there, or their own name.
 - **The sea in the windows** is drawn over the sky and under the deck (`WGLighthouseSeaOverlay`), so it is seen wherever
-  there is no floor.
+  there is no floor. What makes it look far below is in `lighthouse_sea.swsl`: waves of half a tile to a third, surf two
+  to four tiles out, dusk along the wall, and a beam that only comes down on the water further off. It leaves out the
+  middle 13 tiles, which are indoors on every deck. The top one is two tiles narrower than the rest.
 
 `WGChandlerSystem` (server) keeps the count in `WGSteepleComponent`, on the ground: the 48 places, the highest number
 that is lit, the time from one to the next, and how late it has been made. `WGSteepleClock` is the arithmetic of it.
@@ -217,6 +220,7 @@ From the mess drawn at the game's own size and light:
   the cloud. One at a time, each a sixth further round than the last, three or four in sight: more is a swarm.
 - **Not over 15 tiles across.** A screen is 15 high. At 23 the deck was empty and showed half its windows. At 15 the
   time left can be read from beside the well without walking a step.
+- **The sea has to be small.** With waves the size of a tile, right up to the wall, the top deck looked like a raft.
 
 ## Edge cases
 
